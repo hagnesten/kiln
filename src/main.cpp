@@ -1,6 +1,7 @@
 #include "shell/window/window.h"
 #include "shell/capture/capture.h"
 #include "shell/mcp/mcp.h"
+#include "shell/icon/icon.h"
 #include "shell/bridge/bridge.h"
 #include "runtime/startup/startup.h"
 #include "platform/process/process.h"
@@ -16,7 +17,7 @@ int program_main ( ) {
 	if ( shell::command_argument ( L"--crash" ) )
 		platform::report_crashes ( shell::command_argument ( L"--crash" ) );
 
-	if ( shell::mcp_mode ( ) || shell::harness_mode ( ) || shell::capture_mode ( ) ) {
+	if ( shell::icon_mode ( ) || shell::mcp_mode ( ) || shell::harness_mode ( ) || shell::capture_mode ( ) ) {
 
 		CoUninitialize ( );
 

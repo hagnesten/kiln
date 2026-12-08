@@ -18,6 +18,8 @@ namespace shell {
 
 	constexpr uint32_t logo_right = 0xA9381A;
 
-	constexpr uint32_t logo_glow = 0xFFE6B8;
+	extern const uint32_t logo_tints [ 3 ];
+
+	void logo_faces ( float gap, float out [ 3 ] [ 4 ] [ 2 ] );
 
 }

@@ -8,17 +8,17 @@
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 
-void shell::app::draw_logo ( math::rect tile ) {
+const uint32_t shell::logo_tints [ 3 ] = { logo_top, logo_left, logo_right };
 
-	float s = tile.w / 24.0f;
-	float ox = tile.x;
-	float oy = tile.y;
+void shell::logo_faces ( float gap, float out [ 3 ] [ 4 ] [ 2 ] ) {
+
 	const float corners [ 7 ] [ 2 ] = { { 12.0f, 1.5f }, { 21.1f, 6.75f }, { 21.1f, 17.25f }, { 12.0f, 22.5f }, { 2.9f, 17.25f }, { 2.9f, 6.75f }, { 12.0f, 12.0f } };
 	const int32_t faces [ 3 ] [ 4 ] = { { 0, 1, 6, 5 }, { 5, 6, 3, 4 }, { 6, 1, 2, 3 } };
-	const uint32_t tints [ 3 ] = { logo_top, logo_left, logo_right };
+	const bool shared [ 3 ] [ 4 ] = { { false, true, true, false }, { true, true, false, false }, { true, false, false, true } };
 
 	for ( int32_t f = 0; f < 3; f++ ) {
 
+		float lines [ 4 ] [ 4 ] = { };
 		float mx = 0.0f;
 		float my = 0.0f;
 
@@ -29,26 +29,64 @@ void shell::app::draw_logo ( math::rect tile ) {
 
 		}
 
-		math::vec2 points [ 4 ];
-
 		for ( int32_t k = 0; k < 4; k++ ) {
 
-			float px = corners [ faces [ f ] [ k ] ] [ 0 ];
-			float py = corners [ faces [ f ] [ k ] ] [ 1 ];
-			float dx = mx - px;
-			float dy = my - py;
+			const float* a = corners [ faces [ f ] [ k ] ];
+			const float* b = corners [ faces [ f ] [ ( k + 1 ) % 4 ] ];
+			float dx = b [ 0 ] - a [ 0 ];
+			float dy = b [ 1 ] - a [ 1 ];
 			float length = math::sqrt ( dx * dx + dy * dy );
-			float pull = length > 0.0f ? logo_gap / length : 0.0f;
+			float nx = -dy / length;
+			float ny = dx / length;
 
-			points [ k ] = math::vec2 ( ox + ( px + dx * pull ) * s, oy + ( py + dy * pull ) * s );
+			if ( nx * ( mx - a [ 0 ] ) + ny * ( my - a [ 1 ] ) < 0.0f ) {
+
+				nx = -nx;
+				ny = -ny;
+
+			}
+			float push = shared [ f ] [ k ] ? gap * 0.5f : 0.0f;
+
+			lines [ k ] [ 0 ] = a [ 0 ] + nx * push;
+			lines [ k ] [ 1 ] = a [ 1 ] + ny * push;
+			lines [ k ] [ 2 ] = dx;
+			lines [ k ] [ 3 ] = dy;
 
 		}
 
-		canvas.polygon ( points [ 0 ], points [ 1 ], points [ 2 ], points [ 3 ], 0.6f * s, render::rgb ( tints [ f ] ) );
+		for ( int32_t k = 0; k < 4; k++ ) {
+
+			const float* p = lines [ ( k + 3 ) % 4 ];
+			const float* q = lines [ k ];
+			float cross = p [ 2 ] * q [ 3 ] - p [ 3 ] * q [ 2 ];
+			float t = cross != 0.0f ? ( ( q [ 0 ] - p [ 0 ] ) * q [ 3 ] - ( q [ 1 ] - p [ 1 ] ) * q [ 2 ] ) / cross : 1.0f;
+
+			out [ f ] [ k ] [ 0 ] = p [ 0 ] + p [ 2 ] * t;
+			out [ f ] [ k ] [ 1 ] = p [ 1 ] + p [ 3 ] * t;
+
+		}
 
 	}
 
-	canvas.polygon ( math::vec2 ( ox + 12.0f * s, oy + 4.6f * s ), math::vec2 ( ox + 16.4f * s, oy + 7.15f * s ), math::vec2 ( ox + 12.0f * s, oy + 9.7f * s ), math::vec2 ( ox + 7.6f * s, oy + 7.15f * s ), 0.5f * s, render::rgb ( logo_glow ).fade ( 0.85f ) );
+}
+
+void shell::app::draw_logo ( math::rect tile ) {
+
+	float s = tile.w / 24.0f;
+	float quads [ 3 ] [ 4 ] [ 2 ];
+
+	logo_faces ( logo_gap, quads );
+
+	for ( int32_t f = 0; f < 3; f++ ) {
+
+		math::vec2 points [ 4 ];
+
+		for ( int32_t k = 0; k < 4; k++ )
+			points [ k ] = math::vec2 ( tile.x + quads [ f ] [ k ] [ 0 ] * s, tile.y + quads [ f ] [ k ] [ 1 ] * s );
+
+		canvas.polygon ( points [ 0 ], points [ 1 ], points [ 2 ], points [ 3 ], 0.35f * s, render::rgb ( logo_tints [ f ] ) );
+
+	}
 
 }
 
