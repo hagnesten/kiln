@@ -158,6 +158,7 @@
     <ClCompile Include="src\editor\harness\phys_mesh_all\phys_mesh_all.cpp" />
     <ClCompile Include="src\editor\harness\physics_all\physics_all.cpp" />
     <ClCompile Include="src\editor\harness\presets_all\presets_all.cpp" />
+    <ClCompile Include="src\editor\harness\remesh_all\remesh_all.cpp" />
     <ClCompile Include="src\editor\harness\retarget_all\retarget_all.cpp" />
     <ClCompile Include="src\editor\harness\rig_presets_all\rig_presets_all.cpp" />
     <ClCompile Include="src\editor\harness\roundtrip\roundtrip.cpp" />
@@ -282,6 +283,7 @@
     <ClCompile Include="src\shell\capture\capture.cpp" />
     <ClCompile Include="src\shell\chrome\chrome.cpp" />
     <ClCompile Include="src\shell\kit\kit.cpp" />
+    <ClCompile Include="src\shell\mcp\mcp.cpp" />
     <ClCompile Include="src\shell\theme\theme.cpp" />
     <ClCompile Include="src\shell\widgets\widgets.cpp" />
     <ClCompile Include="src\shell\window\window.cpp" />
@@ -425,6 +427,7 @@
     <ClInclude Include="src\editor\harness\phys_mesh_all\phys_mesh_all.h" />
     <ClInclude Include="src\editor\harness\physics_all\physics_all.h" />
     <ClInclude Include="src\editor\harness\presets_all\presets_all.h" />
+    <ClInclude Include="src\editor\harness\remesh_all\remesh_all.h" />
     <ClInclude Include="src\editor\harness\retarget_all\retarget_all.h" />
     <ClInclude Include="src\editor\harness\rig_presets_all\rig_presets_all.h" />
     <ClInclude Include="src\editor\harness\roundtrip\roundtrip.h" />
@@ -554,6 +557,7 @@
     <ClInclude Include="src\shell\capture\capture.h" />
     <ClInclude Include="src\shell\chrome\chrome.h" />
     <ClInclude Include="src\shell\kit\kit.h" />
+    <ClInclude Include="src\shell\mcp\mcp.h" />
     <ClInclude Include="src\shell\style\icons\icons.h" />
     <ClInclude Include="src\shell\style\metrics\metrics.h" />
     <ClInclude Include="src\shell\theme\theme.h" />

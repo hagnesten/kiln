@@ -384,6 +384,7 @@ bool assets::voxel_remesh ( const topology_mesh& mesh, const remesh_settings& se
 	base::list < float > positions;
 	base::list < uint32_t > triangles;
 
+	grid.field = field.data ( );
 	surface_nets ( grid, positions, triangles );
 
 	int32_t vertex_count = positions.count ( ) / 3;
@@ -446,6 +447,9 @@ bool assets::voxel_remesh ( const topology_mesh& mesh, const remesh_settings& se
 		if ( best_triangle < 0 )
 			for ( int32_t t = 0; t < triangle_count; t++ )
 				consider ( t );
+
+		if ( best_triangle < 0 )
+			return 1e30f;
 
 		closest [ static_cast < size_t > ( index ) ] = best_triangle;
 
@@ -518,7 +522,7 @@ bool assets::voxel_remesh ( const topology_mesh& mesh, const remesh_settings& se
 	for ( int32_t v = 0; v < vertex_count; v++ ) {
 
 		size_t at = static_cast < size_t > ( v );
-		int32_t t = closest [ at ];
+		int32_t t = base::max ( closest [ at ], 0 );
 
 		out.sources.push ( static_cast < int32_t > ( mesh.triangles [ static_cast < size_t > ( t * 3 ) ] ) );
 		out.blend_with.push ( static_cast < int32_t > ( mesh.triangles [ static_cast < size_t > ( t * 3 + 1 ) ] ) );
