@@ -5,104 +5,94 @@
 
 float assets::triangle_closest ( const float* p, const float* a, const float* b, const float* c, float* bary ) {
 
-	auto dot = [ ] ( const float* x, const float* y ) {
+	const float* corner [ 3 ] = { a, b, c };
+	double best = 1e300;
+	double weights [ 3 ] = { 1.0, 0.0, 0.0 };
 
-		return x [ 0 ] * y [ 0 ] + x [ 1 ] * y [ 1 ] + x [ 2 ] * y [ 2 ];
+	auto consider = [ & ] ( double u, double v, double w ) {
 
-	};
-
-	auto finish = [ & ] ( float u, float v, float w ) {
-
-		bary [ 0 ] = u;
-		bary [ 1 ] = v;
-		bary [ 2 ] = w;
-
-		float s = 0.0f;
+		double s = 0.0;
 
 		for ( int32_t k = 0; k < 3; k++ ) {
 
-			float d = p [ k ] - ( a [ k ] * u + b [ k ] * v + c [ k ] * w );
+			double d = static_cast < double > ( p [ k ] ) - ( a [ k ] * u + b [ k ] * v + c [ k ] * w );
 
 			s += d * d;
 
 		}
 
-		return s;
+		if ( s < best ) {
+
+			best = s;
+			weights [ 0 ] = u;
+			weights [ 1 ] = v;
+			weights [ 2 ] = w;
+
+		}
 
 	};
 
-	float ab [ 3 ] = { b [ 0 ] - a [ 0 ], b [ 1 ] - a [ 1 ], b [ 2 ] - a [ 2 ] };
-	float ac [ 3 ] = { c [ 0 ] - a [ 0 ], c [ 1 ] - a [ 1 ], c [ 2 ] - a [ 2 ] };
-	float ap [ 3 ] = { p [ 0 ] - a [ 0 ], p [ 1 ] - a [ 1 ], p [ 2 ] - a [ 2 ] };
-	float d1 = dot ( ab, ap );
-	float d2 = dot ( ac, ap );
+	double e0 [ 3 ];
+	double e1 [ 3 ];
+	double ep [ 3 ];
 
-	if ( d1 <= 0.0f && d2 <= 0.0f )
-		return finish ( 1.0f, 0.0f, 0.0f );
+	for ( int32_t k = 0; k < 3; k++ ) {
 
-	float bp [ 3 ] = { p [ 0 ] - b [ 0 ], p [ 1 ] - b [ 1 ], p [ 2 ] - b [ 2 ] };
-	float d3 = dot ( ab, bp );
-	float d4 = dot ( ac, bp );
-
-	if ( d3 >= 0.0f && d4 <= d3 )
-		return finish ( 0.0f, 1.0f, 0.0f );
-
-	float vc = d1 * d4 - d3 * d2;
-
-	if ( vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f && d1 - d3 > 0.0f ) {
-
-		float v = d1 / ( d1 - d3 );
-
-		return finish ( 1.0f - v, v, 0.0f );
+		e0 [ k ] = static_cast < double > ( b [ k ] ) - a [ k ];
+		e1 [ k ] = static_cast < double > ( c [ k ] ) - a [ k ];
+		ep [ k ] = static_cast < double > ( p [ k ] ) - a [ k ];
 
 	}
 
-	float cp [ 3 ] = { p [ 0 ] - c [ 0 ], p [ 1 ] - c [ 1 ], p [ 2 ] - c [ 2 ] };
-	float d5 = dot ( ab, cp );
-	float d6 = dot ( ac, cp );
+	double d00 = e0 [ 0 ] * e0 [ 0 ] + e0 [ 1 ] * e0 [ 1 ] + e0 [ 2 ] * e0 [ 2 ];
+	double d01 = e0 [ 0 ] * e1 [ 0 ] + e0 [ 1 ] * e1 [ 1 ] + e0 [ 2 ] * e1 [ 2 ];
+	double d11 = e1 [ 0 ] * e1 [ 0 ] + e1 [ 1 ] * e1 [ 1 ] + e1 [ 2 ] * e1 [ 2 ];
+	double d20 = ep [ 0 ] * e0 [ 0 ] + ep [ 1 ] * e0 [ 1 ] + ep [ 2 ] * e0 [ 2 ];
+	double d21 = ep [ 0 ] * e1 [ 0 ] + ep [ 1 ] * e1 [ 1 ] + ep [ 2 ] * e1 [ 2 ];
+	double denominator = d00 * d11 - d01 * d01;
 
-	if ( d6 >= 0.0f && d5 <= d6 )
-		return finish ( 0.0f, 0.0f, 1.0f );
+	if ( denominator > 1e-12 * d00 * d11 ) {
 
-	float vb = d5 * d2 - d1 * d6;
+		double v = ( d11 * d20 - d01 * d21 ) / denominator;
+		double w = ( d00 * d21 - d01 * d20 ) / denominator;
 
-	if ( vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f && d2 - d6 > 0.0f ) {
-
-		float w = d2 / ( d2 - d6 );
-
-		return finish ( 1.0f - w, 0.0f, w );
-
-	}
-
-	float va = d3 * d6 - d5 * d4;
-
-	if ( va <= 0.0f && d4 - d3 >= 0.0f && d5 - d6 >= 0.0f && ( d4 - d3 ) + ( d5 - d6 ) > 0.0f ) {
-
-		float w = ( d4 - d3 ) / ( ( d4 - d3 ) + ( d5 - d6 ) );
-
-		return finish ( 0.0f, 1.0f - w, w );
+		if ( v >= 0.0 && w >= 0.0 && v + w <= 1.0 )
+			consider ( 1.0 - v - w, v, w );
 
 	}
 
-	float total = va + vb + vc;
+	for ( int32_t edge = 0; edge < 3; edge++ ) {
 
-	if ( !( total > 0.0f ) ) {
+		const float* from = corner [ edge ];
+		const float* to = corner [ ( edge + 1 ) % 3 ];
+		double along = 0.0;
+		double length = 0.0;
 
-		float best = finish ( 1.0f, 0.0f, 0.0f );
-		float at_b = finish ( 0.0f, 1.0f, 0.0f );
-		float at_c = finish ( 0.0f, 0.0f, 1.0f );
+		for ( int32_t k = 0; k < 3; k++ ) {
 
-		if ( best <= at_b && best <= at_c )
-			return finish ( 1.0f, 0.0f, 0.0f );
+			double d = static_cast < double > ( to [ k ] ) - from [ k ];
 
-		return at_b <= at_c ? finish ( 0.0f, 1.0f, 0.0f ) : at_c;
+			along += ( static_cast < double > ( p [ k ] ) - from [ k ] ) * d;
+			length += d * d;
+
+		}
+
+		double t = length > 0.0 ? along / length : 0.0;
+
+		t = t < 0.0 ? 0.0 : ( t > 1.0 ? 1.0 : t );
+
+		double share [ 3 ] = { };
+
+		share [ edge ] = 1.0 - t;
+		share [ ( edge + 1 ) % 3 ] = t;
+		consider ( share [ 0 ], share [ 1 ], share [ 2 ] );
 
 	}
 
-	float v = vb / total;
-	float w = vc / total;
+	for ( int32_t k = 0; k < 3; k++ )
+		bary [ k ] = static_cast < float > ( weights [ k ] );
 
-	return finish ( 1.0f - v - w, v, w );
+	return static_cast < float > ( best );
 
 }
 
