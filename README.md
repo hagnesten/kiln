@@ -38,6 +38,7 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 
 ## Counter-Strike 2
 
+- Start a model from nothing (a box, sphere, cylinder or plane, or any `.glb`, `.obj`, `.smd` or `.dmx`): Kiln writes every block of the `.vmdl_c` itself, with no game files needed.
 - Open `game\csgo\pak01_dir.vpk` (Ctrl+Shift+O) to browse every model, or start from a prop, character, rifle, knife, creature or civilian template.
 - Edit meshes, materials, skeletons, weights, hitboxes, physics, attachments, animations, animation graphs and events.
 - Save as `.vmdl_c` at the model's game path. The saved file is read back and compared block by block.
@@ -48,7 +49,7 @@ Other formats: glTF 2.0 (`.glb`), Wavefront OBJ, Valve SMD and DMX (keyvalues2 t
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 85 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 87 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }

@@ -4,7 +4,7 @@ Kiln's aim is a modeler with more mesh tools than Blender, faster on large meshe
 
 ## Next
 
-1. **Models from nothing.** A native writer for a whole `.vmdl_c` (model data, meshes, skeleton, physics and materials blocks), so a new prop or character starts as an empty document with no game template and no archive open.
+1. **Models from nothing, skinned.** Static models are written from nothing; next are skeletons and blend weights in the written layout, physics hulls, and importing skeletons and animations into new models.
 2. **Baking.** High-to-low normal and ambient occlusion maps through the path tracer's tree, written as textures the paint canvas and material slots use.
 3. **Multiresolution.** Keep subdivided levels, sculpt on the high one and bake down to the game level.
 4. **Speed.** Sculpting and remeshing on all cores; viewport updates that rewrite only the touched vertex ranges.

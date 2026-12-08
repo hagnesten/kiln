@@ -4,6 +4,7 @@
 #include "shell/chrome/chrome.h"
 #include "shell/style/icons/icons.h"
 #include "editor/core/core.h"
+#include "assets/model_build/model_build.h"
 #include "base/writer/writer.h"
 
 const wchar_t* const shell::template_keys [ template_count ] = { L"prop", L"character", L"weapon", L"knife", L"chicken", L"hostage" };
@@ -13,6 +14,10 @@ const wchar_t* const shell::template_titles [ template_count ] = { L"Static prop
 const wchar_t* const shell::template_notes [ template_count ] = { L"Mesh, collision hull and LODs", L"Skinned, with hitboxes and joints", L"World weapon with attachments", L"Knife with its viewmodel rig", L"Animated, skinned and ragdolled", L"Civilian character rig" };
 
 const uint32_t shell::template_glyphs [ template_count ] = { icons::PACKAGE, icons::PERSON, icons::BOLT, icons::PENCIL, icons::STAR, icons::PERSON };
+
+const wchar_t* const shell::start_shape_titles [ start_shape_count ] = { L"Box", L"Sphere", L"Cylinder", L"Plane" };
+
+const uint32_t shell::start_shape_glyphs [ start_shape_count ] = { icons::PACKAGE, icons::STAR, icons::LAYERS, icons::GRID };
 
 void shell::app::draw_start ( math::rect area ) {
 
@@ -39,6 +44,30 @@ void shell::app::draw_start ( math::rect area ) {
 
 	if ( button ( make_id ( "start_file" ), math::rect ( left + half + 12.0f, y, half, 34.0f ), L"Open a model file", icons::FOLDER_OPEN, false ) )
 		pending_request = request::OPEN_FILE;
+
+	y += 54.0f;
+
+	canvas.text ( L"START FROM NOTHING", render::font::TINY, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ) );
+	canvas.text ( L"No game files needed", render::font::SMALL, math::vec2 ( left + column, y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
+	y += 14.0f;
+
+	float shape_w = math::floor ( ( column - 36.0f ) / 4.0f );
+
+	for ( int32_t i = 0; i < start_shape_count; i++ ) {
+
+		math::rect cell ( left + ( shape_w + 12.0f ) * static_cast < float > ( i ), y, shape_w, 34.0f );
+
+		if ( button ( make_id ( "start_shape", i ), cell, start_shape_titles [ i ], start_shape_glyphs [ i ], false ) && editor ) {
+
+			base::writer note;
+
+			editor->model_new_empty ( assets::build_shape_names [ i ], 32.0f, nullptr, nullptr, note );
+			editor->model_save_note = base::text ( note.text ( ) );
+			pending = base::max ( pending, 3 );
+
+		}
+
+	}
 
 	y += 54.0f;
 

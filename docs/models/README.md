@@ -10,6 +10,18 @@ Kiln opens, edits and writes Counter-Strike 2 models (`.vmdl_c`) directly: every
 
 Most CS2 agent models (`characters/models/ctm_*`, `tm_*`) in `pak01` are 24-vertex placeholder cubes. Weapons, props and creatures such as the chicken are full models.
 
+## Models from nothing
+
+Kiln writes a whole `.vmdl_c` itself, with no game archive and no template (`assets/model_build`): the render mesh (`MDAT`), the vertex and index buffers (`MBUF`, float positions and UVs and CS2's packed 32-bit normal and tangent), the control block, the external references (`RERL`, each id the MurmurHash64B of the lowercase path with seed `0xEDABCDEF`), the compile info and the model data. The KV3 blocks are written as text and read with Kiln's own KV3 reader, and the document is saved with the same writer as every edited model.
+
+- The start page's Box, Sphere, Cylinder and Plane buttons, `modelnewempty <shape> [size] [path] [material]` and `model_new_empty` start a model from a primitive. The default material is `materials/dev/graygrid.vmat`.
+- Opening a `.glb`, `.gltf`, `.obj`, `.smd` or `.dmx` with no model open, `modelimportnew <file> [path] [material]` and `model_import_new` turn the file into a new model, with normals recomputed when the file has none.
+- Triangles follow CS2's winding: across 857,261 game triangles checked by the gate, the winding agrees with the stored normal for 99.7%, and every built primitive agrees.
+
+![A sphere started from nothing, with no archive open](../media/model-new-sphere.png)
+
+![The chicken exported to .glb and imported as a new model](../media/model-import-new.png)
+
 ## Window
 
 - **Outliner** (left): meshes with vertex counts, materials, body groups, LODs, the bone tree, attachments, hitbox sets and their hitboxes, physics parts, animations and sequences. Groups fold.
@@ -505,6 +517,8 @@ Standalone CS2 clips (`.vnmclip_c`, the animation-graph format) also play. `mode
 | `modelsculptmode <on|off> [brush] [radius] [strength] [mirror]` | Turns viewport sculpt mode on or off and sets its brush. |
 | `modelremesh <mesh> <call> [resolution] [smooth] [project]` | Voxel-remeshes the draw call into one closed surface as one undo step. |
 | `modelboolean <op> <mesh> <call> <other call or -1> <resolution> [shape]` | Combines the draw call with another call (op: union, subtract or intersect) or a shape (`sphere x y z r` or `box x y z hx hy hz`) into one closed surface as one undo step. |
+| `modelnewempty <shape> [size] [path] [material]` | Starts a new model from a box, sphere, cylinder or plane, written from nothing. |
+| `modelimportnew <file> [path] [material]` | Turns a .glb, .obj, .smd or .dmx file into a new model written from nothing. |
 | `modelaim <bone> <chain> <x> <y> <z> [<attachment>]` | Aims a chain of bones at a point. |
 | `modelrootmotion [report\|scale\|offset\|flatten] [<x> <y> <z>]` | Reports or edits the game clip's root motion. |
 | `modelblend <clip> <weight> <override\|additive> <mask bone or -> <folder>` | Blends or layers another clip in and bakes it. |
@@ -535,7 +549,7 @@ The scripts in [captures](captures) produce the README screenshots: `open.txt`, 
 
 ## MCP
 
-85 `model_` tools cover opening, the outline, fields, hitbox fitting, embedded and game clips, poses, effects, mesh and vertex edits, topology edits, UVs, bodies built from the skeleton, 3D texture painting, path-traced renders, selection, skin binding, weight painting, skeleton edits and attachments, IK, anim graphs, clip editing, keys, retargeting, physics, joints and ragdolls, mesh buffers, glTF, OBJ and SMD files, cameras and turntables, diff, checks, autosave, A/B compare, companions and viewmodels, presets, history and saving, plus subdivision, sculpting and voxel remesh. `Kiln.exe --mcp` serves them; [docs/mcp](../mcp/README.md) lists them.
+87 `model_` tools cover opening, the outline, fields, hitbox fitting, embedded and game clips, poses, effects, mesh and vertex edits, topology edits, UVs, bodies built from the skeleton, 3D texture painting, path-traced renders, selection, skin binding, weight painting, skeleton edits and attachments, IK, anim graphs, clip editing, keys, retargeting, physics, joints and ragdolls, mesh buffers, glTF, OBJ and SMD files, cameras and turntables, diff, checks, autosave, A/B compare, companions and viewmodels, presets, history and saving, plus subdivision, sculpting and voxel remesh. `Kiln.exe --mcp` serves them; [docs/mcp](../mcp/README.md) lists them.
 
 ## Gates
 
@@ -583,6 +597,7 @@ The scripts in [captures](captures) produce the README screenshots: `open.txt`, 
 | `--model-sculpt-all <pak01_dir.vpk> --model-out <report>` | Every 10th model's first draw call, 1,359 calls, gets one stroke of each of the 11 brushes centred on one of its vertices with a radius of 8% of its size: no vertex outside the brush moves, welded seams stay closed, draw, clay, inflate, blob and layer move the surface outward, crease cuts inward, smooth moves every vertex toward its neighbours' average, grab moves its centre exactly by the delta, the model reloads identically, and all 14,399 strokes undo exactly (952,449 vertex moves). |
 | `--model-remesh-all <pak01_dir.vpk> --model-out <report>` | Every 5th model's first plain draw call of up to 40,000 triangles is voxel-remeshed at 48 cells: all 2,800 pass. 2,485 become closed surfaces (3.2 million triangles to 18.9 million) with every vertex projected onto the original surface (worst gap 0.005 units) and inside its bounds, reload identically and undo exactly; 315 open sheets with no volume are refused cleanly. |
 | `--model-boolean-all <pak01_dir.vpk> --model-out <report>` | Every 10th model's first plain draw call has a sphere of 30% of its size subtracted at one corner and a box added at the other: all 2,800 runs pass. Every result is closed, every vertex lies on the original surface or exactly on the shape (2.2 million on the shapes, worst gap 0.0003 units), none lies inside the subtracted sphere or outside the combined bounds, and each reloads identically and undoes exactly; 173 runs that leave no volume are refused cleanly. |
+| `--model-build-all <pak01_dir.vpk or none> --model-out <report>` | Builds every primitive from nothing (one with two draw calls and two materials) and checks that it loads with every vertex, index, part and material exact, decodes its normals within 0.004 and saves back byte for byte. With an archive, every 20th model's first draw call (700 calls, 946,028 vertices) is rebuilt into a new `.vmdl_c` with its own decoded normals and passes the same checks, and the winding of the game's triangles is measured against their stored normals. |
 
 ## Not done yet
 

@@ -611,6 +611,21 @@ bool shell::app::open_path ( const wchar_t* path ) {
 	if ( tool && tool->claims ( path ) )
 		return tool->open ( path );
 
+	const wchar_t* meshes [ 5 ] = { L".glb", L".gltf", L".obj", L".smd", L".dmx" };
+
+	for ( const wchar_t* ending : meshes )
+		if ( base::ends_with_folded ( path, ending ) && tool ) {
+
+			models::editor* editor = static_cast < models::editor* > ( tool );
+			base::writer note;
+			bool done = editor->model_import_new ( path, nullptr, nullptr, note );
+
+			log ( done ? plugin::note::GOOD : plugin::note::FAIL, note.text ( ) );
+
+			return done;
+
+		}
+
 	return open_archive ( path );
 
 }

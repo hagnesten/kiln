@@ -98,7 +98,9 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_subdivide", "Loop-subdivide one draw call as one undo step, one to three levels: every triangle becomes four, edge points take 3/8 of their two ends and 1/8 of the two opposite corners, and every vertex moves by Loop's rule toward its neighbours, so the surface smooths and gains detail to sculpt. Vertices are welded by position first, so UV seams stay closed; open and non-manifold edges stay creases and their corners stay put. New vertices interpolate UVs and skin weights from the edge they split, and their normals and tangents are recomputed in the game's compressed format.", "mesh#:Mesh number, default 0|call#:Draw call in that mesh, default 0|levels#:1 to 3, default 1" },
 	{ "model_sculpt", "Sculpt one draw call as one undo step with a brush stroke: points are x y z centres in model units (Source axes, x forward, y left, z up), joined into dabs a quarter radius apart. Each dab moves the position-welded vertices within radius by a smooth (1 - (d/r)^2)^2 falloff, so UV seams never open: draw raises along the area normal, clay builds toward a raised plane, inflate pushes along each vertex normal, blob swells into a ball, smooth relaxes toward neighbours, flatten and scrape level to the area plane (scrape only cuts peaks), pinch pulls toward the stroke, crease cuts a pinched groove, grab moves by delta, and layer raises to a fixed height once per stroke. subtract inverts the direction; mirror repeats every dab across the x, y or z plane. Normals and tangents are recomputed in the game's compressed format.", "brush!:draw, clay, inflate, blob, smooth, flatten, scrape, pinch, crease, grab or layer|points!:x y z centres, several for a stroke|radius#:Brush radius in units, default 1|strength#:0 to 1, default 0.5|mirror:x, y, z or none|delta:x y z move for grab|subtract?:Invert the brush|mesh#:Mesh number, default 0|call#:Draw call, default 0" },
 	{ "model_remesh", "Voxel-remesh one draw call as one undo step into an even, closed, manifold surface: the call is turned into a signed distance field on a grid (inside decided by six ray-crossing votes per grid corner, so overlapping shells merge and small holes are bridged), meshed with surface nets and every vertex projected exactly onto the nearest original triangle. UVs and skin weights are carried over from that triangle by barycentric interpolation, which voxel remeshers usually throw away, and normals and tangents are recomputed in the game's compressed format.", "resolution#:Cells across the longest side, 8 to 400, default 96|smooth#:Relax passes after meshing, default 0|project?:Snap vertices onto the original surface, default true|mesh#:Mesh number, default 0|call#:Draw call, default 0" },
-	{ "model_boolean", "Combine one draw call with another draw call in the same vertex buffer, or with a sphere or box, as one undo step: union keeps both, subtract carves the second out of the first, intersect keeps only the overlap. Both are turned into signed distance fields on one grid, combined, meshed with surface nets into a closed surface, and every vertex is projected exactly onto whichever original surface or shape it lies on. UVs and skin weights carry over from the nearest original triangle. Shapes are in model units (Source axes: x forward, y left, z up). The other draw call keeps its own faces.", "op!:union, subtract or intersect|other#:Other draw call in the same mesh, or -1 to use the shape|shape:sphere x y z r, or box x y z hx hy hz (half sizes)|resolution#:Cells across the longest side, 8 to 400, default 96|mesh#:Mesh number, default 0|call#:Draw call, default 0" }
+	{ "model_boolean", "Combine one draw call with another draw call in the same vertex buffer, or with a sphere or box, as one undo step: union keeps both, subtract carves the second out of the first, intersect keeps only the overlap. Both are turned into signed distance fields on one grid, combined, meshed with surface nets into a closed surface, and every vertex is projected exactly onto whichever original surface or shape it lies on. UVs and skin weights carry over from the nearest original triangle. Shapes are in model units (Source axes: x forward, y left, z up). The other draw call keeps its own faces.", "op!:union, subtract or intersect|other#:Other draw call in the same mesh, or -1 to use the shape|shape:sphere x y z r, or box x y z hx hy hz (half sizes)|resolution#:Cells across the longest side, 8 to 400, default 96|mesh#:Mesh number, default 0|call#:Draw call, default 0" },
+	{ "model_new_empty", "Start a new model from nothing, with no game archive or template: Kiln writes every block of the .vmdl_c itself (render mesh, vertex and index buffers, control, external references, compile info and model data) around one primitive, then opens it for editing. Model units are Source axes (x forward, y left, z up).", "shape:box, sphere, cylinder or plane, default box|size#:Edge length or diameter in units, default 32|path:Game path ending in .vmdl, default models/kiln/untitled.vmdl|material:Material game path, default materials/dev/graygrid.vmat" },
+	{ "model_import_new", "Start a new model from a mesh file: a .glb, .obj, .smd or .dmx becomes the only draw call of a .vmdl_c that Kiln writes from nothing, with its positions, UVs and normals (recomputed when the file has none).", "file!:Path to a .glb, .gltf, .obj, .smd or .dmx file|path:Game path ending in .vmdl, default models/kiln/untitled.vmdl|material:Material game path" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2021,6 +2023,25 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 			base::writer note;
 
 			ok = model_boolean ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), mcp_args::mcp_text ( args, count, L"op" ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"other", -1.0 ) ), mcp_args::mcp_text ( args, count, L"shape" ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"resolution", 96.0 ) ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 85:
+		case 86: {
+
+			base::writer note;
+
+			if ( index == 85 )
+				ok = model_new_empty ( mcp_args::mcp_text ( args, count, L"shape" ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"size", 32.0 ) ), mcp_args::mcp_text ( args, count, L"path" ), mcp_args::mcp_text ( args, count, L"material" ), note );
+			else
+				ok = model_import_new ( mcp_args::mcp_text ( args, count, L"file" ), mcp_args::mcp_text ( args, count, L"path" ), mcp_args::mcp_text ( args, count, L"material" ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

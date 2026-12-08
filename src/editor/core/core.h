@@ -657,6 +657,10 @@ namespace models {
 
 		bool model_boolean ( int32_t mesh, int32_t call, const wchar_t* op_name, int32_t other_call, const wchar_t* shape_text, int32_t resolution, base::writer& note );
 
+		bool model_new_empty ( const wchar_t* shape, float size, const wchar_t* path, const wchar_t* material, base::writer& note );
+
+		bool model_import_new ( const wchar_t* file, const wchar_t* path, const wchar_t* material, base::writer& note );
+
 		void draw_model_actions ( math::rect strip );
 
 		const wchar_t* model_status_line ( base::writer& out ) const;

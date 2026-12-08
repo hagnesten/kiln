@@ -18,4 +18,10 @@ namespace shell {
 
 	extern const uint32_t template_glyphs [ template_count ];
 
+	constexpr int32_t start_shape_count = 4;
+
+	extern const wchar_t* const start_shape_titles [ start_shape_count ];
+
+	extern const uint32_t start_shape_glyphs [ start_shape_count ];
+
 }

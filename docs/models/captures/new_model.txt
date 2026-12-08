@@ -1,0 +1,14 @@
+shot start
+modelnewempty sphere 48
+frames 10
+move 700 450
+frames 4
+shot sphere
+archive @archive
+modelopen models/chicken/chicken.vmdl_c
+frames 10
+modelexport C:\temp\chick.glb
+frames 4
+modelimportnew C:\temp\chick.glb models/kiln/chick.vmdl
+frames 10
+shot imported

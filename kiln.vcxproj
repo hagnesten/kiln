@@ -70,6 +70,7 @@
     <ClCompile Include="src\assets\meshopt\meshopt.cpp" />
     <ClCompile Include="src\assets\meshopt_encode\meshopt_encode.cpp" />
     <ClCompile Include="src\assets\model\model.cpp" />
+    <ClCompile Include="src\assets\model_build\model_build.cpp" />
     <ClCompile Include="src\assets\model_outline\model_outline.cpp" />
     <ClCompile Include="src\assets\nm_anim\nm_anim.cpp" />
     <ClCompile Include="src\assets\nm_blend\nm_blend.cpp" />
@@ -137,6 +138,7 @@
     <ClCompile Include="src\editor\harness\blend_all\blend_all.cpp" />
     <ClCompile Include="src\editor\harness\boolean_all\boolean_all.cpp" />
     <ClCompile Include="src\editor\harness\brush_all\brush_all.cpp" />
+    <ClCompile Include="src\editor\harness\build_all\build_all.cpp" />
     <ClCompile Include="src\editor\harness\checks_all\checks_all.cpp" />
     <ClCompile Include="src\editor\harness\companion_all\companion_all.cpp" />
     <ClCompile Include="src\editor\harness\curves_all\curves_all.cpp" />
@@ -214,6 +216,7 @@
     <ClCompile Include="src\editor\tools\mcp\mcp.cpp" />
     <ClCompile Include="src\editor\tools\mesh\mesh.cpp" />
     <ClCompile Include="src\editor\tools\motion\motion.cpp" />
+    <ClCompile Include="src\editor\tools\new_model\new_model.cpp" />
     <ClCompile Include="src\editor\tools\onion\onion.cpp" />
     <ClCompile Include="src\editor\tools\paint\paint.cpp" />
     <ClCompile Include="src\editor\tools\panes\panes.cpp" />
@@ -339,6 +342,7 @@
     <ClInclude Include="src\assets\meshopt\meshopt.h" />
     <ClInclude Include="src\assets\meshopt_encode\meshopt_encode.h" />
     <ClInclude Include="src\assets\model\model.h" />
+    <ClInclude Include="src\assets\model_build\model_build.h" />
     <ClInclude Include="src\assets\model_outline\model_outline.h" />
     <ClInclude Include="src\assets\nm_anim\nm_anim.h" />
     <ClInclude Include="src\assets\nm_blend\nm_blend.h" />
@@ -413,6 +417,7 @@
     <ClInclude Include="src\editor\harness\blend_all\blend_all.h" />
     <ClInclude Include="src\editor\harness\boolean_all\boolean_all.h" />
     <ClInclude Include="src\editor\harness\brush_all\brush_all.h" />
+    <ClInclude Include="src\editor\harness\build_all\build_all.h" />
     <ClInclude Include="src\editor\harness\checks_all\checks_all.h" />
     <ClInclude Include="src\editor\harness\companion_all\companion_all.h" />
     <ClInclude Include="src\editor\harness\curves_all\curves_all.h" />
@@ -491,6 +496,7 @@
     <ClInclude Include="src\editor\tools\mcp\mcp.h" />
     <ClInclude Include="src\editor\tools\mesh\mesh.h" />
     <ClInclude Include="src\editor\tools\motion\motion.h" />
+    <ClInclude Include="src\editor\tools\new_model\new_model.h" />
     <ClInclude Include="src\editor\tools\onion\onion.h" />
     <ClInclude Include="src\editor\tools\paint\paint.h" />
     <ClInclude Include="src\editor\tools\panes\panes.h" />
