@@ -197,6 +197,18 @@ namespace models {
 
 		math::vec2 model_box_from;
 
+		int32_t model_select_mode = 0;
+
+		int32_t model_gizmo_mode = 0;
+
+		int32_t model_gizmo_axis = -1;
+
+		math::vec2 model_gizmo_from;
+
+		math::vec2 model_gizmo_screen_axis;
+
+		float model_gizmo_pixels_per_unit = 1.0f;
+
 		plugin::field model_selection_field;
 
 		bool model_refresh_spans ( );
@@ -550,7 +562,7 @@ namespace models {
 
 		bool model_check_report ( base::writer& text ) const;
 
-		int32_t model_geometry_op ( const wchar_t* name, float amount, float depth, base::writer& note );
+		int32_t model_geometry_op ( const wchar_t* name, float amount, float depth, base::writer& note, int32_t segments = 1 );
 
 		bool model_import_mesh ( const wchar_t* path, int32_t mesh, int32_t call, bool skeleton, base::writer& note );
 
@@ -658,6 +670,18 @@ namespace models {
 		bool model_boolean ( int32_t mesh, int32_t call, const wchar_t* op_name, int32_t other_call, const wchar_t* shape_text, int32_t resolution, base::writer& note );
 
 		int32_t model_select_loop ( bool ring );
+
+		int32_t model_set_select_mode ( int32_t mode );
+
+		bool model_selection_center ( float* out ) const;
+
+		bool model_gizmo_axes ( math::rect view, math::vec2& origin, math::vec2* tips, float& reach ) const;
+
+		bool model_gizmo_input ( math::rect view, uint64_t viewport_id );
+
+		void draw_transform_gizmo ( math::rect view );
+
+		void draw_mode_shelf ( math::rect view );
 
 		bool model_transform_selection ( const float* offset, const float* rotate, float scale, float radius, float snap, base::writer& note );
 

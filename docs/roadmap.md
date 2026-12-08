@@ -4,9 +4,9 @@ Kiln's aim is a modeler with more mesh tools than Blender, faster on large meshe
 
 ## Next
 
-1. **Polygon modeling.** Done: edge loops and rings, loop cut, knife, hole fill, proportional move/turn/scale with grid snapping. Next: bevel with segments, grid fill, merge by distance in the panel, a move/rotate/scale gizmo in the viewport, and vertex, edge and face selection modes.
-2. **Baking.** High-to-low normal and ambient occlusion maps through the path tracer's tree, written as textures the paint canvas and material slots use.
-3. **Multiresolution.** Keep subdivided levels, sculpt on the high one and bake down to the game level.
+1. **Baking.** High-to-low normal and ambient occlusion maps through the path tracer's tree, written as textures the paint canvas and material slots use.
+2. **Multiresolution.** Keep subdivided levels, sculpt on the high one and bake down to the game level.
+3. **Retopology.** Quad remesh that follows curvature; shrinkwrap onto a high-res mesh.
 4. **Speed.** Sculpting and remeshing on all cores; viewport updates that rewrite only the touched vertex ranges.
 5. **Linux.** The Linux build of the shell (X11 window and software renderer) and the gates under Linux.
 

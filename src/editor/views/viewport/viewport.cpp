@@ -7,6 +7,7 @@
 #include "editor/tools/brush/brush.h"
 #include "editor/tools/curves/curves.h"
 #include "editor/tools/uv/uv.h"
+#include "editor/views/transform_gizmo/transform_gizmo.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 
@@ -134,7 +135,9 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	if ( model_sculpt_radius_field.text [ 0 ] && base::parse_real ( model_sculpt_radius_field.text, sculpt_field ) && sculpt_field > 2.0 )
 		sculpt_pixels = static_cast < float > ( sculpt_field );
 
-	if ( model_sculpt_on && active_id ( ) == id && press_event && !key_control && view.contains ( mouse ) ) {
+	bool gizmo_busy = !model_sculpt_stroke && !model_brush_stroke && !model_box_selecting && model_gizmo_input ( view, id );
+
+	if ( !gizmo_busy && model_sculpt_on && active_id ( ) == id && press_event && !key_control && view.contains ( mouse ) ) {
 
 		model_sculpt_last = mouse;
 		model_sculpt_dab ( mouse, view, key_shift );
@@ -155,12 +158,12 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	}
 
-	if ( active_id ( ) == id && press_event && key_control && view.contains ( mouse ) ) {
+	if ( !gizmo_busy && active_id ( ) == id && press_event && key_control && view.contains ( mouse ) ) {
 
 		model_box_selecting = true;
 		model_box_from = mouse;
 
-	} else if ( active_id ( ) == id && press_event && brush_ready && view.contains ( mouse ) ) {
+	} else if ( !gizmo_busy && active_id ( ) == id && press_event && brush_ready && view.contains ( mouse ) ) {
 
 		model_brush_dab ( mouse, view, key_shift );
 		model_brush_last = mouse;
@@ -190,7 +193,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	}
 
-	if ( active_id ( ) == id && mouse_down && !press_event && !model_box_selecting && !model_brush_stroke && !model_sculpt_stroke ) {
+	if ( active_id ( ) == id && mouse_down && !press_event && !gizmo_busy && !model_box_selecting && !model_brush_stroke && !model_sculpt_stroke ) {
 
 		float dx = mouse.x - model_drag_from.x;
 		float dy = mouse.y - model_drag_from.y;
@@ -266,6 +269,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	draw_model_markers ( view );
 	draw_weight_marks ( view );
 	draw_selection_marks ( view );
+	draw_transform_gizmo ( view );
 
 	if ( model_box_selecting ) {
 
@@ -357,6 +361,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	}
 
+	draw_mode_shelf ( view );
 	draw_shading_switch ( view );
 	draw_view_gizmo ( view );
 

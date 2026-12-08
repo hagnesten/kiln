@@ -49,6 +49,7 @@
     <ClCompile Include="src\assets\gltf\gltf.cpp" />
     <ClCompile Include="src\assets\gltf_anim\gltf_anim.cpp" />
     <ClCompile Include="src\assets\gltf_read\gltf_read.cpp" />
+    <ClCompile Include="src\assets\grid_fill\grid_fill.cpp" />
     <ClCompile Include="src\assets\hull_write\hull_write.cpp" />
     <ClCompile Include="src\assets\ik\ik.cpp" />
     <ClCompile Include="src\assets\iostore\iostore.cpp" />
@@ -89,6 +90,7 @@
     <ClCompile Include="src\assets\particles\particles.cpp" />
     <ClCompile Include="src\assets\phys_edit\phys_edit.cpp" />
     <ClCompile Include="src\assets\phys_mesh\phys_mesh.cpp" />
+    <ClCompile Include="src\assets\poly_bevel\poly_bevel.cpp" />
     <ClCompile Include="src\assets\poly_loops\poly_loops.cpp" />
     <ClCompile Include="src\assets\quickhull\quickhull.cpp" />
     <ClCompile Include="src\assets\ragdoll\ragdoll.cpp" />
@@ -97,6 +99,7 @@
     <ClCompile Include="src\assets\resource_writer\resource_writer.cpp" />
     <ClCompile Include="src\assets\retarget\retarget.cpp" />
     <ClCompile Include="src\assets\sculpt\sculpt.cpp" />
+    <ClCompile Include="src\assets\select_modes\select_modes.cpp" />
     <ClCompile Include="src\assets\skeleton_edit\skeleton_edit.cpp" />
     <ClCompile Include="src\assets\smd_io\smd_io.cpp" />
     <ClCompile Include="src\assets\source2\source2.cpp" />
@@ -159,6 +162,7 @@
     <ClCompile Include="src\editor\harness\keys_all\keys_all.cpp" />
     <ClCompile Include="src\editor\harness\mesh_all\mesh_all.cpp" />
     <ClCompile Include="src\editor\harness\meshopt_all\meshopt_all.cpp" />
+    <ClCompile Include="src\editor\harness\modeling_all\modeling_all.cpp" />
     <ClCompile Include="src\editor\harness\normals_all\normals_all.cpp" />
     <ClCompile Include="src\editor\harness\phys_mesh_all\phys_mesh_all.cpp" />
     <ClCompile Include="src\editor\harness\physics_all\physics_all.cpp" />
@@ -253,6 +257,7 @@
     <ClCompile Include="src\editor\views\selection\selection.cpp" />
     <ClCompile Include="src\editor\views\skeleton\skeleton.cpp" />
     <ClCompile Include="src\editor\views\timeline\timeline.cpp" />
+    <ClCompile Include="src\editor\views\transform_gizmo\transform_gizmo.cpp" />
     <ClCompile Include="src\editor\views\viewport\viewport.cpp" />
     <ClCompile Include="src\loader\images\images.cpp" />
     <ClCompile Include="src\main.cpp" />
@@ -264,6 +269,7 @@
     <ClCompile Include="src\platform\libraries\libraries.cpp" />
     <ClCompile Include="src\platform\memory\memory.cpp" />
     <ClCompile Include="src\platform\network\network.cpp" />
+    <ClCompile Include="src\platform\parallel\parallel.cpp" />
     <ClCompile Include="src\platform\process\process.cpp" />
     <ClCompile Include="src\platform\syscalls\syscalls.cpp" />
     <ClCompile Include="src\platform\threads\threads.cpp" />
@@ -277,6 +283,7 @@
     <ClCompile Include="src\render\raster\raster.cpp" />
     <ClCompile Include="src\render\software\software.cpp" />
     <ClCompile Include="src\render\symbols\symbols.cpp" />
+    <ClCompile Include="src\render\trace\bake\bake.cpp" />
     <ClCompile Include="src\render\trace\bvh\bvh.cpp" />
     <ClCompile Include="src\render\trace\film\film.cpp" />
     <ClCompile Include="src\render\trace\scene\scene.cpp" />
@@ -325,6 +332,7 @@
     <ClInclude Include="src\assets\gltf\gltf.h" />
     <ClInclude Include="src\assets\gltf_anim\gltf_anim.h" />
     <ClInclude Include="src\assets\gltf_read\gltf_read.h" />
+    <ClInclude Include="src\assets\grid_fill\grid_fill.h" />
     <ClInclude Include="src\assets\hull_write\hull_write.h" />
     <ClInclude Include="src\assets\ik\ik.h" />
     <ClInclude Include="src\assets\iostore\iostore.h" />
@@ -365,6 +373,7 @@
     <ClInclude Include="src\assets\particles\particles.h" />
     <ClInclude Include="src\assets\phys_edit\phys_edit.h" />
     <ClInclude Include="src\assets\phys_mesh\phys_mesh.h" />
+    <ClInclude Include="src\assets\poly_bevel\poly_bevel.h" />
     <ClInclude Include="src\assets\poly_loops\poly_loops.h" />
     <ClInclude Include="src\assets\quickhull\quickhull.h" />
     <ClInclude Include="src\assets\ragdoll\ragdoll.h" />
@@ -373,6 +382,7 @@
     <ClInclude Include="src\assets\resource_writer\resource_writer.h" />
     <ClInclude Include="src\assets\retarget\retarget.h" />
     <ClInclude Include="src\assets\sculpt\sculpt.h" />
+    <ClInclude Include="src\assets\select_modes\select_modes.h" />
     <ClInclude Include="src\assets\skeleton_edit\skeleton_edit.h" />
     <ClInclude Include="src\assets\smd_io\smd_io.h" />
     <ClInclude Include="src\assets\source2\source2.h" />
@@ -442,6 +452,7 @@
     <ClInclude Include="src\editor\harness\keys_all\keys_all.h" />
     <ClInclude Include="src\editor\harness\mesh_all\mesh_all.h" />
     <ClInclude Include="src\editor\harness\meshopt_all\meshopt_all.h" />
+    <ClInclude Include="src\editor\harness\modeling_all\modeling_all.h" />
     <ClInclude Include="src\editor\harness\normals_all\normals_all.h" />
     <ClInclude Include="src\editor\harness\phys_mesh_all\phys_mesh_all.h" />
     <ClInclude Include="src\editor\harness\physics_all\physics_all.h" />
@@ -537,6 +548,7 @@
     <ClInclude Include="src\editor\views\selection\selection.h" />
     <ClInclude Include="src\editor\views\skeleton\skeleton.h" />
     <ClInclude Include="src\editor\views\timeline\timeline.h" />
+    <ClInclude Include="src\editor\views\transform_gizmo\transform_gizmo.h" />
     <ClInclude Include="src\editor\views\viewport\viewport.h" />
     <ClInclude Include="src\loader\images\images.h" />
     <ClInclude Include="src\platform\audio\audio.h" />
@@ -548,6 +560,7 @@
     <ClInclude Include="src\platform\libraries\libraries.h" />
     <ClInclude Include="src\platform\memory\memory.h" />
     <ClInclude Include="src\platform\network\network.h" />
+    <ClInclude Include="src\platform\parallel\parallel.h" />
     <ClInclude Include="src\platform\process\process.h" />
     <ClInclude Include="src\platform\syscalls\syscalls.h" />
     <ClInclude Include="src\platform\threads\threads.h" />
@@ -564,6 +577,7 @@
     <ClInclude Include="src\render\raster\raster.h" />
     <ClInclude Include="src\render\software\software.h" />
     <ClInclude Include="src\render\symbols\symbols.h" />
+    <ClInclude Include="src\render\trace\bake\bake.h" />
     <ClInclude Include="src\render\trace\bvh\bvh.h" />
     <ClInclude Include="src\render\trace\film\film.h" />
     <ClInclude Include="src\render\trace\scene\scene.h" />

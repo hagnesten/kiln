@@ -193,16 +193,28 @@ void models::editor::draw_selection_tools ( math::rect area ) {
 
 	text_field ( make_id ( "model_geometry_amount" ), model_geometry_field, geometry_area, L"2", icons::EXPORT, render::font::MONO );
 
-	const uint32_t geometry_icons [ geometry_op_count ] = { icons::ARROW_UP, icons::BACK_TO_WINDOW, icons::LAYERS, icons::COPY, icons::LINK, icons::SWITCH, icons::BRANCH, icons::ROTATE, icons::SUN, icons::GRID, icons::FORM, icons::PENCIL };
-	const wchar_t* geometry_tips [ geometry_op_count ] = { L"Extrude the selected faces outward by the amount, with side walls", L"Inset the selected faces: pull their border in by the fraction", L"Bevel: inset by the fraction, then raise by one unit", L"Split the selected faces off onto their own vertices", L"Weld selected vertices closer than the amount", L"Mirror the selected draw calls across axis 0, 1 or 2", L"Bridge two selected face groups with a tube", L"Flip the winding of the selected faces", L"Recompute smooth normals and tangents of the selected vertices", L"Loop cut: with two selected vertices on one edge, cut the ring of quads across it into the amount of new loops", L"Fill: close every hole whose border runs through the selected vertices with triangles", L"Knife: split the selected faces where they cross a plane; the amount is the plane offset in units, the depth its axis (0 x, 1 y, 2 z)" };
-	const char* geometry_ids [ geometry_op_count ] = { "model_geometry_extrude", "model_geometry_inset", "model_geometry_bevel", "model_geometry_split", "model_geometry_weld", "model_geometry_mirror", "model_geometry_bridge", "model_geometry_flip", "model_geometry_normals", "model_geometry_loopcut", "model_geometry_fill", "model_geometry_knife" };
-	const double geometry_defaults [ geometry_op_count ] = { 2.0, 0.25, 0.25, 0.0, 0.01, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0 };
+	const uint32_t geometry_icons [ geometry_op_count ] = { icons::ARROW_UP, icons::BACK_TO_WINDOW, icons::LAYERS, icons::COPY, icons::LINK, icons::SWITCH, icons::BRANCH, icons::ROTATE, icons::SUN, icons::GRID, icons::FORM, icons::PENCIL, icons::TILES };
+	const wchar_t* geometry_tips [ geometry_op_count ] = { L"Extrude the selected faces outward by the amount, with side walls", L"Inset the selected faces: pull their border in by the fraction", L"Bevel: inset by the fraction, then raise by one unit; with more segments the edge is rounded", L"Split the selected faces off onto their own vertices", L"Weld selected vertices closer than the amount", L"Mirror the selected draw calls across axis 0, 1 or 2", L"Bridge two selected face groups with a tube", L"Flip the winding of the selected faces", L"Recompute smooth normals and tangents of the selected vertices", L"Loop cut: with two selected vertices on one edge, cut the ring of quads across it into the amount of new loops", L"Fill: close every hole whose border runs through the selected vertices with triangles", L"Knife: split the selected faces where they cross a plane; the amount is the plane offset in units, the depth its axis (0 x, 1 y, 2 z)", L"Grid fill: close a hole with an even number of border vertices with a grid of quads" };
+	const char* geometry_ids [ geometry_op_count ] = { "model_geometry_extrude", "model_geometry_inset", "model_geometry_bevel", "model_geometry_split", "model_geometry_weld", "model_geometry_mirror", "model_geometry_bridge", "model_geometry_flip", "model_geometry_normals", "model_geometry_loopcut", "model_geometry_fill", "model_geometry_knife", "model_geometry_gridfill" };
+	const double geometry_defaults [ geometry_op_count ] = { 2.0, 0.25, 0.25, 0.0, 0.01, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0 };
 
 	x = geometry_area.right ( ) + 18.0f;
 
-	for ( int32_t k = 0; k < geometry_op_count && x <= right - 8.0f; k++ ) {
+	float row_y = geometry_area.center ( ).y;
 
-		if ( icon_button ( make_id ( geometry_ids [ k ] ), math::vec2 ( x, geometry_area.center ( ).y ), 22.0f, geometry_icons [ k ], 10.0f, geometry_tips [ k ] ) ) {
+	for ( int32_t k = 0; k < geometry_op_count; k++ ) {
+
+		if ( x > right - 8.0f ) {
+
+			if ( row_y > geometry_area.center ( ).y )
+				break;
+
+			x = geometry_area.right ( ) + 18.0f;
+			row_y += 28.0f;
+
+		}
+
+		if ( icon_button ( make_id ( geometry_ids [ k ] ), math::vec2 ( x, row_y ), 22.0f, geometry_icons [ k ], 10.0f, geometry_tips [ k ] ) ) {
 
 			double amount = geometry_defaults [ k ];
 			base::writer note;

@@ -1,5 +1,6 @@
 #include "editor/tools/selection/selection.h"
 #include "assets/poly_loops/poly_loops.h"
+#include "assets/select_modes/select_modes.h"
 #include "editor/tools/mesh/mesh.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -227,6 +228,9 @@ int32_t models::editor::model_select_rule ( const wchar_t* rule, double value, b
 	if ( base::same_text ( rule, L"loop" ) || base::same_text ( rule, L"ring" ) )
 		return model_select_loop ( base::same_text ( rule, L"ring" ) );
 
+	if ( assets::select_mode_index ( rule ) >= 0 )
+		return model_set_select_mode ( assets::select_mode_index ( rule ) );
+
 	if ( !add )
 		model_selection.clear ( );
 
@@ -264,10 +268,55 @@ int32_t models::editor::model_select_rule ( const wchar_t* rule, double value, b
 
 }
 
+int32_t models::editor::model_set_select_mode ( int32_t mode ) {
+
+	if ( mode < assets::select_vertex || mode > assets::select_face )
+		return -1;
+
+	model_select_mode = mode;
+	assets::filter_selection ( model_mesh.indices.data ( ), model_mesh.indices.count ( ), model_mesh.vertices.count ( ), mode, model_selection );
+	redraw ( 2 );
+
+	return model_selection.count ( );
+
+}
+
+bool models::editor::model_selection_center ( float* out ) const {
+
+	out [ 0 ] = out [ 1 ] = out [ 2 ] = 0.0f;
+
+	int32_t count = 0;
+
+	for ( int32_t v : model_selection ) {
+
+		if ( v < 0 || v >= model_mesh.vertices.count ( ) )
+			continue;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out [ k ] += model_mesh.vertices [ static_cast < size_t > ( v ) ].position [ k ];
+
+		count++;
+
+	}
+
+	if ( !count )
+		return false;
+
+	for ( int32_t k = 0; k < 3; k++ )
+		out [ k ] /= static_cast < float > ( count );
+
+	return true;
+
+}
+
 int32_t models::editor::model_select_box ( math::rect box, math::rect view, bool add ) {
 
-	if ( !add )
-		model_selection.clear ( );
+	base::list < int32_t > kept;
+
+	if ( add )
+		kept = model_selection;
+
+	model_selection.clear ( );
 
 	bool posed = ( model_animating ( ) || model_ik_active ) && model_skinned.count ( ) >= model_mesh.vertices.count ( ) * stage::mesh_vertex_floats;
 
@@ -280,6 +329,11 @@ int32_t models::editor::model_select_box ( math::rect box, math::rect view, bool
 			model_selection.push ( v );
 
 	}
+
+	assets::filter_selection ( model_mesh.indices.data ( ), model_mesh.indices.count ( ), model_mesh.vertices.count ( ), model_select_mode, model_selection );
+
+	for ( int32_t v : kept )
+		model_selection.push ( v );
 
 	sort_unique ( model_selection );
 	redraw ( 2 );

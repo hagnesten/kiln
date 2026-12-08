@@ -2,13 +2,18 @@
 #include "assets/mesh_edit/mesh_edit.h"
 #include "assets/normals/normals.h"
 #include "assets/poly_loops/poly_loops.h"
+#include "assets/poly_bevel/poly_bevel.h"
+#include "assets/grid_fill/grid_fill.h"
 #include "base/utility/utility.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife" };
+const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill" };
 
 int32_t models::geometry_op_index ( const wchar_t* name ) {
+
+	if ( name && base::same_text ( name, L"merge" ) )
+		return geometry_weld_op;
 
 	for ( int32_t k = 0; name && k < geometry_op_count; k++ )
 		if ( base::same_text ( name, geometry_op_names [ k ] ) )
@@ -18,7 +23,10 @@ int32_t models::geometry_op_index ( const wchar_t* name ) {
 
 }
 
-int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh, const geometry_target& target, float amount, float depth, assets::topology_edit& out, base::text& problem ) {
+int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh, const geometry_target& target, float amount, float depth, assets::topology_edit& out, base::text& problem, int32_t segments ) {
+
+	if ( op == geometry_bevel_op && segments > 1 )
+		return assets::bevel_faces ( mesh, target.faces, amount, depth, segments, out, problem );
 
 	switch ( op ) {
 
@@ -84,6 +92,9 @@ int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh,
 		case geometry_knife_op:
 			return assets::knife_plane ( mesh, target.faces, static_cast < int32_t > ( depth + 0.5f ), amount, out, problem );
 
+		case geometry_gridfill_op:
+			return assets::grid_fill ( mesh, target.vertices, static_cast < int32_t > ( amount + 0.5f ), out, problem );
+
 		default:
 			return 0;
 
@@ -91,7 +102,7 @@ int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh,
 
 }
 
-int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < vertex_span >& spans, const base::list < int32_t >& selection, int32_t op, float amount, float depth, doc_history::doc_step* step, base::list < geometry_added >& added, base::text& problem ) {
+int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < vertex_span >& spans, const base::list < int32_t >& selection, int32_t op, float amount, float depth, doc_history::doc_step* step, base::list < geometry_added >& added, base::text& problem, int32_t segments ) {
 
 	added.clear ( );
 	problem = base::text ( );
@@ -99,7 +110,7 @@ int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < ver
 	if ( op < 0 || op >= geometry_op_count || selection.empty ( ) )
 		return 0;
 
-	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op;
+	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op || op == geometry_gridfill_op;
 	int32_t meshes = assets::embedded_mesh_count ( doc );
 	base::list < geometry_target > targets;
 
@@ -205,7 +216,7 @@ int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < ver
 		if ( !assets::read_topology_mesh ( doc, call, mesh ) )
 			continue;
 
-		int32_t result = op == geometry_normals_op ? 1 : run_geometry_op ( op, mesh, target, amount, depth, edit, problem );
+		int32_t result = op == geometry_normals_op ? 1 : run_geometry_op ( op, mesh, target, amount, depth, edit, problem, segments );
 
 		if ( result <= 0 || !assets::topology_blocks ( doc, call, blocks ) )
 			continue;
@@ -310,13 +321,13 @@ int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < ver
 
 }
 
-int32_t models::editor::model_geometry_op ( const wchar_t* name, float amount, float depth, base::writer& note ) {
+int32_t models::editor::model_geometry_op ( const wchar_t* name, float amount, float depth, base::writer& note, int32_t segments ) {
 
 	int32_t op = geometry_op_index ( name );
 
 	if ( op < 0 ) {
 
-		note.add ( L"Unknown geometry operation " ).add ( name ? name : L"" ).add ( L"; use extrude, inset, bevel, split, weld, mirror, bridge or flip." );
+		note.add ( L"Unknown geometry operation " ).add ( name ? name : L"" ).add ( L"; use extrude, inset, bevel, split, weld, merge, mirror, bridge, flip, normals, loopcut, fill, knife or gridfill." );
 
 		return 0;
 
@@ -333,7 +344,7 @@ int32_t models::editor::model_geometry_op ( const wchar_t* name, float amount, f
 	doc_history::doc_step step;
 	base::list < geometry_added > added;
 	base::text problem;
-	int32_t done = geometry_doc ( model, model_spans, model_selection, op, amount, depth, &step, added, problem );
+	int32_t done = geometry_doc ( model, model_spans, model_selection, op, amount, depth, &step, added, problem, segments );
 
 	if ( done <= 0 ) {
 

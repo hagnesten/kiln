@@ -6,7 +6,13 @@
 
 namespace models {
 
-	constexpr int32_t geometry_op_count = 12;
+	constexpr int32_t geometry_op_count = 13;
+
+	constexpr int32_t geometry_gridfill_op = 12;
+
+	constexpr int32_t geometry_bevel_op = 2;
+
+	constexpr int32_t geometry_weld_op = 4;
 
 	constexpr int32_t geometry_classic_count = 9;
 
@@ -40,8 +46,8 @@ namespace models {
 
 	int32_t geometry_op_index ( const wchar_t* name );
 
-	int32_t run_geometry_op ( int32_t op, const assets::topology_mesh& mesh, const geometry_target& target, float amount, float depth, assets::topology_edit& out, base::text& problem );
+	int32_t run_geometry_op ( int32_t op, const assets::topology_mesh& mesh, const geometry_target& target, float amount, float depth, assets::topology_edit& out, base::text& problem, int32_t segments = 1 );
 
-	int32_t geometry_doc ( assets::editable_doc& doc, const base::list < vertex_span >& spans, const base::list < int32_t >& selection, int32_t op, float amount, float depth, doc_history::doc_step* step, base::list < geometry_added >& added, base::text& problem );
+	int32_t geometry_doc ( assets::editable_doc& doc, const base::list < vertex_span >& spans, const base::list < int32_t >& selection, int32_t op, float amount, float depth, doc_history::doc_step* step, base::list < geometry_added >& added, base::text& problem, int32_t segments = 1 );
 
 }

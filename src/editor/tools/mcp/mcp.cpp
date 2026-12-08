@@ -12,6 +12,7 @@
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 #include "assets/kv3_text/kv3_text.h"
+#include "assets/select_modes/select_modes.h"
 
 const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_archive", "Open a Source 2 game archive (for Counter-Strike 2: game\\csgo\\pak01_dir.vpk) so models and their materials can be read from it. Game files are never changed.", "path!:Full path to the archive" },
@@ -78,7 +79,7 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_preset", "Hitbox presets: save writes every hitbox of the open model (bone, box bounds, capsule radius) to a text file; apply sets the hitboxes of the open model on the same bones (case-insensitive, in order) from such a file as one undoable step, for example to carry tuned hitboxes from one agent to its variants.", "op!:save or apply|path!:Preset file" },
 	{ "model_decimate", "Reduce triangles for a lighter LOD with Kiln's own quadric decimation: vertices are collapsed into neighbours by least quadric error, open edges and UV seams stay locked so no holes open, collapses that would flip a face are refused, and removed triangles become degenerate so draw ranges stay valid. One undoable step; reports triangles before and after and the max and mean error in units.", "keep#!:Share of triangles to keep, between 0 and 1|mesh#:Mesh number, default every mesh" },
 	{ "model_view", "Set the viewport render mode: lit, albedo, normals, uv, clay or wireframe (wireframe shows the result of model_decimate).", "mode!:lit, albedo, normals, uv, clay or wireframe" },
-	{ "model_geometry", "Change mesh topology on the selected vertices as one undo step: extrude (faces outward by amount units, with side walls), inset (border pulled in by fraction amount), bevel (inset by amount, then out by depth), split (detach faces), weld (merge vertices within amount units), mirror (copy whole draw calls across axis amount: 0 x, 1 y, 2 z), bridge (join two face groups with a tube), flip (reverse winding) normals (recompute smooth normals and tangents of the selected vertices in the game's own compressed format), loopcut (with the two vertices of one edge selected, cut the quad ring across it into amount new loops; neighbouring triangles take the new vertices so no seam opens), fill (close every hole whose border runs through the selected vertices) or knife (split the selected faces where they cross the plane at offset amount on axis depth: 0 x, 1 y, 2 z). Faces count as selected when all three corners are. New vertices get recomputed normals and become the selection.", "op!:extrude, inset, bevel, split, weld, mirror, bridge, flip, normals, loopcut, fill or knife|amount#:Distance, fraction, axis, cut count or plane offset|depth#:Bevel depth or knife axis" },
+	{ "model_geometry", "Change mesh topology on the selected vertices as one undo step: extrude (faces outward by amount units, with side walls), inset (border pulled in by fraction amount), bevel (inset by amount, then out by depth; with segments above 1 the edge is rounded along a quarter circle in that many steps), split (detach faces), weld or merge (merge vertices within amount units), mirror (copy whole draw calls across axis amount: 0 x, 1 y, 2 z), bridge (join two face groups with a tube), flip (reverse winding) normals (recompute smooth normals and tangents of the selected vertices in the game's own compressed format), loopcut (with the two vertices of one edge selected, cut the quad ring across it into amount new loops; neighbouring triangles take the new vertices so no seam opens), fill (close every hole whose border runs through the selected vertices), knife (split the selected faces where they cross the plane at offset amount on axis depth: 0 x, 1 y, 2 z) or gridfill (fill a hole with an even border count with a grid of quads; amount sets the columns, 0 picks them). Faces count as selected when all three corners are. New vertices get recomputed normals and become the selection.", "op!:extrude, inset, bevel, split, weld, merge, mirror, bridge, flip, normals, loopcut, fill, knife or gridfill|amount#:Distance, fraction, axis, cut count, plane offset or grid columns|depth#:Bevel depth or knife axis|segments#:Bevel segments (1 to 16)" },
 	{ "model_brush", "One weight brush dab as one undo step: adds strength times a smooth falloff, (1 - (d/r)^2)^2, of the bone's weight to every vertex within radius units of a vertex, or removes it with subtract. Weights stay at four bones summing to one.", "bone!:Bone name|vertex#!:Center vertex number|radius#:Brush radius in units|strength#:Weight added at the center|subtract?:Remove weight instead" },
 	{ "model_import_mesh", "Import new geometry from a .glb, .obj, .smd or .dmx (keyvalues2 text or binary) into a draw call of the open model as one undo step: the file's vertices are appended to the vertex buffer (copying the layout of the call's first vertex), its triangles replace the call's, and positions, UVs, normals (or recomputed ones) and skin weights are written in the game's own formats. Bones are matched by name; with skeleton true, bones the model lacks are added at the file's bind positions under their parents.", "path!:.glb, .obj, .smd or .dmx file|mesh#:Mesh number, default 0|call#:Draw call number in that mesh, default 0|skeleton?:Add the file's missing bones, default true" },
 	{ "model_physics_mesh", "Edit a physics part's triangle mesh as one undo step: rebuild builds its bounding-volume tree again with Kiln's own builder (median splits on the longest axis, four triangles per leaf) and recomputes the bounds; selection replaces the mesh with the selected render faces in the part bone's space first and estimates its orthographic coverage on a 9x9 grid.", "row#!:Physics row from model_outline|from:rebuild or selection, default rebuild" },
@@ -101,7 +102,9 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_boolean", "Combine one draw call with another draw call in the same vertex buffer, or with a sphere or box, as one undo step: union keeps both, subtract carves the second out of the first, intersect keeps only the overlap. Both are turned into signed distance fields on one grid, combined, meshed with surface nets into a closed surface, and every vertex is projected exactly onto whichever original surface or shape it lies on. UVs and skin weights carry over from the nearest original triangle. Shapes are in model units (Source axes: x forward, y left, z up). The other draw call keeps its own faces.", "op!:union, subtract or intersect|other#:Other draw call in the same mesh, or -1 to use the shape|shape:sphere x y z r, or box x y z hx hy hz (half sizes)|resolution#:Cells across the longest side, 8 to 400, default 96|mesh#:Mesh number, default 0|call#:Draw call, default 0" },
 	{ "model_new_empty", "Start a new model from nothing, with no game archive or template: Kiln writes every block of the .vmdl_c itself (render mesh, vertex and index buffers, control, external references, compile info and model data) around one primitive, then opens it for editing. Model units are Source axes (x forward, y left, z up).", "shape:box, sphere, cylinder or plane, default box|size#:Edge length or diameter in units, default 32|path:Game path ending in .vmdl, default models/kiln/untitled.vmdl|material:Material game path, default materials/dev/graygrid.vmat" },
 	{ "model_import_new", "Start a new model from a mesh file: a .glb, .obj, .smd or .dmx becomes the only draw call of a .vmdl_c that Kiln writes from nothing, with its positions, UVs and normals (recomputed when the file has none).", "file!:Path to a .glb, .gltf, .obj, .smd or .dmx file|path:Game path ending in .vmdl, default models/kiln/untitled.vmdl|material:Material game path" },
-	{ "model_transform_selection", "Move, rotate and scale the selected vertices about their centre as one undo step, with proportional editing: vertices that are not selected but lie within radius of a selected one follow with a smooth falloff. The move can snap to an increment. Rotation is in degrees about the Source axes (x forward, y left, z up). Normals and tangents of every moved vertex are recomputed in the game's compressed format.", "x#:Move along x|y#:Move along y|z#:Move along z|rx#:Rotate about x in degrees|ry#:Rotate about y|rz#:Rotate about z|scale#:Scale, default 1|radius#:Proportional falloff radius, 0 for none|snap#:Snap the move to this increment, 0 for none" }
+	{ "model_transform_selection", "Move, rotate and scale the selected vertices about their centre as one undo step, with proportional editing: vertices that are not selected but lie within radius of a selected one follow with a smooth falloff. The move can snap to an increment. Rotation is in degrees about the Source axes (x forward, y left, z up). Normals and tangents of every moved vertex are recomputed in the game's compressed format.", "x#:Move along x|y#:Move along y|z#:Move along z|rx#:Rotate about x in degrees|ry#:Rotate about y|rz#:Rotate about z|scale#:Scale, default 1|radius#:Proportional falloff radius, 0 for none|snap#:Snap the move to this increment, 0 for none" },
+	{ "model_select_mode", "Set the selection mode. vertex keeps every picked vertex; edge keeps only vertices joined by a triangle edge to another picked vertex; face keeps only the corners of triangles whose three corners are all picked. The current selection is filtered at once and every later box or rule selection follows the mode. Returns the vertices kept.", "mode!:vertex, edge or face" },
+	{ "model_gizmo", "Show the move, rotate or scale gizmo on the selection in the viewport, or hide it. Dragging a handle moves, turns or scales the selection along that axis as one undo step; Shift snaps.", "mode!:off, move, rotate or scale" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -1857,9 +1860,9 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 
 			base::writer note;
 			const wchar_t* op = mcp_args::mcp_text ( args, count, L"op" );
-			double fallback = base::same_text ( op ? op : L"", L"weld" ) ? 0.01 : base::same_text ( op ? op : L"", L"inset" ) || base::same_text ( op ? op : L"", L"bevel" ) ? 0.25 : base::same_text ( op ? op : L"", L"mirror" ) ? 1.0 : 2.0;
+			double fallback = base::same_text ( op ? op : L"", L"weld" ) || base::same_text ( op ? op : L"", L"merge" ) ? 0.01 : base::same_text ( op ? op : L"", L"gridfill" ) ? 0.0 : base::same_text ( op ? op : L"", L"inset" ) || base::same_text ( op ? op : L"", L"bevel" ) ? 0.25 : base::same_text ( op ? op : L"", L"mirror" ) ? 1.0 : 2.0;
 
-			if ( model_geometry_op ( op, static_cast < float > ( mcp_args::mcp_number ( args, count, L"amount", fallback ) ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"depth", 1.0 ) ), note ) <= 0 )
+			if ( model_geometry_op ( op, static_cast < float > ( mcp_args::mcp_number ( args, count, L"amount", fallback ) ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"depth", 1.0 ) ), note, static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"segments", 1.0 ) + 0.5 ) ) <= 0 )
 				fail ( note.text ( ) );
 			else
 				text.add ( note.text ( ) );
@@ -2065,6 +2068,43 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				fail ( note.text ( ) );
 			else
 				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 88: {
+
+			int32_t mode = assets::select_mode_index ( mcp_args::mcp_text ( args, count, L"mode" ) );
+
+			if ( mode < 0 )
+				fail ( L"mode must be vertex, edge or face" );
+			else
+				text.add ( L"Select mode " ).add ( assets::select_mode_names [ mode ] ).add ( L", " ).number ( model_set_select_mode ( mode ) ).add ( L" vertices kept" );
+
+			break;
+
+		}
+
+		case 89: {
+
+			const wchar_t* modes [ 4 ] = { L"off", L"move", L"rotate", L"scale" };
+			const wchar_t* asked = mcp_args::mcp_text ( args, count, L"mode" );
+			int32_t mode = -1;
+
+			for ( int32_t k = 0; k < 4; k++ )
+				if ( asked && base::same_text ( asked, modes [ k ] ) )
+					mode = k;
+
+			if ( mode < 0 )
+				fail ( L"mode must be off, move, rotate or scale" );
+			else {
+
+				model_gizmo_mode = mode;
+				redraw ( 2 );
+				text.add ( L"Gizmo " ).add ( modes [ mode ] );
+
+			}
 
 			break;
 

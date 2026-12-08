@@ -31,6 +31,10 @@ namespace assets {
 
 	bool ear_clip ( const float* points, int32_t count, const float* normal, base::list < int32_t >& out );
 
+	void hole_loops ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, base::list < int32_t >& flat, base::list < int32_t >& starts );
+
+	bool loop_normal ( const topology_mesh& mesh, const int32_t* loop, int32_t count, float* normal );
+
 	int32_t fill_holes ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, topology_edit& out, base::text& problem );
 
 	int32_t knife_plane ( const topology_mesh& mesh, const base::list < uint8_t >& faces, int32_t axis, float offset, topology_edit& out, base::text& problem );

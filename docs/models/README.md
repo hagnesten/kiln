@@ -119,22 +119,27 @@ Loops and rings work on quads (`assets/poly_loops`): two triangles that share th
 
 `modeltransform <x> <y> <z> <rx> <ry> <rz> <scale> [<radius>] [<snap>]` and `model_transform_selection` move, turn and scale the selection about its center in one undo step: rotation in degrees about x, y and z, then the uniform scale, then the move. With a radius, vertices outside the selection follow with a smoothstep falloff by their distance to the nearest selected vertex (proportional editing), and vertices beyond it stay exactly where they were. With a snap, the move is rounded to that grid step. Normals and tangents of the moved vertices are recomputed.
 
+The strip at the bottom left of the viewport switches between vertex, edge and face selection and turns on the move, turn or scale gizmo (`modelselectmode`, `modelgizmo`, `model_select_mode`, `model_gizmo`). In edge mode a box keeps only vertices joined by a triangle edge to another picked vertex; in face mode only the corners of triangles whose three corners are all inside (`assets/select_modes`). The gizmo sits on the selection's center with one handle per Source axis, in the axis colors of the view cube. Dragging a handle moves the selection along it, turns it about it, or scales it, with the amount shown beside the pointer, and the result is one `model_transform_selection` step on release. Shift snaps to whole units, 15 degrees or tenths.
+
+![A box with a five-segment rounded bevel on its top, face selection and the move gizmo](../media/model-bevel-gizmo.png)
+
 ## Geometry
 
 The geometry row of the selection panel, `modelgeometry <op> [<amount>] [<depth>]` and `model_geometry` change the mesh's topology. A face counts as selected when all three of its corners are. Every operation is one undo step:
 
 - **extrude** moves the selected faces outward by the amount in units and closes the sides with walls;
 - **inset** pulls the border of the selected faces in by the fraction, with walls joining it to the old border;
-- **bevel** insets by the fraction, then raises by the depth;
+- **bevel** insets by the fraction, then raises by the depth. With more than one segment (the fourth script argument, or `segments` over MCP) the edge is rounded: the bevel is made of that many inset-and-raise steps whose heights follow the sine and whose widths follow one minus the cosine of a quarter circle, so the profile is round and the totals are exactly the asked width and height (`assets/poly_bevel`). A selection that touches an edge shared by three or more faces is refused, since no wall can close it;
 - **split** gives the selected faces their own vertices;
-- **weld** merges selected vertices closer than the amount and drops triangles that collapse;
+- **weld** (or **merge**, merge by distance) merges selected vertices closer than the amount and drops triangles that collapse;
 - **mirror** copies whole draw calls across axis 0, 1 or 2 with the winding reversed;
 - **bridge** removes two separate groups of faces and joins their borders with a tube;
 - **flip** reverses the winding of the selected faces;
 - **normals** recomputes the smooth normals and tangents of the selected vertices;
 - **loopcut** cuts the ring of quads across the edge between the first two selected vertices, with the amount as the number of cuts. Triangles next to the ring that touch a cut edge are split too, so the mesh stays closed;
 - **fill** closes every hole in the draw call whose border runs through the selection, ear-clipping each border loop;
-- **knife** cuts the selected faces along the plane through the selection's center, with the amount as the offset along the axis given by the depth (0, 1 or 2). Every new vertex lies on the plane.
+- **knife** cuts the selected faces along the plane through the selection's center, with the amount as the offset along the axis given by the depth (0, 1 or 2). Every new vertex lies on the plane;
+- **gridfill** fills a hole whose border has an even number of vertices with a grid of quads. The border is split into four sides (the amount sets the columns, 0 picks a square-ish split) and the inner points come from a Coons patch of the four sides, so a flat hole fills flat and a curved one follows its border (`assets/grid_fill`).
 
 New vertices on a cut edge are blended from the endpoint with the lower position, so the two copies of a seam vertex come out bit-identical and the seam stays shut.
 
@@ -513,7 +518,9 @@ Standalone CS2 clips (`.vnmclip_c`, the animation-graph format) also play. `mode
 | `modelkey <bone> <frame> <rx> <ry> <rz> [<tx> <ty> <tz>]`, `modelkey clear` | Keys a bone of the playing game clip, or clears all keys. |
 | `modeldiff` | Compares the model with the file as opened. |
 | `modelchecks` | Lists problems in the model. |
-| `modelgeometry <op> [<amount>] [<depth>]` | Extrude, inset, bevel, split, weld, mirror, bridge, flip, normals, loopcut, fill or knife on the selection. |
+| `modelgeometry <op> [<amount>] [<depth>] [<segments>]` | Extrude, inset, bevel, split, weld or merge, mirror, bridge, flip, normals, loopcut, fill, knife or gridfill on the selection. |
+| `modelselectmode <vertex\|edge\|face>` | Sets the selection mode and filters the current selection. |
+| `modelgizmo <off\|move\|rotate\|scale>` | Shows the transform gizmo on the selection. |
 | `modeltransform <x> <y> <z> <rx> <ry> <rz> <scale> [<radius>] [<snap>]` | Moves, turns and scales the selection, with proportional falloff and grid snapping. |
 | `modelimportmesh <path> [<mesh>] [<call>] [noskeleton]` | Imports new geometry from a `.glb`, `.obj`, `.smd` or `.dmx` into a draw call. |
 | `modelphysmesh <row> [rebuild or selection]` | Rebuilds a physics mesh's tree, or builds the mesh from the selected faces. |
@@ -562,7 +569,7 @@ The scripts in [captures](captures) produce the README screenshots: `open.txt`, 
 
 ## MCP
 
-88 `model_` tools cover opening, the outline, fields, hitbox fitting, embedded and game clips, poses, effects, mesh and vertex edits, topology edits, UVs, bodies built from the skeleton, 3D texture painting, path-traced renders, selection, skin binding, weight painting, skeleton edits and attachments, IK, anim graphs, clip editing, keys, retargeting, physics, joints and ragdolls, mesh buffers, glTF, OBJ and SMD files, cameras and turntables, diff, checks, autosave, A/B compare, companions and viewmodels, presets, history and saving, plus subdivision, sculpting, voxel remesh, booleans, models from nothing, loop cuts, knife, hole filling and proportional transforms. `Kiln.exe --mcp` serves them; [docs/mcp](../mcp/README.md) lists them.
+90 `model_` tools cover opening, the outline, fields, hitbox fitting, embedded and game clips, poses, effects, mesh and vertex edits, topology edits, UVs, bodies built from the skeleton, 3D texture painting, path-traced renders, selection, skin binding, weight painting, skeleton edits and attachments, IK, anim graphs, clip editing, keys, retargeting, physics, joints and ragdolls, mesh buffers, glTF, OBJ and SMD files, cameras and turntables, diff, checks, autosave, A/B compare, companions and viewmodels, presets, history and saving, plus subdivision, sculpting, voxel remesh, booleans, models from nothing, loop cuts, knife, hole and grid filling, rounded bevels, selection modes, the transform gizmo and proportional transforms. `Kiln.exe --mcp` serves them; [docs/mcp](../mcp/README.md) lists them.
 
 ## Gates
 
@@ -613,6 +620,7 @@ The scripts in [captures](captures) produce the README screenshots: `open.txt`, 
 | `--model-build-all <pak01_dir.vpk or none> --model-out <report>` | Builds every primitive from nothing, static and bound to a root bone (one with two draw calls and two materials), and a three-bone chain on a cylinder with weights blended along it. Each must load with every vertex, index, part and material exact, decode its normals within 0.004, read back its skeleton with every name, parent and bind position, every vertex's bones and weights (quantized to sum 255), take a new bone, and save back byte for byte. With an archive, every 20th model's first draw call (700 calls, 946,028 vertices) is rebuilt into a new `.vmdl_c` with its own decoded normals and passes the same checks, 681 of them with a collision hull that reads back valid (the other 19 are flat), and the winding of the game's triangles is measured against their stored normals. |
 | `--model-poly-all <pak01_dir.vpk or none> --model-out <report>` | On primitives: an 8 by 8 plane pairs into 64 quads, an interior edge loops across 9 vertices and rings across 8 quads, a double loop cut adds exactly 32 triangles and 18 vertices and only splits the four border edges it crosses, a loop cut around a box leaves it closed, a hole cut in a sphere fills closed, and a knife across a sphere splits one band of 64 triangles with every new vertex on the plane and the sphere still closed: 9 of 9. With an archive, every 20th model whose first draw call has quads gets a loop cut that must add the right triangles, leave its open edges as they were, apply, save and reload identically: 663 of 663 (2,944 quads cut). A knife across the middle of the same calls must put every new vertex on its plane and open nothing: 663 of 663 (47,985 triangles split). |
 | `--model-transform-all <pak01_dir.vpk or none> --model-out <report>` | On primitives: a proportional lift of a plane's center follows the falloff exactly and undoes exactly, a box turned 90 degrees about z at twice the size lands every corner exactly, and a move of 5.3 snapped to 4 moves by 4: 6 of 6. With an archive, every 20th model has the top 40% of its first draw call moved, turned 30 degrees and lifted with a 10% falloff radius. Every selected vertex must land on its transform, every vertex beyond the radius must stay, and the model must reload identically and undo exactly: 687 of 687 (410,122 vertices moved, 208,857 of them by the falloff). |
+| `--model-modeling-all <pak01_dir.vpk or none> --model-out <report>` | On primitives: six bevel steps add up to exactly the asked width and height, a four-segment bevel of a box top gives a closed box with four rings on the quarter-circle profile and the top exactly 4 units up, grid filling a square hole in a plane gives back the 4 by 4 grid with one vertex at the centre, grid filling the hole in a sphere's top closes it, merging a box by distance leaves 8 shared corners, edge and face selection drop vertices on no picked edge or face, and gizmo drags turn into the right move, turn and scale with and without snapping: 9 of 9. With an archive, every 20th model's first draw call has its top faces bevelled in three segments: 608 of 647 keep exactly their open edges (welded by source vertex), add exactly the wall triangles, apply, save and reload identically (259,458 wall triangles); the other 39 touch an edge of three or more faces and are refused with that reason. In all 647, face selection is exactly the corners of whole picked faces and lies inside edge selection. |
 
 ## Not done yet
 

@@ -560,9 +560,10 @@ bool assets::ear_clip ( const float* points, int32_t count, const float* normal,
 
 }
 
-int32_t assets::fill_holes ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, topology_edit& out, base::text& problem ) {
+void assets::hole_loops ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, base::list < int32_t >& flat, base::list < int32_t >& starts ) {
 
-	out = topology_edit ( );
+	flat.clear ( );
+	starts.clear ( );
 
 	base::list < int32_t > canon;
 	int32_t count = mesh.triangles.count ( ) / 3;
@@ -625,12 +626,8 @@ int32_t assets::fill_holes ( const topology_mesh& mesh, const base::list < uint8
 	}
 
 	base::list < uint8_t > used;
-	int32_t holes = 0;
 
 	used.fill ( static_cast < size_t > ( from.count ( ) ), 0 );
-
-	for ( int32_t t = 0; t < count * 3; t++ )
-		out.triangles.push ( mesh.triangles [ static_cast < size_t > ( t ) ] );
 
 	for ( int32_t start = 0; start < from.count ( ); start++ ) {
 
@@ -670,6 +667,66 @@ int32_t assets::fill_holes ( const topology_mesh& mesh, const base::list < uint8
 		if ( !closed || loop.count ( ) < 3 )
 			continue;
 
+		starts.push ( flat.count ( ) );
+
+		for ( int32_t v : loop )
+			flat.push ( v );
+
+	}
+
+	starts.push ( flat.count ( ) );
+
+}
+
+bool assets::loop_normal ( const topology_mesh& mesh, const int32_t* loop, int32_t count, float* normal ) {
+
+	normal [ 0 ] = normal [ 1 ] = normal [ 2 ] = 0.0f;
+
+	for ( int32_t i = 0; i < count; i++ ) {
+
+		const float* p = mesh.positions.data ( ) + static_cast < size_t > ( loop [ i ] ) * 3;
+		const float* q = mesh.positions.data ( ) + static_cast < size_t > ( loop [ ( i + 1 ) % count ] ) * 3;
+
+		normal [ 0 ] += ( p [ 1 ] - q [ 1 ] ) * ( p [ 2 ] + q [ 2 ] );
+		normal [ 1 ] += ( p [ 2 ] - q [ 2 ] ) * ( p [ 0 ] + q [ 0 ] );
+		normal [ 2 ] += ( p [ 0 ] - q [ 0 ] ) * ( p [ 1 ] + q [ 1 ] );
+
+	}
+
+	float length = math::sqrt ( normal [ 0 ] * normal [ 0 ] + normal [ 1 ] * normal [ 1 ] + normal [ 2 ] * normal [ 2 ] );
+
+	if ( !( length > 0.0f ) )
+		return false;
+
+	for ( int32_t k = 0; k < 3; k++ )
+		normal [ k ] /= length;
+
+	return true;
+
+}
+
+int32_t assets::fill_holes ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, topology_edit& out, base::text& problem ) {
+
+	out = topology_edit ( );
+
+	base::list < int32_t > flat;
+	base::list < int32_t > starts;
+	int32_t holes = 0;
+
+	hole_loops ( mesh, vertices, flat, starts );
+
+	for ( uint32_t value : mesh.triangles )
+		out.triangles.push ( value );
+
+	for ( int32_t h = 0; h + 1 < starts.count ( ); h++ ) {
+
+		const int32_t* loop_data = flat.data ( ) + starts [ static_cast < size_t > ( h ) ];
+		int32_t loop_count = starts [ static_cast < size_t > ( h + 1 ) ] - starts [ static_cast < size_t > ( h ) ];
+		base::list < int32_t > loop;
+
+		for ( int32_t i = 0; i < loop_count; i++ )
+			loop.push ( loop_data [ i ] );
+
 		base::list < float > points;
 		float normal [ 3 ] = { };
 
@@ -677,24 +734,8 @@ int32_t assets::fill_holes ( const topology_mesh& mesh, const base::list < uint8
 			for ( int32_t k = 0; k < 3; k++ )
 				points.push ( mesh.positions [ static_cast < size_t > ( v ) * 3 + static_cast < size_t > ( k ) ] );
 
-		for ( int32_t i = 0; i < loop.count ( ); i++ ) {
-
-			const float* p = points.data ( ) + static_cast < size_t > ( i ) * 3;
-			const float* q = points.data ( ) + static_cast < size_t > ( ( i + 1 ) % loop.count ( ) ) * 3;
-
-			normal [ 0 ] += ( p [ 1 ] - q [ 1 ] ) * ( p [ 2 ] + q [ 2 ] );
-			normal [ 1 ] += ( p [ 2 ] - q [ 2 ] ) * ( p [ 0 ] + q [ 0 ] );
-			normal [ 2 ] += ( p [ 0 ] - q [ 0 ] ) * ( p [ 1 ] + q [ 1 ] );
-
-		}
-
-		float length = math::sqrt ( normal [ 0 ] * normal [ 0 ] + normal [ 1 ] * normal [ 1 ] + normal [ 2 ] * normal [ 2 ] );
-
-		if ( !( length > 0.0f ) )
+		if ( !loop_normal ( mesh, loop.data ( ), loop.count ( ), normal ) )
 			continue;
-
-		for ( float& value : normal )
-			value /= length;
 
 		base::list < int32_t > pieces;
 
