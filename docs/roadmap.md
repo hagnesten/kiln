@@ -15,4 +15,4 @@ Kiln's aim is a modeler with more mesh tools than Blender, faster on large meshe
 - importing animations;
 - angle-based unwrapping and hand-moving UVs in the UV pane; dropping vertices that decimation leaves unused;
 - adding and removing graph nodes and transitions;
-- matching the game's exact orthographic coverage for physics meshes; writing the 93 hulls whose true hull needs more than 255 half-edges exactly; one morph mesh whose grid is full.
+- matching the game's exact orthographic coverage for physics meshes; writing the 49 hulls whose true hull needs more than 255 half-edges exactly; one morph mesh whose grid is full.

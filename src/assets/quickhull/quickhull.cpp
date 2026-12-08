@@ -206,6 +206,24 @@ bool assets::build_quickhull ( const float* points, int32_t count, hull_result& 
 
 	}
 
+	auto edge_slot = [ & ] ( int32_t t, int32_t u, int32_t v ) {
+
+		const hull_triangle& tri = triangles [ static_cast < size_t > ( t ) ];
+
+		for ( int32_t e = 0; e < 3; e++ )
+			if ( tri.corners [ e ] == u && tri.corners [ ( e + 1 ) % 3 ] == v )
+				return e;
+
+		return -1;
+
+	};
+
+	for ( int32_t t = 0; t < 4; t++ )
+		for ( int32_t e = 0; e < 3; e++ )
+			for ( int32_t o = 0; o < 4; o++ )
+				if ( o != t && edge_slot ( o, triangles [ static_cast < size_t > ( t ) ].corners [ ( e + 1 ) % 3 ], triangles [ static_cast < size_t > ( t ) ].corners [ e ] ) >= 0 )
+					triangles [ static_cast < size_t > ( t ) ].neighbours [ e ] = o;
+
 	auto assign = [ & ] ( int32_t point, int32_t first ) {
 
 		int32_t target = -1;
@@ -238,6 +256,8 @@ bool assets::build_quickhull ( const float* points, int32_t count, hull_result& 
 		if ( i != a && i != b && i != c && i != d )
 			assign ( i, 0 );
 
+	base::list < int32_t > mark;
+
 	for ( int32_t guard = 0; guard < count * 8 + 64; guard++ ) {
 
 		int32_t face = -1;
@@ -265,39 +285,38 @@ bool assets::build_quickhull ( const float* points, int32_t count, hull_result& 
 
 		}
 
+		while ( mark.count ( ) < triangles.count ( ) )
+			mark.push ( -1 );
+
 		base::list < int32_t > visible;
-
-		for ( int32_t t = 0; t < triangles.count ( ); t++ )
-			if ( triangles [ static_cast < size_t > ( t ) ].alive && plane_distance ( points, apex, triangles [ static_cast < size_t > ( t ) ].normal, triangles [ static_cast < size_t > ( t ) ].offset ) > epsilon )
-				visible.push ( t );
-
 		base::list < int32_t > horizon;
 
-		for ( int32_t t : visible ) {
+		visible.push ( face );
+		mark [ static_cast < size_t > ( face ) ] = guard;
 
-			const hull_triangle& tri = triangles [ static_cast < size_t > ( t ) ];
+		for ( int32_t at = 0; at < visible.count ( ); at++ ) {
+
+			int32_t t = visible [ static_cast < size_t > ( at ) ];
 
 			for ( int32_t e = 0; e < 3; e++ ) {
 
-				int32_t u = tri.corners [ e ];
-				int32_t v = tri.corners [ ( e + 1 ) % 3 ];
-				bool shared = false;
+				const hull_triangle& tri = triangles [ static_cast < size_t > ( t ) ];
+				int32_t n = tri.neighbours [ e ];
 
-				for ( int32_t other : visible ) {
+				if ( n >= 0 && mark [ static_cast < size_t > ( n ) ] == guard )
+					continue;
 
-					const hull_triangle& next = triangles [ static_cast < size_t > ( other ) ];
+				if ( n >= 0 && plane_distance ( points, apex, triangles [ static_cast < size_t > ( n ) ].normal, triangles [ static_cast < size_t > ( n ) ].offset ) > epsilon ) {
 
-					for ( int32_t f = 0; f < 3 && !shared; f++ )
-						shared = next.corners [ f ] == v && next.corners [ ( f + 1 ) % 3 ] == u;
-
-				}
-
-				if ( !shared ) {
-
-					horizon.push ( u );
-					horizon.push ( v );
+					mark [ static_cast < size_t > ( n ) ] = guard;
+					visible.push ( n );
+					continue;
 
 				}
+
+				horizon.push ( tri.corners [ e ] );
+				horizon.push ( tri.corners [ ( e + 1 ) % 3 ] );
+				horizon.push ( n );
 
 			}
 
@@ -320,8 +339,42 @@ bool assets::build_quickhull ( const float* points, int32_t count, hull_result& 
 
 		int32_t first_new = triangles.count ( );
 
-		for ( int32_t h = 0; h + 1 < horizon.count ( ); h += 2 )
-			add_triangle ( horizon [ static_cast < size_t > ( h ) ], horizon [ static_cast < size_t > ( h + 1 ) ], apex );
+		for ( int32_t h = 0; h + 2 < horizon.count ( ); h += 3 ) {
+
+			int32_t u = horizon [ static_cast < size_t > ( h ) ];
+			int32_t v = horizon [ static_cast < size_t > ( h + 1 ) ];
+			int32_t outer = horizon [ static_cast < size_t > ( h + 2 ) ];
+			int32_t made = add_triangle ( u, v, apex );
+
+			triangles [ static_cast < size_t > ( made ) ].neighbours [ 0 ] = outer;
+
+			if ( outer >= 0 ) {
+
+				int32_t slot = edge_slot ( outer, v, u );
+
+				if ( slot >= 0 )
+					triangles [ static_cast < size_t > ( outer ) ].neighbours [ slot ] = made;
+
+			}
+
+		}
+
+		for ( int32_t t = first_new; t < triangles.count ( ); t++ )
+			for ( int32_t o = first_new; o < triangles.count ( ); o++ ) {
+
+				if ( o == t )
+					continue;
+
+				hull_triangle& tri = triangles [ static_cast < size_t > ( t ) ];
+				const hull_triangle& other = triangles [ static_cast < size_t > ( o ) ];
+
+				if ( other.corners [ 0 ] == tri.corners [ 1 ] )
+					tri.neighbours [ 1 ] = o;
+
+				if ( other.corners [ 1 ] == tri.corners [ 0 ] )
+					tri.neighbours [ 2 ] = o;
+
+			}
 
 		for ( int32_t point : orphans )
 			assign ( point, first_new );
