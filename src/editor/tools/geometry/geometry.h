@@ -6,7 +6,15 @@
 
 namespace models {
 
-	constexpr int32_t geometry_op_count = 9;
+	constexpr int32_t geometry_op_count = 12;
+
+	constexpr int32_t geometry_classic_count = 9;
+
+	constexpr int32_t geometry_loopcut_op = 9;
+
+	constexpr int32_t geometry_fill_op = 10;
+
+	constexpr int32_t geometry_knife_op = 11;
 
 	constexpr int32_t geometry_normals_op = 8;
 

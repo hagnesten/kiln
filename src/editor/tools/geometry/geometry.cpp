@@ -1,10 +1,12 @@
 #include "editor/tools/geometry/geometry.h"
 #include "assets/mesh_edit/mesh_edit.h"
 #include "assets/normals/normals.h"
+#include "assets/poly_loops/poly_loops.h"
+#include "base/utility/utility.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals" };
+const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife" };
 
 int32_t models::geometry_op_index ( const wchar_t* name ) {
 
@@ -44,6 +46,44 @@ int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh,
 		case 7:
 			return assets::flip_faces ( mesh, target.faces, out );
 
+		case geometry_loopcut_op: {
+
+			base::list < int32_t > canon;
+			int32_t picked [ 2 ] = { -1, -1 };
+			int32_t found = 0;
+
+			assets::canonical_vertices ( mesh, canon );
+
+			for ( int32_t v = 0; v < target.vertices.count ( ) && v < canon.count ( ); v++ ) {
+
+				if ( !target.vertices [ static_cast < size_t > ( v ) ] )
+					continue;
+
+				if ( found == 0 || ( found == 1 && canon [ static_cast < size_t > ( v ) ] != canon [ static_cast < size_t > ( picked [ 0 ] ) ] ) )
+					picked [ found++ ] = v;
+				else if ( found == 2 && canon [ static_cast < size_t > ( v ) ] != canon [ static_cast < size_t > ( picked [ 0 ] ) ] && canon [ static_cast < size_t > ( v ) ] != canon [ static_cast < size_t > ( picked [ 1 ] ) ] )
+					found = 3;
+
+			}
+
+			if ( found != 2 ) {
+
+				problem = base::text ( L"select the two vertices of one edge for a loop cut" );
+
+				return 0;
+
+			}
+
+			return assets::loop_cut ( mesh, picked [ 0 ], picked [ 1 ], base::max ( static_cast < int32_t > ( amount + 0.5f ), 1 ), out, problem );
+
+		}
+
+		case geometry_fill_op:
+			return assets::fill_holes ( mesh, target.vertices, out, problem );
+
+		case geometry_knife_op:
+			return assets::knife_plane ( mesh, target.faces, static_cast < int32_t > ( depth + 0.5f ), amount, out, problem );
+
 		default:
 			return 0;
 
@@ -59,7 +99,7 @@ int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < ver
 	if ( op < 0 || op >= geometry_op_count || selection.empty ( ) )
 		return 0;
 
-	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op;
+	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op;
 	int32_t meshes = assets::embedded_mesh_count ( doc );
 	base::list < geometry_target > targets;
 

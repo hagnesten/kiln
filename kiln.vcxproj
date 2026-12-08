@@ -89,6 +89,7 @@
     <ClCompile Include="src\assets\particles\particles.cpp" />
     <ClCompile Include="src\assets\phys_edit\phys_edit.cpp" />
     <ClCompile Include="src\assets\phys_mesh\phys_mesh.cpp" />
+    <ClCompile Include="src\assets\poly_loops\poly_loops.cpp" />
     <ClCompile Include="src\assets\quickhull\quickhull.cpp" />
     <ClCompile Include="src\assets\ragdoll\ragdoll.cpp" />
     <ClCompile Include="src\assets\remesh\remesh.cpp" />
@@ -161,6 +162,7 @@
     <ClCompile Include="src\editor\harness\normals_all\normals_all.cpp" />
     <ClCompile Include="src\editor\harness\phys_mesh_all\phys_mesh_all.cpp" />
     <ClCompile Include="src\editor\harness\physics_all\physics_all.cpp" />
+    <ClCompile Include="src\editor\harness\poly_all\poly_all.cpp" />
     <ClCompile Include="src\editor\harness\presets_all\presets_all.cpp" />
     <ClCompile Include="src\editor\harness\remesh_all\remesh_all.cpp" />
     <ClCompile Include="src\editor\harness\retarget_all\retarget_all.cpp" />
@@ -170,6 +172,7 @@
     <ClCompile Include="src\editor\harness\skeleton_all\skeleton_all.cpp" />
     <ClCompile Include="src\editor\harness\skin_all\skin_all.cpp" />
     <ClCompile Include="src\editor\harness\subdivide_all\subdivide_all.cpp" />
+    <ClCompile Include="src\editor\harness\transform_all\transform_all.cpp" />
     <ClCompile Include="src\editor\harness\uv_all\uv_all.cpp" />
     <ClCompile Include="src\editor\harness\vmdl_all\vmdl_all.cpp" />
     <ClCompile Include="src\editor\harness\vpk_all\vpk_all.cpp" />
@@ -233,6 +236,7 @@
     <ClCompile Include="src\editor\tools\subdivide\subdivide.cpp" />
     <ClCompile Include="src\editor\tools\templates\templates.cpp" />
     <ClCompile Include="src\editor\tools\thumbs\thumbs.cpp" />
+    <ClCompile Include="src\editor\tools\transform\transform.cpp" />
     <ClCompile Include="src\editor\tools\turntable\turntable.cpp" />
     <ClCompile Include="src\editor\tools\uv\uv.cpp" />
     <ClCompile Include="src\editor\tools\vmdl_out\vmdl_out.cpp" />
@@ -361,6 +365,7 @@
     <ClInclude Include="src\assets\particles\particles.h" />
     <ClInclude Include="src\assets\phys_edit\phys_edit.h" />
     <ClInclude Include="src\assets\phys_mesh\phys_mesh.h" />
+    <ClInclude Include="src\assets\poly_loops\poly_loops.h" />
     <ClInclude Include="src\assets\quickhull\quickhull.h" />
     <ClInclude Include="src\assets\ragdoll\ragdoll.h" />
     <ClInclude Include="src\assets\remesh\remesh.h" />
@@ -440,6 +445,7 @@
     <ClInclude Include="src\editor\harness\normals_all\normals_all.h" />
     <ClInclude Include="src\editor\harness\phys_mesh_all\phys_mesh_all.h" />
     <ClInclude Include="src\editor\harness\physics_all\physics_all.h" />
+    <ClInclude Include="src\editor\harness\poly_all\poly_all.h" />
     <ClInclude Include="src\editor\harness\presets_all\presets_all.h" />
     <ClInclude Include="src\editor\harness\remesh_all\remesh_all.h" />
     <ClInclude Include="src\editor\harness\retarget_all\retarget_all.h" />
@@ -449,6 +455,7 @@
     <ClInclude Include="src\editor\harness\skeleton_all\skeleton_all.h" />
     <ClInclude Include="src\editor\harness\skin_all\skin_all.h" />
     <ClInclude Include="src\editor\harness\subdivide_all\subdivide_all.h" />
+    <ClInclude Include="src\editor\harness\transform_all\transform_all.h" />
     <ClInclude Include="src\editor\harness\uv_all\uv_all.h" />
     <ClInclude Include="src\editor\harness\vmdl_all\vmdl_all.h" />
     <ClInclude Include="src\editor\harness\vpk_all\vpk_all.h" />
@@ -513,6 +520,7 @@
     <ClInclude Include="src\editor\tools\subdivide\subdivide.h" />
     <ClInclude Include="src\editor\tools\templates\templates.h" />
     <ClInclude Include="src\editor\tools\thumbs\thumbs.h" />
+    <ClInclude Include="src\editor\tools\transform\transform.h" />
     <ClInclude Include="src\editor\tools\turntable\turntable.h" />
     <ClInclude Include="src\editor\tools\uv\uv.h" />
     <ClInclude Include="src\editor\tools\vmdl_out\vmdl_out.h" />

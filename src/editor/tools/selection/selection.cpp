@@ -1,4 +1,5 @@
 #include "editor/tools/selection/selection.h"
+#include "assets/poly_loops/poly_loops.h"
 #include "editor/tools/mesh/mesh.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -122,7 +123,109 @@ int32_t models::editor::model_grow_selection ( ) {
 
 }
 
+int32_t models::editor::model_select_loop ( bool ring ) {
+
+	if ( model_selection.count ( ) < 2 || !model_refresh_spans ( ) )
+		return 0;
+
+	int32_t first = model_selection [ 0 ];
+	int32_t second = -1;
+	const vertex_span* span = nullptr;
+
+	for ( const vertex_span& candidate : model_spans )
+		if ( first >= candidate.first && first < candidate.first + candidate.count )
+			span = &candidate;
+
+	if ( !span )
+		return 0;
+
+	base::list < assets::topology_call > calls;
+	assets::topology_mesh mesh;
+	bool found = false;
+
+	if ( !assets::read_topology_calls ( model, span->mesh, calls ) )
+		return 0;
+
+	for ( const assets::topology_call& call : calls )
+		if ( !found && call.vertex_buffer == span->buffer )
+			found = assets::read_topology_mesh ( model, call, mesh );
+
+	if ( !found )
+		return 0;
+
+	assets::poly_quads quads;
+
+	assets::find_quads ( mesh, quads );
+
+	int32_t a = first - span->first;
+
+	for ( int32_t index : model_selection ) {
+
+		int32_t local = index - span->first;
+
+		if ( second < 0 && local >= 0 && local < span->count && local < quads.canon.count ( ) && quads.canon [ static_cast < size_t > ( local ) ] != quads.canon [ static_cast < size_t > ( a ) ] )
+			second = local;
+
+	}
+
+	if ( second < 0 )
+		return 0;
+
+	base::list < uint8_t > keep;
+
+	keep.fill ( static_cast < size_t > ( quads.canon.count ( ) ), 0 );
+
+	if ( ring ) {
+
+		base::list < int32_t > triangles;
+		base::list < int32_t > sides;
+
+		if ( !assets::edge_ring ( mesh, quads, a, second, triangles, sides ) )
+			return 0;
+
+		for ( int32_t i = 0; i < triangles.count ( ); i++ ) {
+
+			int32_t corners [ 4 ];
+
+			assets::quad_corners ( mesh, quads, triangles [ static_cast < size_t > ( i ) ], corners );
+
+			int32_t s = sides [ static_cast < size_t > ( i ) ];
+			const int32_t picks [ 4 ] = { corners [ s ], corners [ ( s + 1 ) % 4 ], corners [ ( s + 2 ) % 4 ], corners [ ( s + 3 ) % 4 ] };
+
+			for ( int32_t v : picks )
+				keep [ static_cast < size_t > ( quads.canon [ static_cast < size_t > ( v ) ] ) ] = 1;
+
+		}
+
+	} else {
+
+		base::list < int32_t > loop;
+
+		if ( !assets::edge_loop ( mesh, quads, a, second, loop ) )
+			return 0;
+
+		for ( int32_t c : loop )
+			keep [ static_cast < size_t > ( c ) ] = 1;
+
+	}
+
+	model_selection.clear ( );
+
+	for ( int32_t v = 0; v < span->count && v < quads.canon.count ( ); v++ )
+		if ( keep [ static_cast < size_t > ( quads.canon [ static_cast < size_t > ( v ) ] ) ] )
+			model_selection.push ( span->first + v );
+
+	sort_unique ( model_selection );
+	redraw ( 2 );
+
+	return model_selection.count ( );
+
+}
+
 int32_t models::editor::model_select_rule ( const wchar_t* rule, double value, bool add ) {
+
+	if ( base::same_text ( rule, L"loop" ) || base::same_text ( rule, L"ring" ) )
+		return model_select_loop ( base::same_text ( rule, L"ring" ) );
 
 	if ( !add )
 		model_selection.clear ( );

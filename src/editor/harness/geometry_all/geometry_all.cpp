@@ -38,9 +38,9 @@ bool harness::model_geometry_all_mode ( plugin::host& owner ) {
 	int32_t morph_edited = 0;
 	int32_t morph_refused = 0;
 	int32_t morph_listed = 0;
-	int32_t op_listed [ models::geometry_op_count ] = { };
-	int64_t op_runs [ models::geometry_op_count ] = { };
-	int64_t op_ok [ models::geometry_op_count ] = { };
+	int32_t op_listed [ models::geometry_classic_count ] = { };
+	int64_t op_runs [ models::geometry_classic_count ] = { };
+	int64_t op_ok [ models::geometry_classic_count ] = { };
 	int64_t vertices_added = 0;
 	int64_t normals_checked = 0;
 	int64_t triangles_added = 0;
@@ -387,7 +387,7 @@ bool harness::model_geometry_all_mode ( plugin::host& owner ) {
 				if ( candidate.buffer == call.vertex_buffer )
 					has_normals = candidate.normal_offset >= 0 && ( candidate.normal_format == assets::format_r32_uint || candidate.normal_format == assets::format_rgba8_unorm || candidate.normal_format == assets::format_rgba8_uint || candidate.normal_format == assets::format_float3 || candidate.normal_format == assets::format_float4 );
 
-		for ( int32_t op = 0; op < models::geometry_op_count && !failure; op++ ) {
+		for ( int32_t op = 0; op < models::geometry_classic_count && !failure; op++ ) {
 
 			if ( op == 6 && far < 0 )
 				continue;
@@ -404,7 +404,7 @@ bool harness::model_geometry_all_mode ( plugin::host& owner ) {
 				for ( int32_t k = 0; k < 3; k++ )
 					selection.push ( span->first + static_cast < int32_t > ( mesh.triangles [ static_cast < size_t > ( far * 3 + k ) ] ) );
 
-			float amounts [ models::geometry_op_count ] = { 2.0f, 0.25f, 0.25f, 0.0f, 1e6f, 0.0f, 0.0f, 0.0f };
+			float amounts [ models::geometry_classic_count ] = { 2.0f, 0.25f, 0.25f, 0.0f, 1e6f, 0.0f, 0.0f, 0.0f };
 			doc_history::doc_step step;
 			base::list < models::geometry_added > added;
 			int32_t done = models::geometry_doc ( doc, spans, selection, op, amounts [ op ], 1.0f, &step, added, problem );
@@ -597,7 +597,7 @@ bool harness::model_geometry_all_mode ( plugin::host& owner ) {
 
 	line.add ( L"models " ).number ( models ).add ( L" tested " ).number ( tested ).add ( L" all nine operations, reload counts and exact undo " ).number ( passed ).add ( L" skipped: meshlets " ).number ( skipped_meshlets ).add ( L" morphs " ).number ( skipped_morphs ).add ( L" other " ).number ( skipped_other ).add ( L" welds refused because they would empty a draw call " ).number ( refused ).add ( L" morph meshes tried " ).number ( morph_tested ).add ( L" extruded with the morph block unchanged, an identical reload and an exact undo " ).number ( morph_edited ).add ( L" refused for morph numbering " ).number ( morph_refused ).add ( L" vertices added " ).number ( vertices_added ).add ( L" written normals checked " ).number ( normals_checked ).add ( L" triangles changed " ).number ( triangles_added );
 
-	for ( int32_t op = 0; op < models::geometry_op_count; op++ )
+	for ( int32_t op = 0; op < models::geometry_classic_count; op++ )
 		line.add ( L" | " ).add ( models::geometry_op_names [ op ] ).add ( L" " ).number ( op_ok [ op ] ).add ( L"/" ).number ( op_runs [ op ] );
 
 	append ( report, line );

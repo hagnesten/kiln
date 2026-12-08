@@ -53,7 +53,7 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_effect` | `row`, `path` | Plays a particle system with control point 0 on an attachment row, and reports how many particles it reaches and where they are. An empty path stops it. |
 | `model_fit_hitbox` | `row` | Fits a hitbox to the vertices weighted to its bone. Boxes take the bounds; capsules run along the longest side. |
 | `model_transform_mesh` | `mesh`, `x`, `y`, `z`, `scale` (1) | Moves and scales one mesh about its bounds center, in Source units. One undo step. |
-| `model_select` | `rule`, `value`, `add` | Selects vertices: `mesh` (mesh number), `above` or `below` (a height), `grow` or `clear`. Returns the count. |
+| `model_select` | `rule`, `value`, `add` | Selects vertices: `mesh` (mesh number), `above` or `below` (a height), `grow`, `clear`, `loop` or `ring` (through the edge between the first two selected vertices). Returns the count. |
 | `model_move_selection` | `x`, `y`, `z`, `scale` (1) | Moves and scales the selected vertices about their center. |
 | `model_delete_faces` | | Deletes the faces whose three corners are all selected. |
 | `model_bind_vertices` | `bone` | Binds the selected vertices fully to a bone, adding it to the mesh's remapping table when needed. |
@@ -87,7 +87,7 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_subdivide` | `mesh`, `call`, `levels` | Loop subdivision of one draw call, one to three levels; seams welded, open edges kept as creases, UVs and skin weights interpolated, normals recomputed. |
 | `model_sculpt` | `brush`, `points`, `radius`, `strength`, `mirror`, `delta`, `subtract`, `mesh`, `call` | One sculpt stroke: draw, clay, inflate, blob, smooth, flatten, scrape, pinch, crease, grab or layer, on front faces with a smooth falloff; seams welded, normals recomputed. |
 | `model_view` | `mode` | Viewport mode: lit, albedo, normals, uv, clay or wireframe. |
-| `model_geometry` | `op`, `amount`, `depth` | Extrude, inset, bevel, split, weld, mirror, bridge, flip or normals on the selected vertices as one undo step; new vertices get recomputed normals and become the selection. |
+| `model_geometry` | `op`, `amount`, `depth` | Extrude, inset, bevel, split, weld, mirror, bridge, flip, normals, loopcut (amount = cuts), fill (closes holes bordering the selection) or knife (amount = offset, depth = axis) on the selected vertices as one undo step; new vertices get recomputed normals and become the selection. |
 | `model_brush` | `bone`, `vertex`, `radius`, `strength`, `subtract` | One weight brush dab around a vertex with a smooth falloff, as one undo step. |
 | `model_import_mesh` | `path`, `mesh`, `call`, `skeleton` | Imports new geometry from a `.glb`, `.obj`, `.smd` or `.dmx` into a draw call, adding the file's missing bones. |
 | `model_physics_mesh` | `row`, `from` | Rebuilds a physics mesh's tree, or builds the mesh from the selected faces. |
@@ -126,3 +126,4 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_boolean` | Combines a draw call with another call in the same vertex buffer, or a sphere or box, by union, subtract or intersect into one closed surface as one undo step; vertices on a shape lie exactly on it and attributes come from the nearest original triangle. |
 | `model_new_empty` | Starts a model from nothing: a box, sphere, cylinder or plane in a `.vmdl_c` that Kiln writes block by block, with no archive or template. |
 | `model_import_new` | Turns a `.glb`, `.obj`, `.smd` or `.dmx` file into a new model written from nothing. |
+| `model_transform_selection` | Moves, turns (degrees about x, y, z) and scales the selection about its center as one undo step, with an optional proportional falloff radius and a grid snap for the move. |
