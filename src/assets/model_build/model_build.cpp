@@ -4,6 +4,7 @@
 #include "assets/vmdl/vmdl.h"
 #include "assets/mesh_edit/mesh_edit.h"
 #include "assets/skeleton_edit/skeleton_edit.h"
+#include "assets/hull_write/hull_write.h"
 #include "base/murmur/murmur.h"
 #include "base/writer/writer.h"
 #include "base/utf8/utf8.h"
@@ -362,6 +363,92 @@ void assets::bind_to_root ( build_model& model ) {
 			part.weights [ static_cast < size_t > ( v ) * 4 ] = 1.0f;
 
 	}
+
+}
+
+bool assets::build_physics_hull ( editable_doc& doc, int32_t block, const build_model& model, base::text& problem ) {
+
+	kv3_tree& tree = doc.blocks [ static_cast < size_t > ( block ) ].tree;
+	int32_t parts = tree_child ( tree, tree.root, L"m_parts" );
+	int32_t part = parts >= 0 && !tree.items [ static_cast < size_t > ( parts ) ].children.empty ( ) ? tree.items [ static_cast < size_t > ( parts ) ].children [ 0 ] : -1;
+	int32_t shape = tree_child ( tree, part, L"m_rnShape" );
+	int32_t hulls = tree_child ( tree, shape, L"m_hulls" );
+	int32_t entry = hulls >= 0 && !tree.items [ static_cast < size_t > ( hulls ) ].children.empty ( ) ? tree.items [ static_cast < size_t > ( hulls ) ].children [ 0 ] : -1;
+	int32_t hull = tree_child ( tree, entry, L"m_Hull" );
+	base::list < float > points;
+
+	for ( const build_part& item : model.parts )
+		for ( float value : item.positions )
+			points.push ( value );
+
+	base::list < float > support;
+
+	if ( points.count ( ) / 3 > build_hull_points )
+		support_points ( points.data ( ), points.count ( ) / 3, 40, support );
+	else
+		support = points;
+
+	if ( hull < 0 || support.count ( ) < 12 || !store_hull ( tree, hull, support.data ( ), support.count ( ) / 3 ) ) {
+
+		problem = base::text ( L"the collision hull could not be built; the model may be flat" );
+
+		return false;
+
+	}
+
+	hull_mesh solid;
+
+	if ( !read_hull_mesh ( tree, hull, solid ) || !hull_mesh_valid ( solid ) || !( hull_mesh_volume ( solid ) > 1e-6 ) ) {
+
+		problem = base::text ( L"the collision hull is not a closed solid; the model may be flat" );
+
+		return false;
+
+	}
+
+	double volume = tree_number ( tree, hull, L"m_flVolume", 0.0 );
+	int32_t bounds = tree_child ( tree, hull, L"m_Bounds" );
+	int32_t low_item = tree_child ( tree, bounds, L"m_vMinBounds" );
+	int32_t high_item = tree_child ( tree, bounds, L"m_vMaxBounds" );
+	int32_t centroid_item = tree_child ( tree, hull, L"m_vCentroid" );
+	double size [ 3 ] = { };
+	double centroid [ 3 ] = { };
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		auto value_at = [ & ] ( int32_t vector ) {
+
+			return vector >= 0 && k < tree.items [ static_cast < size_t > ( vector ) ].children.count ( ) ? tree.items [ static_cast < size_t > ( tree.items [ static_cast < size_t > ( vector ) ].children [ static_cast < size_t > ( k ) ] ) ].real : 0.0;
+
+		};
+
+		size [ k ] = value_at ( high_item ) - value_at ( low_item );
+		centroid [ k ] = value_at ( centroid_item );
+
+	}
+
+	int32_t mass = tree_child ( tree, part, L"m_flMass" );
+	int32_t inertia = tree_child ( tree, hull, L"m_MassProperties" );
+
+	if ( mass >= 0 )
+		tree_set_number ( tree, mass, base::max ( volume * build_density, 0.01 ) );
+
+	if ( inertia >= 0 && tree.items [ static_cast < size_t > ( inertia ) ].children.count ( ) == 12 ) {
+
+		const double diagonal [ 3 ] = { volume * ( size [ 1 ] * size [ 1 ] + size [ 2 ] * size [ 2 ] ) / 12.0, volume * ( size [ 0 ] * size [ 0 ] + size [ 2 ] * size [ 2 ] ) / 12.0, volume * ( size [ 0 ] * size [ 0 ] + size [ 1 ] * size [ 1 ] ) / 12.0 };
+
+		for ( int32_t row = 0; row < 3; row++ )
+			for ( int32_t column = 0; column < 4; column++ ) {
+
+				double value = column == 3 ? centroid [ row ] : ( column == row ? diagonal [ row ] : 0.0 );
+
+				tree_set_number ( tree, tree.items [ static_cast < size_t > ( inertia ) ].children [ static_cast < size_t > ( row * 4 + column ) ], value );
+
+			}
+
+	}
+
+	return true;
 
 }
 
@@ -731,15 +818,53 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 	if ( !build_vertex_block ( model, buffers.raw, problem ) )
 		return false;
 
-	base::writer control;
-
 	wchar_t mesh_name [ 256 ] = { };
 	int32_t name_length = 0;
 
 	for ( ; stem [ name_length ] && stem [ name_length ] != L'.' && name_length < 255; name_length++ )
 		mesh_name [ name_length ] = stem [ name_length ];
 
-	control.add ( kv3_text_header ).add ( L"\n{\nembedded_meshes =\n[\n{\nname = \"" ).add ( mesh_name ).add ( L"_lod0\"\nmesh_index = 0\ndata_block = 0\nvbib_block = 1\nmorph_block = -1\nmorph_texture = resource:\"\"\n},\n]\npool_size_hint_mesh = 240\npool_size_hint = 240\n}\n" );
+	int32_t physics_index = -1;
+
+	if ( model.collision ) {
+
+		base::writer physics;
+		uint32_t surface_hash = base::murmur2_lower ( build_surface, base::murmur_seed );
+		uint32_t group_hash = base::murmur2_lower ( L"default", base::murmur_seed );
+
+		physics.add ( kv3_text_header ).add ( L"\n{\nm_nFlags = 0\nm_nRefCounter = 0\nm_bonesHash = [ ]\nm_boneNames = [ ]\nm_indexNames = [ ]\nm_indexHash = [ ]\nm_bindPose = [ ]\nm_parts =\n[\n{\nm_nFlags = 0\nm_flMass = 1.0\nm_rnShape =\n{\nm_spheres = [ ]\nm_capsules = [ ]\nm_hulls =\n[\n{\nm_nCollisionAttributeIndex = 0\nm_nSurfacePropertyIndex = 0\nm_UserFriendlyName = \"" ).add ( mesh_name ).add ( L"_hull\"\nm_Hull =\n{\n" );
+		physics.add ( L"m_vCentroid = [ 0.0, 0.0, 0.0 ]\nm_flMaxAngularRadius = 0.0\nm_Bounds = { m_vMinBounds = [ 0.0, 0.0, 0.0 ] m_vMaxBounds = [ 0.0, 0.0, 0.0 ] }\nm_vOrthographicAreas = [ 1.0, 1.0, 1.0 ]\nm_MassProperties = [ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 ]\nm_flVolume = 0.0\nm_flSurfaceArea = 0.0\nm_nFlags = 1\nm_pRegionSVM = null\n" );
+		physics.add ( L"m_Vertices = #[ 00 ]\nm_VertexPositions = #[ 00 00 00 00 ]\nm_Edges = #[ 00 00 00 00 ]\nm_Faces = #[ 00 ]\nm_Planes = #[ 00 00 00 00 ]\n}\n},\n]\nm_meshes = [ ]\nm_CollisionAttributeIndices = [ ]\n}\nm_nCollisionAttributeIndex = 0\nm_nReserved = 0\nm_flInertiaScale = 1.0\nm_flLinearDamping = 0.0\nm_flAngularDamping = 0.0\nm_bOverrideMassCenter = false\nm_vMassCenterOverride = [ 0.0, 0.0, 0.0 ]\n},\n]\n" );
+		physics.add ( L"m_constraints2 = [ ]\nm_joints = [ ]\nm_pFeModel = null\nm_boneParents = [ ]\nm_surfacePropertyHashes = [ " ).number ( surface_hash ).add ( L" ]\nm_collisionAttributes =\n[\n{\nm_CollisionGroup = " ).number ( group_hash ).add ( L"\nm_InteractAs = [ ]\nm_InteractWith = [ ]\nm_InteractExclude = [ ]\nm_CollisionGroupString = \"default\"\nm_InteractAsStrings = [ ]\nm_InteractWithStrings = [ ]\nm_InteractExcludeStrings = [ ]\n},\n]\nm_debugPartNames = [ ]\nm_embeddedKeyvalues = \"\"\n}\n" );
+
+		editable_block& physics_block = add_block ( "PHYS" );
+
+		physics_block.structured = true;
+
+		if ( !parse ( physics, physics_block.tree ) )
+			return false;
+
+		physics_index = out.blocks.count ( ) - 1;
+
+		base::text hull_problem;
+
+		if ( !build_physics_hull ( out, physics_index, model, hull_problem ) ) {
+
+			out.blocks.pop ( );
+			physics_index = -1;
+
+		}
+
+	}
+
+	base::writer control;
+
+	control.add ( kv3_text_header ).add ( L"\n{\nembedded_meshes =\n[\n{\nname = \"" ).add ( mesh_name ).add ( L"_lod0\"\nmesh_index = 0\ndata_block = 0\nvbib_block = 1\nmorph_block = -1\nmorph_texture = resource:\"\"\n},\n]\npool_size_hint_mesh = 240\n" );
+
+	if ( physics_index >= 0 )
+		control.add ( L"embedded_physics = { phys_data_block = " ).number ( physics_index ).add ( L" }\npool_size_hint_physics = 608\n" );
+
+	control.add ( L"pool_size_hint = 240\n}\n" );
 
 	editable_block& control_block = add_block ( "CTRL" );
 

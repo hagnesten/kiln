@@ -13,6 +13,8 @@ namespace harness {
 
 	bool check_built_model ( const assets::build_model& built, int32_t& vertex_moves, float& normal_error, base::text& problem );
 
+	extern int32_t hulls_checked;
+
 	bool model_build_all_mode ( plugin::host& owner );
 
 }

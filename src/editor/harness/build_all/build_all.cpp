@@ -9,11 +9,14 @@
 #include "assets/mesh_import/mesh_import.h"
 #include "assets/normals/normals.h"
 #include "assets/skeleton_edit/skeleton_edit.h"
+#include "assets/hull_write/hull_write.h"
 #include "assets/model/model.h"
 #include "platform/files/files.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
+#include "base/clock/clock.h"
+#include "base/clock/clock.h"
 
 void harness::winding_votes ( const base::list < float >& positions, const base::list < uint32_t >& triangles, const base::list < float >& normals, int64_t& agree, int64_t& disagree ) {
 
@@ -41,6 +44,8 @@ void harness::winding_votes ( const base::list < float >& positions, const base:
 	}
 
 }
+
+int32_t harness::hulls_checked = 0;
 
 bool harness::check_built_model ( const assets::build_model& built, int32_t& vertex_moves, float& normal_error, base::text& problem ) {
 
@@ -276,6 +281,50 @@ bool harness::check_built_model ( const assets::build_model& built, int32_t& ver
 
 	}
 
+	int32_t physics_block = assets::editable_doc_block ( reloaded, "PHYS" );
+
+	if ( physics_block >= 0 ) {
+
+		const assets::kv3_tree& tree = reloaded.blocks [ static_cast < size_t > ( physics_block ) ].tree;
+		int32_t parts = assets::tree_child ( tree, tree.root, L"m_parts" );
+		int32_t part = parts >= 0 && !tree.items [ static_cast < size_t > ( parts ) ].children.empty ( ) ? tree.items [ static_cast < size_t > ( parts ) ].children [ 0 ] : -1;
+		int32_t hulls = assets::tree_child ( tree, assets::tree_child ( tree, part, L"m_rnShape" ), L"m_hulls" );
+		int32_t hull = hulls >= 0 && !tree.items [ static_cast < size_t > ( hulls ) ].children.empty ( ) ? assets::tree_child ( tree, tree.items [ static_cast < size_t > ( hulls ) ].children [ 0 ], L"m_Hull" ) : -1;
+		assets::hull_mesh solid;
+
+		if ( hull < 0 || !assets::read_hull_mesh ( tree, hull, solid ) || !assets::hull_mesh_valid ( solid ) || !( assets::hull_mesh_volume ( solid ) > 0.0 ) ) {
+
+			problem = base::text ( L"the collision hull is missing or not a closed convex solid" );
+
+			return false;
+
+		}
+
+		for ( const assets::build_part& part_item : built.parts )
+			for ( int32_t v = 0; v < part_item.positions.count ( ) / 3; v++ ) {
+
+				const float* p = part_item.positions.data ( ) + static_cast < size_t > ( v ) * 3;
+
+				for ( int32_t f = 0; f + 3 < solid.planes.count ( ); f += 4 ) {
+
+					float distance = solid.planes [ static_cast < size_t > ( f ) ] * p [ 0 ] + solid.planes [ static_cast < size_t > ( f + 1 ) ] * p [ 1 ] + solid.planes [ static_cast < size_t > ( f + 2 ) ] * p [ 2 ] - solid.planes [ static_cast < size_t > ( f + 3 ) ];
+
+					if ( distance > 1e-2f ) {
+
+						problem = base::text ( base::writer ( ).add ( L"a vertex lies outside the collision hull by " ).fixed ( distance, 4 ).text ( ) );
+
+						return false;
+
+					}
+
+				}
+
+			}
+
+		hulls_checked++;
+
+	}
+
 	if ( vertex_moves ) {
 
 		problem = base::text ( base::writer ( ).number ( vertex_moves ).add ( L" vertices read back at other positions" ).text ( ) );
@@ -389,6 +438,13 @@ bool harness::model_build_all_mode ( plugin::host& owner ) {
 
 	}
 
+	int32_t stride = build_model_stride;
+
+	int64_t stride_value = 0;
+
+	if ( argument ( L"--model-stride" ) && base::parse_integer ( argument ( L"--model-stride" ), stride_value ) )
+		stride = base::max ( static_cast < int32_t > ( stride_value ), 1 );
+
 	int64_t game_agree = 0;
 	int64_t game_disagree = 0;
 	platform::mapping map;
@@ -410,7 +466,7 @@ bool harness::model_build_all_mode ( plugin::host& owner ) {
 			if ( !assets::ends_with_folded ( entry.path.get ( ), L".vmdl_c" ) )
 				continue;
 
-			if ( models++ % build_model_stride )
+			if ( models++ % stride )
 				continue;
 
 			base::list < uint8_t > bytes;
@@ -490,8 +546,21 @@ bool harness::model_build_all_mode ( plugin::host& owner ) {
 			int32_t moves = 0;
 			float normal = 0.0f;
 			base::text problem;
+			double started = base::seconds ( );
+			base::writer current_path;
+			base::list < char > current;
 
-			if ( !check_built_model ( built, moves, normal, problem ) ) {
+			current_path.add ( out_path ).add ( L".current" );
+			append ( current, base::writer ( ).add ( entry.path.get ( ) ).add ( L" vertices " ).number ( source.vertex_count ) );
+			write_text ( current_path.text ( ), current );
+
+			bool good = check_built_model ( built, moves, normal, problem );
+			double spent = base::seconds ( ) - started;
+
+			if ( spent > 1.0 )
+				append ( report, base::writer ( ).add ( L"SLOW " ).fixed ( spent, 1 ).add ( L" s " ).add ( entry.path.get ( ) ).add ( L" vertices " ).number ( source.vertex_count ) );
+
+			if ( !good ) {
 
 				if ( listed++ < 30 )
 					append ( report, base::writer ( ).add ( L"FAIL " ).add ( entry.path.get ( ) ).add ( L": " ).add ( problem.get ( ) ) );
@@ -515,7 +584,7 @@ bool harness::model_build_all_mode ( plugin::host& owner ) {
 		append ( report, base::writer ( ).add ( L"FAIL primitive winding is the opposite of the game's: primitives agree " ).number ( shape_agree ).add ( L" disagree " ).number ( shape_disagree ) );
 
 	append ( report, base::writer ( ).add ( L"game triangles whose winding agrees with their stored normals " ).number ( game_agree ).add ( L" disagree " ).number ( game_disagree ).add ( L"; primitive triangles agree " ).number ( shape_agree ).add ( L" disagree " ).number ( shape_disagree ) );
-	append ( report, base::writer ( ).add ( L"primitives " ).number ( shapes ).add ( L" built from nothing, loaded with every vertex, index, part and material exact and saved back byte for byte " ).number ( shapes_passed ).add ( L" game draw calls (every " ).number ( build_model_stride ).add ( L"th of " ).number ( models ).add ( L" models) rebuilt into new .vmdl_c files " ).number ( tested ).add ( L" exact " ).number ( passed ).add ( L" vertices " ).number ( vertices ).add ( L" worst normal error " ).fixed ( worst_normal, 5 ) );
+	append ( report, base::writer ( ).add ( L"primitives " ).number ( shapes ).add ( L" built from nothing, loaded with every vertex, index, part and material exact and saved back byte for byte " ).number ( shapes_passed ).add ( L" game draw calls (every " ).number ( build_model_stride ).add ( L"th of " ).number ( models ).add ( L" models) rebuilt into new .vmdl_c files " ).number ( tested ).add ( L" exact " ).number ( passed ).add ( L" vertices " ).number ( vertices ).add ( L" worst normal error " ).fixed ( worst_normal, 5 ).add ( L" collision hulls written and checked " ).number ( hulls_checked ) );
 	write_text ( out_path, report );
 
 	return true;

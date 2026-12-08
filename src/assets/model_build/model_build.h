@@ -44,13 +44,22 @@ namespace assets {
 
 	};
 
+	constexpr float build_density = 0.00215f;
+
+	constexpr int32_t build_hull_points = 512;
+
+	constexpr const wchar_t* build_surface = L"default";
+
 	struct build_model {
 
 		base::text path;
 		base::list < build_part > parts;
 		base::list < build_bone > bones;
+		bool collision = true;
 
 	};
+
+	bool build_physics_hull ( editable_doc& doc, int32_t block, const build_model& model, base::text& problem );
 
 	void quantize_weights ( const float* weights, uint8_t* out );
 

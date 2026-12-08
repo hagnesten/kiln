@@ -5,10 +5,123 @@
 #include "assets/editable_doc/editable_doc.h"
 #include "assets/kv3_text/kv3_text.h"
 #include "assets/model/model.h"
+#include "assets/hull_write/hull_write.h"
+#include "assets/mesh_topology/mesh_topology.h"
+#include "base/clock/clock.h"
 #include "platform/files/files.h"
 #include "base/files/files.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
+
+bool harness::hull_probe_mode ( plugin::host& owner ) {
+
+	bind ( owner );
+
+	const wchar_t* archive_path = argument ( L"--hull-probe" );
+	const wchar_t* entry_path = argument ( L"--model-entry" );
+	const wchar_t* out_path = argument ( L"--dump-out" );
+
+	if ( !archive_path || !entry_path || !out_path )
+		return false;
+
+	base::list < char > report;
+	platform::mapping map;
+	assets::asset_archive archive;
+
+	auto note = [ & ] ( const wchar_t* stage, double started ) {
+
+		append ( report, base::writer ( ).add ( stage ).add ( L" " ).fixed ( base::seconds ( ) - started, 3 ).add ( L" s" ) );
+		write_text ( out_path, report );
+
+	};
+
+	if ( !platform::map_file ( archive_path, false, map ) || !assets::open_archive_view ( map.data, map.size, L"probe", archive ) )
+		return true;
+
+	map_archive_parts ( archive_path, archive );
+
+	for ( int32_t i = 0; i < archive.entries.count ( ); i++ ) {
+
+		if ( !base::same_text ( archive.entries [ static_cast < size_t > ( i ) ].path.get ( ), entry_path ) )
+			continue;
+
+		base::list < uint8_t > bytes;
+		assets::editable_doc doc;
+		base::list < assets::topology_call > calls;
+		assets::topology_mesh mesh;
+
+		if ( !assets::extract_asset ( archive, i, bytes ) || !assets::load_editable_doc ( bytes.data ( ), static_cast < uint64_t > ( bytes.count ( ) ), doc ) || !assets::read_topology_calls ( doc, 0, calls ) || calls.empty ( ) || !assets::read_topology_mesh ( doc, calls [ 0 ], mesh ) )
+			break;
+
+		const float* points = mesh.positions.data ( );
+		int32_t count = mesh.vertex_count;
+		assets::hull_result hull;
+		double started = base::seconds ( );
+
+		append ( report, base::writer ( ).add ( L"points " ).number ( count ) );
+		note ( L"start", started );
+		bool quick = assets::build_quickhull ( points, count, hull );
+
+		note ( quick ? L"build_quickhull ok" : L"build_quickhull failed", started );
+
+		bool convex = quick && assets::hull_is_convex ( points, count, hull, assets::hull_epsilon ( points, count ) );
+
+		note ( convex ? L"hull_is_convex yes" : L"hull_is_convex no", started );
+
+		if ( !convex ) {
+
+			bool plane = assets::build_plane_hull ( points, count, hull );
+
+			note ( plane ? L"build_plane_hull ok" : L"build_plane_hull failed", started );
+
+		}
+
+		assets::merge_flush_faces ( points, hull );
+		note ( L"merge_flush_faces", started );
+
+		bool closed = assets::hull_is_closed ( hull );
+
+		note ( closed ? L"hull_is_closed yes" : L"hull_is_closed no", started );
+
+		if ( !closed ) {
+
+			assets::hull_result exact;
+			bool done = assets::build_exact_hull ( points, count, exact );
+
+			note ( done ? L"build_exact_hull ok" : L"build_exact_hull failed", started );
+
+		}
+		assets::drop_collinear ( points, hull );
+		note ( L"drop_collinear", started );
+		assets::insert_t_junctions ( points, hull );
+		note ( L"insert_t_junctions", started );
+		assets::orient_faces ( points, hull );
+		note ( L"orient_faces", started );
+		assets::orient_by_neighbours ( points, hull );
+		note ( L"orient_by_neighbours", started );
+		assets::close_open_edges ( hull );
+		note ( L"close_open_edges", started );
+
+		assets::hull_mesh solid;
+
+		assets::build_hull_mesh ( points, hull, solid );
+		note ( L"build_hull_mesh", started );
+
+		base::list < float > support;
+
+		assets::support_points ( points, count, 40, support );
+		note ( L"support_points", started );
+		append ( report, base::writer ( ).add ( L"support count " ).number ( support.count ( ) / 3 ) );
+
+		break;
+
+	}
+
+	write_text ( out_path, report );
+
+	return true;
+
+}
 
 bool harness::model_dump_mode ( plugin::host& owner ) {
 

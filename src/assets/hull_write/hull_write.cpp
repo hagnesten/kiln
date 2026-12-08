@@ -309,7 +309,12 @@ int32_t assets::close_open_edges ( hull_result& hull ) {
 
 	};
 
+	int32_t budget = 0;
+
 	auto search = [ & ] ( auto& self, int32_t at, int32_t target ) -> bool {
+
+		if ( --budget < 0 )
+			return false;
 
 		if ( at == target && path.count ( ) > 1 ) {
 
@@ -372,6 +377,7 @@ int32_t assets::close_open_edges ( hull_result& hull ) {
 				path.clear ( );
 				found.clear ( );
 				path.push ( w );
+				budget = hull_search_budget;
 
 				if ( !search ( search, w, u ) || found.count ( ) < 3 )
 					continue;

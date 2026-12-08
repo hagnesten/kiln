@@ -5,6 +5,8 @@
 
 namespace assets {
 
+	constexpr int32_t hull_search_budget = 20000;
+
 	struct half_edge {
 
 		int32_t next = -1;
