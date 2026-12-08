@@ -214,6 +214,8 @@ namespace plugin {
 
 		virtual void ring ( math::vec2 center, float radius, float width, float start, float sweep, render::color tint ) = 0;
 
+		virtual void line ( math::vec2 from, math::vec2 to, float width, render::color tint ) = 0;
+
 		virtual void push_clip ( math::rect area ) = 0;
 
 		virtual void pop_clip ( ) = 0;

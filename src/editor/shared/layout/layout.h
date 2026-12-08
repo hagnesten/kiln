@@ -27,6 +27,10 @@ namespace layout {
 
 	constexpr int32_t file_room = 4096;
 
+	constexpr float area_gap = 2.0f;
+
+	constexpr float area_round = 6.0f;
+
 	struct pane_spec {
 
 		const char* key = "";
@@ -95,6 +99,8 @@ namespace layout {
 	void handles ( dock& layout, plugin::kit& kit );
 
 	void overlay ( dock& layout, plugin::kit& kit );
+
+	void frame_area ( plugin::kit& kit, math::rect area );
 
 	int32_t slot_count ( const dock& layout, edge side );
 

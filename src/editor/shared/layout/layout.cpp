@@ -574,6 +574,18 @@ void layout::handles ( dock& layout, plugin::kit& kit ) {
 
 }
 
+void layout::frame_area ( plugin::kit& kit, math::rect area ) {
+
+	plugin::painter& c = kit.paint ( );
+	float reach = ( area_round + area_gap ) * 0.75f + 1.0f;
+	math::rect outer ( area.x - reach, area.y - reach, area.w + reach * 2.0f, area.h + reach * 2.0f );
+
+	c.push_clip ( area );
+	c.outline ( outer, area_round + area_gap + reach, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), area_gap + reach, kit.ink ( plugin::tone::SUNKEN ) );
+	c.pop_clip ( );
+
+}
+
 void layout::overlay ( dock& layout, plugin::kit& kit ) {
 
 	plugin::painter& c = kit.paint ( );
@@ -582,26 +594,13 @@ void layout::overlay ( dock& layout, plugin::kit& kit ) {
 
 		const pane& item = layout.panes [ i ];
 
-		if ( !item.shown || item.area.w < 1.0f || item.area.h < 1.0f )
-			continue;
-
-		switch ( item.side ) {
-
-			case edge::LEFT: c.fill ( math::rect ( item.area.right ( ) - 1.0f, item.area.y, 1.0f, item.area.h ), 0.0f, kit.ink ( plugin::tone::LINE ) ); break;
-			case edge::RIGHT: c.fill ( math::rect ( item.area.x, item.area.y, 1.0f, item.area.h ), 0.0f, kit.ink ( plugin::tone::LINE ) ); break;
-			case edge::TOP: c.fill ( math::rect ( item.area.x, item.area.bottom ( ) - 1.0f, item.area.w, 1.0f ), 0.0f, kit.ink ( plugin::tone::LINE ) ); break;
-			default: c.fill ( math::rect ( item.area.x, item.area.y, item.area.w, 1.0f ), 0.0f, kit.ink ( plugin::tone::LINE ) ); break;
-
-		}
-
-		bool stacked_after = horizontal ( item.side ) ? item.area.y > layout.body.y + 0.5f : item.area.x > layout.center.x + 0.5f;
-
-		if ( horizontal ( item.side ) && stacked_after )
-			c.fill ( math::rect ( item.area.x, item.area.y, item.area.w, 1.0f ), 0.0f, kit.ink ( plugin::tone::LINE ) );
-		else if ( !horizontal ( item.side ) && stacked_after )
-			c.fill ( math::rect ( item.area.x, item.area.y, 1.0f, item.area.h ), 0.0f, kit.ink ( plugin::tone::LINE ) );
+		if ( item.shown && item.area.w >= 1.0f && item.area.h >= 1.0f )
+			frame_area ( kit, item.area );
 
 	}
+
+	if ( layout.center.w >= 1.0f && layout.center.h >= 1.0f )
+		frame_area ( kit, layout.center );
 
 	if ( layout.dragging < 0 || !layout.moving )
 		return;

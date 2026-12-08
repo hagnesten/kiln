@@ -1,0 +1,99 @@
+#include "shell/start/start.h"
+#include "shell/app/app.h"
+#include "shell/theme/theme.h"
+#include "shell/chrome/chrome.h"
+#include "shell/style/icons/icons.h"
+#include "editor/core/core.h"
+#include "base/writer/writer.h"
+
+const wchar_t* const shell::template_keys [ template_count ] = { L"prop", L"character", L"weapon", L"knife", L"chicken", L"hostage" };
+
+const wchar_t* const shell::template_titles [ template_count ] = { L"Static prop", L"Character", L"Rifle", L"Knife", L"Small creature", L"Civilian" };
+
+const wchar_t* const shell::template_notes [ template_count ] = { L"Mesh, collision hull and LODs", L"Skinned, with hitboxes and joints", L"World weapon with attachments", L"Knife with its viewmodel rig", L"Animated, skinned and ragdolled", L"Civilian character rig" };
+
+const uint32_t shell::template_glyphs [ template_count ] = { icons::PACKAGE, icons::PERSON, icons::BOLT, icons::PENCIL, icons::STAR, icons::PERSON };
+
+void shell::app::draw_start ( math::rect area ) {
+
+	canvas.fill ( area, 0.0f, ink ( plugin::tone::SUNKEN ) );
+
+	math::rect inner ( area.x + 2.0f, area.y + 2.0f, area.w - 4.0f, area.h - 4.0f );
+
+	canvas.fill ( inner, 6.0f, ink ( plugin::tone::BASE ) );
+
+	float column = base::min ( start_column + 420.0f, inner.w - 80.0f );
+	float left = math::round ( inner.center ( ).x - column * 0.5f );
+	float top = math::round ( base::max ( inner.y + 48.0f, inner.center ( ).y - 250.0f ) );
+
+	draw_logo ( math::rect ( left, top, 56.0f, 56.0f ) );
+	canvas.text ( product_name, render::font::DISPLAY, math::vec2 ( left + 72.0f, top + 18.0f ), ink ( plugin::tone::TITLE ) );
+	canvas.text ( L"Model, sculpt, rig, animate and ship meshes and Counter-Strike 2 models.", render::font::UI, math::vec2 ( left + 72.0f, top + 44.0f ), ink ( plugin::tone::INK_SOFT ) );
+
+	float y = top + 92.0f;
+	float half = math::floor ( ( column - 12.0f ) * 0.5f );
+	models::editor* editor = static_cast < models::editor* > ( tool );
+
+	if ( button ( make_id ( "start_archive" ), math::rect ( left, y, half, 34.0f ), archive.ready ? L"Change game archive" : L"Open CS2 game archive", icons::LIBRARY, !archive.ready ) )
+		pending_request = request::OPEN_ARCHIVE;
+
+	if ( button ( make_id ( "start_file" ), math::rect ( left + half + 12.0f, y, half, 34.0f ), L"Open a model file", icons::FOLDER_OPEN, false ) )
+		pending_request = request::OPEN_FILE;
+
+	y += 54.0f;
+
+	canvas.text ( L"START FROM A TEMPLATE", render::font::TINY, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ) );
+
+	if ( !archive.ready )
+		canvas.text ( L"Templates come from the game archive; open it first", render::font::SMALL, math::vec2 ( left + column, y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
+
+	y += 14.0f;
+
+	float card_w = math::floor ( ( column - 24.0f ) / 3.0f );
+
+	for ( int32_t i = 0; i < template_count; i++ ) {
+
+		math::rect card ( left + ( card_w + 12.0f ) * static_cast < float > ( i % 3 ), y + ( template_card + 12.0f ) * static_cast < float > ( i / 3 ), card_w, template_card );
+		uint64_t id = make_id ( "start_template", i );
+		plugin::widget& item = state ( id );
+		bool clicked = interact ( id, card, item ) && archive.ready;
+
+		canvas.outline ( card, 6.0f, item.hover > 0.5f && archive.ready ? ink ( plugin::tone::RAISED ) : ink ( plugin::tone::PANEL ), 1.0f, item.hover > 0.5f && archive.ready ? ink ( plugin::tone::ACCENT ) : ink ( plugin::tone::LINE ) );
+		canvas.icon ( template_glyphs [ i ], math::vec2 ( card.x + 22.0f, card.center ( ).y ), 16.0f, archive.ready ? ink ( plugin::tone::ACCENT ) : ink ( plugin::tone::INK_FAINT ) );
+		canvas.text ( template_titles [ i ], render::font::UI_STRONG, math::vec2 ( card.x + 44.0f, card.y + 23.0f ), archive.ready ? ink ( plugin::tone::INK ) : ink ( plugin::tone::INK_SOFT ) );
+		canvas.text ( template_notes [ i ], render::font::SMALL, math::vec2 ( card.x + 44.0f, card.y + 43.0f ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, card.w - 54.0f );
+
+		if ( item.hover > 0.5f && archive.ready )
+			wanted_cursor = plugin::pointer::HAND;
+
+		if ( clicked ) {
+
+			tool->script ( L"modelnew", template_keys [ i ] );
+			pending = base::max ( pending, 3 );
+
+		}
+
+	}
+
+	y += ( template_card + 12.0f ) * 2.0f + 18.0f;
+
+	if ( archive.ready && editor ) {
+
+		base::writer label;
+
+		label.add ( L"Browse the archive's models" );
+
+		if ( button ( make_id ( "start_browse" ), math::rect ( left, y, half, 32.0f ), label.text ( ), icons::GRID, false ) ) {
+
+			editor->model_browsing = true;
+			pending = base::max ( pending, 3 );
+
+		}
+
+		y += 48.0f;
+
+	}
+
+	canvas.text ( L"Kiln writes compiled .vmdl_c, ModelDoc .vmdl source, VPK archives, glTF, OBJ, SMD and DMX. Ctrl+Shift+O opens an archive, Ctrl+O a file.", render::font::SMALL, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, column );
+
+}

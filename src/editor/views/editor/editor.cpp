@@ -4,116 +4,134 @@
 #include "editor/tools/panes/panes.h"
 #include "base/writer/writer.h"
 
-void models::editor::draw_model_editor ( math::rect area ) {
+void models::editor::draw_model_actions ( math::rect strip ) {
+
+	if ( !model_open )
+		return;
 
 	plugin::painter& c = paint ( );
-	float row_h = metric::list_row;
-	math::rect header ( area.x, area.y, area.w, editor_header_height );
+	float middle = strip.center ( ).y;
+	float right = strip.right ( );
+	float folder_w = base::min ( save_folder_width, strip.w - editor_tool_button * 6.0f - 24.0f );
+	math::rect folder_area ( right - editor_tool_button * 6.0f - 20.0f - folder_w, middle - 13.0f, folder_w, 26.0f );
+	float slot = editor_tool_button + 2.0f;
 
-	c.fill ( area, 0.0f, ink ( tone::BASE ) );
-	c.fill ( header, 0.0f, ink ( tone::PANEL ) );
-	c.fill ( math::rect ( area.x, header.bottom ( ) - 1.0f, area.w, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	c.icon ( icons::PERSON, math::vec2 ( area.x + 18.0f, header.center ( ).y ), 12.0f, ink ( tone::INK_SOFT ) );
+	auto at = [ & ] ( int32_t index ) {
 
-	float title_w = c.text ( L"Model Editor", render::font::SMALL_STRONG, math::vec2 ( area.x + 32.0f, header.center ( ).y ), ink ( tone::INK ) );
+		return math::vec2 ( right - slot * ( static_cast < float > ( index ) + 0.5f ), middle );
 
-	if ( model_open ) {
+	};
 
-		float right = header.right ( ) - 10.0f;
-		float folder_w = base::min ( save_folder_width, area.w * 0.28f );
-		math::rect folder_area ( right - editor_tool_button * 6.0f - 16.0f - folder_w, header.y + 4.0f, folder_w, header.h - 8.0f );
+	model_autosave_tick ( );
 
-		if ( model_ab_showing )
-			c.fill ( math::rect ( right - editor_tool_button * 6.0f - 10.0f, header.y + 4.0f, editor_tool_button, header.h - 8.0f ), metric::radius, ink ( tone::SELECT ) );
+	if ( icon_button ( make_id ( "model_save" ), at ( 0 ), editor_tool_button, icons::EXPORT, 14.0f, L"Save as a CS2 .vmdl_c into the folder, keeping the game path, then reload and compare" ) )
+		model_save ( model_save_folder.text );
 
-		if ( icon_button ( make_id ( "model_ab" ), math::vec2 ( right - editor_tool_button * 5.5f - 10.0f, header.center ( ).y ), editor_tool_button, icons::SWITCH, 12.0f, !model_ab_set ? L"Mark this state as B for an A/B compare" : model_ab_showing ? L"Swap back to A" : L"Swap to B, the marked state" ) ) {
+	base::writer glb_path;
+	const wchar_t* stem = model_game_path.get ( );
 
-			base::writer note;
+	for ( const wchar_t* item = model_game_path.get ( ); item && *item; item++ )
+		stem = *item == L'/' || *item == L'\\' ? item + 1 : stem;
 
-			model_ab_op ( model_ab_set ? L"swap" : L"mark", note );
-			model_save_note = base::text ( note.text ( ) );
+	glb_path.add ( model_save_folder.text ).add ( L"\\" );
 
-		}
+	for ( const wchar_t* item = stem; item && *item && *item != L'.'; item++ ) {
 
-		model_autosave_tick ( );
+		const wchar_t one [ 2 ] = { *item, 0 };
 
-		if ( model_browsing )
-			c.fill ( math::rect ( right - editor_tool_button * 5.0f - 8.0f, header.y + 4.0f, editor_tool_button, header.h - 8.0f ), metric::radius, ink ( tone::SELECT ) );
-
-		if ( icon_button ( make_id ( "model_browse" ), math::vec2 ( right - editor_tool_button * 4.5f - 8.0f, header.center ( ).y ), editor_tool_button, icons::LIBRARY, 12.0f, model_browsing ? L"Back to the open model" : L"Browse every model in the archive" ) ) {
-
-			model_browsing = !model_browsing;
-			redraw ( 2 );
-
-		}
-
-		if ( icon_button ( make_id ( "model_turntable" ), math::vec2 ( right - editor_tool_button * 3.5f - 6.0f, header.center ( ).y ), editor_tool_button, icons::VIDEO, 12.0f, L"Export a 72-frame turntable as turntable.mp4 into the folder" ) && model_save_folder.text [ 0 ] ) {
-
-			base::writer target;
-			base::writer note;
-
-			target.add ( model_save_folder.text ).add ( L"\\turntable.mp4" );
-			model_turntable_begin ( target.text ( ), 72, true, note );
-
-		}
-
-		if ( icon_button ( make_id ( "model_save" ), math::vec2 ( right - editor_tool_button * 0.5f, header.center ( ).y ), editor_tool_button, icons::EXPORT, 12.0f, L"Save as .vmdl_c into the folder, keeping the game path, then reload and compare" ) )
-			model_save ( model_save_folder.text );
-
-		base::writer glb_path;
-		const wchar_t* stem = model_game_path.get ( );
-
-		for ( const wchar_t* at = model_game_path.get ( ); at && *at; at++ )
-			stem = *at == L'/' || *at == L'\\' ? at + 1 : stem;
-
-		glb_path.add ( model_save_folder.text ).add ( L"\\" );
-
-		for ( const wchar_t* at = stem; at && *at && *at != L'.'; at++ ) {
-
-			const wchar_t one [ 2 ] = { *at, 0 };
-
-			glb_path.add ( one );
-
-		}
-
-		glb_path.add ( L".glb" );
-
-		if ( icon_button ( make_id ( "model_export_gltf" ), math::vec2 ( right - editor_tool_button * 1.5f - 2.0f, header.center ( ).y ), editor_tool_button, icons::PACKAGE, 12.0f, L"Export as .glb into the folder, for Blender and other tools" ) && model_save_folder.text [ 0 ] ) {
-
-			base::writer note;
-
-			model_export_gltf ( glb_path.text ( ), note );
-			model_save_note = base::text ( note.text ( ) );
-
-		}
-
-		if ( icon_button ( make_id ( "model_import_gltf" ), math::vec2 ( right - editor_tool_button * 2.5f - 4.0f, header.center ( ).y ), editor_tool_button, icons::IMPORT, 12.0f, L"Import the .glb of the same name from the folder, taking its vertex positions" ) && model_save_folder.text [ 0 ] ) {
-
-			base::writer note;
-
-			model_import_gltf ( glb_path.text ( ), note );
-			model_save_note = base::text ( note.text ( ) );
-
-		}
-
-		text_field ( make_id ( "model_save_folder" ), model_save_folder, folder_area, L"Folder to save into", icons::FOLDER, render::font::SMALL );
-
-		base::writer status;
-
-		if ( model_save_note.get ( ) && *model_save_note.get ( ) )
-			status.add ( model_save_note.get ( ) );
-		else
-			status.add ( model.path.get ( ) ).add ( L", " ).number ( model_mesh.vertices.count ( ) ).add ( L" vertices, " ).number ( model_mesh.bones.count ( ) ).add ( model_mesh.bones.count ( ) == 1 ? L" bone" : L" bones" );
-
-		c.text ( status.text ( ), render::font::SMALL, math::vec2 ( area.x + 44.0f + title_w, header.center ( ).y ), ink ( tone::INK_FAINT ), render::align::LEFT, folder_area.x - area.x - title_w - 56.0f );
+		glb_path.add ( one );
 
 	}
 
-	math::rect body ( area.x, header.bottom ( ), area.w, area.h - editor_header_height );
+	glb_path.add ( L".glb" );
+
+	if ( icon_button ( make_id ( "model_export_gltf" ), at ( 1 ), editor_tool_button, icons::PACKAGE, 14.0f, L"Export as .glb into the folder, for any other tool" ) && model_save_folder.text [ 0 ] ) {
+
+		base::writer note;
+
+		model_export_gltf ( glb_path.text ( ), note );
+		model_save_note = base::text ( note.text ( ) );
+
+	}
+
+	if ( icon_button ( make_id ( "model_import_gltf" ), at ( 2 ), editor_tool_button, icons::IMPORT, 14.0f, L"Import the .glb of the same name from the folder, taking its vertex positions" ) && model_save_folder.text [ 0 ] ) {
+
+		base::writer note;
+
+		model_import_gltf ( glb_path.text ( ), note );
+		model_save_note = base::text ( note.text ( ) );
+
+	}
+
+	if ( icon_button ( make_id ( "model_turntable" ), at ( 3 ), editor_tool_button, icons::VIDEO, 14.0f, L"Render a 72-frame turntable as turntable.mp4 into the folder" ) && model_save_folder.text [ 0 ] ) {
+
+		base::writer target;
+		base::writer note;
+
+		target.add ( model_save_folder.text ).add ( L"\\turntable.mp4" );
+		model_turntable_begin ( target.text ( ), 72, true, note );
+
+	}
+
+	if ( model_browsing ) {
+
+		math::vec2 here = at ( 4 );
+
+		c.fill ( math::rect ( here.x - editor_tool_button * 0.5f, here.y - editor_tool_button * 0.5f, editor_tool_button, editor_tool_button ), 4.0f, ink ( tone::SELECT ) );
+
+	}
+
+	if ( icon_button ( make_id ( "model_browse" ), at ( 4 ), editor_tool_button, icons::LIBRARY, 14.0f, model_browsing ? L"Back to the open model" : L"Browse every model in the archive" ) ) {
+
+		model_browsing = !model_browsing;
+		redraw ( 2 );
+
+	}
+
+	if ( model_ab_showing ) {
+
+		math::vec2 here = at ( 5 );
+
+		c.fill ( math::rect ( here.x - editor_tool_button * 0.5f, here.y - editor_tool_button * 0.5f, editor_tool_button, editor_tool_button ), 4.0f, ink ( tone::SELECT ) );
+
+	}
+
+	if ( icon_button ( make_id ( "model_ab" ), at ( 5 ), editor_tool_button, icons::SWITCH, 14.0f, !model_ab_set ? L"Mark this state as B for an A/B compare" : model_ab_showing ? L"Swap back to A" : L"Swap to B, the marked state" ) ) {
+
+		base::writer note;
+
+		model_ab_op ( model_ab_set ? L"swap" : L"mark", note );
+		model_save_note = base::text ( note.text ( ) );
+
+	}
+
+	text_field ( make_id ( "model_save_folder" ), model_save_folder, folder_area, L"Folder to save into", icons::FOLDER, render::font::SMALL );
+
+}
+
+const wchar_t* models::editor::model_status_line ( base::writer& out ) const {
+
+	if ( model_save_note.get ( ) && *model_save_note.get ( ) )
+		out.add ( model_save_note.get ( ) );
+	else if ( model_open )
+		out.add ( model.path.get ( ) );
+
+	return out.text ( );
+
+}
+
+void models::editor::draw_model_editor ( math::rect area ) {
+
+	plugin::painter& c = paint ( );
+
+	c.fill ( area, 0.0f, ink ( tone::SUNKEN ) );
 
 	if ( !model_open || model_browsing ) {
 
-		draw_model_browser ( body );
+		math::rect inner ( area.x + layout::area_gap, area.y + layout::area_gap, area.w - layout::area_gap * 2.0f, area.h - layout::area_gap * 2.0f );
+
+		c.fill ( inner, layout::area_round, ink ( tone::BASE ) );
+		draw_model_browser ( inner );
 
 		return;
 
@@ -121,7 +139,7 @@ void models::editor::draw_model_editor ( math::rect area ) {
 
 	model_layout_setup ( );
 	layout::show ( model_dock, model_panes [ pane_graph ], model_graph_open );
-	layout::arrange ( model_dock, body );
+	layout::arrange ( model_dock, area );
 	layout::handles ( model_dock, *this );
 
 	draw_model_outliner ( layout::area ( model_dock, model_panes [ pane_outliner ] ) );

@@ -1,6 +1,7 @@
 #include "shell/app/app.h"
 #include "shell/theme/theme.h"
 #include "shell/widgets/widgets.h"
+#include "shell/workspaces/workspaces.h"
 #include "shell/kit/kit.h"
 #include "editor/core/core.h"
 #include "base/writer/writer.h"
@@ -12,6 +13,14 @@
 bool shell::app::setup ( render::gpu* device ) {
 
 	gpu = device;
+
+	if ( gpu && gpu->has_family ( theme::interface_family ) ) {
+
+		base::copy_text ( theme::interface_family, gpu->font_names [ 0 ], 64 );
+		gpu->set_fonts ( );
+
+	}
+
 	tool = models::create ( plugin::api_version );
 
 	if ( !tool )
@@ -91,7 +100,11 @@ void shell::app::frame ( double seconds ) {
 		tool->draw_fullscreen ( math::rect ( 0.0f, 0.0f, w, h ) );
 	else {
 
-		if ( tool )
+		models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
+
+		if ( editor && !editor->model_open && !editor->model_browsing )
+			draw_start ( work_area );
+		else if ( tool )
 			tool->draw ( work_area );
 
 		draw_chrome ( );
@@ -541,6 +554,14 @@ bool shell::app::text_command ( const wchar_t* word, const wchar_t* rest ) {
 
 	if ( base::same_text ( word, L"plugin" ) )
 		return true;
+
+	if ( base::same_text ( word, L"workspace" ) ) {
+
+		apply_workspace ( find_workspace ( rest ) );
+
+		return true;
+
+	}
 
 	if ( base::same_text ( word, L"theme" ) ) {
 

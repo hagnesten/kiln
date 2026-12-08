@@ -655,6 +655,14 @@ namespace models {
 		bool model_subdivide ( int32_t mesh, int32_t call, int32_t levels, base::writer& note );
 		bool model_remesh ( int32_t mesh, int32_t call, int32_t resolution, int32_t smooth, bool project, base::writer& note );
 
+		void draw_model_actions ( math::rect strip );
+
+		const wchar_t* model_status_line ( base::writer& out ) const;
+
+		void draw_shading_switch ( math::rect view );
+
+		void draw_view_gizmo ( math::rect view );
+
 		bool model_sculpt ( int32_t mesh, int32_t call, const wchar_t* brush, const wchar_t* points, float radius, float strength, const wchar_t* mirror, const wchar_t* delta, bool subtract, base::writer& note );
 
 		bool model_sculpt_dab ( math::vec2 at, math::rect view, bool invert );

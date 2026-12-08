@@ -360,6 +360,22 @@ void shell::app::ring ( math::vec2 center, float radius, float line_width, float
 
 }
 
+void shell::app::line ( math::vec2 from, math::vec2 to, float line_width, render::color tint ) {
+
+	float dx = to.x - from.x;
+	float dy = to.y - from.y;
+	float length = math::sqrt ( dx * dx + dy * dy );
+
+	if ( length < 1e-4f )
+		return;
+
+	float nx = -dy / length * line_width * 0.5f;
+	float ny = dx / length * line_width * 0.5f;
+
+	canvas.polygon ( math::vec2 ( from.x + nx, from.y + ny ), math::vec2 ( to.x + nx, to.y + ny ), math::vec2 ( to.x - nx, to.y - ny ), math::vec2 ( from.x - nx, from.y - ny ), 0.0f, tint );
+
+}
+
 void shell::app::push_clip ( math::rect area ) {
 
 	canvas.push_clip ( area );

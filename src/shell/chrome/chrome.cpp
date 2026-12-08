@@ -1,52 +1,68 @@
 #include "shell/chrome/chrome.h"
 #include "shell/app/app.h"
 #include "shell/theme/theme.h"
+#include "shell/workspaces/workspaces.h"
 #include "shell/style/icons/icons.h"
+#include "editor/core/core.h"
+#include "editor/views/editor/editor.h"
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
+
+void shell::app::draw_logo ( math::rect tile ) {
+
+	float s = tile.w / 24.0f;
+	float cx = tile.center ( ).x;
+
+	canvas.gradient ( tile, 6.0f * s, math::vec2 ( tile.x, tile.y ), math::vec2 ( tile.x, tile.bottom ( ) ), render::rgb ( logo_top ), render::rgb ( logo_bottom ) );
+
+	math::rect mouth ( cx - 6.0f * s, tile.y + 6.0f * s, 12.0f * s, 13.0f * s );
+
+	canvas.fill ( mouth, 6.0f * s, render::rgb ( logo_mouth ) );
+	canvas.fill ( math::rect ( mouth.x, mouth.y + 7.0f * s, mouth.w, mouth.h - 7.0f * s ), 0.0f, render::rgb ( logo_mouth ) );
+	canvas.polygon ( math::vec2 ( cx, tile.y + 9.0f * s ), math::vec2 ( cx + 3.2f * s, tile.y + 15.0f * s ), math::vec2 ( cx, tile.y + 19.0f * s ), math::vec2 ( cx - 3.2f * s, tile.y + 15.0f * s ), 1.2f * s, render::rgb ( logo_flame ) );
+	canvas.circle ( math::vec2 ( cx, tile.y + 16.0f * s ), 1.6f * s, render::rgb ( logo_core ) );
+	canvas.fill ( math::rect ( tile.x + 4.0f * s, tile.y + 19.0f * s, tile.w - 8.0f * s, 1.5f * s ), 0.75f * s, render::rgb ( logo_core ).fade ( 0.9f ) );
+
+}
 
 void shell::app::draw_chrome ( ) {
 
 	math::rect head = title_area;
-
-	canvas.fill ( head, 0.0f, ink ( plugin::tone::PANEL ) );
-	canvas.fill ( math::rect ( head.x, head.bottom ( ) - 1.0f, head.w, 1.0f ), 0.0f, ink ( plugin::tone::LINE ) );
-
-	float mark = head.x + 14.0f;
 	float middle = head.center ( ).y;
+	models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
 
-	canvas.fill ( math::rect ( mark, middle - 6.0f, 12.0f, 12.0f ), 2.0f, ink ( plugin::tone::ACCENT ) );
-	canvas.fill ( math::rect ( mark + 3.0f, middle - 3.0f, 6.0f, 6.0f ), 1.0f, ink ( plugin::tone::PANEL ) );
-	canvas.text ( product_name, render::font::UI_STRONG, math::vec2 ( mark + 20.0f, middle ), ink ( plugin::tone::TITLE ) );
+	canvas.fill ( head, 0.0f, ink ( plugin::tone::SUNKEN ) );
+	draw_logo ( math::rect ( head.x + 12.0f, middle - 11.0f, 22.0f, 22.0f ) );
+	canvas.text ( product_name, render::font::HEADING, math::vec2 ( head.x + 42.0f, middle ), ink ( plugin::tone::TITLE ) );
 
-	float x = mark + 20.0f + canvas.measure ( product_name, render::font::UI_STRONG ) + 18.0f;
+	float x = head.x + 42.0f + math::ceil ( canvas.measure ( product_name, render::font::HEADING ) ) + 22.0f;
 
-	canvas.fill ( math::rect ( x - 9.0f, middle - 8.0f, 1.0f, 16.0f ), 0.0f, ink ( plugin::tone::LINE ) );
+	for ( int32_t i = 0; i < workspace_count; i++ ) {
 
-	if ( icon_button ( make_id ( "chrome_archive" ), math::vec2 ( x + header_button * 0.5f, middle ), header_button, icons::PACKAGE, 14.0f, L"Open a game archive (Ctrl+Shift+O)" ) )
-		pending_request = request::OPEN_ARCHIVE;
+		float label_w = math::ceil ( canvas.measure ( workspace_names [ i ], render::font::UI ) );
+		math::rect tab ( x, head.y + 5.0f, label_w + tab_pad * 2.0f, head.h - 10.0f );
+		uint64_t id = make_id ( "kiln_workspace", i );
+		plugin::widget& item = state ( id );
+		bool picked = current_workspace == i;
 
-	x += header_button + 2.0f;
+		if ( interact ( id, tab, item ) )
+			apply_workspace ( i );
 
-	if ( icon_button ( make_id ( "chrome_open" ), math::vec2 ( x + header_button * 0.5f, middle ), header_button, icons::FOLDER_OPEN, 14.0f, L"Open a model file (Ctrl+O)" ) )
-		pending_request = request::OPEN_FILE;
+		if ( picked )
+			canvas.fill ( tab, theme::radius, ink ( plugin::tone::RAISED ) );
+		else if ( item.hover > 0.5f )
+			canvas.fill ( tab, theme::radius, ink ( plugin::tone::HOVER ) );
 
-	x += header_button + 2.0f;
+		if ( picked )
+			canvas.fill ( math::rect ( tab.x + tab_pad, tab.bottom ( ) - 2.0f, tab.w - tab_pad * 2.0f, 2.0f ), 1.0f, ink ( plugin::tone::ACCENT ) );
 
-	if ( archive.ready ) {
-
-		const wchar_t* name = archive_path.get ( );
-		const wchar_t* leaf = name;
-
-		for ( const wchar_t* at = name; at && *at; at++ )
-			if ( *at == L'\\' || *at == L'/' )
-				leaf = at + 1;
-
-		canvas.text ( leaf, render::font::SMALL, math::vec2 ( x + 8.0f, middle ), ink ( plugin::tone::INK_SOFT ) );
+		canvas.text ( workspace_names [ i ], render::font::UI, tab.center ( ), picked ? ink ( plugin::tone::INK ) : ink ( plugin::tone::INK_SOFT ), render::align::CENTER );
+		tip ( id, workspace_tips [ i ], tab );
+		x += tab.w + 2.0f;
 
 	}
 
-	float right = head.right ( ) - header_button * 0.5f - 6.0f;
+	float right = head.right ( ) - header_button * 0.5f - 8.0f;
 
 	if ( icon_button ( make_id ( "chrome_full" ), math::vec2 ( right, middle ), header_button, fullscreen ? icons::BACK_TO_WINDOW : icons::FULL_SCREEN, 14.0f, fullscreen ? L"Leave full screen (F11)" : L"Full screen (F11)" ) ) {
 
@@ -60,28 +76,69 @@ void shell::app::draw_chrome ( ) {
 	if ( icon_button ( make_id ( "chrome_theme" ), math::vec2 ( right, middle ), header_button, light ? icons::MOON : icons::SUN, 14.0f, light ? L"Dark theme (Ctrl+Shift+L)" : L"Light theme (Ctrl+Shift+L)" ) )
 		set_light ( !light );
 
+	right -= header_button + 2.0f;
+
+	if ( icon_button ( make_id ( "chrome_open" ), math::vec2 ( right, middle ), header_button, icons::FOLDER_OPEN, 14.0f, L"Open a model or mesh file (Ctrl+O)" ) )
+		pending_request = request::OPEN_FILE;
+
+	right -= header_button + 2.0f;
+
+	if ( icon_button ( make_id ( "chrome_archive" ), math::vec2 ( right, middle ), header_button, icons::LIBRARY, 14.0f, L"Open a CS2 game archive, pak01_dir.vpk (Ctrl+Shift+O)" ) )
+		pending_request = request::OPEN_ARCHIVE;
+
+	right -= header_button * 0.5f + 10.0f;
+	canvas.fill ( math::rect ( right, middle - 9.0f, 1.0f, 18.0f ), 0.0f, ink ( plugin::tone::LINE ) );
+
+	if ( editor && editor->model_open ) {
+
+		float strip_w = base::min ( models::actions_width, right - x - 16.0f );
+
+		if ( strip_w > 120.0f )
+			editor->draw_model_actions ( math::rect ( right - 8.0f - strip_w, head.y, strip_w, head.h ) );
+
+	}
+
 	math::rect bar = status_area;
 
-	canvas.fill ( bar, 0.0f, ink ( plugin::tone::PANEL ) );
-	canvas.fill ( math::rect ( bar.x, bar.y, bar.w, 1.0f ), 0.0f, ink ( plugin::tone::LINE ) );
+	canvas.fill ( bar, 0.0f, ink ( plugin::tone::SUNKEN ) );
 
-	if ( log_count > 0 ) {
+	float hint_x = bar.x + 12.0f;
+	const wchar_t* hint = workspace_hints [ base::clamp ( current_workspace, 0, workspace_count - 1 ) ];
+
+	canvas.text ( hint, render::font::SMALL, math::vec2 ( hint_x, bar.center ( ).y ), ink ( plugin::tone::INK_FAINT ) );
+
+	float log_x = hint_x + math::ceil ( canvas.measure ( hint, render::font::SMALL ) ) + 28.0f;
+	base::writer status;
+	const wchar_t* line_text = editor ? editor->model_status_line ( status ) : L"";
+	plugin::tone line_tone = plugin::tone::INK_SOFT;
+
+	if ( ( !line_text || !line_text [ 0 ] ) && log_count > 0 ) {
 
 		const log_line& line = logs [ log_count - 1 ];
-		plugin::tone tint = line.kind == plugin::note::FAIL ? plugin::tone::DANGER : ( line.kind == plugin::note::WARN ? plugin::tone::WARNING : ( line.kind == plugin::note::GOOD ? plugin::tone::SUCCESS : plugin::tone::INK_SOFT ) );
 
-		canvas.circle ( math::vec2 ( bar.x + 14.0f, bar.center ( ).y ), 3.0f, ink ( tint ) );
-		canvas.text ( line.text.get ( ), render::font::SMALL, math::vec2 ( bar.x + 24.0f, bar.center ( ).y ), ink ( plugin::tone::INK_SOFT ), render::align::LEFT, bar.w - 220.0f );
+		line_text = line.text.get ( );
+		line_tone = line.kind == plugin::note::FAIL ? plugin::tone::DANGER : ( line.kind == plugin::note::WARN ? plugin::tone::WARNING : plugin::tone::INK_SOFT );
 
-	} else
-		canvas.text ( L"Ready", render::font::SMALL, math::vec2 ( bar.x + 12.0f, bar.center ( ).y ), ink ( plugin::tone::INK_FAINT ) );
+	}
 
 	base::writer summary;
+
+	if ( editor && editor->model_open )
+		summary.grouped ( static_cast < uint64_t > ( editor->model_mesh.vertices.count ( ) ) ).add ( L" verts   " ).grouped ( static_cast < uint64_t > ( editor->model_mesh.bones.count ( ) ) ).add ( L" bones   " );
 
 	if ( archive.ready )
 		summary.grouped ( static_cast < uint64_t > ( archive.files.entries.count ( ) ) ).add ( L" archive files" );
 	else
-		summary.add ( L"No archive open" );
+		summary.add ( L"No archive" );
+
+	float summary_w = math::ceil ( canvas.measure ( summary.text ( ), render::font::SMALL ) );
+
+	if ( line_text && line_text [ 0 ] ) {
+
+		canvas.circle ( math::vec2 ( log_x - 10.0f, bar.center ( ).y ), 2.5f, ink ( plugin::tone::ACCENT ) );
+		canvas.text ( line_text, render::font::SMALL, math::vec2 ( log_x, bar.center ( ).y ), ink ( line_tone ), render::align::LEFT, bar.right ( ) - summary_w - 36.0f - log_x );
+
+	}
 
 	canvas.text ( summary.text ( ), render::font::SMALL, math::vec2 ( bar.right ( ) - 12.0f, bar.center ( ).y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
 

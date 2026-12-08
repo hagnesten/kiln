@@ -516,8 +516,29 @@ bool assets::voxel_remesh ( const topology_mesh& mesh, const remesh_settings& se
 
 	}
 
-	for ( int32_t v = 0; v < vertex_count; v++ )
-		report.worst_gap = base::max ( report.worst_gap, locate ( v, positions.data ( ) + static_cast < size_t > ( v ) * 3, false ) );
+	for ( int32_t v = 0; v < vertex_count; v++ ) {
+
+		size_t at = static_cast < size_t > ( v );
+		const float* p = positions.data ( ) + at * 3;
+
+		if ( !settings.project || closest [ at ] < 0 ) {
+
+			report.worst_gap = base::max ( report.worst_gap, locate ( v, positions.data ( ) + at * 3, false ) );
+
+			continue;
+
+		}
+
+		int32_t t = closest [ at ];
+		float bary [ 3 ];
+		float d = triangle_closest ( p, vertex ( t, 0 ), vertex ( t, 1 ), vertex ( t, 2 ), bary );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			closest_bary [ at * 3 + static_cast < size_t > ( k ) ] = bary [ k ];
+
+		report.worst_gap = base::max ( report.worst_gap, math::sqrt ( d ) );
+
+	}
 
 	for ( int32_t v = 0; v < vertex_count; v++ ) {
 

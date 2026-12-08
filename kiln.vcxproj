@@ -234,6 +234,7 @@
     <ClCompile Include="src\editor\tools\weights\weights.cpp" />
     <ClCompile Include="src\editor\views\browser\browser.cpp" />
     <ClCompile Include="src\editor\views\editor\editor.cpp" />
+    <ClCompile Include="src\editor\views\gizmo\gizmo.cpp" />
     <ClCompile Include="src\editor\views\graph\graph.cpp" />
     <ClCompile Include="src\editor\views\inspector\inspector.cpp" />
     <ClCompile Include="src\editor\views\outliner\outliner.cpp" />
@@ -284,9 +285,11 @@
     <ClCompile Include="src\shell\chrome\chrome.cpp" />
     <ClCompile Include="src\shell\kit\kit.cpp" />
     <ClCompile Include="src\shell\mcp\mcp.cpp" />
+    <ClCompile Include="src\shell\start\start.cpp" />
     <ClCompile Include="src\shell\theme\theme.cpp" />
     <ClCompile Include="src\shell\widgets\widgets.cpp" />
     <ClCompile Include="src\shell\window\window.cpp" />
+    <ClCompile Include="src\shell\workspaces\workspaces.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\assets\anim\anim.h" />
@@ -504,6 +507,7 @@
     <ClInclude Include="src\editor\tools\weights\weights.h" />
     <ClInclude Include="src\editor\views\browser\browser.h" />
     <ClInclude Include="src\editor\views\editor\editor.h" />
+    <ClInclude Include="src\editor\views\gizmo\gizmo.h" />
     <ClInclude Include="src\editor\views\graph\graph.h" />
     <ClInclude Include="src\editor\views\inspector\inspector.h" />
     <ClInclude Include="src\editor\views\outliner\outliner.h" />
@@ -558,11 +562,13 @@
     <ClInclude Include="src\shell\chrome\chrome.h" />
     <ClInclude Include="src\shell\kit\kit.h" />
     <ClInclude Include="src\shell\mcp\mcp.h" />
+    <ClInclude Include="src\shell\start\start.h" />
     <ClInclude Include="src\shell\style\icons\icons.h" />
     <ClInclude Include="src\shell\style\metrics\metrics.h" />
     <ClInclude Include="src\shell\theme\theme.h" />
     <ClInclude Include="src\shell\widgets\widgets.h" />
     <ClInclude Include="src\shell\window\window.h" />
+    <ClInclude Include="src\shell\workspaces\workspaces.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="src\render\shaders\particle.hlsli" />

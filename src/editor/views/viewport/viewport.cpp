@@ -280,7 +280,10 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	}
 
-	math::vec2 toggle ( view.x + 10.0f + viewport_toggle_size * 0.5f, view.y + 10.0f + viewport_toggle_size * 0.5f );
+	math::vec2 toggle ( view.x + 14.0f + viewport_toggle_size * 0.5f, view.y + 14.0f + viewport_toggle_size * 0.5f );
+	int32_t shelf_count = ( model_mesh.skinned ? 5 : 4 ) + 1 + ( model_animating ( ) ? 1 : 0 );
+
+	c.outline ( math::rect ( view.x + 10.0f, view.y + 10.0f, viewport_toggle_size + 8.0f, shelf_count * ( viewport_toggle_size + 4.0f ) + 4.0f ), 6.0f, ink ( tone::PANEL ).fade ( 0.92f ), 1.0f, ink ( tone::LINE ) );
 	const bool* states [ 5 ] = { &model_show_bones, &model_show_hitboxes, &model_show_physics, &model_viewmodel_camera, &model_brush_on };
 	const uint32_t glyphs [ 5 ] = { icons::PERSON, icons::LAYERS, icons::SHIELD, icons::VIDEO, icons::PENCIL };
 	const wchar_t* tips [ 5 ] = { L"Show bones", L"Show hitboxes of the picked set", L"Show physics shapes: hulls, spheres and capsules", L"Viewmodel camera: look from the eye along the weapon, as in first person", L"Weight brush: drag to paint the picked bone's weight, Shift to remove it" };
@@ -315,7 +318,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 		}
 
-		toggle.x += viewport_toggle_size + 4.0f;
+		toggle.y += viewport_toggle_size + 4.0f;
 
 	}
 
@@ -329,7 +332,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	}
 
-	toggle.x += viewport_toggle_size + 4.0f;
+	toggle.y += viewport_toggle_size + 4.0f;
 
 	if ( model_sculpt_on && view.contains ( mouse ) ) {
 
@@ -353,6 +356,9 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 		}
 
 	}
+
+	draw_shading_switch ( view );
+	draw_view_gizmo ( view );
 
 	if ( orbit.hover > 0.5f )
 		cursor ( plugin::pointer::HAND );

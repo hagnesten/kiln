@@ -87,6 +87,12 @@ namespace shell {
 
 		void draw_chrome ( );
 
+		void draw_logo ( math::rect tile );
+
+		void draw_start ( math::rect area );
+
+		void apply_workspace ( int32_t index );
+
 		void draw_tip ( );
 
 		void handle_keys ( );
@@ -219,6 +225,8 @@ namespace shell {
 
 		void ring ( math::vec2 center, float radius, float line_width, float start, float sweep, render::color tint ) override;
 
+		void line ( math::vec2 from, math::vec2 to, float line_width, render::color tint ) override;
+
 		void push_clip ( math::rect area ) override;
 
 		void pop_clip ( ) override;
@@ -292,6 +300,7 @@ namespace shell {
 		const void* scene_owner = nullptr;
 		log_line logs [ log_room ];
 		int32_t log_count = 0;
+		int32_t current_workspace = 0;
 		base::text archive_path;
 		services::local_archive archive;
 		math::rect title_area;
