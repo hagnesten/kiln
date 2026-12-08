@@ -8,6 +8,7 @@
 #include "assets/vmdl/vmdl.h"
 #include "assets/mesh_import/mesh_import.h"
 #include "assets/normals/normals.h"
+#include "assets/skeleton_edit/skeleton_edit.h"
 #include "assets/model/model.h"
 #include "platform/files/files.h"
 #include "base/math/math.h"
@@ -184,6 +185,97 @@ bool harness::check_built_model ( const assets::build_model& built, int32_t& ver
 
 		}
 
+	if ( !built.bones.empty ( ) ) {
+
+		if ( assets::skeleton_bone_count ( reloaded ) != built.bones.count ( ) ) {
+
+			problem = base::text ( L"the skeleton reads back with another bone count" );
+
+			return false;
+
+		}
+
+		float expected [ assets::build_bone_limit ] [ 3 ];
+
+		for ( int32_t b = 0; b < built.bones.count ( ); b++ ) {
+
+			const assets::build_bone& bone = built.bones [ static_cast < size_t > ( b ) ];
+			float world [ 12 ];
+
+			for ( int32_t k = 0; k < 3; k++ )
+				expected [ b ] [ k ] = bone.position [ k ] + ( bone.parent >= 0 ? expected [ bone.parent ] [ k ] : 0.0f );
+
+			if ( !base::same_text ( assets::skeleton_bone_name ( reloaded, b ), bone.name.get ( ) ) || assets::skeleton_parent ( reloaded, b ) != bone.parent || !assets::bone_world ( reloaded, b, world ) ) {
+
+				problem = base::text ( L"a bone reads back with another name or parent" );
+
+				return false;
+
+			}
+
+			for ( int32_t k = 0; k < 3; k++ )
+				if ( math::abs ( world [ k * 4 + 3 ] - expected [ b ] [ k ] ) > 1e-3f ) {
+
+					problem = base::text ( L"a bone's bind position reads back elsewhere" );
+
+					return false;
+
+				}
+
+		}
+
+		assets::skeleton_check skeleton;
+
+		assets::check_skeleton ( reloaded, skeleton );
+
+		at = 0;
+
+		for ( const assets::build_part& part : built.parts )
+			for ( int32_t v = 0; v < part.positions.count ( ) / 3; v++, at++ ) {
+
+				int32_t joints [ 4 ];
+				float weights [ 4 ];
+				uint8_t want [ 4 ];
+
+				assets::quantize_weights ( part.weights.data ( ) + static_cast < size_t > ( v ) * 4, want );
+
+				if ( !assets::read_blend ( stored [ 0 ], at, joints, weights ) ) {
+
+					problem = base::text ( L"a vertex has no blend data" );
+
+					return false;
+
+				}
+
+				for ( int32_t k = 0; k < 4; k++ )
+					if ( want [ k ] && ( joints [ k ] != part.joints [ static_cast < size_t > ( v ) * 4 + static_cast < size_t > ( k ) ] || math::abs ( weights [ k ] - static_cast < float > ( want [ k ] ) / 255.0f ) > 1e-4f ) ) {
+
+						problem = base::text ( L"a vertex reads back with other bones or weights" );
+
+						return false;
+
+					}
+
+			}
+
+		base::writer name;
+
+		name.add ( L"kiln_added" );
+
+		assets::bone_transform offset;
+
+		offset.position [ 2 ] = 4.0f;
+
+		if ( !assets::add_bone ( reloaded, name.text ( ), built.bones.back ( ).name.get ( ), offset ) || assets::skeleton_bone_count ( reloaded ) != built.bones.count ( ) + 1 ) {
+
+			problem = base::text ( L"a bone cannot be added to the built skeleton" );
+
+			return false;
+
+		}
+
+	}
+
 	if ( vertex_moves ) {
 
 		problem = base::text ( base::writer ( ).number ( vertex_moves ).add ( L" vertices read back at other positions" ).text ( ) );
@@ -221,21 +313,61 @@ bool harness::model_build_all_mode ( plugin::host& owner ) {
 	int64_t shape_disagree = 0;
 	float worst_normal = 0.0f;
 
-	for ( int32_t s = 0; s < assets::build_shape_count; s++ ) {
+	for ( int32_t s = 0; s < assets::build_shape_count * 2 + 1; s++ ) {
 
 		assets::build_model built;
 		int32_t moves = 0;
 		float normal = 0.0f;
 		base::text problem;
+		int32_t shape = s % assets::build_shape_count;
+		bool chain = s == assets::build_shape_count * 2;
 
 		built.path = base::text ( L"models/kiln/test_shape.vmdl" );
-		assets::build_shape ( assets::build_shape_names [ s ], 48.0f, nullptr, built.parts.emplace ( ) );
+		assets::build_shape ( chain ? L"cylinder" : assets::build_shape_names [ shape ], 48.0f, nullptr, built.parts.emplace ( ) );
 
-		if ( s == 0 ) {
+		if ( s == 0 || s == assets::build_shape_count ) {
 
 			assets::build_part& extra = built.parts.emplace ( );
 
 			assets::build_shape ( L"sphere", 20.0f, L"materials/dev/pbr_reflectivity_50b.vmat", extra );
+
+		}
+
+		if ( s >= assets::build_shape_count && !chain )
+			assets::bind_to_root ( built );
+
+		if ( chain ) {
+
+			const wchar_t* names [ 3 ] = { L"base", L"middle", L"tip" };
+
+			for ( int32_t b = 0; b < 3; b++ ) {
+
+				assets::build_bone& bone = built.bones.emplace ( );
+
+				bone.name = base::text ( names [ b ] );
+				bone.parent = b - 1;
+				bone.position [ 2 ] = b == 0 ? -24.0f : 24.0f;
+
+			}
+
+			assets::build_part& part = built.parts [ 0 ];
+			int32_t count = part.positions.count ( ) / 3;
+
+			part.joints.fill ( static_cast < size_t > ( count ) * 4, 0 );
+			part.weights.fill ( static_cast < size_t > ( count ) * 4, 0.0f );
+
+			for ( int32_t v = 0; v < count; v++ ) {
+
+				float t = base::clamp ( ( part.positions [ static_cast < size_t > ( v ) * 3 + 2 ] + 24.0f ) / 48.0f, 0.0f, 1.0f );
+
+				part.joints [ static_cast < size_t > ( v ) * 4 ] = 0;
+				part.joints [ static_cast < size_t > ( v ) * 4 + 1 ] = 1;
+				part.joints [ static_cast < size_t > ( v ) * 4 + 2 ] = 2;
+				part.weights [ static_cast < size_t > ( v ) * 4 ] = base::max ( 1.0f - t * 2.0f, 0.0f );
+				part.weights [ static_cast < size_t > ( v ) * 4 + 1 ] = 1.0f - math::abs ( t * 2.0f - 1.0f );
+				part.weights [ static_cast < size_t > ( v ) * 4 + 2 ] = base::max ( t * 2.0f - 1.0f, 0.0f );
+
+			}
 
 		}
 
@@ -246,7 +378,7 @@ bool harness::model_build_all_mode ( plugin::host& owner ) {
 
 		if ( !check_built_model ( built, moves, normal, problem ) ) {
 
-			append ( report, base::writer ( ).add ( L"FAIL shape " ).add ( assets::build_shape_names [ s ] ).add ( L": " ).add ( problem.get ( ) ) );
+			append ( report, base::writer ( ).add ( L"FAIL shape " ).add ( chain ? L"bone chain" : assets::build_shape_names [ shape ] ).add ( s >= assets::build_shape_count && !chain ? L" rigged" : L"" ).add ( L": " ).add ( problem.get ( ) ) );
 
 			continue;
 

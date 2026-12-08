@@ -4,6 +4,83 @@
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 
+bool models::import_skeleton ( const assets::import_mesh& source, assets::build_model& built, assets::build_part& part ) {
+
+	int32_t bones = source.bone_names.count ( );
+	int32_t count = source.positions.count ( ) / 3;
+
+	if ( !bones || bones > assets::build_bone_limit || source.bone_parents.count ( ) != bones || source.joints.count ( ) != count * 4 || source.weights.count ( ) != count * 4 ) {
+
+		assets::bind_to_root ( built );
+
+		return false;
+
+	}
+
+	base::list < int32_t > order;
+	base::list < int32_t > placed;
+
+	placed.fill ( static_cast < size_t > ( bones ), -1 );
+
+	for ( int32_t pass = 0; pass < bones && order.count ( ) < bones; pass++ )
+		for ( int32_t b = 0; b < bones; b++ ) {
+
+			int32_t parent = source.bone_parents [ static_cast < size_t > ( b ) ];
+
+			if ( placed [ static_cast < size_t > ( b ) ] >= 0 || ( parent >= 0 && parent < bones && placed [ static_cast < size_t > ( parent ) ] < 0 ) )
+				continue;
+
+			placed [ static_cast < size_t > ( b ) ] = order.count ( );
+			order.push ( b );
+
+		}
+
+	if ( order.count ( ) != bones ) {
+
+		assets::bind_to_root ( built );
+
+		return false;
+
+	}
+
+	built.bones.clear ( );
+
+	for ( int32_t i = 0; i < bones; i++ ) {
+
+		int32_t b = order [ static_cast < size_t > ( i ) ];
+		int32_t parent = source.bone_parents [ static_cast < size_t > ( b ) ];
+		assets::build_bone& made = built.bones.emplace ( );
+
+		made.name = source.bone_names [ static_cast < size_t > ( b ) ];
+		made.parent = parent >= 0 && parent < bones ? placed [ static_cast < size_t > ( parent ) ] : -1;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			float world = source.bone_positions.count ( ) == bones * 3 ? source.bone_positions [ static_cast < size_t > ( b ) * 3 + static_cast < size_t > ( k ) ] : 0.0f;
+			float parent_world = parent >= 0 && parent < bones && source.bone_positions.count ( ) == bones * 3 ? source.bone_positions [ static_cast < size_t > ( parent ) * 3 + static_cast < size_t > ( k ) ] : 0.0f;
+
+			made.position [ k ] = world - parent_world;
+
+		}
+
+	}
+
+	part.joints.fill ( static_cast < size_t > ( count ) * 4, 0 );
+	part.weights.fill ( static_cast < size_t > ( count ) * 4, 0.0f );
+
+	for ( int32_t i = 0; i < count * 4; i++ ) {
+
+		int32_t joint = source.joints [ static_cast < size_t > ( i ) ];
+
+		part.joints [ static_cast < size_t > ( i ) ] = static_cast < uint8_t > ( joint >= 0 && joint < bones ? placed [ static_cast < size_t > ( joint ) ] : 0 );
+		part.weights [ static_cast < size_t > ( i ) ] = source.weights [ static_cast < size_t > ( i ) ];
+
+	}
+
+	return true;
+
+}
+
 bool models::open_built_model ( editor& owner, const assets::build_model& built, base::text& problem ) {
 
 	assets::editable_doc doc;
@@ -50,6 +127,8 @@ bool models::editor::model_new_empty ( const wchar_t* shape, float size, const w
 		return false;
 
 	}
+
+	assets::bind_to_root ( built );
 
 	if ( !open_built_model ( *this, built, problem ) ) {
 
@@ -98,6 +177,8 @@ bool models::editor::model_import_new ( const wchar_t* file, const wchar_t* path
 	else
 		assets::build_normals ( part );
 
+	bool rigged = import_skeleton ( source, built, part );
+
 	if ( !open_built_model ( *this, built, problem ) ) {
 
 		note.add ( L"Cannot import: " ).add ( problem.get ( ) );
@@ -106,7 +187,7 @@ bool models::editor::model_import_new ( const wchar_t* file, const wchar_t* path
 
 	}
 
-	note.add ( L"Imported " ).add ( file ).add ( L" as a new model at " ).add ( built.path.get ( ) ).add ( L": " ).number ( count ).add ( L" vertices, " ).number ( part.triangles.count ( ) / 3 ).add ( L" triangles" );
+	note.add ( L"Imported " ).add ( file ).add ( L" as a new model at " ).add ( built.path.get ( ) ).add ( L": " ).number ( count ).add ( L" vertices, " ).number ( part.triangles.count ( ) / 3 ).add ( L" triangles, " ).number ( built.bones.count ( ) ).add ( rigged ? L" bones from the file" : L" root bone" );
 
 	return true;
 

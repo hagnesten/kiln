@@ -3,6 +3,7 @@
 #include "assets/normals/normals.h"
 #include "assets/vmdl/vmdl.h"
 #include "assets/mesh_edit/mesh_edit.h"
+#include "assets/skeleton_edit/skeleton_edit.h"
 #include "base/murmur/murmur.h"
 #include "base/writer/writer.h"
 #include "base/utf8/utf8.h"
@@ -294,6 +295,76 @@ void assets::build_normals ( build_part& part ) {
 
 }
 
+void assets::quantize_weights ( const float* weights, uint8_t* out ) {
+
+	float total = 0.0f;
+
+	for ( int32_t k = 0; k < 4; k++ )
+		total += base::max ( weights [ k ], 0.0f );
+
+	if ( !( total > 0.0f ) ) {
+
+		out [ 0 ] = 255;
+		out [ 1 ] = 0;
+		out [ 2 ] = 0;
+		out [ 3 ] = 0;
+
+		return;
+
+	}
+
+	int32_t given = 0;
+	float remainder [ 4 ];
+
+	for ( int32_t k = 0; k < 4; k++ ) {
+
+		float exact = base::max ( weights [ k ], 0.0f ) / total * 255.0f;
+		int32_t whole = static_cast < int32_t > ( exact );
+
+		out [ k ] = static_cast < uint8_t > ( whole );
+		remainder [ k ] = exact - static_cast < float > ( whole );
+		given += whole;
+
+	}
+
+	while ( given < 255 ) {
+
+		int32_t best = 0;
+
+		for ( int32_t k = 1; k < 4; k++ )
+			if ( remainder [ k ] > remainder [ best ] )
+				best = k;
+
+		out [ best ]++;
+		remainder [ best ] = -1.0f;
+		given++;
+
+	}
+
+}
+
+void assets::bind_to_root ( build_model& model ) {
+
+	model.bones.clear ( );
+
+	build_bone& root = model.bones.emplace ( );
+
+	root.name = base::text ( build_root_bone );
+
+	for ( build_part& part : model.parts ) {
+
+		int32_t count = part.positions.count ( ) / 3;
+
+		part.joints.fill ( static_cast < size_t > ( count ) * 4, 0 );
+		part.weights.fill ( static_cast < size_t > ( count ) * 4, 0.0f );
+
+		for ( int32_t v = 0; v < count; v++ )
+			part.weights [ static_cast < size_t > ( v ) * 4 ] = 1.0f;
+
+	}
+
+}
+
 void assets::build_resource_refs ( const base::list < base::text >& paths, base::list < uint8_t >& out ) {
 
 	base::list < int32_t > order;
@@ -354,12 +425,15 @@ bool assets::build_vertex_block ( const build_model& model, base::list < uint8_t
 	base::list < uint8_t > vertices;
 	base::list < uint32_t > indices;
 	int32_t vertex_total = 0;
+	bool skinned = !model.bones.empty ( );
+	int32_t stride = skinned ? build_skinned_stride : build_vertex_stride;
+	int32_t attribute_count = skinned ? build_skinned_attribute_count : build_attribute_count;
 
 	for ( const build_part& part : model.parts ) {
 
 		int32_t count = part.positions.count ( ) / 3;
 
-		if ( !count || part.triangles.empty ( ) || part.triangles.count ( ) % 3 || part.normals.count ( ) != count * 3 || part.uvs.count ( ) != count * 2 ) {
+		if ( !count || part.triangles.empty ( ) || part.triangles.count ( ) % 3 || part.normals.count ( ) != count * 3 || part.uvs.count ( ) != count * 2 || ( skinned && ( part.joints.count ( ) != count * 4 || part.weights.count ( ) != count * 4 ) ) ) {
 
 			problem = base::text ( L"a part has no triangles or mismatched normals and UVs" );
 
@@ -369,7 +443,7 @@ bool assets::build_vertex_block ( const build_model& model, base::list < uint8_t
 
 		for ( int32_t v = 0; v < count; v++ ) {
 
-			uint8_t vertex [ build_vertex_stride ] = { };
+			uint8_t vertex [ build_skinned_stride ] = { };
 			const float* normal = part.normals.data ( ) + static_cast < size_t > ( v ) * 3;
 			float first [ 3 ];
 			float second [ 3 ];
@@ -383,8 +457,17 @@ bool assets::build_vertex_block ( const build_model& model, base::list < uint8_t
 			for ( int32_t b = 0; b < 4; b++ )
 				vertex [ 20 + b ] = static_cast < uint8_t > ( packed >> ( b * 8 ) );
 
-			for ( uint8_t value : vertex )
-				vertices.push ( value );
+			if ( skinned ) {
+
+				for ( int32_t k = 0; k < 4; k++ )
+					vertex [ 24 + k ] = part.joints [ static_cast < size_t > ( v ) * 4 + static_cast < size_t > ( k ) ];
+
+				quantize_weights ( part.weights.data ( ) + static_cast < size_t > ( v ) * 4, vertex + 28 );
+
+			}
+
+			for ( int32_t b = 0; b < stride; b++ )
+				vertices.push ( vertex [ b ] );
 
 		}
 
@@ -424,11 +507,11 @@ bool assets::build_vertex_block ( const build_model& model, base::list < uint8_t
 
 	};
 
-	const char* semantics [ build_attribute_count ] = { "POSITION", "TEXCOORD", "NORMAL" };
-	const int32_t formats [ build_attribute_count ] = { format_float3, format_float2, 42 };
-	const int32_t offsets [ build_attribute_count ] = { 0, 12, 20 };
+	const char* semantics [ build_skinned_attribute_count ] = { "POSITION", "TEXCOORD", "NORMAL", "BLENDINDICES", "BLENDWEIGHT" };
+	const int32_t formats [ build_skinned_attribute_count ] = { format_float3, format_float2, 42, format_rgba8_uint, format_rgba8_unorm };
+	const int32_t offsets [ build_skinned_attribute_count ] = { 0, 12, 20, 24, 28 };
 	uint32_t attributes = 64;
-	uint32_t vertex_payload = attributes + vbib_attribute_bytes * build_attribute_count;
+	uint32_t vertex_payload = attributes + vbib_attribute_bytes * static_cast < uint32_t > ( attribute_count );
 
 	vertex_payload = ( vertex_payload + 15 ) & ~15u;
 
@@ -441,9 +524,9 @@ bool assets::build_vertex_block ( const build_model& model, base::list < uint8_t
 	put32 ( 32 );
 	put32 ( 1 );
 	put32 ( static_cast < uint32_t > ( vertex_total ) );
-	put32 ( build_vertex_stride );
+	put32 ( static_cast < uint32_t > ( stride ) );
 	put32 ( attributes - 24 );
-	put32 ( build_attribute_count );
+	put32 ( static_cast < uint32_t > ( attribute_count ) );
 	put32 ( vertex_payload - 32 );
 	put32 ( static_cast < uint32_t > ( vertices.count ( ) ) );
 	put32 ( static_cast < uint32_t > ( indices.count ( ) ) );
@@ -453,7 +536,7 @@ bool assets::build_vertex_block ( const build_model& model, base::list < uint8_t
 	put32 ( index_payload - 56 );
 	put32 ( static_cast < uint32_t > ( indices.count ( ) * index_stride ) );
 
-	for ( int32_t a = 0; a < build_attribute_count; a++ ) {
+	for ( int32_t a = 0; a < attribute_count; a++ ) {
 
 		for ( uint32_t c = 0; c < vbib_semantic_bytes; c++ )
 			out.push ( c < static_cast < uint32_t > ( base::text_length ( semantics [ a ] ) ) ? static_cast < uint8_t > ( semantics [ a ] [ c ] ) : 0 );
@@ -493,6 +576,23 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 		return false;
 
 	}
+
+	if ( model.bones.count ( ) > build_bone_limit ) {
+
+		problem = base::text ( L"a mesh can use at most 255 bones" );
+
+		return false;
+
+	}
+
+	for ( int32_t b = 0; b < model.bones.count ( ); b++ )
+		if ( model.bones [ static_cast < size_t > ( b ) ].parent >= b ) {
+
+			problem = base::text ( L"every bone's parent must come before it" );
+
+			return false;
+
+		}
 
 	const wchar_t* path = model.path.get ( ) && model.path.get ( ) [ 0 ] ? model.path.get ( ) : L"models/kiln/untitled.vmdl";
 	const wchar_t* stem = path;
@@ -605,7 +705,17 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 
 	}
 
-	mesh.add ( L"]\nm_drawBounds = [ ]\nm_meshlets = [ ]\nm_vTintColor = [ 0.0, 0.0, 0.0, 0.0 ]\n},\n]\nm_constraints = [ ]\nm_skeleton = { m_bones = [ ] m_boneParents = [ ] m_nBoneWeightCount = 4 }\n" );
+	mesh.add ( L"]\nm_drawBounds = [ ]\nm_meshlets = [ ]\nm_vTintColor = [ 0.0, 0.0, 0.0, 0.0 ]\n},\n]\nm_constraints = [ ]\nm_skeleton =\n{\nm_bones =\n[\n" );
+
+	for ( const build_bone& bone : model.bones ) {
+
+		const wchar_t* parent_name = bone.parent >= 0 && bone.parent < model.bones.count ( ) ? model.bones [ static_cast < size_t > ( bone.parent ) ].name.get ( ) : L"";
+
+		mesh.add ( L"{\nm_boneName = \"" ).add ( bone.name.get ( ) ).add ( L"\"\nm_parentName = \"" ).add ( parent_name ).add ( L"\"\nm_invBindPose = [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0 ]\nm_bbox = { m_vecCenter = [ 0.0, 0.0, 0.0 ] m_vecSize = [ 0.0, 0.0, 0.0 ] }\nm_flSphereRadius = 0.0\n},\n" );
+
+	}
+
+	mesh.add ( L"]\nm_boneParents = [ ]\nm_nBoneWeightCount = 4\n}\n" );
 	mesh.add ( L"m_meshDeformParams = { m_flTensionCompressScale = 0.0 m_flTensionStretchScale = 0.0 m_bRecomputeSmoothNormalsAfterAnimation = false m_bComputeDynamicMeshTensionAfterAnimation = false }\n" );
 	mesh.add ( L"m_pGroomData = null\nm_attachments = [ ]\nm_hitboxsets = [ ]\nm_morphSet = resource:\"\"\n}\n" );
 
@@ -645,9 +755,9 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 	base::writer info;
 
 	info.add ( kv3_text_header ).add ( L"\n{\nm_InputDependencies = [ ]\nm_AdditionalInputDependencies = [ ]\nm_ArgumentDependencies = [ ]\nm_SpecialDependencies =\n[\n{\nm_String = \"ModelDoc Compiler Version\"\nm_CompilerIdentifier = \"CompileModel\"\nm_nFingerprint = 3\nm_nUserData = 0\n},\n]\n" );
-	info.add ( L"m_AdditionalRelatedFiles = [ ]\nm_ChildResourceList = [ ]\nm_WeakReferenceList = [ ]\nm_SearchableUserData =\n{\nvertex_attributes = \"vPositionOs (POSITION0),vTexCoord (TEXCOORD0),nPackedFrame (NORMAL0)\"\nuv_sets = 1\nmorph = 0\nmodel_is_modeldoc = 1\nmodel_lod_count = 0\n" );
+	info.add ( L"m_AdditionalRelatedFiles = [ ]\nm_ChildResourceList = [ ]\nm_WeakReferenceList = [ ]\nm_SearchableUserData =\n{\nvertex_attributes = \"vPositionOs (POSITION0),vTexCoord (TEXCOORD0),nPackedFrame (NORMAL0)" ).add ( model.bones.empty ( ) ? L"" : L",vBlendIndices (BLENDINDICES0),vBlendWeight (BLENDWEIGHT0)" ).add ( L"\"\nuv_sets = 1\nmorph = 0\nmodel_is_modeldoc = 1\nmodel_lod_count = 0\n" );
 	info.add ( L"model_lod0_vertex_count = " ).number ( vertex_total ).add ( L"\nmodel_total_vertex_count = " ).number ( vertex_total ).add ( L"\nmodel_lod0_triangle_count = " ).number ( triangle_total ).add ( L"\nmodel_total_triangle_count = " ).number ( triangle_total );
-	info.add ( L"\nmodel_materialgroup_count = 1\nmodel_bodygroup_count = 0\nmodel_bone_count = 0\nIsChildResource = 0\n}\nm_SubassetReferences = { }\nm_SubassetDefinitions = null\n}\n" );
+	info.add ( L"\nmodel_materialgroup_count = 1\nmodel_bodygroup_count = 0\nmodel_bone_count = " ).number ( model.bones.count ( ) ).add ( L"\nIsChildResource = 0\n}\nm_SubassetReferences = { }\nm_SubassetDefinitions = null\n}\n" );
 
 	editable_block& info_block = add_block ( "RED2" );
 
@@ -664,8 +774,69 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 	for ( const base::text& item : materials )
 		data.add ( L"resource:\"" ).add ( item.get ( ) ).add ( L"\",\n" );
 
-	data.add ( L"]\n},\n]\nm_nDefaultMeshGroupMask = -1\nm_modelSkeleton = { m_boneName = [ ] m_nParent = [ ] m_boneSphere = [ ] m_nFlag = [ ] m_bonePosParent = [ ] m_boneRotParent = [ ] m_boneScaleParent = [ ] }\n" );
-	data.add ( L"m_remappingTable = [ ]\nm_remappingTableStarts = [ 0 ]\nm_boneFlexDrivers = [ ]\nm_pModelConfigList = null\nm_BodyGroupsHiddenInTools = [ ]\nm_refAnimIncludeModels = [ ]\nm_AnimatedMaterialAttributes = [ ]\n}\n" );
+	data.add ( L"]\n},\n]\nm_nDefaultMeshGroupMask = -1\nm_modelSkeleton =\n{\nm_boneName = [ " );
+
+	for ( const build_bone& bone : model.bones )
+		data.add ( L"\"" ).add ( bone.name.get ( ) ).add ( L"\", " );
+
+	data.add ( L"]\nm_nParent = [ " );
+
+	for ( const build_bone& bone : model.bones ) {
+
+		if ( bone.parent < 0 )
+			data.add ( L"-1, " );
+		else
+			data.number ( bone.parent ).add ( L", " );
+
+	}
+
+	data.add ( L"]\nm_boneSphere = [ " );
+
+	for ( int32_t b = 0; b < model.bones.count ( ); b++ )
+		data.add ( L"0.0, " );
+
+	data.add ( L"]\nm_nFlag = [ " );
+
+	for ( int32_t b = 0; b < model.bones.count ( ); b++ )
+		data.number ( build_bone_flag ).add ( L", " );
+
+	data.add ( L"]\nm_bonePosParent = [ " );
+
+	for ( const build_bone& bone : model.bones ) {
+
+		vector ( data, bone.position );
+		data.add ( L", " );
+
+	}
+
+	data.add ( L"]\nm_boneRotParent = [ " );
+
+	for ( const build_bone& bone : model.bones ) {
+
+		data.add ( L"[ " );
+
+		for ( int32_t k = 0; k < 4; k++ ) {
+
+			real ( data, bone.rotation [ k ] );
+			data.add ( k < 3 ? L", " : L" ]" );
+
+		}
+
+		data.add ( L", " );
+
+	}
+
+	data.add ( L"]\nm_boneScaleParent = [ " );
+
+	for ( int32_t b = 0; b < model.bones.count ( ); b++ )
+		data.add ( L"1.0, " );
+
+	data.add ( L"]\n}\nm_remappingTable = [ " );
+
+	for ( int32_t b = 0; b < model.bones.count ( ); b++ )
+		data.number ( b ).add ( L", " );
+
+	data.add ( L"]\nm_remappingTableStarts = [ 0 ]\nm_boneFlexDrivers = [ ]\nm_pModelConfigList = null\nm_BodyGroupsHiddenInTools = [ ]\nm_refAnimIncludeModels = [ ]\nm_AnimatedMaterialAttributes = [ ]\n}\n" );
 
 	editable_block& data_block = add_block ( "DATA" );
 
@@ -676,6 +847,10 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 
 	out.version = 1;
 	out.path = base::text ( path );
+
+	for ( int32_t b = 0; b < model.bones.count ( ); b++ )
+		if ( model.bones [ static_cast < size_t > ( b ) ].parent < 0 )
+			update_inverse_binds ( out, b );
 
 	return true;
 

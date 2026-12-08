@@ -13,6 +13,16 @@ namespace assets {
 
 	constexpr const wchar_t* build_default_material = L"materials/dev/graygrid.vmat";
 
+	constexpr int32_t build_skinned_stride = 32;
+
+	constexpr int32_t build_skinned_attribute_count = 5;
+
+	constexpr int64_t build_bone_flag = 261504;
+
+	constexpr int32_t build_bone_limit = 255;
+
+	constexpr const wchar_t* build_root_bone = L"root";
+
 	struct build_part {
 
 		base::text material;
@@ -20,6 +30,17 @@ namespace assets {
 		base::list < float > normals;
 		base::list < float > uvs;
 		base::list < uint32_t > triangles;
+		base::list < uint8_t > joints;
+		base::list < float > weights;
+
+	};
+
+	struct build_bone {
+
+		base::text name;
+		int32_t parent = -1;
+		float position [ 3 ] = { };
+		float rotation [ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
 
 	};
 
@@ -27,8 +48,13 @@ namespace assets {
 
 		base::text path;
 		base::list < build_part > parts;
+		base::list < build_bone > bones;
 
 	};
+
+	void quantize_weights ( const float* weights, uint8_t* out );
+
+	void bind_to_root ( build_model& model );
 
 	constexpr int32_t build_shape_count = 4;
 
