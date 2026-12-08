@@ -48,7 +48,7 @@ bool models::editor::model_new_from_template ( const wchar_t* kind, const wchar_
 
 	if ( !access || !access->archive ( ) ) {
 
-		note.add ( L"Open the game archive in the VPK Browser first." );
+		note.add ( L"Open the game archive first (Ctrl+Shift+O)." );
 
 		return false;
 

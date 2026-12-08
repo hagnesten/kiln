@@ -207,7 +207,7 @@ int32_t platform::settings_folder ( wchar_t* out, int32_t room ) {
 	if ( !length )
 		return 0;
 
-	const wchar_t* tail = L"\\Plumb";
+	const wchar_t* tail = L"\\Kiln";
 
 	for ( int32_t i = 0; tail [ i ]; i++ )
 		out [ length++ ] = tail [ i ];
@@ -523,7 +523,7 @@ int32_t platform::environment ( const wchar_t* name, wchar_t* out, int32_t room 
 int32_t platform::settings_folder ( wchar_t* out, int32_t room ) {
 
 	int32_t length = environment ( L"XDG_CONFIG_HOME", out, room - 16 );
-	const wchar_t* tail = L"/plumb";
+	const wchar_t* tail = L"/kiln";
 
 	if ( !length ) {
 
@@ -532,7 +532,7 @@ int32_t platform::settings_folder ( wchar_t* out, int32_t room ) {
 		if ( !length )
 			return 0;
 
-		tail = L"/.config/plumb";
+		tail = L"/.config/kiln";
 
 		const wchar_t* config = L"/.config";
 		int32_t mark = length;

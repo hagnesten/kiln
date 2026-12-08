@@ -119,11 +119,11 @@ void harness::sphere_smd ( const wchar_t* root, const wchar_t* child, base::list
 
 		for ( int32_t s = 0; s < import_segments; s++ ) {
 
-			text.add ( L"plumb_sphere\n" );
+			text.add ( L"kiln_sphere\n" );
 			corner ( r, s );
 			corner ( r, s + 1 );
 			corner ( r + 1, s );
-			text.add ( L"plumb_sphere\n" );
+			text.add ( L"kiln_sphere\n" );
 			corner ( r, s + 1 );
 			corner ( r + 1, s + 1 );
 			corner ( r + 1, s );
@@ -270,7 +270,7 @@ bool harness::model_import_all_mode ( plugin::host& owner ) {
 				assets::smd_scene smd;
 
 				root_name = base::text ( assets::skeleton_bone_name ( doc, 0 ) );
-				sphere_smd ( root_name.get ( ), L"plumb_import_bone", smd_text );
+				sphere_smd ( root_name.get ( ), L"kiln_import_bone", smd_text );
 
 				if ( !assets::read_smd ( reinterpret_cast < const uint8_t* > ( smd_text.data ( ) ), static_cast < uint64_t > ( smd_text.count ( ) ), smd ) || !assets::import_from_smd ( smd, source ) ) {
 
@@ -376,7 +376,7 @@ bool harness::model_import_all_mode ( plugin::host& owner ) {
 
 			if ( !failure && pass == 1 ) {
 
-				int32_t added_index = assets::skeleton_bone_index ( doc, L"plumb_import_bone" );
+				int32_t added_index = assets::skeleton_bone_index ( doc, L"kiln_import_bone" );
 				base::list < uint8_t > saved;
 				assets::model_mesh loaded;
 				base::list < models::vertex_span > spans;

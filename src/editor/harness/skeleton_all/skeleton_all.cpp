@@ -110,9 +110,9 @@ bool harness::model_skeleton_all_mode ( plugin::host& owner ) {
 		}
 
 		base::text old_name ( assets::skeleton_bone_name ( doc, count - 1 ) );
-		int32_t places = assets::rename_bone ( doc, old_name.get ( ), L"plumb_renamed" );
+		int32_t places = assets::rename_bone ( doc, old_name.get ( ), L"kiln_renamed" );
 
-		if ( places <= 0 || assets::skeleton_bone_index ( doc, old_name.get ( ) ) >= 0 || assets::skeleton_bone_index ( doc, L"plumb_renamed" ) != count - 1 )
+		if ( places <= 0 || assets::skeleton_bone_index ( doc, old_name.get ( ) ) >= 0 || assets::skeleton_bone_index ( doc, L"kiln_renamed" ) != count - 1 )
 			failure = L"rename did not take";
 
 		for ( int32_t b = 0; !failure && b < doc.blocks.count ( ); b++ ) {
@@ -141,7 +141,7 @@ bool harness::model_skeleton_all_mode ( plugin::host& owner ) {
 		offset.position [ 1 ] = 2.0f;
 		offset.position [ 2 ] = 3.0f;
 
-		if ( !failure && !assets::add_bone ( doc, L"plumb_added", assets::skeleton_bone_name ( doc, 0 ), offset ) )
+		if ( !failure && !assets::add_bone ( doc, L"kiln_added", assets::skeleton_bone_name ( doc, 0 ), offset ) )
 			failure = L"add bone failed";
 
 		if ( !failure ) {
@@ -211,16 +211,16 @@ bool harness::model_skeleton_all_mode ( plugin::host& owner ) {
 		const float spot [ 3 ] = { 1.0f, 1.0f, 1.0f };
 		const float spot2 [ 3 ] = { 2.0f, -2.0f, 0.5f };
 
-		if ( !failure && assets::add_attachment ( doc, L"plumb_attach", assets::skeleton_bone_name ( doc, 0 ), spot ) ) {
+		if ( !failure && assets::add_attachment ( doc, L"kiln_attach", assets::skeleton_bone_name ( doc, 0 ), spot ) ) {
 
-			if ( !assets::find_attachment ( doc, L"plumb_attach", attach_block, attach_node ) || !assets::move_attachment ( doc, L"plumb_attach", spot2 ) )
+			if ( !assets::find_attachment ( doc, L"kiln_attach", attach_block, attach_node ) || !assets::move_attachment ( doc, L"kiln_attach", spot2 ) )
 				failure = L"attachment not found after adding";
 
 			attached += failure ? 0 : 1;
 
 		}
 
-		if ( !failure && ( !assets::remove_bone ( doc, L"plumb_added" ) || assets::skeleton_bone_count ( doc ) != count ) )
+		if ( !failure && ( !assets::remove_bone ( doc, L"kiln_added" ) || assets::skeleton_bone_count ( doc ) != count ) )
 			failure = L"removing the added bone failed";
 
 		if ( !failure ) {

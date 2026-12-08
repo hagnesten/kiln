@@ -11,17 +11,44 @@
 void shell::app::draw_logo ( math::rect tile ) {
 
 	float s = tile.w / 24.0f;
-	float cx = tile.center ( ).x;
+	float ox = tile.x;
+	float oy = tile.y;
+	const float corners [ 7 ] [ 2 ] = { { 12.0f, 1.5f }, { 21.1f, 6.75f }, { 21.1f, 17.25f }, { 12.0f, 22.5f }, { 2.9f, 17.25f }, { 2.9f, 6.75f }, { 12.0f, 12.0f } };
+	const int32_t faces [ 3 ] [ 4 ] = { { 0, 1, 6, 5 }, { 5, 6, 3, 4 }, { 6, 1, 2, 3 } };
+	const uint32_t tints [ 3 ] = { logo_top, logo_left, logo_right };
 
-	canvas.gradient ( tile, 6.0f * s, math::vec2 ( tile.x, tile.y ), math::vec2 ( tile.x, tile.bottom ( ) ), render::rgb ( logo_top ), render::rgb ( logo_bottom ) );
+	for ( int32_t f = 0; f < 3; f++ ) {
 
-	math::rect mouth ( cx - 6.0f * s, tile.y + 6.0f * s, 12.0f * s, 13.0f * s );
+		float mx = 0.0f;
+		float my = 0.0f;
 
-	canvas.fill ( mouth, 6.0f * s, render::rgb ( logo_mouth ) );
-	canvas.fill ( math::rect ( mouth.x, mouth.y + 7.0f * s, mouth.w, mouth.h - 7.0f * s ), 0.0f, render::rgb ( logo_mouth ) );
-	canvas.polygon ( math::vec2 ( cx, tile.y + 9.0f * s ), math::vec2 ( cx + 3.2f * s, tile.y + 15.0f * s ), math::vec2 ( cx, tile.y + 19.0f * s ), math::vec2 ( cx - 3.2f * s, tile.y + 15.0f * s ), 1.2f * s, render::rgb ( logo_flame ) );
-	canvas.circle ( math::vec2 ( cx, tile.y + 16.0f * s ), 1.6f * s, render::rgb ( logo_core ) );
-	canvas.fill ( math::rect ( tile.x + 4.0f * s, tile.y + 19.0f * s, tile.w - 8.0f * s, 1.5f * s ), 0.75f * s, render::rgb ( logo_core ).fade ( 0.9f ) );
+		for ( int32_t k = 0; k < 4; k++ ) {
+
+			mx += corners [ faces [ f ] [ k ] ] [ 0 ] * 0.25f;
+			my += corners [ faces [ f ] [ k ] ] [ 1 ] * 0.25f;
+
+		}
+
+		math::vec2 points [ 4 ];
+
+		for ( int32_t k = 0; k < 4; k++ ) {
+
+			float px = corners [ faces [ f ] [ k ] ] [ 0 ];
+			float py = corners [ faces [ f ] [ k ] ] [ 1 ];
+			float dx = mx - px;
+			float dy = my - py;
+			float length = math::sqrt ( dx * dx + dy * dy );
+			float pull = length > 0.0f ? logo_gap / length : 0.0f;
+
+			points [ k ] = math::vec2 ( ox + ( px + dx * pull ) * s, oy + ( py + dy * pull ) * s );
+
+		}
+
+		canvas.polygon ( points [ 0 ], points [ 1 ], points [ 2 ], points [ 3 ], 0.6f * s, render::rgb ( tints [ f ] ) );
+
+	}
+
+	canvas.polygon ( math::vec2 ( ox + 12.0f * s, oy + 4.6f * s ), math::vec2 ( ox + 16.4f * s, oy + 7.15f * s ), math::vec2 ( ox + 12.0f * s, oy + 9.7f * s ), math::vec2 ( ox + 7.6f * s, oy + 7.15f * s ), 0.5f * s, render::rgb ( logo_glow ).fade ( 0.85f ) );
 
 }
 
@@ -33,9 +60,8 @@ void shell::app::draw_chrome ( ) {
 
 	canvas.fill ( head, 0.0f, ink ( plugin::tone::SUNKEN ) );
 	draw_logo ( math::rect ( head.x + 12.0f, middle - 11.0f, 22.0f, 22.0f ) );
-	canvas.text ( product_name, render::font::HEADING, math::vec2 ( head.x + 42.0f, middle ), ink ( plugin::tone::TITLE ) );
 
-	float x = head.x + 42.0f + math::ceil ( canvas.measure ( product_name, render::font::HEADING ) ) + 22.0f;
+	float x = head.x + 46.0f;
 
 	for ( int32_t i = 0; i < workspace_count; i++ ) {
 

@@ -130,7 +130,7 @@ bool harness::anim_events_all_mode ( plugin::host& owner ) {
 
 			}
 
-			if ( !failure && ( !assets::set_nm_event_time ( tree, tree.root, 0, 0.5f, 0.125f ) || assets::add_nm_event ( tree, tree.root, L"PLUMB_MARK", 0.25f, 0.0625f ) < 0 || ( list.count ( ) > 1 && !assets::remove_nm_event ( tree, tree.root, list.count ( ) - 1 ) ) ) )
+			if ( !failure && ( !assets::set_nm_event_time ( tree, tree.root, 0, 0.5f, 0.125f ) || assets::add_nm_event ( tree, tree.root, L"KILN_MARK", 0.25f, 0.0625f ) < 0 || ( list.count ( ) > 1 && !assets::remove_nm_event ( tree, tree.root, list.count ( ) - 1 ) ) ) )
 				failure = L"the events could not be edited";
 
 		}
@@ -174,7 +174,7 @@ bool harness::anim_events_all_mode ( plugin::host& owner ) {
 					bool marked = false;
 
 					for ( const assets::nm_event& event : after )
-						marked = marked || ( base::same_text ( event.label.get ( ), L"PLUMB_MARK" ) && math::abs ( event.start - 0.25f ) < 1e-6f && math::abs ( event.duration - 0.0625f ) < 1e-6f );
+						marked = marked || ( base::same_text ( event.label.get ( ), L"KILN_MARK" ) && math::abs ( event.start - 0.25f ) < 1e-6f && math::abs ( event.duration - 0.0625f ) < 1e-6f );
 
 					int32_t wanted = before_events + 1 - ( before_events > 1 ? 1 : 0 );
 

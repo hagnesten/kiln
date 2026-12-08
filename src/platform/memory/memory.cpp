@@ -232,7 +232,7 @@ void platform::pool_release ( void* block ) {
 
 }
 
-#if defined ( _WIN32 ) && !defined ( PLUMB_POOL )
+#if defined ( _WIN32 ) && !defined ( KILN_POOL )
 
 void* platform::heap_allocate ( size_t size, bool zero ) {
 

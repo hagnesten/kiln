@@ -9,8 +9,6 @@ namespace plugin {
 
 	constexpr uint32_t api_version = 5;
 
-	constexpr const char* entry_name = "plumb_plugin";
-
 	constexpr int32_t particle_texture_slots = 32;
 
 	constexpr int32_t scene_material_slots = 32;

@@ -228,7 +228,7 @@ bool assets::open_unity ( const uint8_t* data, uint64_t size, asset_archive& out
 
 		if ( data_at + block_packed > size || !unpack_blocks ( data + data_at, block_packed, static_cast < int32_t > ( block_flags & 0x3F ), block_plain, plain ) ) {
 
-			out.note.set ( L"This bundle uses a compression Plumb does not read (LZMA)." );
+			out.note.set ( L"This bundle uses a compression Kiln does not read (LZMA)." );
 
 			return false;
 

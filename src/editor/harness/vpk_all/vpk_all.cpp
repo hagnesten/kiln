@@ -113,7 +113,7 @@ bool harness::model_vpk_all_mode ( plugin::host& owner ) {
 
 	}
 
-	append ( report, base::writer ( ).add ( L"models " ).number ( models ).add ( L" packed into one VPK (every 10th) " ).number ( files.count ( ) ).add ( L" opened by Plumb's reader " ).add ( opened ? L"yes" : L"no" ).add ( L" entries " ).number ( opened ? back.entries.count ( ) : 0 ).add ( L" found at their game paths with identical bytes " ).number ( matched ).add ( L" bytes " ).number ( static_cast < int64_t > ( total ) ).add ( L" vpk bytes " ).number ( packed.count ( ) ) );
+	append ( report, base::writer ( ).add ( L"models " ).number ( models ).add ( L" packed into one VPK (every 10th) " ).number ( files.count ( ) ).add ( L" opened by Kiln's reader " ).add ( opened ? L"yes" : L"no" ).add ( L" entries " ).number ( opened ? back.entries.count ( ) : 0 ).add ( L" found at their game paths with identical bytes " ).number ( matched ).add ( L" bytes " ).number ( static_cast < int64_t > ( total ) ).add ( L" vpk bytes " ).number ( packed.count ( ) ) );
 	write_text ( out_path, report );
 
 	return true;

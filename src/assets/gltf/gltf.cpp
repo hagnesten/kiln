@@ -374,7 +374,7 @@ bool assets::build_glb ( const gltf_input& input, base::list < uint8_t >& out ) 
 	json::writer j;
 
 	j.open_object ( );
-	j.key ( "asset" ).open_object ( ).key ( "version" ).string ( "2.0" ).key ( "generator" ).string ( "Plumb" ).close_object ( );
+	j.key ( "asset" ).open_object ( ).key ( "version" ).string ( "2.0" ).key ( "generator" ).string ( "Kiln" ).close_object ( );
 	j.key ( "scene" ).number ( 0 );
 	j.key ( "scenes" ).open_array ( ).open_object ( ).key ( "nodes" ).open_array ( );
 

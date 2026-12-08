@@ -66,7 +66,7 @@
 #include "base/strings/strings.h"
 #include "assets/kv3_text/kv3_text.h"
 
-const plugin::about models::plugin_about = { L"models", L"Model Editor", L"Build and edit Source 2 models, characters, weapons and animations: meshes, materials, skeletons, weights, hitboxes, physics and animation graphs, saved as .vmdl and .vmdl_c.", L"1.0", L"Plumb", icons::PERSON };
+const plugin::about models::plugin_about = { L"models", L"Model Editor", L"Build and edit Source 2 models, characters, weapons and animations: meshes, materials, skeletons, weights, hitboxes, physics and animation graphs, saved as .vmdl and .vmdl_c.", L"1.0", L"", icons::PERSON };
 
 const plugin::command_info models::plugin_commands [ plugin_command_count ] = {
 	{ L"Model Editor: build and edit Source 2 models and animations", L"Ctrl+Alt+M", 'M', icons::PERSON, true }
@@ -1876,7 +1876,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 	shared.clear ( );
 	verify ( shared_ok && !edited_model ( L"models/test/other.vmdl", shared ), L"the edited model is handed to other tools at its game path, with or without _c, and no other path" );
-	verify ( archive_ok, L"the archive service the Particle Editor and VPK Browser read models through returns the edited model's bytes at its game path" );
+	verify ( archive_ok, L"the archive service Kiln reads models through returns the edited model's bytes at its game path" );
 
 	model_open = saved_open;
 	model = saved_model;

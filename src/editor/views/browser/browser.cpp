@@ -44,7 +44,7 @@ void models::editor::draw_model_browser ( math::rect area ) {
 
 	if ( !opened ) {
 
-		c.text ( L"Open a game archive in the VPK Browser, then models can be browsed here or opened with the VPK Browser's edit button.", render::font::UI, math::vec2 ( area.x + 18.0f, area.y + 18.0f + row_h * 0.5f ), ink ( tone::INK_SOFT ), render::align::LEFT, area.w - 36.0f );
+		c.text ( L"Open a CS2 game archive (Ctrl+Shift+O) to browse its models here.", render::font::UI, math::vec2 ( area.x + 18.0f, area.y + 18.0f + row_h * 0.5f ), ink ( tone::INK_SOFT ), render::align::LEFT, area.w - 36.0f );
 
 		return;
 

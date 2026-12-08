@@ -102,7 +102,7 @@ bool harness::model_checks_all_mode ( plugin::host& owner ) {
 				if ( !item.alive || item.kind != assets::kv3_kind::STRING || !item.text.get ( ) || !*item.text.get ( ) || !assets::is_bone_reference ( block.tree, k ) )
 					continue;
 
-				item.text = base::text ( L"plumb_missing_bone" );
+				item.text = base::text ( L"kiln_missing_bone" );
 				planted = true;
 
 			}
@@ -119,7 +119,7 @@ bool harness::model_checks_all_mode ( plugin::host& owner ) {
 		models::run_model_checks ( doc, mesh, outline, &archive, after );
 
 		for ( const models::model_check& check : after )
-			seen = seen || ( base::same_text ( check.kind.get ( ), L"missing bone" ) && base::contains_folded ( check.detail.get ( ), L"plumb_missing_bone" ) );
+			seen = seen || ( base::same_text ( check.kind.get ( ), L"missing bone" ) && base::contains_folded ( check.detail.get ( ), L"kiln_missing_bone" ) );
 
 		if ( seen )
 			caught++;

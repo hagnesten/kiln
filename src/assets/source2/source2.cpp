@@ -264,7 +264,7 @@ bool assets::decode_vtex ( const uint8_t* data, uint64_t size, loader::picture& 
 
 		if ( at + 12 <= size && read_u32 ( data + at ) == 2 ) {
 
-			problem.set ( L"This texture stores its mip levels compressed, which Plumb does not read yet." );
+			problem.set ( L"This texture stores its mip levels compressed, which Kiln does not read yet." );
 
 			return false;
 

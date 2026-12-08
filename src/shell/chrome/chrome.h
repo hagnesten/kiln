@@ -10,14 +10,14 @@ namespace shell {
 
 	constexpr float tab_pad = 12.0f;
 
-	constexpr uint32_t logo_top = 0xF6A04D;
+	constexpr float logo_gap = 0.9f;
 
-	constexpr uint32_t logo_bottom = 0xC8441C;
+	constexpr uint32_t logo_top = 0xFFC07A;
 
-	constexpr uint32_t logo_mouth = 0x1A0E08;
+	constexpr uint32_t logo_left = 0xEC6F2C;
 
-	constexpr uint32_t logo_flame = 0xFFD37A;
+	constexpr uint32_t logo_right = 0xA9381A;
 
-	constexpr uint32_t logo_core = 0xFFF4D6;
+	constexpr uint32_t logo_glow = 0xFFE6B8;
 
 }
