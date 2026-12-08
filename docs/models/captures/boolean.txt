@@ -1,0 +1,14 @@
+assets @archive models/chicken/chicken.vmdl_c
+frames 10
+workspace Model
+modelboolean subtract 0 0 -1 96 sphere 3 0 9 3
+frames 10
+move 700 450
+frames 4
+shot subtract
+modelboolean union 0 0 -1 96 box -6 0 3 1.5 1.5 1.5
+frames 10
+shot union
+theme light
+frames 4
+shot unionlight

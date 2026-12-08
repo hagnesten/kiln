@@ -80,6 +80,18 @@ In the viewport, the hand button turns on sculpt mode. The inspector then shows 
 
 ![The same in the light theme](../media/model-sculpt-light.png)
 
+## Voxel remesh and booleans
+
+`modelremesh <mesh> <call> <resolution> <smooth> <project>` (or `model_remesh`) rebuilds a draw call as one closed, even surface. The call becomes a signed distance field on a grid with `resolution` cells across its longest side: distances are exact within two cells of the surface, and inside or outside is decided by six votes per grid corner, one for each direction of a ray along each axis, counting signed surface crossings. Overlapping shells merge and small holes are bridged. Surface nets mesh the field, every vertex is projected exactly onto the nearest original triangle, and the UVs and skin weights of that point carry over by barycentric interpolation, so a remeshed character still has its texture and still bends with its bones. `smooth` relaxes the result before the final projection.
+
+![The chicken remeshed into one closed surface, in clay](../media/model-remesh.png)
+
+`modelboolean <op> <mesh> <call> <other> <resolution> [shape]` (or `model_boolean`) combines a draw call with another draw call of the same vertex buffer, or with a sphere (`sphere x y z r`) or box (`box x y z hx hy hz`) in model units. `union` keeps both, `subtract` carves the second out of the first and `intersect` keeps the overlap. Both sides become distance fields on one grid and are combined with min and max, so the cut follows the shapes exactly: vertices on a primitive are projected onto it analytically and vertices on a mesh onto its nearest triangle, and attributes come from the nearest original triangle. Each boolean is one undo step.
+
+![A sphere carved through the chicken's neck and a box added at its back](../media/model-boolean.png)
+
+![The same in the light theme](../media/model-boolean-light.png)
+
 ## Mesh buffer compression
 
 CS2 stores most vertex and index buffers meshopt-compressed. Kiln decodes them and encodes them again with its own encoders: vertex buffers as zigzag deltas per byte lane in 16-value groups (version 0, and version 1 with 8- or 16-bit delta channels picked per 4-byte column and a 0/1/2/4/8-bit or literal mode per lane), index buffers with the edge and vertex FIFOs (versions 0 and 1, matching the original buffer). Re-encoded triangles can come back rotated (b c a instead of a b c), which keeps their winding, as in the reference codec. `modelbuffers` (or `model_buffers`) lists every buffer of the open model with its element count, stride, compression, stored size and encoded size, and checks that each one decodes back exactly.
@@ -491,6 +503,8 @@ Standalone CS2 clips (`.vnmclip_c`, the animation-graph format) also play. `mode
 | `modelsubdivide <mesh> <call> <levels>` | Loop-subdivides a draw call one to three levels. |
 | `modelsculpt <brush> <radius> <strength> <mirror> <mesh> <call> <x y z ...>` | One sculpt stroke with any brush. |
 | `modelsculptmode <on|off> [brush] [radius] [strength] [mirror]` | Turns viewport sculpt mode on or off and sets its brush. |
+| `modelremesh <mesh> <call> [resolution] [smooth] [project]` | Voxel-remeshes the draw call into one closed surface as one undo step. |
+| `modelboolean <op> <mesh> <call> <other call or -1> <resolution> [shape]` | Combines the draw call with another call (op: union, subtract or intersect) or a shape (`sphere x y z r` or `box x y z hx hy hz`) into one closed surface as one undo step. |
 | `modelaim <bone> <chain> <x> <y> <z> [<attachment>]` | Aims a chain of bones at a point. |
 | `modelrootmotion [report\|scale\|offset\|flatten] [<x> <y> <z>]` | Reports or edits the game clip's root motion. |
 | `modelblend <clip> <weight> <override\|additive> <mask bone or -> <folder>` | Blends or layers another clip in and bakes it. |
@@ -521,7 +535,7 @@ The scripts in [captures](captures) produce the README screenshots: `open.txt`, 
 
 ## MCP
 
-84 `model_` tools cover opening, the outline, fields, hitbox fitting, embedded and game clips, poses, effects, mesh and vertex edits, topology edits, UVs, bodies built from the skeleton, 3D texture painting, path-traced renders, selection, skin binding, weight painting, skeleton edits and attachments, IK, anim graphs, clip editing, keys, retargeting, physics, joints and ragdolls, mesh buffers, glTF, OBJ and SMD files, cameras and turntables, diff, checks, autosave, A/B compare, companions and viewmodels, presets, history and saving, plus subdivision, sculpting and voxel remesh. `Kiln.exe --mcp` serves them; [docs/mcp](../mcp/README.md) lists them.
+85 `model_` tools cover opening, the outline, fields, hitbox fitting, embedded and game clips, poses, effects, mesh and vertex edits, topology edits, UVs, bodies built from the skeleton, 3D texture painting, path-traced renders, selection, skin binding, weight painting, skeleton edits and attachments, IK, anim graphs, clip editing, keys, retargeting, physics, joints and ragdolls, mesh buffers, glTF, OBJ and SMD files, cameras and turntables, diff, checks, autosave, A/B compare, companions and viewmodels, presets, history and saving, plus subdivision, sculpting and voxel remesh. `Kiln.exe --mcp` serves them; [docs/mcp](../mcp/README.md) lists them.
 
 ## Gates
 
@@ -568,6 +582,7 @@ The scripts in [captures](captures) produce the README screenshots: `open.txt`, 
 | `--model-subdivide-all <pak01_dir.vpk> --model-out <report>` | Every model's first plain draw call of up to 40,000 triangles is subdivided once: 13,989 of 13,989 pass with four times the triangles (17.0 million to 68.2 million), every vertex inside the original bounds, no open edge beyond the split of each original one (2.3 million open edges), an identical reload and an exact undo. In 432 calls a split open edge lands on a vertex of another piece (a T-junction) and closes. |
 | `--model-sculpt-all <pak01_dir.vpk> --model-out <report>` | Every 10th model's first draw call, 1,359 calls, gets one stroke of each of the 11 brushes centred on one of its vertices with a radius of 8% of its size: no vertex outside the brush moves, welded seams stay closed, draw, clay, inflate, blob and layer move the surface outward, crease cuts inward, smooth moves every vertex toward its neighbours' average, grab moves its centre exactly by the delta, the model reloads identically, and all 14,399 strokes undo exactly (952,449 vertex moves). |
 | `--model-remesh-all <pak01_dir.vpk> --model-out <report>` | Every 5th model's first plain draw call of up to 40,000 triangles is voxel-remeshed at 48 cells: all 2,800 pass. 2,485 become closed surfaces (3.2 million triangles to 18.9 million) with every vertex projected onto the original surface (worst gap 0.005 units) and inside its bounds, reload identically and undo exactly; 315 open sheets with no volume are refused cleanly. |
+| `--model-boolean-all <pak01_dir.vpk> --model-out <report>` | Every 10th model's first plain draw call has a sphere of 30% of its size subtracted at one corner and a box added at the other: all 2,800 runs pass. Every result is closed, every vertex lies on the original surface or exactly on the shape (2.2 million on the shapes, worst gap 0.0003 units), none lies inside the subtracted sphere or outside the combined bounds, and each reloads identically and undoes exactly; 173 runs that leave no volume are refused cleanly. |
 
 ## Not done yet
 

@@ -135,12 +135,14 @@
     <ClCompile Include="src\editor\harness\anim_import_all\anim_import_all.cpp" />
     <ClCompile Include="src\editor\harness\anim_roundtrip\anim_roundtrip.cpp" />
     <ClCompile Include="src\editor\harness\blend_all\blend_all.cpp" />
+    <ClCompile Include="src\editor\harness\boolean_all\boolean_all.cpp" />
     <ClCompile Include="src\editor\harness\brush_all\brush_all.cpp" />
     <ClCompile Include="src\editor\harness\checks_all\checks_all.cpp" />
     <ClCompile Include="src\editor\harness\companion_all\companion_all.cpp" />
     <ClCompile Include="src\editor\harness\curves_all\curves_all.cpp" />
     <ClCompile Include="src\editor\harness\decimate_all\decimate_all.cpp" />
     <ClCompile Include="src\editor\harness\dmx_all\dmx_all.cpp" />
+    <ClCompile Include="src\editor\harness\dump_model\dump_model.cpp" />
     <ClCompile Include="src\editor\harness\edit_all\edit_all.cpp" />
     <ClCompile Include="src\editor\harness\events_all\events_all.cpp" />
     <ClCompile Include="src\editor\harness\geometry_all\geometry_all.cpp" />
@@ -184,6 +186,7 @@
     <ClCompile Include="src\editor\tools\autosave\autosave.cpp" />
     <ClCompile Include="src\editor\tools\blend\blend.cpp" />
     <ClCompile Include="src\editor\tools\body\body.cpp" />
+    <ClCompile Include="src\editor\tools\boolean\boolean.cpp" />
     <ClCompile Include="src\editor\tools\brush\brush.cpp" />
     <ClCompile Include="src\editor\tools\checks\checks.cpp" />
     <ClCompile Include="src\editor\tools\clip_edit\clip_edit.cpp" />
@@ -408,12 +411,14 @@
     <ClInclude Include="src\editor\harness\anim_import_all\anim_import_all.h" />
     <ClInclude Include="src\editor\harness\anim_roundtrip\anim_roundtrip.h" />
     <ClInclude Include="src\editor\harness\blend_all\blend_all.h" />
+    <ClInclude Include="src\editor\harness\boolean_all\boolean_all.h" />
     <ClInclude Include="src\editor\harness\brush_all\brush_all.h" />
     <ClInclude Include="src\editor\harness\checks_all\checks_all.h" />
     <ClInclude Include="src\editor\harness\companion_all\companion_all.h" />
     <ClInclude Include="src\editor\harness\curves_all\curves_all.h" />
     <ClInclude Include="src\editor\harness\decimate_all\decimate_all.h" />
     <ClInclude Include="src\editor\harness\dmx_all\dmx_all.h" />
+    <ClInclude Include="src\editor\harness\dump_model\dump_model.h" />
     <ClInclude Include="src\editor\harness\edit_all\edit_all.h" />
     <ClInclude Include="src\editor\harness\events_all\events_all.h" />
     <ClInclude Include="src\editor\harness\geometry_all\geometry_all.h" />
@@ -458,6 +463,7 @@
     <ClInclude Include="src\editor\tools\autosave\autosave.h" />
     <ClInclude Include="src\editor\tools\blend\blend.h" />
     <ClInclude Include="src\editor\tools\body\body.h" />
+    <ClInclude Include="src\editor\tools\boolean\boolean.h" />
     <ClInclude Include="src\editor\tools\brush\brush.h" />
     <ClInclude Include="src\editor\tools\checks\checks.h" />
     <ClInclude Include="src\editor\tools\clip_edit\clip_edit.h" />

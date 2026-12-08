@@ -655,6 +655,8 @@ namespace models {
 		bool model_subdivide ( int32_t mesh, int32_t call, int32_t levels, base::writer& note );
 		bool model_remesh ( int32_t mesh, int32_t call, int32_t resolution, int32_t smooth, bool project, base::writer& note );
 
+		bool model_boolean ( int32_t mesh, int32_t call, const wchar_t* op_name, int32_t other_call, const wchar_t* shape_text, int32_t resolution, base::writer& note );
+
 		void draw_model_actions ( math::rect strip );
 
 		const wchar_t* model_status_line ( base::writer& out ) const;

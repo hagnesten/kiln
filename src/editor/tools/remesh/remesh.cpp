@@ -4,7 +4,7 @@
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 
-bool models::remesh_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call, const assets::remesh_settings& settings, doc_history::doc_step* step, remesh_totals& out, base::text& problem ) {
+bool models::remesh_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call, int32_t other_call, const assets::boolean_shape& shape, assets::boolean_op op, const assets::remesh_settings& settings, doc_history::doc_step* step, remesh_totals& out, base::text& problem ) {
 
 	out = remesh_totals ( );
 
@@ -43,7 +43,31 @@ bool models::remesh_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call,
 	base::list < int32_t > blocks;
 	base::list < int32_t > written;
 
-	if ( !assets::read_topology_mesh ( doc, target, current ) || !assets::voxel_remesh ( current, settings, edit, report, problem ) || !assets::topology_blocks ( doc, target, blocks ) )
+	assets::topology_mesh second;
+
+	if ( other_call >= 0 ) {
+
+		if ( other_call >= calls.count ( ) || other_call == call ) {
+
+			problem = base::text ( L"no such other draw call" );
+
+			return false;
+
+		}
+
+		const assets::topology_call& partner = calls [ static_cast < size_t > ( other_call ) ];
+
+		if ( partner.vertex_buffer != target.vertex_buffer || !assets::read_topology_mesh ( doc, partner, second ) ) {
+
+			problem = base::text ( L"the other draw call must share this call's vertex buffer" );
+
+			return false;
+
+		}
+
+	}
+
+	if ( !assets::read_topology_mesh ( doc, target, current ) || !assets::voxel_combine ( current, second.triangles, shape, op, settings, edit, report, problem ) || !assets::topology_blocks ( doc, target, blocks ) )
 		return false;
 
 	if ( step ) {
@@ -76,6 +100,7 @@ bool models::remesh_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call,
 	out.cell = report.cell;
 	out.worst_gap = report.worst_gap;
 	out.ambiguous = report.ambiguous;
+	out.on_shape = report.on_shape;
 
 	for ( int32_t k = 0; k < 3; k++ )
 		out.grid [ k ] = report.grid [ k ];
@@ -135,7 +160,7 @@ bool models::editor::model_remesh ( int32_t mesh, int32_t call, int32_t resoluti
 	settings.smooth = smooth;
 	settings.project = project;
 
-	if ( !remesh_doc ( model, mesh, call, settings, &step, totals, problem ) ) {
+	if ( !remesh_doc ( model, mesh, call, -1, assets::boolean_shape ( ), assets::boolean_op::NONE, settings, &step, totals, problem ) ) {
 
 		note.add ( L"Cannot remesh: " ).add ( problem.get ( ) );
 

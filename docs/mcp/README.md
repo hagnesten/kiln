@@ -123,3 +123,4 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | Tool | Does |
 | --- | --- |
 | `model_remesh` | Voxel-remesh one draw call as one undo step into an even, closed, manifold surface: the call is turned into a signed distance field on a grid (inside decided by six ray-crossing votes per grid corner, so overlapping shells merge and small holes are bridged), meshed with surface nets and every vertex projected exactly onto the nearest original triangle. |
+| `model_boolean` | Combines a draw call with another call in the same vertex buffer, or a sphere or box, by union, subtract or intersect into one closed surface as one undo step; vertices on a shape lie exactly on it and attributes come from the nearest original triangle. |

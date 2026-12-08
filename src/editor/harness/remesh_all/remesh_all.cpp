@@ -122,7 +122,7 @@ bool harness::model_remesh_all_mode ( plugin::host& owner ) {
 
 		settings.resolution = remesh_gate_resolution;
 
-		if ( !models::remesh_doc ( doc, pick_mesh, pick_call, settings, &step, totals, problem ) ) {
+		if ( !models::remesh_doc ( doc, pick_mesh, pick_call, -1, assets::boolean_shape ( ), assets::boolean_op::NONE, settings, &step, totals, problem ) ) {
 
 			if ( base::same_text ( problem.get ( ), L"the draw call encloses no volume at this resolution" ) ) {
 

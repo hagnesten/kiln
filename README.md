@@ -28,6 +28,7 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Subdivision | Loop subdivision, one to three levels. Open and non-manifold edges stay sharp, UV seams stay closed, and UVs and skin weights are interpolated. |
 | Sculpting | Draw, clay, inflate, blob, smooth, flatten, scrape, pinch, crease, grab and layer. Vertices are welded by position so seams never open, and each stroke is one undo step. |
 | Voxel remesh | Rebuilds a draw call as one closed, even surface. Inside is decided by six ray-crossing votes per grid corner, the surface is meshed with surface nets, every vertex is projected onto the nearest original triangle, and UVs and skin weights carry over by barycentric interpolation. |
+| Booleans | Union, subtract and intersect between two draw calls or a call and a sphere or box, on the same distance fields as the remesher: closed results, cuts that follow the shapes exactly, attributes carried over. |
 | Body builder | Builds a skinned body around a skeleton from capsules, spheres, boxes, ellipsoids and rings that blend smoothly, then unwraps it. |
 | Mesh edits | Select, move, delete, extrude, inset, bevel, bridge, split, weld, mirror and flip, with normals and tangents recomputed in the game's compressed formats. |
 | Decimation | Quadric edge collapse that keeps seams and open edges. |
@@ -47,7 +48,7 @@ Other formats: glTF 2.0 (`.glb`), Wavefront OBJ, Valve SMD and DMX (keyvalues2 t
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 84 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 85 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
