@@ -518,6 +518,7 @@ void models::editor::render_scene ( ) {
 	}
 	model_stage.source = archive_service ( );
 	model_refresh_display ( );
+	model_sculpt_push_range ( );
 
 	int32_t uploads_before = model_stage.mesh_uploads;
 

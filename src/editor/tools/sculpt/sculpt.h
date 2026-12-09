@@ -5,6 +5,8 @@
 
 namespace models {
 
+	constexpr int32_t sculpt_pick_chunk = 8192;
+
 	struct sculpt_totals {
 
 		int32_t dabs = 0;

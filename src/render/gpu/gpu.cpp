@@ -1056,7 +1056,7 @@ bool render::gpu::scene_mesh ( const float* vertices, int32_t vertex_count, cons
 	D3D11_SUBRESOURCE_DATA initial = { };
 
 	desc.ByteWidth = static_cast < UINT > ( vertex_count ) * 8 * sizeof ( float );
-	desc.Usage = D3D11_USAGE_IMMUTABLE;
+	desc.Usage = D3D11_USAGE_DEFAULT;
 	desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 	initial.pSysMem = vertices;
 
@@ -1116,6 +1116,31 @@ bool render::gpu::scene_update_vertices ( const float* vertices, int32_t count )
 
 }
 
+bool render::gpu::scene_update_range ( const float* vertices, int32_t first, int32_t count ) {
+
+	if ( !device || !context || !scene_vertices || !vertices || count <= 0 || first < 0 )
+		return false;
+
+	D3D11_BUFFER_DESC desc = { };
+
+	scene_vertices->GetDesc ( &desc );
+
+	UINT stride = 8 * sizeof ( float );
+
+	if ( desc.Usage != D3D11_USAGE_DEFAULT || static_cast < UINT > ( first + count ) * stride > desc.ByteWidth )
+		return false;
+
+	D3D11_BOX box = { };
+
+	box.left = static_cast < UINT > ( first ) * stride;
+	box.right = static_cast < UINT > ( first + count ) * stride;
+	box.bottom = 1;
+	box.back = 1;
+	context->UpdateSubresource ( scene_vertices, 0, &box, vertices, 0, 0 );
+
+	return true;
+
+}
 bool render::gpu::scene_lines ( const float* vertices, int32_t count ) {
 
 	drop ( scene_line_buffer );

@@ -152,6 +152,8 @@ namespace render {
 
 		bool scene_update_vertices ( const float* vertices, int32_t count );
 
+		bool scene_update_range ( const float* vertices, int32_t first, int32_t count );
+
 		bool scene_render ( const float* matrix, const float* light, const float* eye, int32_t width, int32_t height, color background );
 
 		bool scene_read ( base::list < uint8_t >& bgra, int32_t& read_width, int32_t& read_height );

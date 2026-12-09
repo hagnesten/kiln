@@ -220,6 +220,12 @@ bool shell::app::scene_lines ( const float* vertices, int32_t count ) {
 
 }
 
+bool shell::app::scene_update_range ( const float* vertices, int32_t first, int32_t count ) {
+
+	return gpu && gpu->scene_update_range ( vertices, first, count );
+
+}
+
 bool shell::app::scene_update_vertices ( const float* vertices, int32_t count ) {
 
 	return gpu && gpu->scene_update_vertices ( vertices, count );

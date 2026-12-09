@@ -165,7 +165,7 @@ void assets::sculpt_normals ( const topology_mesh& mesh, sculpt_surface& surface
 
 }
 
-void assets::sculpt_dab ( sculpt_surface& surface, const base::list < float >& start, const sculpt_settings& settings, const float* center, base::list < uint8_t >& touched ) {
+void assets::sculpt_dab ( sculpt_surface& surface, const base::list < float >& start, const sculpt_settings& settings, const float* center, base::list < uint8_t >& touched, const base::list < int32_t >* candidates ) {
 
 	float radius = base::max ( settings.radius, 1e-4f );
 	float sign = settings.subtract ? -1.0f : 1.0f;
@@ -178,8 +178,11 @@ void assets::sculpt_dab ( sculpt_surface& surface, const base::list < float >& s
 	float nearest = radius * radius;
 	bool front = settings.front_only && settings.brush != sculpt_brush::grab && settings.brush != sculpt_brush::smooth;
 
-	for ( int32_t w = 0; front && w < surface.welds; w++ ) {
+	int32_t scan = candidates ? candidates->count ( ) : surface.welds;
 
+	for ( int32_t c = 0; front && c < scan; c++ ) {
+
+		int32_t w = candidates ? ( *candidates ) [ static_cast < size_t > ( c ) ] : c;
 		const float* p = surface.positions.data ( ) + static_cast < size_t > ( w ) * 3;
 		float d2 = ( p [ 0 ] - center [ 0 ] ) * ( p [ 0 ] - center [ 0 ] ) + ( p [ 1 ] - center [ 1 ] ) * ( p [ 1 ] - center [ 1 ] ) + ( p [ 2 ] - center [ 2 ] ) * ( p [ 2 ] - center [ 2 ] );
 
@@ -196,8 +199,9 @@ void assets::sculpt_dab ( sculpt_surface& surface, const base::list < float >& s
 
 	front = front && ( facing [ 0 ] != 0.0f || facing [ 1 ] != 0.0f || facing [ 2 ] != 0.0f );
 
-	for ( int32_t w = 0; w < surface.welds; w++ ) {
+	for ( int32_t c = 0; c < scan; c++ ) {
 
+		int32_t w = candidates ? ( *candidates ) [ static_cast < size_t > ( c ) ] : c;
 		const float* p = surface.positions.data ( ) + static_cast < size_t > ( w ) * 3;
 		float dx = p [ 0 ] - center [ 0 ];
 		float dy = p [ 1 ] - center [ 1 ];

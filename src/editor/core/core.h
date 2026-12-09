@@ -19,6 +19,7 @@
 #include "assets/weights/weights.h"
 #include "assets/mesh_import/mesh_import.h"
 #include "assets/paint/paint.h"
+#include "assets/sculpt_session/sculpt_session.h"
 #include "assets/texture/texture.h"
 #include "base/writer/writer.h"
 
@@ -621,6 +622,20 @@ namespace models {
 		int32_t model_sculpt_call = -1;
 		int32_t model_sculpt_dabs = 0;
 		int32_t model_sculpt_block = -1;
+
+		assets::sculpt_session model_sculpt_session;
+
+		int32_t model_sculpt_display_first = 0;
+
+		int32_t model_sculpt_dirty_low = -1;
+
+		int32_t model_sculpt_dirty_high = -1;
+
+		base::list < uint8_t > model_sculpt_used;
+
+		int32_t model_sculpt_used_revision = -1;
+
+		void model_sculpt_push_range ( );
 		math::vec2 model_sculpt_last;
 		plugin::field model_sculpt_radius_field;
 		plugin::field model_sculpt_strength_field;

@@ -193,6 +193,8 @@ namespace shell {
 
 		bool scene_update_vertices ( const float* vertices, int32_t count ) override;
 
+		bool scene_update_range ( const float* vertices, int32_t first, int32_t count ) override;
+
 		bool scene_render ( const float* matrix, const float* light_dir, const float* eye, int32_t scene_width, int32_t scene_height, render::color background ) override;
 
 		void scene_mode ( plugin::scene_view mode ) override;

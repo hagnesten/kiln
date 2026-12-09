@@ -535,6 +535,12 @@ bool render::gpu::scene_update_vertices ( const float* vertices, int32_t count )
 
 }
 
+bool render::gpu::scene_update_range ( const float* vertices, int32_t first, int32_t count ) {
+
+	return false;
+
+}
+
 bool render::gpu::scene_render ( const float* matrix, const float* light, const float* eye, int32_t target_width, int32_t target_height, color background ) {
 
 	return false;

@@ -318,6 +318,8 @@ namespace plugin {
 
 		virtual bool scene_update_vertices ( const float* vertices, int32_t count ) = 0;
 
+		virtual bool scene_update_range ( const float* vertices, int32_t first, int32_t count ) = 0;
+
 		virtual bool scene_render ( const float* matrix, const float* light, const float* eye, int32_t width, int32_t height, render::color background ) = 0;
 
 		virtual void scene_mode ( scene_view mode ) = 0;

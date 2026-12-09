@@ -66,7 +66,7 @@ namespace assets {
 
 	bool parse_sculpt_brush ( const wchar_t* name, sculpt_brush& out );
 
-	void sculpt_dab ( sculpt_surface& surface, const base::list < float >& start, const sculpt_settings& settings, const float* center, base::list < uint8_t >& touched );
+	void sculpt_dab ( sculpt_surface& surface, const base::list < float >& start, const sculpt_settings& settings, const float* center, base::list < uint8_t >& touched, const base::list < int32_t >* candidates = nullptr );
 
 	bool sculpt_stroke ( const topology_mesh& mesh, const base::list < float >& points, const sculpt_settings& settings, base::list < float >& moved, base::list < uint8_t >& touched, sculpt_report& report );
 

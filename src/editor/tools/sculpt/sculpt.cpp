@@ -1,4 +1,6 @@
 #include "editor/tools/sculpt/sculpt.h"
+#include "editor/tools/hitbox/hitbox.h"
+#include "platform/parallel/parallel.h"
 #include "assets/mesh_edit/mesh_edit.h"
 #include "assets/normals/normals.h"
 #include "assets/mesh_import/mesh_import.h"
@@ -178,25 +180,69 @@ bool models::editor::model_sculpt_dab ( math::vec2 at, math::rect view, bool inv
 
 	render::orbit_matrix ( model_camera, view.w / base::max ( view.h, 1.0f ), 1.0f, 100000.0f, matrix, eye );
 
-	for ( int32_t v = 0; v < model_mesh.vertices.count ( ); v++ ) {
+	if ( model_sculpt_used_revision != model_mesh_revision ) {
 
-		const assets::model_vertex& vertex = model_mesh.vertices [ static_cast < size_t > ( v ) ];
-		math::vec2 screen;
+		model_sculpt_used.fill ( static_cast < size_t > ( model_mesh.vertices.count ( ) ), 0 );
 
-		if ( !stage::project_point ( model_frame, view, vertex.position, screen ) )
-			continue;
+		for ( const assets::model_part& part : model_mesh.parts )
+			if ( part.lod_mask & 1u )
+				for ( uint32_t i = 0; i < part.index_count; i++ ) {
 
-		float facing = ( eye [ 0 ] - vertex.position [ 0 ] ) * vertex.normal [ 0 ] + ( eye [ 1 ] - vertex.position [ 1 ] ) * vertex.normal [ 1 ] + ( eye [ 2 ] - vertex.position [ 2 ] ) * vertex.normal [ 2 ];
-		float d = math::sqrt ( ( screen.x - at.x ) * ( screen.x - at.x ) + ( screen.y - at.y ) * ( screen.y - at.y ) );
+					uint32_t index = model_mesh.indices [ static_cast < size_t > ( part.first_index + i ) ];
 
-		if ( facing > 0.0f && d < best_distance ) {
+					if ( index < static_cast < uint32_t > ( model_sculpt_used.count ( ) ) )
+						model_sculpt_used [ index ] = 1;
 
-			best_distance = d;
-			best = v;
+				}
 
-		}
+		model_sculpt_used_revision = model_mesh_revision;
 
 	}
+
+	int32_t chunks = ( model_mesh.vertices.count ( ) + sculpt_pick_chunk - 1 ) / sculpt_pick_chunk;
+	base::list < int32_t > chunk_best;
+	base::list < float > chunk_distance;
+
+	chunk_best.fill ( static_cast < size_t > ( chunks ), -1 );
+	chunk_distance.fill ( static_cast < size_t > ( chunks ), radius_pixels );
+
+	auto pick = [ & ] ( int32_t begin, int32_t end ) {
+
+		for ( int32_t c = begin; c < end; c++ )
+			for ( int32_t v = c * sculpt_pick_chunk; v < base::min ( ( c + 1 ) * sculpt_pick_chunk, model_mesh.vertices.count ( ) ); v++ ) {
+
+				if ( !model_sculpt_used [ static_cast < size_t > ( v ) ] )
+					continue;
+
+				const assets::model_vertex& vertex = model_mesh.vertices [ static_cast < size_t > ( v ) ];
+				math::vec2 screen;
+
+				if ( !stage::project_point ( model_frame, view, vertex.position, screen ) )
+					continue;
+
+				float facing = ( eye [ 0 ] - vertex.position [ 0 ] ) * vertex.normal [ 0 ] + ( eye [ 1 ] - vertex.position [ 1 ] ) * vertex.normal [ 1 ] + ( eye [ 2 ] - vertex.position [ 2 ] ) * vertex.normal [ 2 ];
+				float d = math::sqrt ( ( screen.x - at.x ) * ( screen.x - at.x ) + ( screen.y - at.y ) * ( screen.y - at.y ) );
+
+				if ( facing > 0.0f && d < chunk_distance [ static_cast < size_t > ( c ) ] ) {
+
+					chunk_distance [ static_cast < size_t > ( c ) ] = d;
+					chunk_best [ static_cast < size_t > ( c ) ] = v;
+
+				}
+
+			}
+
+	};
+
+	platform::parallel_for ( chunks, 1, pick );
+
+	for ( int32_t c = 0; c < chunks; c++ )
+		if ( chunk_best [ static_cast < size_t > ( c ) ] >= 0 && chunk_distance [ static_cast < size_t > ( c ) ] < best_distance ) {
+
+			best_distance = chunk_distance [ static_cast < size_t > ( c ) ];
+			best = chunk_best [ static_cast < size_t > ( c ) ];
+
+		}
 
 	if ( best < 0 )
 		return false;
@@ -275,12 +321,25 @@ bool models::editor::model_sculpt_dab ( math::vec2 at, math::rect view, bool inv
 		model_sculpt_mesh = mesh;
 		model_sculpt_call = call;
 		model_sculpt_dabs = 0;
+
+		assets::topology_mesh topology;
+
+		if ( !assets::read_topology_mesh ( model, calls [ static_cast < size_t > ( call ) ], topology ) || !assets::begin_sculpt_session ( topology, model_sculpt_session ) )
+			return false;
+
+		model_sculpt_display_first = 0;
+
+		for ( const vertex_span& span : model_spans )
+			if ( span.mesh == mesh && span.buffer == buffer )
+				model_sculpt_display_first = span.first;
+
+		model_sculpt_dirty_low = -1;
+		model_sculpt_dirty_high = -1;
 		model_sculpt_stroke = true;
 
 	}
 
 	assets::sculpt_settings settings;
-	base::list < float > points;
 	float source [ 3 ];
 	double strength = 0.5;
 
@@ -319,20 +378,90 @@ bool models::editor::model_sculpt_dab ( math::vec2 at, math::rect view, bool inv
 
 	}
 
-	for ( int32_t k = 0; k < 3; k++ )
-		points.push ( source [ k ] );
+	base::list < int32_t > changed;
+	const assets::sculpt_surface& surface = model_sculpt_session.surface;
 
-	sculpt_totals totals;
-	base::text problem;
+	assets::sculpt_session_dab ( model_sculpt_session, settings, source, changed );
+	model_sculpt_dabs += settings.mirror >= 0 ? 2 : 1;
 
-	if ( !sculpt_doc ( model, model_sculpt_mesh, model_sculpt_call, points, settings, nullptr, totals, problem ) )
-		return false;
+	for ( int32_t w : changed )
+		for ( int32_t m = surface.first_vertex [ static_cast < size_t > ( w ) ]; m < surface.first_vertex [ static_cast < size_t > ( w ) + 1 ]; m++ ) {
 
-	model_sculpt_dabs += totals.dabs;
-	model_rebuild ( );
+			int32_t display = model_sculpt_display_first + surface.members [ static_cast < size_t > ( m ) ];
+
+			if ( display < 0 || display >= model_mesh.vertices.count ( ) )
+				continue;
+
+			float view_position [ 3 ];
+			float view_normal [ 3 ];
+
+			source_to_view ( surface.positions.data ( ) + static_cast < size_t > ( w ) * 3, view_position );
+			source_to_view ( surface.normals.data ( ) + static_cast < size_t > ( w ) * 3, view_normal );
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				model_mesh.vertices [ static_cast < size_t > ( display ) ].position [ k ] = view_position [ k ];
+				model_mesh.vertices [ static_cast < size_t > ( display ) ].normal [ k ] = view_normal [ k ];
+
+				if ( display < model_display.vertices.count ( ) ) {
+
+					model_display.vertices [ static_cast < size_t > ( display ) ].position [ k ] = view_position [ k ];
+					model_display.vertices [ static_cast < size_t > ( display ) ].normal [ k ] = view_normal [ k ];
+
+				}
+
+			}
+
+			model_sculpt_dirty_low = model_sculpt_dirty_low < 0 ? display : base::min ( model_sculpt_dirty_low, display );
+			model_sculpt_dirty_high = base::max ( model_sculpt_dirty_high, display );
+
+		}
+
 	redraw ( 2 );
 
 	return true;
+
+}
+
+void models::editor::model_sculpt_push_range ( ) {
+
+	if ( model_sculpt_dirty_low < 0 || !owner )
+		return;
+
+	int32_t first = model_sculpt_dirty_low;
+	int32_t count = model_sculpt_dirty_high - model_sculpt_dirty_low + 1;
+	base::list < float > packed;
+
+	model_sculpt_dirty_low = -1;
+	model_sculpt_dirty_high = -1;
+
+	if ( model_stage.mesh_uploaded != model_display_revision || first + count > model_display.vertices.count ( ) ) {
+
+		model_display_revision++;
+
+		return;
+
+	}
+
+	packed.reserve ( static_cast < size_t > ( count ) * stage::mesh_vertex_floats );
+
+	for ( int32_t v = first; v < first + count; v++ ) {
+
+		const assets::model_vertex& vertex = model_display.vertices [ static_cast < size_t > ( v ) ];
+
+		for ( int32_t k = 0; k < 3; k++ )
+			packed.push ( vertex.position [ k ] );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			packed.push ( vertex.normal [ k ] );
+
+		packed.push ( vertex.uv [ 0 ] );
+		packed.push ( vertex.uv [ 1 ] );
+
+	}
+
+	if ( !owner->scene_update_range ( packed.data ( ), first, count ) )
+		model_display_revision++;
 
 }
 
@@ -346,6 +475,32 @@ int32_t models::editor::model_sculpt_finish ( base::writer& note ) {
 	if ( !model_sculpt_dabs )
 		return 0;
 
+	base::list < float > moved;
+	base::list < uint8_t > touched;
+	base::list < assets::topology_call > calls;
+	base::list < assets::mesh_vertex_data > vertex_list;
+
+	assets::sculpt_session_result ( model_sculpt_session, moved, touched );
+
+	if ( assets::read_topology_calls ( model, model_sculpt_mesh, calls ) && model_sculpt_call < calls.count ( ) && assets::read_mesh_vertices ( model, model_sculpt_mesh, vertex_list ) ) {
+
+		for ( assets::mesh_vertex_data& data : vertex_list ) {
+
+			if ( data.block != model_sculpt_block )
+				continue;
+
+			for ( int32_t v = 0; v < data.count && v < touched.count ( ); v++ )
+				if ( touched [ static_cast < size_t > ( v ) ] )
+					assets::set_mesh_position ( data, v, moved.data ( ) + static_cast < size_t > ( v ) * 3 );
+
+			assets::store_mesh_vertices ( model, data );
+			assets::recompute_normals ( model, calls [ static_cast < size_t > ( model_sculpt_call ) ], touched );
+
+		}
+
+	}
+
+	model_sculpt_session = assets::sculpt_session ( );
 	model_sculpt_step.after = model.blocks [ static_cast < size_t > ( model_sculpt_step.block ) ].tree;
 
 	for ( doc_history::doc_raw& raw : model_sculpt_step.raws )
@@ -355,6 +510,7 @@ int32_t models::editor::model_sculpt_finish ( base::writer& note ) {
 	model_sculpt_step.label = base::text ( note.text ( ) );
 	model_steps.commit ( model, static_cast < doc_history::doc_step&& > ( model_sculpt_step ) );
 	model_sculpt_step = doc_history::doc_step ( );
+	model_rebuild ( );
 
 	return model_sculpt_dabs;
 
