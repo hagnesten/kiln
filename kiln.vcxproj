@@ -246,6 +246,7 @@
     <ClCompile Include="src\editor\shared\local_archive\local_archive.cpp" />
     <ClCompile Include="src\editor\shared\mcp_args\mcp_args.cpp" />
     <ClCompile Include="src\editor\shared\model_scene\model_scene.cpp" />
+    <ClCompile Include="src\editor\shared\scene_state\scene_state.cpp" />
     <ClCompile Include="src\editor\shared\stage\stage.cpp" />
     <ClCompile Include="src\editor\tools\animation\animation.cpp" />
     <ClCompile Include="src\editor\tools\asset_scan\asset_scan.cpp" />
@@ -313,6 +314,7 @@
     <ClCompile Include="src\editor\tools\scene_anim_ops\scene_anim_ops.cpp" />
     <ClCompile Include="src\editor\tools\scene_cursor\scene_cursor.cpp" />
     <ClCompile Include="src\editor\tools\scene_nodes\scene_nodes.cpp" />
+    <ClCompile Include="src\editor\tools\scene_undo\scene_undo.cpp" />
     <ClCompile Include="src\editor\tools\script_runner\script_runner.cpp" />
     <ClCompile Include="src\editor\tools\sculpt\sculpt.cpp" />
     <ClCompile Include="src\editor\tools\sculpt_layers\sculpt_layers.cpp" />
@@ -664,6 +666,7 @@
     <ClInclude Include="src\editor\shared\local_archive\local_archive.h" />
     <ClInclude Include="src\editor\shared\mcp_args\mcp_args.h" />
     <ClInclude Include="src\editor\shared\model_scene\model_scene.h" />
+    <ClInclude Include="src\editor\shared\scene_state\scene_state.h" />
     <ClInclude Include="src\editor\shared\scene_types\scene_types.h" />
     <ClInclude Include="src\editor\shared\services\services.h" />
     <ClInclude Include="src\editor\shared\stage\stage.h" />
@@ -733,6 +736,7 @@
     <ClInclude Include="src\editor\tools\scene_anim_ops\scene_anim_ops.h" />
     <ClInclude Include="src\editor\tools\scene_cursor\scene_cursor.h" />
     <ClInclude Include="src\editor\tools\scene_nodes\scene_nodes.h" />
+    <ClInclude Include="src\editor\tools\scene_undo\scene_undo.h" />
     <ClInclude Include="src\editor\tools\script_runner\script_runner.h" />
     <ClInclude Include="src\editor\tools\sculpt\sculpt.h" />
     <ClInclude Include="src\editor\tools\sculpt_layers\sculpt_layers.h" />

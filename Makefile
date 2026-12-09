@@ -237,6 +237,7 @@ SOURCES = \
 	src/editor/shared/local_archive/local_archive.cpp \
 	src/editor/shared/mcp_args/mcp_args.cpp \
 	src/editor/shared/model_scene/model_scene.cpp \
+	src/editor/shared/scene_state/scene_state.cpp \
 	src/editor/shared/stage/stage.cpp \
 	src/editor/tools/animation/animation.cpp \
 	src/editor/tools/asset_scan/asset_scan.cpp \
@@ -304,6 +305,7 @@ SOURCES = \
 	src/editor/tools/scene_anim_ops/scene_anim_ops.cpp \
 	src/editor/tools/scene_cursor/scene_cursor.cpp \
 	src/editor/tools/scene_nodes/scene_nodes.cpp \
+	src/editor/tools/scene_undo/scene_undo.cpp \
 	src/editor/tools/script_runner/script_runner.cpp \
 	src/editor/tools/sculpt/sculpt.cpp \
 	src/editor/tools/sculpt_layers/sculpt_layers.cpp \
@@ -655,6 +657,7 @@ HEADERS = \
 	src/editor/shared/local_archive/local_archive.h \
 	src/editor/shared/mcp_args/mcp_args.h \
 	src/editor/shared/model_scene/model_scene.h \
+	src/editor/shared/scene_state/scene_state.h \
 	src/editor/shared/scene_types/scene_types.h \
 	src/editor/shared/services/services.h \
 	src/editor/shared/stage/stage.h \
@@ -724,6 +727,7 @@ HEADERS = \
 	src/editor/tools/scene_anim_ops/scene_anim_ops.h \
 	src/editor/tools/scene_cursor/scene_cursor.h \
 	src/editor/tools/scene_nodes/scene_nodes.h \
+	src/editor/tools/scene_undo/scene_undo.h \
 	src/editor/tools/script_runner/script_runner.h \
 	src/editor/tools/sculpt/sculpt.h \
 	src/editor/tools/sculpt_layers/sculpt_layers.h \
