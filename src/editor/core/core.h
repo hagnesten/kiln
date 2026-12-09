@@ -25,6 +25,7 @@
 #include "assets/texture/texture.h"
 #include "editor/shared/scene_types/scene_types.h"
 #include "editor/shared/asset_entry/asset_entry.h"
+#include "assets/node_graph/node_graph.h"
 #include "base/writer/writer.h"
 
 namespace models {
@@ -1023,6 +1024,34 @@ namespace models {
 		int32_t model_object_material_base = -1;
 
 		base::list < int32_t > model_object_material_first;
+
+		assets::node_graph model_compositor;
+
+		bool model_compositor_ready = false;
+
+		bool model_node_view_open = false;
+
+		int32_t model_node_pick = -1;
+
+		int32_t model_node_drag = -1;
+
+		int32_t model_link_from = -1;
+
+		math::vec2 model_node_grab;
+
+		float model_node_pan [ 2 ] = { 0.0f, 0.0f };
+
+		plugin::field model_node_fields [ assets::node_value_count ];
+
+		int32_t model_node_fields_for = -1;
+
+		void ensure_compositor ( );
+
+		bool model_compositor_op ( const wchar_t* op, const wchar_t* kind, int32_t node, int32_t target, int32_t socket, const wchar_t* values, double x, double y, base::writer& note );
+
+		bool composite_buffers ( render::trace_buffers& buffers );
+
+		void draw_node_view ( math::rect area );
 
 		base::list < pencil_stroke > model_strokes;
 

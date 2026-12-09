@@ -194,6 +194,7 @@ bool models::editor::render_task_frame ( render_task& task, base::writer& note )
 
 	}
 
+	composite_buffers ( task.buffers );
 	render::tonemap_trace ( task.buffers, task.settings.exposure, task.pixels );
 
 	if ( request.passes && !task.video ) {
