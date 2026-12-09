@@ -7,6 +7,7 @@
 #include "assets/kv3_text/kv3_text.h"
 #include "assets/nm_build/nm_build.h"
 #include "assets/modifiers/stack/stack.h"
+#include "assets/simulate/sim_table/sim_table.h"
 #include "base/strings/strings.h"
 
 int32_t models::project_add ( assets::kv3_tree& tree, int32_t parent, assets::kv3_kind kind, const wchar_t* key ) {
@@ -278,6 +279,13 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 		}
 
+		if ( object.sim.kind != assets::sim_kind::NONE ) {
+
+			project_text ( out, item, L"simulation", assets::sim_infos [ static_cast < int32_t > ( object.sim.kind ) ].name );
+			project_vector ( out, item, L"simulation_values", object.sim.values, assets::sim_value_count );
+
+		}
+
 	}
 
 	int32_t empties = project_add ( out, root, assets::kv3_kind::ARRAY, L"empties" );
@@ -291,6 +299,14 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 		project_vector ( out, item, L"turn", empty.turn, 3 );
 		project_number ( out, item, L"scale", empty.scale );
 		project_links ( out, item, empty.links );
+
+		if ( empty.field.kind != assets::field_kind::NONE ) {
+
+			project_text ( out, item, L"field", assets::field_names [ static_cast < int32_t > ( empty.field.kind ) ] );
+			project_number ( out, item, L"field_strength", empty.field.strength );
+			project_number ( out, item, L"field_falloff", empty.field.falloff );
+
+		}
 
 	}
 
@@ -394,6 +410,9 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 	model_cameras.clear ( );
 	model_lights.clear ( );
 	model_objects.clear ( );
+	model_sim_frames = 0;
+	model_sim_frame = 0;
+	model_sim_playing = false;
 	model_empties.clear ( );
 	model_scene_pick = scene_ref ( );
 	model_scene_revision++;
@@ -547,6 +566,19 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 
 		}
 
+		int32_t simulated = assets::find_sim_kind ( assets::tree_string ( tree, item, L"simulation" ) );
+
+		if ( simulated > 0 ) {
+
+			made.sim.kind = static_cast < assets::sim_kind > ( simulated );
+
+			for ( int32_t k = 0; k < assets::sim_value_count; k++ )
+				made.sim.values [ k ] = assets::sim_infos [ simulated ].defaults [ k ];
+
+			read_project_vector ( tree, item, L"simulation_values", made.sim.values, assets::sim_value_count );
+
+		}
+
 	}
 
 	int32_t empties = assets::tree_child ( tree, tree.root, L"empties" );
@@ -562,6 +594,16 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 		read_project_vector ( tree, item, L"turn", made.turn, 3 );
 		made.scale = static_cast < float > ( assets::tree_number ( tree, item, L"scale", 1.0 ) );
 		read_project_links ( tree, item, made.links );
+
+		int32_t field = assets::find_field_kind ( assets::tree_string ( tree, item, L"field" ) );
+
+		if ( field > 0 ) {
+
+			made.field.kind = static_cast < assets::field_kind > ( field );
+			made.field.strength = static_cast < float > ( assets::tree_number ( tree, item, L"field_strength", 300.0 ) );
+			made.field.falloff = static_cast < float > ( assets::tree_number ( tree, item, L"field_falloff", 0.0 ) );
+
+		}
 
 	}
 
