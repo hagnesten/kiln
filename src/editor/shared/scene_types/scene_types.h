@@ -70,6 +70,13 @@ namespace models {
 		float metallic = 0.0f;
 		float sheen = 0.0f;
 		float emission [ 3 ] = { };
+		float transmission = 0.0f;
+		float ior = 1.45f;
+		float clearcoat = 0.0f;
+		float clearcoat_roughness = 0.05f;
+		float anisotropy = 0.0f;
+		float subsurface = 0.0f;
+		float subsurface_color [ 3 ] = { 1.0f, 0.4f, 0.3f };
 
 	};
 

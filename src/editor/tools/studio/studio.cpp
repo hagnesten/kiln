@@ -308,11 +308,18 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 			material.roughness = item.roughness;
 			material.metallic = item.metallic;
 			material.sheen = item.sheen;
+			material.transmission = item.transmission;
+			material.ior = item.ior;
+			material.clearcoat = item.clearcoat;
+			material.clearcoat_roughness = item.clearcoat_roughness;
+			material.anisotropy = item.anisotropy;
+			material.subsurface = item.subsurface;
 
 			for ( int32_t k = 0; k < 3; k++ ) {
 
 				material.color [ k ] = item.color [ k ];
 				material.emission [ k ] = item.emission [ k ];
+				material.subsurface_color [ k ] = item.subsurface_color [ k ];
 
 			}
 
@@ -383,11 +390,39 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 	for ( const scene_object& object : model_objects ) {
 
 		render::trace_material& material = scene.materials.emplace ( );
+		base::writer tag;
 
 		material.roughness = object.roughness;
 
 		for ( int32_t k = 0; k < 3; k++ )
 			material.color [ k ] = object.color [ k ];
+
+		tag.add ( scene_part_prefix ).add ( object.name.get ( ) );
+
+		for ( const pbr_material& item : model_pbr ) {
+
+			if ( !base::contains_folded ( tag.text ( ), item.match.get ( ) ) )
+				continue;
+
+			material.roughness = item.roughness;
+			material.metallic = item.metallic;
+			material.sheen = item.sheen;
+			material.transmission = item.transmission;
+			material.ior = item.ior;
+			material.clearcoat = item.clearcoat;
+			material.clearcoat_roughness = item.clearcoat_roughness;
+			material.anisotropy = item.anisotropy;
+			material.subsurface = item.subsurface;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				material.color [ k ] = item.color [ k ];
+				material.emission [ k ] = item.emission [ k ];
+				material.subsurface_color [ k ] = item.subsurface_color [ k ];
+
+			}
+
+		}
 
 	}
 

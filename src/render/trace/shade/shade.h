@@ -25,6 +25,16 @@ namespace render {
 
 	float lobe_luminance ( const float* c );
 
+	void bsdf_frame ( const float* n, float* tangent, float* bitangent );
+
+	float ggx_d ( const float* h, float ax, float ay );
+
+	float ggx_lambda ( const float* w, float ax, float ay );
+
+	void ggx_sample ( const float* wo, float ax, float ay, float u1, float u2, float* m );
+
+	void bsdf_lobes ( const trace_surface& surface, float cos_o, float& spec, float& coat );
+
 	void evaluate_bsdf ( const trace_surface& surface, const float* wo, const float* wi, float* value, float& pdf );
 
 	bool sample_bsdf ( const trace_surface& surface, const float* wo, base::random& random, float* wi, float* weight );

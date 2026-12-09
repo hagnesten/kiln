@@ -202,6 +202,13 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 		project_number ( out, item, L"metallic", material.metallic );
 		project_number ( out, item, L"sheen", material.sheen );
 		project_vector ( out, item, L"emission", material.emission, 3 );
+		project_number ( out, item, L"transmission", material.transmission );
+		project_number ( out, item, L"ior", material.ior );
+		project_number ( out, item, L"clearcoat", material.clearcoat );
+		project_number ( out, item, L"clearcoat_roughness", material.clearcoat_roughness );
+		project_number ( out, item, L"anisotropy", material.anisotropy );
+		project_number ( out, item, L"subsurface", material.subsurface );
+		project_vector ( out, item, L"subsurface_color", material.subsurface_color, 3 );
 
 	}
 
@@ -447,6 +454,13 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 		made.metallic = static_cast < float > ( assets::tree_number ( tree, item, L"metallic", 0.0 ) );
 		made.sheen = static_cast < float > ( assets::tree_number ( tree, item, L"sheen", 0.0 ) );
 		read_project_vector ( tree, item, L"emission", made.emission, 3 );
+		made.transmission = static_cast < float > ( assets::tree_number ( tree, item, L"transmission", 0.0 ) );
+		made.ior = static_cast < float > ( assets::tree_number ( tree, item, L"ior", 1.45 ) );
+		made.clearcoat = static_cast < float > ( assets::tree_number ( tree, item, L"clearcoat", 0.0 ) );
+		made.clearcoat_roughness = static_cast < float > ( assets::tree_number ( tree, item, L"clearcoat_roughness", 0.05 ) );
+		made.anisotropy = static_cast < float > ( assets::tree_number ( tree, item, L"anisotropy", 0.0 ) );
+		made.subsurface = static_cast < float > ( assets::tree_number ( tree, item, L"subsurface", 0.0 ) );
+		read_project_vector ( tree, item, L"subsurface_color", made.subsurface_color, 3 );
 
 	}
 

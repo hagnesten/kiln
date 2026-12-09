@@ -3192,6 +3192,45 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		}
 
+		render::trace_surface glass;
+		render::trace_surface coated;
+		base::random bsdf_random;
+		float straight [ 3 ] = { 0.0f, 0.0f, 1.0f };
+		int32_t through = 0;
+		bool energy = true;
+
+		bsdf_random.seed ( 7 );
+		glass.normal [ 2 ] = 1.0f;
+		glass.geometric [ 2 ] = 1.0f;
+		glass.albedo [ 0 ] = glass.albedo [ 1 ] = glass.albedo [ 2 ] = 1.0f;
+		glass.roughness = 0.05f;
+		glass.transmission = 1.0f;
+		coated = glass;
+		coated.transmission = 0.0f;
+		coated.clearcoat = 1.0f;
+		coated.anisotropy = 0.7f;
+		coated.subsurface = 0.5f;
+		coated.roughness = 0.4f;
+
+		for ( int32_t s = 0; s < 256; s++ ) {
+
+			float wi [ 3 ];
+			float weight [ 3 ];
+
+			if ( render::sample_bsdf ( glass, straight, bsdf_random, wi, weight ) ) {
+
+				through += wi [ 2 ] < 0.0f ? 1 : 0;
+				energy = energy && weight [ 0 ] <= 1.0001f && weight [ 0 ] >= 0.0f;
+
+			}
+
+			if ( render::sample_bsdf ( coated, straight, bsdf_random, wi, weight ) )
+				energy = energy && math::finite ( weight [ 0 ] ) && weight [ 0 ] >= 0.0f && weight [ 0 ] < 50.0f && wi [ 2 ] > -1e-3f;
+
+		}
+
+		verify ( energy && through > 200, L"glass mostly refracts with weights at most 1, and clearcoat, anisotropic and subsurface surfaces sample finite weights" );
+
 		verify ( rendered, L"renders write JPEG and EXR stills and depth, normal and albedo passes, with depth of field, fog, a spot light, a region and adaptive sampling" );
 
 		shell::finder_entry found;

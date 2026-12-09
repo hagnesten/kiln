@@ -81,7 +81,9 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 
 		shading = math::normalize ( shading );
 
-		if ( math::dot ( geometric, direction ) > 0.0f )
+		bool inside = math::dot ( geometric, direction ) > 0.0f;
+
+		if ( inside )
 			geometric = geometric * -1.0f;
 
 		if ( math::dot ( shading, shading ) < 0.5f )
@@ -159,6 +161,16 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 		out.roughness = material.roughness;
 		out.metallic = material.metallic;
 		out.sheen = material.sheen;
+		out.inside = inside;
+		out.transmission = material.transmission;
+		out.ior = material.ior;
+		out.clearcoat = material.clearcoat;
+		out.clearcoat_roughness = material.clearcoat_roughness;
+		out.anisotropy = material.anisotropy;
+		out.subsurface = material.subsurface;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out.subsurface_color [ k ] = material.subsurface_color [ k ];
 
 		return true;
 
@@ -185,6 +197,109 @@ float render::lobe_luminance ( const float* c ) {
 
 }
 
+void render::bsdf_frame ( const float* n, float* tangent, float* bitangent ) {
+
+	math::vec3 normal ( n [ 0 ], n [ 1 ], n [ 2 ] );
+	math::vec3 helper = math::abs ( normal.z ) < 0.999f ? math::vec3 ( 0.0f, 0.0f, 1.0f ) : math::vec3 ( 1.0f, 0.0f, 0.0f );
+	math::vec3 t = math::normalize ( math::cross ( helper, normal ) );
+	math::vec3 b = math::cross ( normal, t );
+
+	tangent [ 0 ] = t.x;
+	tangent [ 1 ] = t.y;
+	tangent [ 2 ] = t.z;
+	bitangent [ 0 ] = b.x;
+	bitangent [ 1 ] = b.y;
+	bitangent [ 2 ] = b.z;
+
+}
+
+float render::ggx_d ( const float* h, float ax, float ay ) {
+
+	if ( h [ 2 ] <= 0.0f )
+		return 0.0f;
+
+	float x = h [ 0 ] / ax;
+	float y = h [ 1 ] / ay;
+	float e = x * x + y * y + h [ 2 ] * h [ 2 ];
+
+	return 1.0f / ( 3.14159265f * ax * ay * e * e );
+
+}
+
+float render::ggx_lambda ( const float* w, float ax, float ay ) {
+
+	float z2 = w [ 2 ] * w [ 2 ];
+
+	if ( z2 <= 1e-12f )
+		return 1e6f;
+
+	float tan2 = ( ax * ax * w [ 0 ] * w [ 0 ] + ay * ay * w [ 1 ] * w [ 1 ] ) / z2;
+
+	return ( -1.0f + math::sqrt ( 1.0f + tan2 ) ) * 0.5f;
+
+}
+
+void render::ggx_sample ( const float* wo, float ax, float ay, float u1, float u2, float* m ) {
+
+	math::vec3 vh = math::normalize ( math::vec3 ( ax * wo [ 0 ], ay * wo [ 1 ], base::max ( wo [ 2 ], 1e-4f ) ) );
+	float length_squared = vh.x * vh.x + vh.y * vh.y;
+	math::vec3 t1 = length_squared > 1e-12f ? math::vec3 ( -vh.y, vh.x, 0.0f ) * ( 1.0f / math::sqrt ( length_squared ) ) : math::vec3 ( 1.0f, 0.0f, 0.0f );
+	math::vec3 t2 = math::cross ( vh, t1 );
+	float r = math::sqrt ( u1 );
+	float sine = 0.0f;
+	float cosine = 1.0f;
+
+	math::sin_cos ( 6.2831853f * u2, sine, cosine );
+
+	float p1 = r * cosine;
+	float p2 = r * sine;
+	float s = 0.5f * ( 1.0f + vh.z );
+
+	p2 = ( 1.0f - s ) * math::sqrt ( base::max ( 1.0f - p1 * p1, 0.0f ) ) + s * p2;
+
+	math::vec3 nh = t1 * p1 + t2 * p2 + vh * math::sqrt ( base::max ( 1.0f - p1 * p1 - p2 * p2, 0.0f ) );
+	math::vec3 ne = math::normalize ( math::vec3 ( ax * nh.x, ay * nh.y, base::max ( nh.z, 1e-6f ) ) );
+
+	m [ 0 ] = ne.x;
+	m [ 1 ] = ne.y;
+	m [ 2 ] = ne.z;
+
+}
+
+void render::bsdf_lobes ( const trace_surface& surface, float cos_o, float& spec, float& coat ) {
+
+	float edge = math::pow ( 1.0f - cos_o, 5.0f );
+	float f0 [ 3 ];
+	float diffuse [ 3 ];
+	float keep = 1.0f - surface.transmission * ( 1.0f - surface.metallic );
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		f0 [ k ] = 0.04f + ( surface.albedo [ k ] - 0.04f ) * surface.metallic;
+		f0 [ k ] = f0 [ k ] + ( 1.0f - f0 [ k ] ) * edge;
+		diffuse [ k ] = surface.albedo [ k ] * ( 1.0f - surface.metallic ) * keep;
+
+	}
+
+	float spec_weight = base::max ( lobe_luminance ( f0 ), 0.05f );
+	float coat_weight = surface.clearcoat > 0.0f ? base::max ( surface.clearcoat * ( 0.04f + 0.96f * edge ), 0.05f ) : 0.0f;
+	float diffuse_weight = lobe_luminance ( diffuse );
+	float total = spec_weight + coat_weight + diffuse_weight;
+
+	spec = spec_weight / total;
+	coat = coat_weight / total;
+
+	if ( diffuse_weight > 0.0f && 1.0f - spec - coat < 0.1f ) {
+
+		float squeeze = 0.9f / base::max ( spec + coat, 1e-6f );
+
+		spec *= squeeze;
+		coat *= squeeze;
+
+	}
+
+}
+
 void render::evaluate_bsdf ( const trace_surface& surface, const float* wo, const float* wi, float* value, float& pdf ) {
 
 	for ( int32_t k = 0; k < 3; k++ )
@@ -200,112 +315,150 @@ void render::evaluate_bsdf ( const trace_surface& surface, const float* wo, cons
 	if ( cos_i <= 0.0f || geometric_i <= 0.0f )
 		return;
 
-	math::vec3 h = math::normalize ( math::vec3 ( wo [ 0 ] + wi [ 0 ], wo [ 1 ] + wi [ 1 ], wo [ 2 ] + wi [ 2 ] ) );
-	float cos_h = base::max ( h.x * n [ 0 ] + h.y * n [ 1 ] + h.z * n [ 2 ], 0.0f );
-	float cos_d = math::saturate ( h.x * wi [ 0 ] + h.y * wi [ 1 ] + h.z * wi [ 2 ] );
+	float t [ 3 ];
+	float b [ 3 ];
+
+	bsdf_frame ( n, t, b );
+
+	float o_local [ 3 ] = { wo [ 0 ] * t [ 0 ] + wo [ 1 ] * t [ 1 ] + wo [ 2 ] * t [ 2 ], wo [ 0 ] * b [ 0 ] + wo [ 1 ] * b [ 1 ] + wo [ 2 ] * b [ 2 ], cos_o };
+	float i_local [ 3 ] = { wi [ 0 ] * t [ 0 ] + wi [ 1 ] * t [ 1 ] + wi [ 2 ] * t [ 2 ], wi [ 0 ] * b [ 0 ] + wi [ 1 ] * b [ 1 ] + wi [ 2 ] * b [ 2 ], cos_i };
+	math::vec3 half = math::normalize ( math::vec3 ( o_local [ 0 ] + i_local [ 0 ], o_local [ 1 ] + i_local [ 1 ], o_local [ 2 ] + i_local [ 2 ] ) );
+	float h [ 3 ] = { half.x, half.y, half.z };
 	float alpha = base::max ( surface.roughness * surface.roughness, 0.002f );
-	float alpha2 = alpha * alpha;
-	float denominator = cos_h * cos_h * ( alpha2 - 1.0f ) + 1.0f;
-	float d = alpha2 / ( 3.14159265f * denominator * denominator );
-	float lambda_o = ( -1.0f + math::sqrt ( 1.0f + alpha2 * ( 1.0f - cos_o * cos_o ) / ( cos_o * cos_o ) ) ) * 0.5f;
-	float lambda_i = ( -1.0f + math::sqrt ( 1.0f + alpha2 * ( 1.0f - cos_i * cos_i ) / ( cos_i * cos_i ) ) ) * 0.5f;
-	float g = 1.0f / ( 1.0f + lambda_o + lambda_i );
+	float aniso = base::clamp ( surface.anisotropy, -0.95f, 0.95f );
+	float ax = base::max ( alpha * ( 1.0f + aniso ), 0.002f );
+	float ay = base::max ( alpha * ( 1.0f - aniso ), 0.002f );
+	float d = ggx_d ( h, ax, ay );
+	float lambda_o = ggx_lambda ( o_local, ax, ay );
+	float g = 1.0f / ( 1.0f + lambda_o + ggx_lambda ( i_local, ax, ay ) );
 	float g1 = 1.0f / ( 1.0f + lambda_o );
+	float cos_d = math::saturate ( h [ 0 ] * i_local [ 0 ] + h [ 1 ] * i_local [ 1 ] + h [ 2 ] * i_local [ 2 ] );
 	float schlick = math::pow ( 1.0f - cos_d, 5.0f );
-	float edge = math::pow ( 1.0f - cos_o, 5.0f );
-	float f0 [ 3 ];
-	float fresnel [ 3 ];
-	float diffuse [ 3 ];
-	float tint [ 3 ];
+	float alpha_coat = base::max ( surface.clearcoat_roughness * surface.clearcoat_roughness, 0.002f );
+	float d_coat = surface.clearcoat > 0.0f ? ggx_d ( h, alpha_coat, alpha_coat ) : 0.0f;
+	float lambda_coat = ggx_lambda ( o_local, alpha_coat, alpha_coat );
+	float g_coat = 1.0f / ( 1.0f + lambda_coat + ggx_lambda ( i_local, alpha_coat, alpha_coat ) );
+	float g1_coat = 1.0f / ( 1.0f + lambda_coat );
+	float fresnel_coat = 0.04f + 0.96f * schlick;
+	float coat = surface.clearcoat * d_coat * g_coat * fresnel_coat / ( 4.0f * cos_o * cos_i );
+	float under = 1.0f - surface.clearcoat * fresnel_coat;
+	float keep = 1.0f - surface.transmission * ( 1.0f - surface.metallic );
+	float wrap = surface.subsurface * 0.5f;
+	float diffuse_cos = ( cos_i + wrap ) / ( 1.0f + wrap );
 	float luminance = base::max ( lobe_luminance ( surface.albedo ), 1e-4f );
 
 	for ( int32_t k = 0; k < 3; k++ ) {
 
-		f0 [ k ] = 0.04f + ( surface.albedo [ k ] - 0.04f ) * surface.metallic;
-		fresnel [ k ] = f0 [ k ] + ( 1.0f - f0 [ k ] ) * schlick;
-		diffuse [ k ] = surface.albedo [ k ] * ( 1.0f - surface.metallic );
-		tint [ k ] = 0.5f + 0.5f * surface.albedo [ k ] / luminance;
+		float f0 = 0.04f + ( surface.albedo [ k ] - 0.04f ) * surface.metallic;
+		float fresnel = f0 + ( 1.0f - f0 ) * schlick;
+		float base_color = surface.albedo [ k ] + ( surface.subsurface_color [ k ] * luminance - surface.albedo [ k ] ) * surface.subsurface * 0.5f;
+		float diffuse = base_color * ( 1.0f - surface.metallic ) * keep;
+		float tint = 0.5f + 0.5f * surface.albedo [ k ] / luminance;
+		float specular = d * g * fresnel / ( 4.0f * cos_o * cos_i );
+		float lambert = diffuse * ( 1.0f - fresnel ) / 3.14159265f;
+		float sheen = surface.sheen * tint * schlick * ( 1.0f - surface.metallic ) * 0.25f;
+
+		value [ k ] = ( ( specular * keep + sheen ) * cos_i + lambert * diffuse_cos ) * under + coat * cos_i;
 
 	}
 
-	for ( int32_t k = 0; k < 3; k++ ) {
+	float p_spec = 0.0f;
+	float p_coat = 0.0f;
 
-		float specular = d * g * fresnel [ k ] / ( 4.0f * cos_o * cos_i );
-		float lambert = diffuse [ k ] * ( 1.0f - fresnel [ k ] ) / 3.14159265f;
-		float sheen = surface.sheen * tint [ k ] * schlick * ( 1.0f - surface.metallic ) * 0.25f;
+	bsdf_lobes ( surface, cos_o, p_spec, p_coat );
 
-		value [ k ] = ( specular + lambert + sheen ) * cos_i;
-
-	}
-
-	float edge_fresnel [ 3 ];
-
-	for ( int32_t k = 0; k < 3; k++ )
-		edge_fresnel [ k ] = f0 [ k ] + ( 1.0f - f0 [ k ] ) * edge;
-
-	float specular_weight = lobe_luminance ( edge_fresnel );
-	float diffuse_weight = lobe_luminance ( diffuse );
-	float chance = base::clamp ( specular_weight / base::max ( specular_weight + diffuse_weight, 1e-6f ), 0.1f, 0.9f );
-	float pdf_specular = d * g1 / ( 4.0f * cos_o );
+	float pdf_spec = d * g1 / ( 4.0f * cos_o );
+	float pdf_coat = d_coat * g1_coat / ( 4.0f * cos_o );
 	float pdf_diffuse = cos_i / 3.14159265f;
 
-	pdf = chance * pdf_specular + ( 1.0f - chance ) * pdf_diffuse;
+	pdf = p_spec * pdf_spec + p_coat * pdf_coat + ( 1.0f - p_spec - p_coat ) * pdf_diffuse;
 
 }
 
 bool render::sample_bsdf ( const trace_surface& surface, const float* wo, base::random& random, float* wi, float* weight ) {
 
 	math::vec3 n ( surface.normal [ 0 ], surface.normal [ 1 ], surface.normal [ 2 ] );
-	math::vec3 helper = math::abs ( n.z ) < 0.999f ? math::vec3 ( 0.0f, 0.0f, 1.0f ) : math::vec3 ( 1.0f, 0.0f, 0.0f );
-	math::vec3 tangent = math::normalize ( math::cross ( helper, n ) );
-	math::vec3 bitangent = math::cross ( n, tangent );
+	float t [ 3 ];
+	float b [ 3 ];
+
+	bsdf_frame ( surface.normal, t, b );
+
+	math::vec3 tangent ( t [ 0 ], t [ 1 ], t [ 2 ] );
+	math::vec3 bitangent ( b [ 0 ], b [ 1 ], b [ 2 ] );
 	math::vec3 out ( wo [ 0 ], wo [ 1 ], wo [ 2 ] );
 	float cos_o = base::max ( math::dot ( n, out ), 1e-4f );
-	float f0 [ 3 ];
-	float diffuse [ 3 ];
-	float edge = math::pow ( 1.0f - cos_o, 5.0f );
+	float o_local [ 3 ] = { math::dot ( out, tangent ), math::dot ( out, bitangent ), cos_o };
+	float alpha = base::max ( surface.roughness * surface.roughness, 0.002f );
+	float aniso = base::clamp ( surface.anisotropy, -0.95f, 0.95f );
+	float ax = base::max ( alpha * ( 1.0f + aniso ), 0.002f );
+	float ay = base::max ( alpha * ( 1.0f - aniso ), 0.002f );
+	float glass = surface.transmission * ( 1.0f - surface.metallic );
+	math::vec3 direction;
 
-	for ( int32_t k = 0; k < 3; k++ ) {
+	if ( glass > 0.0f && random.unit ( ) < glass ) {
 
-		f0 [ k ] = 0.04f + ( surface.albedo [ k ] - 0.04f ) * surface.metallic;
-		f0 [ k ] = f0 [ k ] + ( 1.0f - f0 [ k ] ) * edge;
-		diffuse [ k ] = surface.albedo [ k ] * ( 1.0f - surface.metallic );
+		float m_local [ 3 ];
+
+		ggx_sample ( o_local, ax, ay, random.unit ( ), random.unit ( ), m_local );
+
+		math::vec3 m = tangent * m_local [ 0 ] + bitangent * m_local [ 1 ] + n * m_local [ 2 ];
+		float cos_om = math::dot ( out, m );
+
+		if ( cos_om <= 0.0f )
+			return false;
+
+		float eta = surface.inside ? surface.ior : 1.0f / base::max ( surface.ior, 1.0001f );
+		float f0 = ( surface.ior - 1.0f ) / ( surface.ior + 1.0f );
+		float k = 1.0f - eta * eta * ( 1.0f - cos_om * cos_om );
+		float cos_fresnel = eta > 1.0f && k > 0.0f ? math::sqrt ( k ) : cos_om;
+		float fresnel = k <= 0.0f ? 1.0f : f0 * f0 + ( 1.0f - f0 * f0 ) * math::pow ( 1.0f - cos_fresnel, 5.0f );
+
+		if ( random.unit ( ) < fresnel ) {
+
+			direction = m * ( 2.0f * cos_om ) - out;
+
+			for ( int32_t c = 0; c < 3; c++ )
+				weight [ c ] = 1.0f;
+
+		} else {
+
+			direction = out * -eta + m * ( eta * cos_om - math::sqrt ( k ) );
+
+			for ( int32_t c = 0; c < 3; c++ )
+				weight [ c ] = surface.albedo [ c ];
+
+		}
+
+		direction = math::normalize ( direction );
+		wi [ 0 ] = direction.x;
+		wi [ 1 ] = direction.y;
+		wi [ 2 ] = direction.z;
+
+		return true;
 
 	}
 
-	float specular_weight = lobe_luminance ( f0 );
-	float diffuse_weight = lobe_luminance ( diffuse );
-	float chance = base::clamp ( specular_weight / base::max ( specular_weight + diffuse_weight, 1e-6f ), 0.1f, 0.9f );
+	float p_spec = 0.0f;
+	float p_coat = 0.0f;
+	float pick = random.unit ( );
 	float u1 = random.unit ( );
 	float u2 = random.unit ( );
-	math::vec3 direction;
 
-	if ( random.unit ( ) < chance ) {
+	bsdf_lobes ( surface, cos_o, p_spec, p_coat );
 
-		float alpha = base::max ( surface.roughness * surface.roughness, 0.002f );
-		math::vec3 local ( math::dot ( out, tangent ), math::dot ( out, bitangent ), cos_o );
-		math::vec3 vh = math::normalize ( math::vec3 ( alpha * local.x, alpha * local.y, local.z ) );
-		float length_squared = vh.x * vh.x + vh.y * vh.y;
-		math::vec3 t1 = length_squared > 1e-12f ? math::vec3 ( -vh.y, vh.x, 0.0f ) * ( 1.0f / math::sqrt ( length_squared ) ) : math::vec3 ( 1.0f, 0.0f, 0.0f );
-		math::vec3 t2 = math::cross ( vh, t1 );
-		float r = math::sqrt ( u1 );
-		float sine = 0.0f;
-		float cosine = 1.0f;
+	if ( pick < p_spec + p_coat ) {
 
-		math::sin_cos ( 6.2831853f * u2, sine, cosine );
+		float m_local [ 3 ];
+		float alpha_coat = base::max ( surface.clearcoat_roughness * surface.clearcoat_roughness, 0.002f );
 
-		float p1 = r * cosine;
-		float p2 = r * sine;
-		float s = 0.5f * ( 1.0f + vh.z );
+		if ( pick < p_spec )
+			ggx_sample ( o_local, ax, ay, u1, u2, m_local );
+		else
+			ggx_sample ( o_local, alpha_coat, alpha_coat, u1, u2, m_local );
 
-		p2 = ( 1.0f - s ) * math::sqrt ( base::max ( 1.0f - p1 * p1, 0.0f ) ) + s * p2;
+		math::vec3 m = tangent * m_local [ 0 ] + bitangent * m_local [ 1 ] + n * m_local [ 2 ];
 
-		math::vec3 nh = t1 * p1 + t2 * p2 + vh * math::sqrt ( base::max ( 1.0f - p1 * p1 - p2 * p2, 0.0f ) );
-		math::vec3 ne = math::normalize ( math::vec3 ( alpha * nh.x, alpha * nh.y, base::max ( nh.z, 0.0f ) ) );
-		math::vec3 m = tangent * ne.x + bitangent * ne.y + n * ne.z;
-		float along = math::dot ( out, m );
-
-		direction = m * ( 2.0f * along ) - out;
+		direction = m * ( 2.0f * math::dot ( out, m ) ) - out;
 
 	} else {
 
@@ -331,8 +484,10 @@ bool render::sample_bsdf ( const trace_surface& surface, const float* wo, base::
 	if ( pdf <= 1e-8f )
 		return false;
 
+	float rest = base::max ( 1.0f - glass, 1e-4f );
+
 	for ( int32_t k = 0; k < 3; k++ )
-		weight [ k ] = value [ k ] / pdf;
+		weight [ k ] = value [ k ] / pdf / rest;
 
 	return true;
 
@@ -792,9 +947,11 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 
 		}
 
+		float side = wi [ 0 ] * surface.geometric [ 0 ] + wi [ 1 ] * surface.geometric [ 1 ] + wi [ 2 ] * surface.geometric [ 2 ] >= 0.0f ? 1.0f : -1.0f;
+
 		for ( int32_t k = 0; k < 3; k++ ) {
 
-			ray.origin [ k ] = surface.point [ k ] + surface.geometric [ k ] * trace_offset;
+			ray.origin [ k ] = surface.point [ k ] + surface.geometric [ k ] * trace_offset * side;
 			ray.direction [ k ] = wi [ k ];
 
 		}
