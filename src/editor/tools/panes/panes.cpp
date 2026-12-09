@@ -21,7 +21,12 @@ bool models::editor::model_layout_file ( base::writer& out ) const {
 
 	base::writer path;
 
-	path.add ( folder ).add ( L"\\model-layout.txt" );
+	path.add ( folder ).add ( L"\\model-layout" );
+
+	if ( model_workspace > 0 )
+		path.add ( L"-" ).number ( model_workspace );
+
+	path.add ( L".txt" );
 	disk::native_path ( path.text ( ), out );
 
 	return true;

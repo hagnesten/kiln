@@ -264,6 +264,7 @@
     <ClCompile Include="src\editor\tools\vmdl_out\vmdl_out.cpp" />
     <ClCompile Include="src\editor\tools\vpk_out\vpk_out.cpp" />
     <ClCompile Include="src\editor\tools\weights\weights.cpp" />
+    <ClCompile Include="src\editor\tools\workspace_state\workspace_state.cpp" />
     <ClCompile Include="src\editor\views\browser\browser.cpp" />
     <ClCompile Include="src\editor\views\editor\editor.cpp" />
     <ClCompile Include="src\editor\views\gizmo\gizmo.cpp" />
@@ -574,6 +575,7 @@
     <ClInclude Include="src\editor\tools\vmdl_out\vmdl_out.h" />
     <ClInclude Include="src\editor\tools\vpk_out\vpk_out.h" />
     <ClInclude Include="src\editor\tools\weights\weights.h" />
+    <ClInclude Include="src\editor\tools\workspace_state\workspace_state.h" />
     <ClInclude Include="src\editor\views\browser\browser.h" />
     <ClInclude Include="src\editor\views\editor\editor.h" />
     <ClInclude Include="src\editor\views\gizmo\gizmo.h" />

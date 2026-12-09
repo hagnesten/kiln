@@ -1,5 +1,6 @@
 #include "shell/mcp/mcp.h"
 #include "shell/bridge/bridge.h"
+#include "editor/core/core.h"
 #include "platform/files/files.h"
 #include "platform/desktop/desktop.h"
 #include "base/files/files.h"
@@ -144,6 +145,14 @@ bool shell::mcp_call ( app& owner, const char* name, const json::value* args, ba
 		buffer [ 0 ] = 0;
 
 		bool ok = tool->mcp_call ( k, passed.data ( ), passed.count ( ), buffer.data ( ), buffer.count ( ) );
+		models::editor* editor = static_cast < models::editor* > ( tool );
+
+		if ( editor->model_workspace_request >= 0 ) {
+
+			owner.apply_workspace ( editor->model_workspace_request );
+			editor->model_workspace_request = -1;
+
+		}
 
 		out.clear ( );
 

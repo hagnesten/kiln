@@ -105,7 +105,8 @@ void models::editor::draw_model_actions ( math::rect strip ) {
 
 	}
 
-	text_field ( make_id ( "model_save_folder" ), model_save_folder, folder_area, L"Folder to save into", icons::FOLDER, render::font::SMALL );
+	if ( folder_w >= 72.0f )
+		text_field ( make_id ( "model_save_folder" ), model_save_folder, folder_area, folder_w >= 150.0f ? L"Folder to save into" : L"Folder", icons::FOLDER, render::font::SMALL );
 
 }
 

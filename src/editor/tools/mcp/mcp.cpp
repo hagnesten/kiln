@@ -108,7 +108,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_bake", "Bake a high-detail mesh down onto a draw call's UVs: a tangent-space normal map and an ambient occlusion map, traced through the path tracer's tree on every core. Each texel casts a ray inward from a cage around the low surface to find the high surface; occlusion is a cosine-weighted hemisphere of rays from there. Edges are padded. The occlusion darkens the draw call's paint canvas in the viewport. With a folder, colour, normal and occlusion PNGs and a .vmat source referencing them are written, and the draw call is pointed at that material in the model (one undo step).", "high!:call <mesh> <call> for another draw call of this model, or a .glb, .obj, .smd or .dmx file|mesh#:Mesh of the low draw call, default 0|call#:Low draw call, default 0|size#:Map size in texels, default 1024|samples#:Occlusion rays per texel, default 48|folder:Folder for the PNGs and .vmat|material:Game path of the new material, default materials/kiln/<model>_baked.vmat|mode:cage (default: the outermost high surface inside the cage) or nearest (the closest high surface either side)" },
 	{ "model_multires", "Multiresolution on one draw call. add keeps the game level as level 0 and subdivides one level at a time up to levels (1 to 4), keeping each level, and leaves you on the top one to sculpt. level switches to another kept level; the level you leave keeps its sculpting, and the switch is one undo step. bake traces the top level down onto level 0's UVs as normal and occlusion maps (as model_bake, nearest-surface mode), ends on level 0, and with a folder writes the PNGs and .vmat and points the draw call at it. clear forgets the levels.", "op!:add, level, bake or clear|mesh#:Mesh for add, default 0|call#:Draw call for add, default 0|levels#:Levels for add, default 2|level#:Level for level|size#:Map size for bake, default 1024|samples#:Occlusion rays for bake, default 48|folder:Folder for bake output|material:Material game path for bake" },
 	{ "model_quad_remesh", "Retopologize one draw call into quads that follow the surface's curvature, as one undo step. The call is voxel-remeshed into a closed quad surface; a four-way cross field is built from the principal curvature direction at every vertex and smoothed over the surface; the vertices are then relaxed so quad edges line up with the field and keep an even length, each step projected exactly back onto the original surface. UVs and skin weights carry over from the nearest original triangle. Reports how well edges follow the field before and after relaxing.", "mesh#:Mesh, default 0|call#:Draw call, default 0|resolution#:Voxel cells across the longest side, default 64|relax#:Relaxation rounds, default 30" },
-	{ "model_shrinkwrap", "Move every vertex of a draw call onto the nearest point of another surface (another draw call of this model or a mesh file), optionally pushed out along that surface's normal, as one undo step; normals are recomputed. Used to fit a low-poly cage or retopology onto a sculpted high-res mesh.", "target!:call <mesh> <call>, or a .fbx, .glb, .obj, .smd or .dmx file|mesh#:Mesh to move, default 0|call#:Draw call to move, default 0|offset#:Distance out along the target's normal, default 0" }
+	{ "model_shrinkwrap", "Move every vertex of a draw call onto the nearest point of another surface (another draw call of this model or a mesh file), optionally pushed out along that surface's normal, as one undo step; normals are recomputed. Used to fit a low-poly cage or retopology onto a sculpted high-res mesh.", "target!:call <mesh> <call>, or a .fbx, .glb, .obj, .smd or .dmx file|mesh#:Mesh to move, default 0|call#:Draw call to move, default 0|offset#:Distance out along the target's normal, default 0" },
+	{ "model_workspace", "Switch the workspace: Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship. Each workspace keeps its own panel layout, camera, selection mode, gizmo and shading: leaving one stores them, coming back restores them, and a workspace you have not visited starts from its own default panels.", "name!:Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2115,6 +2116,29 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				model_gizmo_mode = mode;
 				redraw ( 2 );
 				text.add ( L"Gizmo " ).add ( modes [ mode ] );
+
+			}
+
+			break;
+
+		}
+
+		case 94: {
+
+			const wchar_t* names [ workspace_slots ] = { L"Layout", L"Model", L"Sculpt", L"Weights", L"Rig", L"Animate", L"Physics", L"Ship" };
+			const wchar_t* asked = mcp_args::mcp_text ( args, count, L"name" );
+			int32_t found = -1;
+
+			for ( int32_t k = 0; k < workspace_slots; k++ )
+				if ( asked && base::same_text ( asked, names [ k ] ) )
+					found = k;
+
+			if ( found < 0 )
+				fail ( L"name must be Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship" );
+			else {
+
+				model_workspace_request = found;
+				text.add ( L"Workspace " ).add ( names [ found ] );
 
 			}
 

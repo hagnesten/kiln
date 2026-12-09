@@ -4,6 +4,7 @@
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
+#include "editor/tools/panes/panes.h"
 #include "base/files/files.h"
 #include "editor/harness/roundtrip/roundtrip.h"
 #include "editor/harness/edit_all/edit_all.h"
@@ -2474,6 +2475,34 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 	assets::rotation_matrix_quaternion ( node_matrix, node_turn );
 
 	verify ( math::abs ( cubic_out [ 0 ] - 0.75f ) < 1e-5f && stepped_out [ 0 ] == 0.0f && math::abs ( node_turn [ 2 ] - 0.70710678f ) < 1e-5f && math::abs ( node_turn [ 3 ] - 0.70710678f ) < 1e-5f && math::abs ( node_turn [ 0 ] ) + math::abs ( node_turn [ 1 ] ) < 1e-5f, L"glTF cubic and step channels sample by the spec and a scaled node matrix gives its rotation" );
+
+	render::orbit_camera saved_camera = model_camera;
+	int32_t saved_workspace = model_workspace;
+
+	model_enter_workspace ( 0 );
+	model_camera.yaw = 1.0f;
+	model_select_mode = 2;
+	model_gizmo_mode = 1;
+	model_enter_workspace ( 2 );
+
+	bool sculpt_panels = !model_dock.panes [ model_panes [ pane_outliner ] ].shown && model_dock.panes [ model_panes [ pane_inspector ] ].shown;
+
+	model_camera.yaw = 2.0f;
+	model_select_mode = 0;
+	model_gizmo_mode = 3;
+	model_enter_workspace ( 0 );
+
+	bool layout_back = model_camera.yaw == 1.0f && model_select_mode == 2 && model_gizmo_mode == 1 && model_dock.panes [ model_panes [ pane_outliner ] ].shown;
+
+	model_enter_workspace ( 2 );
+
+	bool sculpt_back = model_camera.yaw == 2.0f && model_select_mode == 0 && model_gizmo_mode == 3 && !model_dock.panes [ model_panes [ pane_outliner ] ].shown;
+
+	verify ( sculpt_panels && layout_back && sculpt_back, L"each workspace keeps its own camera, selection mode, gizmo and panels, and a new one starts from its own default panels" );
+	model_enter_workspace ( saved_workspace );
+	model_camera = saved_camera;
+	model_select_mode = 0;
+	model_gizmo_mode = 0;
 
 	base::writer studio_why;
 	bool studio_ok = studio_self_test ( studio_why );

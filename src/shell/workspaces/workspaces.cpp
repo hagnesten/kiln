@@ -45,6 +45,7 @@ void shell::app::apply_workspace ( int32_t index ) {
 
 	models::editor& editor = *static_cast < models::editor* > ( tool );
 	workspace kind = static_cast < workspace > ( index );
+	bool restored = editor.model_enter_workspace ( index );
 
 	current_workspace = index;
 	editor.model_sculpt_on = kind == workspace::SCULPT;
@@ -55,9 +56,9 @@ void shell::app::apply_workspace ( int32_t index ) {
 	editor.model_graph_open = kind == workspace::ANIMATE;
 	editor.model_browsing = false;
 
-	if ( kind == workspace::SCULPT || kind == workspace::MODEL )
+	if ( !restored && ( kind == workspace::SCULPT || kind == workspace::MODEL ) )
 		editor.model_render_mode = plugin::scene_view::CLAY;
-	else if ( kind == workspace::LAYOUT || kind == workspace::SHIP )
+	else if ( !restored && ( kind == workspace::LAYOUT || kind == workspace::SHIP ) )
 		editor.model_render_mode = plugin::scene_view::LIT;
 
 	if ( kind == workspace::SHIP && editor.model_open )

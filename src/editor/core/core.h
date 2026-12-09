@@ -78,6 +78,19 @@ namespace models {
 
 	};
 
+	constexpr int32_t workspace_slots = 8;
+
+	struct workspace_state {
+
+		bool used = false;
+		base::text dock;
+		render::orbit_camera camera;
+		int32_t select_mode = 0;
+		int32_t gizmo_mode = 0;
+		plugin::scene_view render_mode = plugin::scene_view::LIT;
+
+	};
+
 	class editor : public plugin::kit, public plugin::tool, public services::model_editing {
 
 	public:
@@ -562,6 +575,14 @@ namespace models {
 		void model_layout_setup ( );
 
 		void model_layout_save ( );
+
+		bool model_enter_workspace ( int32_t index );
+
+		workspace_state model_workspaces [ workspace_slots ];
+
+		int32_t model_workspace = 0;
+
+		int32_t model_workspace_request = -1;
 
 		bool model_export_vmdl ( const wchar_t* folder, base::writer& note );
 

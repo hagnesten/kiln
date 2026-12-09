@@ -633,7 +633,7 @@ void layout::write ( const dock& layout, base::writer& out ) {
 		for ( const char* at = item.spec.key; *at; at++ )
 			out.add ( static_cast < wchar_t > ( *at ) );
 
-		out.add ( L' ' ).number ( static_cast < int32_t > ( item.side ) ).add ( L' ' ).number ( item.slot ).add ( L' ' ).number ( static_cast < int64_t > ( item.size ) ).add ( L' ' ).number ( static_cast < int64_t > ( item.share * 1000.0f ) ).add ( L'\n' );
+		out.add ( L' ' ).number ( static_cast < int32_t > ( item.side ) ).add ( L' ' ).number ( item.slot ).add ( L' ' ).number ( static_cast < int64_t > ( item.size ) ).add ( L' ' ).number ( static_cast < int64_t > ( item.share * 1000.0f ) ).add ( L' ' ).number ( item.shown ? 1 : 0 ).add ( L'\n' );
 
 	}
 
@@ -647,7 +647,8 @@ void layout::read ( dock& layout, const char* text ) {
 
 		char key [ 64 ] = { };
 		int32_t length = 0;
-		int64_t values [ 4 ] = { };
+		int64_t values [ 5 ] = { };
+		bool present [ 5 ] = { };
 
 		while ( *at == ' ' || *at == '\r' || *at == '\n' )
 			at++;
@@ -655,7 +656,7 @@ void layout::read ( dock& layout, const char* text ) {
 		while ( *at && *at != ' ' && *at != '\n' && length < 63 )
 			key [ length++ ] = *at++;
 
-		for ( int32_t v = 0; v < 4; v++ ) {
+		for ( int32_t v = 0; v < 5; v++ ) {
 
 			bool negative = false;
 
@@ -669,8 +670,12 @@ void layout::read ( dock& layout, const char* text ) {
 
 			}
 
-			while ( *at >= '0' && *at <= '9' )
+			while ( *at >= '0' && *at <= '9' ) {
+
 				values [ v ] = values [ v ] * 10 + ( *at++ - '0' );
+				present [ v ] = true;
+
+			}
 
 			values [ v ] = negative ? -values [ v ] : values [ v ];
 
@@ -690,6 +695,9 @@ void layout::read ( dock& layout, const char* text ) {
 		item.slot = static_cast < int32_t > ( values [ 1 ] );
 		item.size = base::max ( static_cast < float > ( values [ 2 ] ), minimum_of ( item ) );
 		item.share = base::clamp ( static_cast < float > ( values [ 3 ] ) / 1000.0f, 0.05f, 20.0f );
+
+		if ( present [ 4 ] )
+			item.shown = values [ 4 ] != 0;
 
 	}
 
