@@ -15,7 +15,8 @@ Most CS2 agent models (`characters/models/ctm_*`, `tm_*`) in `pak01` are 24-vert
 Kiln writes a whole `.vmdl_c` itself, with no game archive and no template (`assets/model_build`): the render mesh (`MDAT`), the vertex and index buffers (`MBUF`, float positions and UVs and CS2's packed 32-bit normal and tangent), the control block, the external references (`RERL`, each id the MurmurHash64B of the lowercase path with seed `0xEDABCDEF`), the compile info and the model data. The KV3 blocks are written as text and read with Kiln's own KV3 reader, and the document is saved with the same writer as every edited model.
 
 - The start page's Box, Sphere, Cylinder, Plane, Cone and Torus buttons, `modelnewempty <shape> [size] [path] [material]` and `model_new_empty` start a model from a primitive. The default material is `materials/dev/graygrid.vmat`. New models are skinned from the start: every vertex is bound to a `root` bone, so bones can be added, weights painted and clips made right away.
-- Opening a `.glb`, `.gltf`, `.obj`, `.smd` or `.dmx` with no model open, `modelimportnew <file> [path] [material]` and `model_import_new` turn the file into a new model, with normals recomputed when the file has none. A file with a skeleton (SMD, DMX or a skinned glTF) brings its bones, ordered parents first, and its vertex weights.
+- The start page's Biped character, Four-legged animal and Lit scene buttons, `modelstarter <biped|quadruped|scene> [path]` and `model_starter` start from a template that needs no game files. The biped has seventeen bones and a skinned body, the quadruped twenty-three bones with a tail, and the scene is a gold torus. Each one also clears the scene and sets a PBR material, two scene cameras (`front` plus `side` or `top`) and a key light, so `model_render camera=front` works at once.
+- Opening a `.kiln` file opens the project. Opening a `.glb`, `.gltf`, `.obj`, `.smd` or `.dmx` with no model open, `modelimportnew <file> [path] [material]` and `model_import_new` turn the file into a new model, with normals recomputed when the file has none. A file with a skeleton (SMD, DMX or a skinned glTF) brings its bones, ordered parents first, and its vertex weights.
 - Every built model gets a collision hull of its own vertices in a `PHYS` block, with mass and inertia from the hull's volume. Point sets of more than 512 vertices are first reduced to their extreme points in 40 directions. The written hull is read back and must be a valid half-edge mesh with volume; when it is not (a flat plane has no volume), the model is written without physics.
 - Triangles follow CS2's winding: across 857,261 game triangles checked by the gate, the winding agrees with the stored normal for 99.7%, and every built primitive agrees.
 
@@ -463,7 +464,7 @@ Keys:
 
 ## Scenes
 
-`scenecamera [add|move|remove|list|clear] <name> ex ey ez tx ty tz [field]`, `scenelight [op] <name> px py pz tx ty tz [power] [size]` and `sceneobject [op] <name> [path] x y z tx ty tz [scale]` (or `model_scene_camera`, `model_scene_light`, `model_scene_object`) build a scene around the open model, up to 64 of each. Coordinates are model units (x forward, y left, z up). Objects load from any mesh file Kiln imports; normals are computed when the file has none, and `move` keeps an object's colour and roughness. Objects are path-traced with the model, so they cast and take shadows.
+`scenecamera [add|move|remove|list|clear] <name> ex ey ez tx ty tz [field]`, `scenelight [op] <name> px py pz tx ty tz [power] [size] [r g b]` and `sceneobject [op] <name> [path] x y z tx ty tz [scale]` (or `model_scene_camera`, `model_scene_light`, `model_scene_object`) build a scene around the open model, up to 64 of each. Coordinates are model units (x forward, y left, z up). Objects load from any mesh file Kiln imports; normals are computed when the file has none, and `move` keeps an object's colour and roughness. Objects are path-traced with the model, so they cast and take shadows.
 
 `modelmaterial [set|list|clear] <match> r g b rough metal er eg eb` (or `model_material`) sets plain PBR values on every material whose name contains the match. They override the game material's textures in renders; emission makes a material glow and light its surroundings.
 
@@ -608,7 +609,8 @@ Standalone Source 2 clips (`.vnmclip_c`, the animation-graph format) also play. 
 | `modelproject save\|open <path.kiln>` | Saves or opens a whole `.kiln` project. |
 | `modelmaterial [set\|list\|clear] <match> r g b rough metal er eg eb` | Sets plain PBR values on matching materials. |
 | `scenecamera [op] <name> ex ey ez tx ty tz [field]` | Adds, moves, removes or lists scene cameras. |
-| `scenelight [op] <name> px py pz tx ty tz [power] [size]` | Adds, moves, removes or lists scene lights. |
+| `scenelight [op] <name> px py pz tx ty tz [power] [size] [r g b]` | Adds, moves, removes or lists scene lights. |
+| `modelstarter <biped\|quadruped\|scene> [path]` | Starts a model and scene from a template that needs no game files. |
 | `sceneobject [op] <name> [path] x y z tx ty tz [scale]` | Adds, moves, removes or lists scene objects. |
 | `modelbody <spec> [mesh=] [call=] [only=1] [margin=]` | Builds a skinned body mesh from shapes on the skeleton and imports it into a draw call. |
 | `modelpaint <spec> [mesh=] [call=] [size=] [fresh=1]` | Paints a draw call's texture in 3D. |
