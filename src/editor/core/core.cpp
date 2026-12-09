@@ -5643,6 +5643,27 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_scene_node ( L"remove", L"blur_probe", nullptr, blur_note );
 			verify ( blurred, L"a render with the shutter open while scene objects move traces extra moments across the shutter and blends them into object motion blur" );
 
+			base::list < float > pose_from;
+			base::list < float > pose_to;
+			base::list < float > pose_mid;
+
+			for ( int32_t v = 0; v < 2; v++ )
+				for ( int32_t k = 0; k < stage::mesh_vertex_floats; k++ ) {
+
+					pose_from.push ( k < 3 ? 0.0f : 0.5f );
+					pose_to.push ( k < 3 ? 4.0f : 0.5f + static_cast < float > ( k ) );
+
+				}
+
+			blend_poses ( pose_from, pose_to, 0.25f, pose_mid );
+
+			bool pose_blur = pose_mid.count ( ) == pose_from.count ( ) && math::abs ( pose_mid [ 0 ] - 1.0f ) < 1e-5f && math::abs ( pose_mid [ 4 ] - ( 0.5f + 4.0f * 0.25f ) ) < 1e-5f && pose_mid [ 6 ] == 0.5f;
+
+			pose_to.pop ( );
+			blend_poses ( pose_from, pose_to, 0.5f, pose_mid );
+			pose_blur = pose_blur && pose_mid [ 0 ] == 0.0f;
+			verify ( pose_blur, L"skeleton motion blur blends each skinned vertex from this frame's pose towards the next across the shutter, leaving texture coordinates alone" );
+
 			base::writer stencil_note;
 			base::writer stencil_path;
 			wchar_t stencil_temp [ 512 ] = { };

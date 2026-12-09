@@ -132,6 +132,24 @@ bool models::editor::render_task_begin ( render_task& task, const wchar_t* path,
 
 }
 
+void models::blend_poses ( const base::list < float >& from, const base::list < float >& to, float along, base::list < float >& out ) {
+
+	out = from;
+
+	if ( to.count ( ) != from.count ( ) )
+		return;
+
+	for ( size_t i = 0; i < out.size ( ); i++ ) {
+
+		size_t field = i % static_cast < size_t > ( stage::mesh_vertex_floats );
+
+		if ( field < 6 )
+			out [ i ] = from [ i ] + ( to [ i ] - from [ i ] ) * along;
+
+	}
+
+}
+
 void models::editor::render_task_prepare ( render_task& task ) {
 
 	const studio_request& request = task.request;
@@ -213,25 +231,59 @@ void models::editor::render_task_prepare ( render_task& task ) {
 	model_scene_lights ( request, task.scene );
 	task.blur_scenes.clear ( );
 
-	if ( request.shutter > 0.0f && request.frames > 1 && scene_animated ( ) ) {
+	bool skeleton_moves = task.clip && source == &task.posed;
+
+	if ( request.shutter > 0.0f && request.frames > 1 && ( scene_animated ( ) || skeleton_moves ) ) {
 
 		float base_time = static_cast < float > ( model_scene_start + f );
+		base::list < float > next_posed;
+		base::list < float > blended;
+
+		if ( skeleton_moves ) {
+
+			base::list < float > next_world;
+			int32_t next = request.first_frame + ( f + 1 ) * base::max ( request.frame_step, 1 );
+
+			next = task.loops ? next % task.clip_frames : base::min ( next, task.clip_frames - 1 );
+			model_frame_pose ( next, next_world );
+			assets::skin_vertices ( model_display, next_world, next_posed );
+
+		}
 
 		for ( int32_t s = 1; s < render_blur_steps; s++ ) {
 
 			render::trace_scene& later = task.blur_scenes.emplace ( );
+			float along = request.shutter * static_cast < float > ( s ) / static_cast < float > ( render_blur_steps - 1 );
+			const base::list < float >* moment = source;
 
 			later = task.scene;
-			scene_evaluate ( base_time + request.shutter * static_cast < float > ( s ) / static_cast < float > ( render_blur_steps - 1 ) );
-			model_display_scene = -1;
-			model_refresh_display ( );
-			model_trace_geometry ( source, task.slots, later );
+
+			if ( scene_animated ( ) ) {
+
+				scene_evaluate ( base_time + along );
+				model_display_scene = -1;
+				model_refresh_display ( );
+
+			}
+
+			if ( skeleton_moves && next_posed.count ( ) == task.posed.count ( ) ) {
+
+				blend_poses ( task.posed, next_posed, along, blended );
+				moment = &blended;
+
+			}
+
+			model_trace_geometry ( moment, task.slots, later );
 
 		}
 
-		scene_evaluate ( base_time );
-		model_display_scene = -1;
-		model_refresh_display ( );
+		if ( scene_animated ( ) ) {
+
+			scene_evaluate ( base_time );
+			model_display_scene = -1;
+			model_refresh_display ( );
+
+		}
 
 	}
 

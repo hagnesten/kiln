@@ -12,6 +12,8 @@ namespace models {
 
 	void render_task_trace ( render_task& task );
 
+	void blend_poses ( const base::list < float >& from, const base::list < float >& to, float along, base::list < float >& out );
+
 	uint32_t render_task_worker ( void* argument );
 
 	void render_target_name ( const render_task& task, base::writer& out );
