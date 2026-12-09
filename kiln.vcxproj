@@ -56,6 +56,7 @@
     <ClCompile Include="src\assets\generators\curve_mesh\curve_mesh.cpp" />
     <ClCompile Include="src\assets\generators\meta_mesh\meta_mesh.cpp" />
     <ClCompile Include="src\assets\generators\outline_mesh\outline_mesh.cpp" />
+    <ClCompile Include="src\assets\geometry_nodes\geometry_nodes.cpp" />
     <ClCompile Include="src\assets\gltf\gltf.cpp" />
     <ClCompile Include="src\assets\gltf_anim\gltf_anim.cpp" />
     <ClCompile Include="src\assets\gltf_read\gltf_read.cpp" />
@@ -274,6 +275,7 @@
     <ClCompile Include="src\editor\tools\game_clips\game_clips.cpp" />
     <ClCompile Include="src\editor\tools\generators\generators.cpp" />
     <ClCompile Include="src\editor\tools\geometry\geometry.cpp" />
+    <ClCompile Include="src\editor\tools\geometry_ops\geometry_ops.cpp" />
     <ClCompile Include="src\editor\tools\gltf_io\gltf_io.cpp" />
     <ClCompile Include="src\editor\tools\graph\graph.cpp" />
     <ClCompile Include="src\editor\tools\graph_edit\graph_edit.cpp" />
@@ -469,6 +471,7 @@
     <ClInclude Include="src\assets\generators\curve_mesh\curve_mesh.h" />
     <ClInclude Include="src\assets\generators\meta_mesh\meta_mesh.h" />
     <ClInclude Include="src\assets\generators\outline_mesh\outline_mesh.h" />
+    <ClInclude Include="src\assets\geometry_nodes\geometry_nodes.h" />
     <ClInclude Include="src\assets\gltf\gltf.h" />
     <ClInclude Include="src\assets\gltf_anim\gltf_anim.h" />
     <ClInclude Include="src\assets\gltf_read\gltf_read.h" />
@@ -699,6 +702,7 @@
     <ClInclude Include="src\editor\tools\game_clips\game_clips.h" />
     <ClInclude Include="src\editor\tools\generators\generators.h" />
     <ClInclude Include="src\editor\tools\geometry\geometry.h" />
+    <ClInclude Include="src\editor\tools\geometry_ops\geometry_ops.h" />
     <ClInclude Include="src\editor\tools\gltf_io\gltf_io.h" />
     <ClInclude Include="src\editor\tools\graph\graph.h" />
     <ClInclude Include="src\editor\tools\graph_edit\graph_edit.h" />

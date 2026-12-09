@@ -47,6 +47,7 @@ SOURCES = \
 	src/assets/generators/curve_mesh/curve_mesh.cpp \
 	src/assets/generators/meta_mesh/meta_mesh.cpp \
 	src/assets/generators/outline_mesh/outline_mesh.cpp \
+	src/assets/geometry_nodes/geometry_nodes.cpp \
 	src/assets/gltf/gltf.cpp \
 	src/assets/gltf_anim/gltf_anim.cpp \
 	src/assets/gltf_read/gltf_read.cpp \
@@ -265,6 +266,7 @@ SOURCES = \
 	src/editor/tools/game_clips/game_clips.cpp \
 	src/editor/tools/generators/generators.cpp \
 	src/editor/tools/geometry/geometry.cpp \
+	src/editor/tools/geometry_ops/geometry_ops.cpp \
 	src/editor/tools/gltf_io/gltf_io.cpp \
 	src/editor/tools/graph/graph.cpp \
 	src/editor/tools/graph_edit/graph_edit.cpp \
@@ -460,6 +462,7 @@ HEADERS = \
 	src/assets/generators/curve_mesh/curve_mesh.h \
 	src/assets/generators/meta_mesh/meta_mesh.h \
 	src/assets/generators/outline_mesh/outline_mesh.h \
+	src/assets/geometry_nodes/geometry_nodes.h \
 	src/assets/gltf/gltf.h \
 	src/assets/gltf_anim/gltf_anim.h \
 	src/assets/gltf_read/gltf_read.h \
@@ -690,6 +693,7 @@ HEADERS = \
 	src/editor/tools/game_clips/game_clips.h \
 	src/editor/tools/generators/generators.h \
 	src/editor/tools/geometry/geometry.h \
+	src/editor/tools/geometry_ops/geometry_ops.h \
 	src/editor/tools/gltf_io/gltf_io.h \
 	src/editor/tools/graph/graph.h \
 	src/editor/tools/graph_edit/graph_edit.h \
