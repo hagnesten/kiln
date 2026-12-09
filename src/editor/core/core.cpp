@@ -3170,15 +3170,15 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		copy.position [ 0 ] = 30.0f;
 		copy.turn [ 2 ] = 45.0f;
 
-		bool placed = built && model_material_set ( L"set", metal, note ) && model_scene_camera ( L"add", front, note ) && model_scene_camera ( L"add", side, note ) && model_scene_light ( L"add", lamp, note ) && model_scene_object ( L"add", copy, note ) && model_objects.count ( ) == 1 && model_objects [ 0 ].triangles.count ( ) >= 36 && model_simulate ( L"set", L"copy", L"cloth", L"0.9 0.2 0.5", -1, note ) && model_scene_animate ( L"key", L"copy", L"location", L"0", -1.0, note ) && model_scene_animate ( L"key", L"copy", L"z", L"12 4 bounce", -1.0, note ) && model_scene_animate ( L"marker", L"start", nullptr, nullptr, 3.0, note );
+		bool placed = built && model_material_set ( L"set", metal, note ) && model_scene_camera ( L"add", front, note ) && model_scene_camera ( L"add", side, note ) && model_scene_light ( L"add", lamp, note ) && model_scene_object ( L"add", copy, note ) && model_objects.count ( ) == 1 && model_objects [ 0 ].triangles.count ( ) >= 36 && model_simulate ( L"set", L"copy", L"cloth", L"0.9 0.2 0.5", -1, note ) && model_scene_animate ( L"key", L"copy", L"location", L"0", -1.0, note ) && model_scene_animate ( L"key", L"copy", L"z", L"12 4 bounce", -1.0, note ) && model_scene_animate ( L"marker", L"start", nullptr, nullptr, 3.0, note ) && model_generate ( L"add", L"goo", L"metaball", nullptr, L"1 0.6", L"0 0 0 4 5 0 0 3", note );
 		base::list < uint8_t > first_bytes;
 		base::list < uint8_t > second_bytes;
-		bool round_trip = placed && model_project_save ( project_a.text ( ), note ) && model_project_open ( project_a.text ( ), note ) && model_project_save ( project_b.text ( ), note ) && disk::read_bytes_from_disk ( project_a.text ( ), first_bytes ) && disk::read_bytes_from_disk ( project_b.text ( ), second_bytes ) && first_bytes.count ( ) == second_bytes.count ( ) && model_canvases.count ( ) == 1 && model_pbr.count ( ) == 1 && model_cameras.count ( ) == 2 && model_lights.count ( ) == 1 && model_objects.count ( ) == 1 && model_objects [ 0 ].sim.kind == assets::sim_kind::CLOTH && math::abs ( model_objects [ 0 ].sim.values [ 2 ] - 0.5f ) < 1e-4f && model_channels.count ( ) == 3 && model_markers.count ( ) == 1 && model_channels [ 2 ].curve.keys.count ( ) == 2;
+		bool round_trip = placed && model_project_save ( project_a.text ( ), note ) && model_project_open ( project_a.text ( ), note ) && model_project_save ( project_b.text ( ), note ) && disk::read_bytes_from_disk ( project_a.text ( ), first_bytes ) && disk::read_bytes_from_disk ( project_b.text ( ), second_bytes ) && first_bytes.count ( ) == second_bytes.count ( ) && model_canvases.count ( ) == 1 && model_pbr.count ( ) == 1 && model_cameras.count ( ) == 2 && model_lights.count ( ) == 1 && model_objects.count ( ) == 2 && model_objects [ 1 ].generator.kind == generator_kind::METABALL && math::abs ( model_objects [ 1 ].generator.values [ 1 ] - 0.6f ) < 1e-4f && model_objects [ 1 ].generator.points.count ( ) == 8 && model_objects [ 0 ].sim.kind == assets::sim_kind::CLOTH && math::abs ( model_objects [ 0 ].sim.values [ 2 ] - 0.5f ) < 1e-4f && model_channels.count ( ) == 3 && model_markers.count ( ) == 1 && model_channels [ 2 ].curve.keys.count ( ) == 2;
 
 		for ( int32_t i = 0; round_trip && i < first_bytes.count ( ); i++ )
 			round_trip = first_bytes [ static_cast < size_t > ( i ) ] == second_bytes [ static_cast < size_t > ( i ) ];
 
-		verify ( round_trip, L"a .kiln project with a painted canvas, a PBR material, cameras, a light and a placed object saves, opens and saves again to the same bytes" );
+		verify ( round_trip, L"a .kiln project with a painted canvas, a PBR material, cameras, a light, a placed object and a generated one saves, opens and saves again to the same bytes" );
 
 		studio_request request;
 		render::trace_camera start;
@@ -3190,6 +3190,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		verify ( flown, L"a camera path starts on its first scene camera and ends on its last" );
 
+		model_scene_node ( L"remove", L"goo", nullptr, note );
 		model_refresh_display ( );
 
 		const assets::model_part* shown = model_display.parts.empty ( ) ? nullptr : &model_display.parts [ model_display.parts.count ( ) - 1 ];
