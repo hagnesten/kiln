@@ -515,6 +515,15 @@ bool assets::ear_clip ( const float* points, int32_t count, const float* normal,
 				if ( p == a || p == b || p == c )
 					continue;
 
+				bool twin = false;
+				const int32_t corners [ 3 ] = { a, b, c };
+
+				for ( int32_t corner : corners )
+					twin = twin || ( flat [ static_cast < size_t > ( p ) * 2 ] == flat [ static_cast < size_t > ( corner ) * 2 ] && flat [ static_cast < size_t > ( p ) * 2 + 1 ] == flat [ static_cast < size_t > ( corner ) * 2 + 1 ] );
+
+				if ( twin )
+					continue;
+
 				inside = cross ( a, b, p ) >= 0.0 && cross ( b, c, p ) >= 0.0 && cross ( c, a, p ) >= 0.0;
 
 			}
