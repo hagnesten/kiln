@@ -159,11 +159,14 @@ bool models::editor::model_new_starter ( const wchar_t* kind, const wchar_t* pat
 		if ( *split )
 			*split++ = 0;
 
-		script ( line, split );
+		script_word ( line, split );
 		steps++;
 
 	}
 
+	model_scene_undo.clear ( );
+	model_scene_redo.clear ( );
+	model_scene_ref_ready = false;
 	note.add ( L"New " ).add ( wanted->kind ).add ( L" at " ).add ( model.path.get ( ) ).add ( L": " ).add ( wanted->about ).add ( L". " ).number ( bones ).add ( L" bones, " ).number ( model_pbr.count ( ) ).add ( L" materials, " ).number ( model_cameras.count ( ) ).add ( L" cameras, " ).number ( model_lights.count ( ) ).add ( L" lights" );
 
 	if ( wanted->body )

@@ -226,6 +226,22 @@ bool models::editor::key ( uint32_t code ) {
 
 bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
+	bool journaled = !base::same_text ( word, L"modelundo" ) && !base::same_text ( word, L"modelredo" ) && !base::same_text ( word, L"scenehistory" );
+
+	if ( journaled )
+		model_scene_watch ( nullptr );
+
+	bool done = script_word ( word, rest );
+
+	if ( journaled )
+		model_scene_watch ( nullptr );
+
+	return done;
+
+}
+
+bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
+
 	sync ( );
 
 	if ( base::same_text ( word, L"modelopen" ) ) {
