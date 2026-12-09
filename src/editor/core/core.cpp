@@ -4646,6 +4646,24 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		journaled = journaled && model_scene_watch ( L"Paint journal canvas" ) && model_scene_undo [ static_cast < size_t > ( model_scene_undo.count ( ) - 1 ) ].patches.count ( ) == 1 && model_scene_undo [ static_cast < size_t > ( model_scene_undo.count ( ) - 1 ) ].patches [ 0 ].texels.count ( ) == 1;
 		journaled = journaled && model_undo_any ( ) && model_canvases [ static_cast < size_t > ( journal_canvases ) ].color [ 6 ] == 0.5f && model_redo_any ( ) && model_canvases [ static_cast < size_t > ( journal_canvases ) ].color [ 6 ] == 1.0f;
 
+		model_canvases [ static_cast < size_t > ( journal_canvases ) ].mask.fill ( 16, 1.0f );
+		model_canvases [ static_cast < size_t > ( journal_canvases ) ].mask [ 5 ] = 0.0f;
+		model_canvas_revision++;
+		journaled = journaled && model_scene_watch ( L"Stencil journal canvas" ) && model_undo_any ( ) && model_canvases [ static_cast < size_t > ( journal_canvases ) ].mask [ 5 ] == 1.0f && model_redo_any ( ) && model_canvases [ static_cast < size_t > ( journal_canvases ) ].mask [ 5 ] == 0.0f;
+
+		journal_canvas.material = base::text ( L"journal_added" );
+		journal_canvas.base = journal_canvas.color;
+		model_canvases.push ( journal_canvas );
+		model_canvas_revision++;
+		journaled = journaled && model_scene_watch ( L"New journal canvas" ) && model_undo_any ( ) && model_canvases.count ( ) == journal_canvases + 1 && model_redo_any ( ) && model_canvases.count ( ) == journal_canvases + 2;
+
+		assets::seq_project journal_seq = model_seq;
+
+		model_seq.strips.emplace ( ).length = 12;
+		journaled = journaled && model_scene_watch ( L"Add journal strip" ) && model_undo_any ( ) && model_seq.strips.count ( ) == journal_seq.strips.count ( ) && model_redo_any ( ) && model_seq.strips.count ( ) == journal_seq.strips.count ( ) + 1;
+		model_seq = journal_seq;
+		model_scene_resync ( );
+
 		base::writer journal_note;
 
 		journaled = journaled && model_scene_history ( L"list", journal_note ) && base::contains_folded ( journal_note.text ( ), L"Brighten journal light" );
@@ -4661,7 +4679,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		model_scene_redo.clear ( );
 		model_scene_resync ( );
-		verify ( journaled, L"scene changes become undo steps beside model edits: adding and changing a light and painting texels undo and redo in order, unchanged scenes record nothing, and the history lists each step" );
+		verify ( journaled, L"scene changes become undo steps beside model edits: adding and changing a light, painting texels and stencils, new paint canvases and sequencer strips undo and redo in order, unchanged scenes record nothing, and the history lists each step" );
 
 		base::writer shade_note;
 		render::trace_scene shade_scene;
@@ -5542,17 +5560,32 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 				layered = layered && tex_dab ( layer_stamp ) > 0 && math::abs ( layer_canvas.color [ middle ] - 1.0f ) < 1e-3f && layer_canvas.color [ middle + 1 ] < 1e-3f && model_layer_bottom [ middle ] == layer_kept [ middle ] && model_layers [ 0 ].alpha [ middle / 3 ] > 0.99f;
 				layered = layered && model_paint_layers ( L"hide", nullptr, 0, 0.0, layer_note ) && layer_canvas.color [ middle + 1 ] == layer_kept [ middle + 1 ];
 				layered = layered && model_paint_layers ( L"show", nullptr, 0, 0.0, layer_note ) && model_paint_layers ( L"opacity", nullptr, 0, 0.5, layer_note ) && math::abs ( layer_canvas.color [ middle + 1 ] - layer_kept [ middle + 1 ] * 0.5f ) < 1e-3f;
+				layered = layered && model_undo_any ( ) && math::abs ( model_layers [ 0 ].opacity - 1.0f ) < 1e-4f && math::abs ( layer_canvas.color [ middle ] - 1.0f ) < 1e-3f;
+				layered = layered && model_redo_any ( ) && math::abs ( model_layers [ 0 ].opacity - 0.5f ) < 1e-4f && math::abs ( layer_canvas.color [ middle + 1 ] - layer_kept [ middle + 1 ] * 0.5f ) < 1e-3f;
+
+				wchar_t layer_temp [ 512 ] = { };
+				base::writer layer_project;
+
+				if ( platform::environment ( L"TEMP", layer_temp, 480 ) <= 0 )
+					base::copy_text ( L"/tmp", layer_temp, 512 );
+
+				layer_project.add ( layer_temp ).add ( L"/kiln_self_test_layers.kiln" );
+				layered = layered && model_project_save ( layer_project.text ( ), layer_note ) && model_project_open ( layer_project.text ( ), layer_note ) && model_layers.count ( ) == 1 && math::abs ( model_layers [ 0 ].opacity - 0.5f ) < 1e-4f && model_layers [ 0 ].name.get ( ) && base::same_text ( model_layers [ 0 ].name.get ( ), L"Rust" ) && model_layer_bottom.size ( ) == layer_kept.size ( ) && model_layers [ 0 ].alpha [ middle / 3 ] > 0.99f;
+				layered = layered && model_paint_brush ( L"on", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, layer_note ) && model_layer_canvas == model_tex_canvas;
+
+				assets::paint_canvas& layer_reopened = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
+
 				layered = layered && model_paint_layers ( L"add", nullptr, -1, 0.0, layer_note ) && model_paint_layers ( L"pick", nullptr, -1, 0.0, layer_note ) && model_layer_active == -1 && !model_paint_layers ( L"pick", nullptr, 7, 0.0, layer_note );
 				layered = layered && model_paint_layers ( L"remove", nullptr, 1, 0.0, layer_note ) && model_layers.count ( ) == 1 && model_paint_layers ( L"list", nullptr, -1, 0.0, layer_note );
-				layered = layered && model_paint_layers ( L"merge", nullptr, -1, 0.0, layer_note ) && model_layers.empty ( ) && math::abs ( layer_canvas.color [ middle + 1 ] - layer_kept [ middle + 1 ] * 0.5f ) < 1e-3f;
-				layer_canvas.color = layer_kept;
-				model_show_canvas ( layer_canvas );
+				layered = layered && model_paint_layers ( L"merge", nullptr, -1, 0.0, layer_note ) && model_layers.empty ( ) && math::abs ( layer_reopened.color [ middle + 1 ] - layer_kept [ middle + 1 ] * 0.5f ) < 1e-3f;
+				layer_reopened.color = layer_kept;
+				model_show_canvas ( layer_reopened );
 
 			}
 
 			model_tex_brush = layer_brush_kept;
 			model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, layer_note );
-			verify ( layered, L"paint layers keep strokes apart: the brush paints the picked layer, hide, opacity and remove change the blend, and merge flattens them into the texture" );
+			verify ( layered, L"paint layers keep strokes apart: the brush paints the picked layer, hide, opacity and remove change the blend, layer edits undo and redo, the project keeps the stack, and merge flattens them into the texture" );
 
 			base::writer uv_note;
 			int32_t uv_steps = model_steps.at;

@@ -67,6 +67,7 @@ void models::view_of_state ( const scene_state& state, scene_view& out ) {
 	out.compositor_ready = state.compositor_ready;
 	out.cursor = state.cursor;
 	out.model_modifiers = &state.model_modifiers;
+	out.sequencer = &state.sequencer;
 
 }
 
@@ -374,33 +375,83 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 
 	}
 
+	if ( state.sequencer ) {
+
+		h.whole ( state.sequencer->width );
+		h.whole ( state.sequencer->height );
+		h.whole ( state.sequencer->fps );
+		h.whole ( state.sequencer->strips.count ( ) );
+
+		for ( const assets::seq_strip& strip : state.sequencer->strips ) {
+
+			h.whole ( static_cast < int32_t > ( strip.kind ) );
+			h.words ( strip.path );
+			h.whole ( strip.channel );
+			h.whole ( strip.start );
+			h.whole ( strip.length );
+			h.whole ( strip.offset );
+			h.floats ( strip.color, 3 );
+			h.number ( strip.opacity );
+			h.whole ( strip.fade_in );
+			h.whole ( strip.fade_out );
+			h.whole ( strip.blend );
+			h.whole ( strip.muted ? 1 : 0 );
+
+		}
+
+	}
+
 	return h.value;
 
 }
 
-void models::diff_canvas ( int32_t canvas, const base::list < float >& before, const base::list < float >& after, canvas_patch& out ) {
+void models::diff_canvas ( int32_t canvas, int32_t stride, const base::list < float >& before, const base::list < float >& after, canvas_patch& out ) {
 
 	out = canvas_patch ( );
 	out.canvas = canvas;
+	out.stride = stride;
 
-	if ( before.count ( ) != after.count ( ) )
+	if ( before.count ( ) != after.count ( ) || stride <= 0 )
 		return;
 
-	for ( int32_t i = 0; i + 2 < after.count ( ); i += 3 ) {
+	for ( int32_t i = 0; i + stride - 1 < after.count ( ); i += stride ) {
 
 		size_t at = static_cast < size_t > ( i );
+		bool same = true;
 
-		if ( before [ at ] == after [ at ] && before [ at + 1 ] == after [ at + 1 ] && before [ at + 2 ] == after [ at + 2 ] )
+		for ( int32_t k = 0; same && k < stride; k++ )
+			same = before [ at + static_cast < size_t > ( k ) ] == after [ at + static_cast < size_t > ( k ) ];
+
+		if ( same )
 			continue;
 
-		out.texels.push ( i / 3 );
+		out.texels.push ( i / stride );
 
-		for ( int32_t k = 0; k < 3; k++ ) {
+		for ( int32_t k = 0; k < stride; k++ ) {
 
 			out.before.push ( before [ at + static_cast < size_t > ( k ) ] );
 			out.after.push ( after [ at + static_cast < size_t > ( k ) ] );
 
 		}
+
+	}
+
+}
+
+void models::apply_patch ( const canvas_patch& patch, bool forward, base::list < float >& target ) {
+
+	const base::list < float >& values = forward ? patch.after : patch.before;
+	size_t stride = static_cast < size_t > ( patch.stride );
+
+	for ( int32_t i = 0; i < patch.texels.count ( ); i++ ) {
+
+		size_t at = static_cast < size_t > ( patch.texels [ static_cast < size_t > ( i ) ] ) * stride;
+
+		if ( at + stride > target.size ( ) )
+			continue;
+
+		for ( size_t k = 0; k < stride; k++ )
+			target [ at + k ] = values [ static_cast < size_t > ( i ) * stride + k ];
 
 	}
 

@@ -2,6 +2,9 @@
 
 #include "editor/shared/scene_types/scene_types.h"
 #include "assets/node_graph/node_graph.h"
+#include "assets/paint_layers/paint_layers.h"
+#include "assets/sequencer/sequencer.h"
+#include "assets/paint/paint.h"
 
 namespace models {
 
@@ -25,15 +28,26 @@ namespace models {
 		bool compositor_ready = false;
 		float cursor [ 3 ] = { };
 		base::list < assets::modifier_spec > model_modifiers;
+		assets::seq_project sequencer;
 
 	};
 
 	struct canvas_patch {
 
 		int32_t canvas = -1;
+		int32_t stride = 3;
 		base::list < int32_t > texels;
 		base::list < float > before;
 		base::list < float > after;
+
+	};
+
+	struct layer_state {
+
+		base::list < assets::paint_layer > layers;
+		base::list < float > bottom;
+		int32_t active = -1;
+		int32_t canvas = -1;
 
 	};
 
@@ -45,6 +59,10 @@ namespace models {
 		scene_state before;
 		scene_state after;
 		base::list < canvas_patch > patches;
+		bool has_layers = false;
+		layer_state layers_before;
+		layer_state layers_after;
+		base::list < assets::paint_canvas > added;
 
 	};
 
@@ -82,6 +100,7 @@ namespace models {
 		bool compositor_ready = false;
 		const float* cursor = nullptr;
 		const base::list < assets::modifier_spec >* model_modifiers = nullptr;
+		const assets::seq_project* sequencer = nullptr;
 
 	};
 
@@ -89,6 +108,8 @@ namespace models {
 
 	uint64_t hash_scene_view ( const scene_view& state );
 
-	void diff_canvas ( int32_t canvas, const base::list < float >& before, const base::list < float >& after, canvas_patch& out );
+	void diff_canvas ( int32_t canvas, int32_t stride, const base::list < float >& before, const base::list < float >& after, canvas_patch& out );
+
+	void apply_patch ( const canvas_patch& patch, bool forward, base::list < float >& target );
 
 }

@@ -20,6 +20,7 @@ void models::editor::model_scene_live ( scene_view& out ) {
 	out.compositor_ready = model_compositor_ready;
 	out.cursor = model_cursor_point;
 	out.model_modifiers = &model_modifiers;
+	out.sequencer = &model_seq;
 
 }
 
@@ -40,6 +41,7 @@ void models::editor::model_scene_capture ( scene_state& out ) {
 	out.compositor = model_compositor;
 	out.compositor_ready = model_compositor_ready;
 	out.model_modifiers = model_modifiers;
+	out.sequencer = model_seq;
 
 	for ( int32_t k = 0; k < 3; k++ )
 		out.cursor [ k ] = model_cursor_point [ k ];
@@ -64,6 +66,11 @@ void models::editor::model_scene_restore ( const scene_state& state ) {
 	model_compositor_ready = state.compositor_ready;
 	model_modifiers = state.model_modifiers;
 	model_modifiers_revision++;
+	model_seq = state.sequencer;
+	model_seq_pick = base::min ( model_seq_pick, model_seq.strips.count ( ) - 1 );
+	model_seq_revision++;
+	model_seq_preview_key = -1;
+	model_seq_fields_for = -2;
 
 	for ( int32_t k = 0; k < 3; k++ )
 		model_cursor_point [ k ] = state.cursor [ k ];
@@ -88,6 +95,26 @@ void models::editor::model_scene_restore ( const scene_state& state ) {
 
 }
 
+void models::editor::model_layer_capture ( layer_state& out ) {
+
+	out.layers = model_layers;
+	out.bottom = model_layer_bottom;
+	out.active = model_layer_active;
+	out.canvas = model_layer_canvas;
+
+}
+
+void models::editor::model_layer_restore ( const layer_state& state ) {
+
+	model_layers = state.layers;
+	model_layer_bottom = state.bottom;
+	model_layer_active = state.active;
+	model_layer_canvas = state.canvas;
+	model_layer_revision++;
+	redraw ( 2 );
+
+}
+
 void models::editor::model_scene_resync ( ) {
 
 	scene_view live;
@@ -96,11 +123,18 @@ void models::editor::model_scene_resync ( ) {
 	model_scene_live ( live );
 	model_scene_ref_hash = hash_scene_view ( live );
 	model_canvas_ref.clear ( );
+	model_mask_ref.clear ( );
 
-	for ( const assets::paint_canvas& canvas : model_canvases )
+	for ( const assets::paint_canvas& canvas : model_canvases ) {
+
 		model_canvas_ref.push ( canvas.color );
+		model_mask_ref.push ( canvas.mask );
+
+	}
 
 	model_canvas_ref_revision = model_canvas_revision;
+	model_layer_capture ( model_layer_ref );
+	model_layer_ref_revision = model_layer_revision;
 	model_scene_seen_at = model_steps.at;
 	model_scene_seen_count = model_steps.steps.count ( );
 	model_scene_ref_ready = true;
@@ -146,32 +180,60 @@ bool models::editor::model_scene_watch ( const wchar_t* label ) {
 
 	if ( model_canvas_revision != model_canvas_ref_revision ) {
 
-		bool same = model_canvas_ref.count ( ) == model_canvases.count ( );
+		int32_t known = model_canvas_ref.count ( );
+		bool same = known <= model_canvases.count ( ) && model_mask_ref.count ( ) == known;
 
-		for ( int32_t c = 0; same && c < model_canvases.count ( ); c++ )
+		for ( int32_t c = 0; same && c < known; c++ )
 			same = model_canvas_ref [ static_cast < size_t > ( c ) ].count ( ) == model_canvases [ static_cast < size_t > ( c ) ].color.count ( );
 
-		for ( int32_t c = 0; same && c < model_canvases.count ( ); c++ ) {
+		for ( int32_t c = known; same && c < model_canvases.count ( ); c++ )
+			step.added.push ( model_canvases [ static_cast < size_t > ( c ) ] );
+
+		for ( int32_t c = 0; same && c < known; c++ ) {
 
 			canvas_patch patch;
+			canvas_patch mask;
+			base::list < float >& mask_before = model_mask_ref [ static_cast < size_t > ( c ) ];
 
-			diff_canvas ( c, model_canvas_ref [ static_cast < size_t > ( c ) ], model_canvases [ static_cast < size_t > ( c ) ].color, patch );
+			if ( mask_before.empty ( ) && !model_canvases [ static_cast < size_t > ( c ) ].mask.empty ( ) )
+				mask_before.fill ( model_canvases [ static_cast < size_t > ( c ) ].mask.size ( ), 1.0f );
+
+			diff_canvas ( c, 3, model_canvas_ref [ static_cast < size_t > ( c ) ], model_canvases [ static_cast < size_t > ( c ) ].color, patch );
+			diff_canvas ( c, 1, model_mask_ref [ static_cast < size_t > ( c ) ], model_canvases [ static_cast < size_t > ( c ) ].mask, mask );
 
 			if ( !patch.texels.empty ( ) )
 				step.patches.push ( static_cast < canvas_patch&& > ( patch ) );
 
+			if ( !mask.texels.empty ( ) )
+				step.patches.push ( static_cast < canvas_patch&& > ( mask ) );
+
 		}
 
 		model_canvas_ref.clear ( );
+		model_mask_ref.clear ( );
 
-		for ( const assets::paint_canvas& canvas : model_canvases )
+		for ( const assets::paint_canvas& canvas : model_canvases ) {
+
 			model_canvas_ref.push ( canvas.color );
+			model_mask_ref.push ( canvas.mask );
+
+		}
 
 		model_canvas_ref_revision = model_canvas_revision;
 
 	}
 
-	if ( !step.has_state && step.patches.empty ( ) )
+	if ( model_layer_revision != model_layer_ref_revision ) {
+
+		step.has_layers = true;
+		step.layers_before = static_cast < layer_state&& > ( model_layer_ref );
+		model_layer_capture ( step.layers_after );
+		model_layer_ref = step.layers_after;
+		model_layer_ref_revision = model_layer_revision;
+
+	}
+
+	if ( !step.has_state && step.patches.empty ( ) && !step.has_layers && step.added.empty ( ) )
 		return false;
 
 	const wchar_t* text = label && *label ? label : model_save_note.get ( ) && *model_save_note.get ( ) ? model_save_note.get ( ) : L"Scene change";
@@ -210,6 +272,9 @@ bool models::editor::model_undo_any ( ) {
 		if ( step.has_state )
 			model_scene_restore ( step.before );
 
+		if ( step.has_layers )
+			model_layer_restore ( step.layers_before );
+
 		for ( const canvas_patch& patch : step.patches ) {
 
 			if ( patch.canvas < 0 || patch.canvas >= model_canvases.count ( ) )
@@ -217,12 +282,28 @@ bool models::editor::model_undo_any ( ) {
 
 			assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( patch.canvas ) ];
 
-			for ( int32_t i = 0; i < patch.texels.count ( ); i++ )
-				for ( int32_t k = 0; k < 3; k++ )
-					if ( static_cast < size_t > ( patch.texels [ static_cast < size_t > ( i ) ] ) * 3 + 2 < canvas.color.size ( ) )
-						canvas.color [ static_cast < size_t > ( patch.texels [ static_cast < size_t > ( i ) ] ) * 3 + static_cast < size_t > ( k ) ] = patch.before [ static_cast < size_t > ( i * 3 + k ) ];
-
+			apply_patch ( patch, false, patch.stride == 1 ? canvas.mask : canvas.color );
 			model_show_canvas ( canvas );
+
+		}
+
+		for ( int32_t a = 0; a < step.added.count ( ) && !model_canvases.empty ( ); a++ ) {
+
+			assets::paint_canvas plain = model_canvases [ static_cast < size_t > ( model_canvases.count ( ) - 1 ) ];
+
+			if ( plain.base.size ( ) == plain.color.size ( ) )
+				plain.color = plain.base;
+
+			plain.mask.clear ( );
+			model_show_canvas ( plain );
+			model_canvases.pop ( );
+
+		}
+
+		if ( model_tex_canvas >= model_canvases.count ( ) ) {
+
+			model_tex_canvas = -1;
+			model_tex_on = false;
 
 		}
 
@@ -255,6 +336,16 @@ bool models::editor::model_redo_any ( ) {
 		if ( step.has_state )
 			model_scene_restore ( step.after );
 
+		for ( const assets::paint_canvas& canvas : step.added ) {
+
+			model_canvases.push ( canvas );
+			model_show_canvas ( canvas );
+
+		}
+
+		if ( step.has_layers )
+			model_layer_restore ( step.layers_after );
+
 		for ( const canvas_patch& patch : step.patches ) {
 
 			if ( patch.canvas < 0 || patch.canvas >= model_canvases.count ( ) )
@@ -262,11 +353,7 @@ bool models::editor::model_redo_any ( ) {
 
 			assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( patch.canvas ) ];
 
-			for ( int32_t i = 0; i < patch.texels.count ( ); i++ )
-				for ( int32_t k = 0; k < 3; k++ )
-					if ( static_cast < size_t > ( patch.texels [ static_cast < size_t > ( i ) ] ) * 3 + 2 < canvas.color.size ( ) )
-						canvas.color [ static_cast < size_t > ( patch.texels [ static_cast < size_t > ( i ) ] ) * 3 + static_cast < size_t > ( k ) ] = patch.after [ static_cast < size_t > ( i * 3 + k ) ];
-
+			apply_patch ( patch, true, patch.stride == 1 ? canvas.mask : canvas.color );
 			model_show_canvas ( canvas );
 
 		}
@@ -333,7 +420,7 @@ bool models::editor::model_scene_history ( const wchar_t* op, base::writer& note
 
 			note.add ( L"\n" ).number ( s ).add ( L" " ).add ( step.label.get ( ) );
 
-			if ( !step.patches.empty ( ) )
+			if ( !step.patches.empty ( ) || step.has_layers )
 				note.add ( L" (paint)" );
 
 		}
