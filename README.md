@@ -88,10 +88,13 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Booleans | Union, subtract and intersect between two draw calls or a call and a sphere or box, on the same distance fields as the remesher: closed results, cuts that follow the shapes exactly, attributes carried over. |
 | Body builder | Builds a skinned body around a skeleton from capsules, spheres, boxes, ellipsoids and rings that blend smoothly, then unwraps it. |
 | Mesh edits | Vertex, edge and face selection, edge loops and rings, a move/turn/scale gizmo with proportional falloff, extrude, inset, rounded bevels, loop cut, knife, bridge, fill, grid fill, split, merge, mirror and flip, with normals and tangents recomputed. |
+| Gizmo | Move, turn and scale handles with Global or Local axes (Local follows the selection's normal, or a scene object's own turn) and a Median, Bounds or Origin pivot, chosen from chips above the viewport's mode shelf. Shift snaps moves to 0.1, 1 or 10 units and turns to 15 degrees. While dragging, type a number for an exact amount (Backspace corrects it); `model_gizmo` takes the same settings and an exact axis and amount. |
 | More edits | Poke (a centre vertex in each face), collapse (Alt+M, each connected group to its centre), dissolve (Ctrl+X, remove vertices and fill the hole), connect (J, a new edge across a quad), spin (sweep faces around the vertical axis; 360 degrees closes the ring), rip (V, tear along a line of vertices), slide (Shift+V, along the edges by a fraction) and mark sharp (a hard shading edge along a line). New vertices take blended UVs, and each edit is one undo step. |
 | Selection | Linked (Ctrl+L), more (Ctrl+=) and less (Ctrl+-), shortest path between two vertices, and similar (faces facing within an angle of a selected face). All of them treat vertices split at UV seams as one. |
 
 ![The Mesh menu with every edit and its shortcut, after poking a box](docs/media/kiln-edit-tools.png)
+
+![Local axes and the bounds pivot on the gizmo](docs/media/kiln-gizmo-options.png)
 | Baking | High-to-low tangent-space normal and ambient occlusion maps through the path tracer's tree, on every core, with PNG and material output. |
 | Multiresolution | Kept subdivision levels: sculpt on the top level, switch levels with exact undo, bake down to the level you ship. |
 | Retopology | Quad remeshing that follows a smoothed curvature field with every vertex on the original surface, and shrinkwrap onto another surface. |
@@ -110,6 +113,9 @@ A `.kiln` project holds the whole working state in one file: the model, painted 
 - **Objects:** any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx` placed in the scene with a position, turn and scale, its own colour and roughness. Objects show in the viewport and render next to the model.
 - **Lights:** area, disk, point, spot (cone and soft edge) and sun lights with a position, target, colour and power, used instead of or next to the studio lights.
 - **Renders:** depth of field, camera motion blur, fog, smoke and fire volumes, render regions, adaptive sampling, depth, normal and albedo passes, and PNG, JPEG, 32-bit EXR and MP4 output.
+- **Render settings:** with nothing picked, the inspector shows every render setting as a named field with a tip: output file with .png, .jpg, .exr and .mp4 chips, size, samples, bounces, frames, turn, exposure, field of view, aperture and focus, shutter, fog, adaptive noise, JPEG quality, studio or scene lights, the camera to render through, and denoise, passes and animate toggles. Render runs it in the background; Render and wait blocks until it is done.
+
+![Render settings in the inspector](docs/media/kiln-render-panel.png)
 - **Render queue:** with queue on, a render waits its turn and runs on background threads while you keep editing. The inspector shows the frame, a progress bar and Cancel (Shift+F12), which stops at once and writes nothing half-done. The Render menu lists, removes and clears jobs.
 
 ![A turntable rendering in the background with a still waiting](docs/media/kiln-render-queue.png)
