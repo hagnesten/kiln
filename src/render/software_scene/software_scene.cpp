@@ -217,8 +217,9 @@ void render::paint_scene_sky ( scene_store& store, const float* matrix ) {
 					direction [ k ] /= length;
 
 				float seen [ 3 ];
+				float up [ 3 ] = { direction [ 0 ], -direction [ 2 ], direction [ 1 ] };
 
-				assets::hdr_level_sample ( store.sky_levels, direction, store.sky [ 1 ], 1.0f, seen );
+				assets::hdr_level_sample ( store.sky_levels, up, store.sky [ 1 ], 1.0f, seen );
 
 				for ( int32_t k = 0; k < 3; k++ )
 					seen [ k ] *= store.sky [ 0 ];
@@ -245,7 +246,7 @@ void render::project_scene_vertex ( const float* matrix, const float* position, 
 
 }
 
-void render::shade_scene_pixel ( const scene_store& store, const scene_frame& frame, int32_t material, const float* world, const float* normal, const float* uv, bool front, const float* tangent, const float* bitangent, float* out ) {
+void render::shade_scene_pixel ( const scene_store& store, const scene_frame& frame, int32_t material, const float* world, const float* normal, const float* uv, bool front, const float* tangent, const float* bitangent, float* out, const float* tint ) {
 
 	int32_t mode = store.mode;
 	bool has_material = material >= 0 && material < scene_material_slots;
@@ -349,6 +350,10 @@ void render::shade_scene_pixel ( const scene_store& store, const scene_frame& fr
 
 	if ( textured )
 		sample_scene ( maps [ 0 ], uv [ 0 ], uv [ 1 ], base );
+
+	if ( tint && mode != static_cast < int32_t > ( scene_view::CLAY ) )
+		for ( int32_t k = 0; k < 3; k++ )
+			base [ k ] *= math::pow ( math::saturate ( tint [ k ] ), 1.0f / 2.2f );
 
 	if ( mode == static_cast < int32_t > ( scene_view::ALBEDO ) ) {
 
@@ -471,8 +476,11 @@ void render::shade_scene_pixel ( const scene_store& store, const scene_frame& fr
 
 	if ( store.sky [ 0 ] > 0.0f && !store.sky_levels.empty ( ) ) {
 
-		assets::hdr_level_sample ( store.sky_levels, n, store.sky [ 1 ], static_cast < float > ( assets::hdr_level_count - 2 ), sky_diffuse );
-		assets::hdr_level_sample ( store.sky_levels, reflected, store.sky [ 1 ], roughness * static_cast < float > ( assets::hdr_level_count - 2 ), sky_specular );
+		float n_up [ 3 ] = { n [ 0 ], -n [ 2 ], n [ 1 ] };
+		float reflected_up [ 3 ] = { reflected [ 0 ], -reflected [ 2 ], reflected [ 1 ] };
+
+		assets::hdr_level_sample ( store.sky_levels, n_up, store.sky [ 1 ], static_cast < float > ( assets::hdr_level_count - 2 ), sky_diffuse );
+		assets::hdr_level_sample ( store.sky_levels, reflected_up, store.sky [ 1 ], roughness * static_cast < float > ( assets::hdr_level_count - 2 ), sky_specular );
 
 		for ( int32_t k = 0; k < 3; k++ ) {
 
@@ -508,8 +516,12 @@ void render::prepare_scene_triangles ( scene_store& store, const float* matrix )
 	float width = static_cast < float > ( store.width );
 	float height = static_cast < float > ( store.height );
 
+	bool tinted = store.tints.count ( ) == vertex_count * 4;
+	const float white [ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+
 	store.corners.resize ( static_cast < size_t > ( vertex_count ) );
 	store.extra.clear ( );
+	store.extra_tints.clear ( );
 	store.triangles.clear ( );
 	store.triangle_material.clear ( );
 	clips.resize ( static_cast < size_t > ( vertex_count ) * 4 );
@@ -544,6 +556,15 @@ void render::prepare_scene_triangles ( scene_store& store, const float* matrix )
 
 	};
 
+	auto tint_of = [ & ] ( uint32_t index ) -> const float* {
+
+		if ( !tinted )
+			return white;
+
+		return index < static_cast < uint32_t > ( vertex_count ) ? store.tints.data ( ) + static_cast < size_t > ( index ) * 4 : store.extra_tints.data ( ) + static_cast < size_t > ( index - static_cast < uint32_t > ( vertex_count ) ) * 4;
+
+	};
+
 	auto add_range = [ & ] ( int32_t first, int32_t count, int32_t material ) {
 
 		for ( int32_t i = first; i + 2 < first + count; i += 3 ) {
@@ -574,6 +595,7 @@ void render::prepare_scene_triangles ( scene_store& store, const float* matrix )
 
 			float polygon_clip [ 4 ] [ 4 ];
 			float polygon_attr [ 4 ] [ scene_vertex_floats ];
+			float polygon_tint [ 4 ] [ 4 ];
 			int32_t made = 0;
 
 			for ( int32_t k = 0; k < 3; k++ ) {
@@ -593,6 +615,9 @@ void render::prepare_scene_triangles ( scene_store& store, const float* matrix )
 					for ( int32_t j = 0; j < scene_vertex_floats; j++ )
 						polygon_attr [ made ] [ j ] = attributes ( a ) [ j ];
 
+					for ( int32_t j = 0; j < 4; j++ )
+						polygon_tint [ made ] [ j ] = tint_of ( a ) [ j ];
+
 					made++;
 
 				}
@@ -606,6 +631,9 @@ void render::prepare_scene_triangles ( scene_store& store, const float* matrix )
 
 					for ( int32_t j = 0; j < scene_vertex_floats; j++ )
 						polygon_attr [ made ] [ j ] = attributes ( a ) [ j ] + ( attributes ( b ) [ j ] - attributes ( a ) [ j ] ) * t;
+
+					for ( int32_t j = 0; j < 4; j++ )
+						polygon_tint [ made ] [ j ] = tint_of ( a ) [ j ] + ( tint_of ( b ) [ j ] - tint_of ( a ) [ j ] ) * t;
 
 					made++;
 
@@ -623,6 +651,9 @@ void render::prepare_scene_triangles ( scene_store& store, const float* matrix )
 
 				for ( int32_t j = 0; j < scene_vertex_floats; j++ )
 					store.extra.push ( polygon_attr [ p ] [ j ] );
+
+				for ( int32_t j = 0; tinted && j < 4; j++ )
+					store.extra_tints.push ( polygon_tint [ p ] [ j ] );
 
 			}
 
@@ -658,10 +689,17 @@ void render::raster_scene_band ( scene_store& store, const scene_frame& frame, i
 
 	int32_t vertex_count = store.vertices.count ( ) / scene_vertex_floats;
 	bool overdraw = store.mode == static_cast < int32_t > ( scene_view::OVERDRAW );
+	bool tinted = store.tints.count ( ) == vertex_count * 4;
 
 	auto attributes = [ & ] ( uint32_t index ) -> const float* {
 
 		return index < static_cast < uint32_t > ( vertex_count ) ? store.vertices.data ( ) + static_cast < size_t > ( index ) * scene_vertex_floats : store.extra.data ( ) + static_cast < size_t > ( index - static_cast < uint32_t > ( vertex_count ) ) * scene_vertex_floats;
+
+	};
+
+	auto tint_of = [ & ] ( uint32_t index ) -> const float* {
+
+		return index < static_cast < uint32_t > ( vertex_count ) ? store.tints.data ( ) + static_cast < size_t > ( index ) * 4 : store.extra_tints.data ( ) + static_cast < size_t > ( index - static_cast < uint32_t > ( vertex_count ) ) * 4;
 
 	};
 
@@ -791,8 +829,20 @@ void render::raster_scene_band ( scene_store& store, const scene_frame& frame, i
 					values [ k ] = va [ k ] * l0 + vb [ k ] * l1 + vc [ k ] * l2;
 
 				float shaded [ 3 ];
+				float tint [ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-				shade_scene_pixel ( store, frame, material, values, values + 3, values + 6, front, tangent, bitangent, shaded );
+				if ( tinted ) {
+
+					const float* ta = tint_of ( ia );
+					const float* tb = tint_of ( ib );
+					const float* tc = tint_of ( ic );
+
+					for ( int32_t k = 0; k < 4; k++ )
+						tint [ k ] = ta [ k ] * l0 + tb [ k ] * l1 + tc [ k ] * l2;
+
+				}
+
+				shade_scene_pixel ( store, frame, material, values, values + 3, values + 6, front, tangent, bitangent, shaded, tinted ? tint : nullptr );
 				target [ 0 ] = static_cast < uint8_t > ( math::saturate ( shaded [ 2 ] ) * 255.0f + 0.5f );
 				target [ 1 ] = static_cast < uint8_t > ( math::saturate ( shaded [ 1 ] ) * 255.0f + 0.5f );
 				target [ 2 ] = static_cast < uint8_t > ( math::saturate ( shaded [ 0 ] ) * 255.0f + 0.5f );

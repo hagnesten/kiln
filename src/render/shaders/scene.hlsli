@@ -7,6 +7,7 @@ cbuffer scene : register ( b0 ) {
 	row_major float4x4 shadow_projection;
 	float4 sky;
 	row_major float4x4 inverse_view_projection;
+	float4 paint;
 
 };
 
@@ -45,6 +46,7 @@ struct scene_in {
 	float3 position : POSITION;
 	float3 normal : NORMAL;
 	float2 uv : TEXCOORD;
+	float4 tint : COLOR;
 
 };
 
@@ -55,6 +57,7 @@ struct scene_out {
 	float3 normal : NORMAL;
 	float2 uv : TEXCOORD;
 	float4 shadow : SHADOW;
+	float4 tint : COLOR;
 
 };
 
@@ -66,6 +69,7 @@ scene_out vs_scene ( scene_in input ) {
 	output.world = input.position;
 	output.normal = input.normal;
 	output.uv = input.uv;
+	output.tint = paint.x > 0.5 ? input.tint : float4 ( 1.0, 1.0, 1.0, 1.0 );
 	output.shadow = mul ( float4 ( input.position, 1.0 ), shadow_projection );
 
 	return output;
@@ -85,8 +89,9 @@ float3 sky_light ( float3 direction, float blur ) {
 
 }
 
-float3 sky_image ( float3 direction, float level ) {
+float3 sky_image ( float3 seen, float level ) {
 
+	float3 direction = float3 ( seen.x, -seen.z, seen.y );
 	float u = 0.5 + ( atan2 ( direction.y, direction.x ) + sky.y ) / ( 2.0 * PI );
 	float v = acos ( clamp ( direction.z, -1.0, 1.0 ) ) / PI;
 
@@ -197,6 +202,8 @@ float4 ps_scene ( scene_out input, bool front : SV_IsFrontFace ) : SV_Target {
 
 	bool textured = options.x > 0.5 && mode != MODE_CLAY && mode != MODE_WIREFRAME;
 	float4 base = textured ? color_texture.Sample ( wrap_sampler, input.uv ) : float4 ( 0.62, 0.63, 0.66, 1.0 );
+
+	base.rgb *= mode == MODE_CLAY ? float3 ( 1.0, 1.0, 1.0 ) : pow ( saturate ( input.tint.rgb ), 1.0 / 2.2 );
 	float roughness = 0.62;
 	float metalness = 0.0;
 	float occlusion = 1.0;

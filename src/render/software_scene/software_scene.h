@@ -47,6 +47,8 @@ namespace render {
 		base::list < int32_t > triangle_material;
 		base::list < float > sky_levels;
 		float sky [ 4 ] = { };
+		base::list < float > tints;
+		base::list < float > extra_tints;
 
 	};
 
@@ -71,7 +73,7 @@ namespace render {
 
 	void project_scene_vertex ( const float* matrix, const float* position, float* clip );
 
-	void shade_scene_pixel ( const scene_store& store, const scene_frame& frame, int32_t material, const float* world, const float* normal, const float* uv, bool front, const float* tangent, const float* bitangent, float* out );
+	void shade_scene_pixel ( const scene_store& store, const scene_frame& frame, int32_t material, const float* world, const float* normal, const float* uv, bool front, const float* tangent, const float* bitangent, float* out, const float* tint = nullptr );
 
 	void prepare_scene_triangles ( scene_store& store, const float* matrix );
 
