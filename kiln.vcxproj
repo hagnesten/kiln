@@ -50,6 +50,7 @@
     <ClCompile Include="src\assets\gltf\gltf.cpp" />
     <ClCompile Include="src\assets\gltf_anim\gltf_anim.cpp" />
     <ClCompile Include="src\assets\gltf_read\gltf_read.cpp" />
+    <ClCompile Include="src\assets\graph_nodes\graph_nodes.cpp" />
     <ClCompile Include="src\assets\grid_fill\grid_fill.cpp" />
     <ClCompile Include="src\assets\hull_write\hull_write.cpp" />
     <ClCompile Include="src\assets\ik\ik.cpp" />
@@ -164,6 +165,7 @@
     <ClCompile Include="src\editor\harness\gltf_all\gltf_all.cpp" />
     <ClCompile Include="src\editor\harness\graph_all\graph_all.cpp" />
     <ClCompile Include="src\editor\harness\graph_edit_all\graph_edit_all.cpp" />
+    <ClCompile Include="src\editor\harness\graph_nodes_all\graph_nodes_all.cpp" />
     <ClCompile Include="src\editor\harness\hull_all\hull_all.cpp" />
     <ClCompile Include="src\editor\harness\import_all\import_all.cpp" />
     <ClCompile Include="src\editor\harness\interchange_all\interchange_all.cpp" />
@@ -350,6 +352,7 @@
     <ClInclude Include="src\assets\gltf\gltf.h" />
     <ClInclude Include="src\assets\gltf_anim\gltf_anim.h" />
     <ClInclude Include="src\assets\gltf_read\gltf_read.h" />
+    <ClInclude Include="src\assets\graph_nodes\graph_nodes.h" />
     <ClInclude Include="src\assets\grid_fill\grid_fill.h" />
     <ClInclude Include="src\assets\hull_write\hull_write.h" />
     <ClInclude Include="src\assets\ik\ik.h" />
@@ -471,6 +474,7 @@
     <ClInclude Include="src\editor\harness\gltf_all\gltf_all.h" />
     <ClInclude Include="src\editor\harness\graph_all\graph_all.h" />
     <ClInclude Include="src\editor\harness\graph_edit_all\graph_edit_all.h" />
+    <ClInclude Include="src\editor\harness\graph_nodes_all\graph_nodes_all.h" />
     <ClInclude Include="src\editor\harness\hull_all\hull_all.h" />
     <ClInclude Include="src\editor\harness\import_all\import_all.h" />
     <ClInclude Include="src\editor\harness\interchange_all\interchange_all.h" />

@@ -378,6 +378,8 @@ namespace models {
 
 		bool model_graph_set_resource ( int32_t index, const wchar_t* path, base::writer& note );
 
+		bool model_graph_change ( const wchar_t* op, const int32_t* numbers, const wchar_t* path, base::writer& note );
+
 		bool model_save_graph ( const wchar_t* folder, base::writer& note );
 
 		int32_t model_uv_mesh = -1;

@@ -43,6 +43,7 @@
 #include "editor/harness/retopo_all/retopo_all.h"
 #include "editor/harness/sculpt_bench/sculpt_bench.h"
 #include "editor/harness/uv_angle_all/uv_angle_all.h"
+#include "editor/harness/graph_nodes_all/graph_nodes_all.h"
 #include "editor/tools/retopo/retopo.h"
 #include "assets/sculpt/sculpt.h"
 #include "editor/harness/sculpt_all/sculpt_all.h"
@@ -1495,6 +1496,36 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 			model_graph_set_resource ( static_cast < int32_t > ( number ), second, note );
 		else if ( base::same_text ( op, L"save" ) )
 			model_save_graph ( first, note );
+		else if ( base::same_text ( op, L"add" ) || base::same_text ( op, L"remove" ) || base::same_text ( op, L"link" ) || base::same_text ( op, L"unlink" ) ) {
+
+			int32_t numbers [ 5 ] = { static_cast < int32_t > ( number ), -1, -1, -1, -1 };
+			const wchar_t* texts [ 2 ] = { second, third };
+			wchar_t more [ 2 ] [ 32 ] = { };
+
+			line.next ( more [ 0 ], 32 );
+			line.next ( more [ 1 ], 32 );
+
+			for ( int32_t k = 0; k < 2; k++ ) {
+
+				int64_t value = -1;
+
+				if ( base::parse_integer ( texts [ k ], value ) )
+					numbers [ 1 + k ] = static_cast < int32_t > ( value );
+
+			}
+
+			for ( int32_t k = 0; k < 2; k++ ) {
+
+				int64_t value = -1;
+
+				if ( base::parse_integer ( more [ k ], value ) )
+					numbers [ 3 + k ] = static_cast < int32_t > ( value );
+
+			}
+
+			model_graph_change ( op, numbers, base::same_text ( op, L"add" ) && second [ 0 ] ? second : nullptr, note );
+
+		}
 
 		model_save_note = base::text ( note.text ( ) );
 
@@ -2495,7 +2526,7 @@ bool models::editor::harness ( ) {
 
 	}
 
-	return owner && ( harness::model_roundtrip_mode ( *owner ) || harness::model_edit_all_mode ( *owner ) || harness::anim_roundtrip_mode ( *owner ) || harness::model_mesh_all_mode ( *owner ) || harness::model_skin_all_mode ( *owner ) || harness::model_graph_all_mode ( *owner ) || harness::model_physics_all_mode ( *owner ) || harness::model_meshopt_all_mode ( *owner ) || harness::model_skeleton_all_mode ( *owner ) || harness::model_weights_all_mode ( *owner ) || harness::model_hull_all_mode ( *owner ) || harness::model_joints_all_mode ( *owner ) || harness::model_gltf_all_mode ( *owner ) || harness::anim_keys_all_mode ( *owner ) || harness::anim_retarget_all_mode ( *owner ) || harness::model_vmdl_all_mode ( *owner ) || harness::model_vpk_all_mode ( *owner ) || harness::model_checks_all_mode ( *owner ) || harness::model_geometry_all_mode ( *owner ) || harness::model_normals_all_mode ( *owner ) || harness::model_brush_all_mode ( *owner ) || harness::model_import_all_mode ( *owner ) || harness::model_dmx_all_mode ( *owner ) || harness::model_phys_mesh_all_mode ( *owner ) || harness::model_interchange_all_mode ( *owner ) || harness::model_presets_all_mode ( *owner ) || harness::model_decimate_all_mode ( *owner ) || harness::model_aim_all_mode ( *owner ) || harness::anim_events_all_mode ( *owner ) || harness::anim_blend_all_mode ( *owner ) || harness::model_companion_all_mode ( *owner ) || harness::model_rig_presets_all_mode ( *owner ) || harness::anim_curves_all_mode ( *owner ) || harness::model_graph_edit_all_mode ( *owner ) || harness::model_uv_all_mode ( *owner ) || harness::anim_import_all_mode ( *owner ) || harness::model_subdivide_all_mode ( *owner ) || harness::model_sculpt_all_mode ( *owner ) || harness::model_remesh_all_mode ( *owner ) || harness::model_boolean_all_mode ( *owner ) || harness::model_dump_mode ( *owner ) || harness::hull_probe_mode ( *owner ) || harness::model_build_all_mode ( *owner ) || harness::model_poly_all_mode ( *owner ) || harness::model_transform_all_mode ( *owner ) || harness::model_modeling_all_mode ( *owner ) || harness::model_bake_all_mode ( *owner ) || harness::model_multires_all_mode ( *owner ) || harness::model_fbx_all_mode ( *owner ) || harness::model_retopo_all_mode ( *owner ) || harness::model_sculpt_bench_mode ( *owner ) || harness::model_uv_angle_all_mode ( *owner ) );
+	return owner && ( harness::model_roundtrip_mode ( *owner ) || harness::model_edit_all_mode ( *owner ) || harness::anim_roundtrip_mode ( *owner ) || harness::model_mesh_all_mode ( *owner ) || harness::model_skin_all_mode ( *owner ) || harness::model_graph_all_mode ( *owner ) || harness::model_physics_all_mode ( *owner ) || harness::model_meshopt_all_mode ( *owner ) || harness::model_skeleton_all_mode ( *owner ) || harness::model_weights_all_mode ( *owner ) || harness::model_hull_all_mode ( *owner ) || harness::model_joints_all_mode ( *owner ) || harness::model_gltf_all_mode ( *owner ) || harness::anim_keys_all_mode ( *owner ) || harness::anim_retarget_all_mode ( *owner ) || harness::model_vmdl_all_mode ( *owner ) || harness::model_vpk_all_mode ( *owner ) || harness::model_checks_all_mode ( *owner ) || harness::model_geometry_all_mode ( *owner ) || harness::model_normals_all_mode ( *owner ) || harness::model_brush_all_mode ( *owner ) || harness::model_import_all_mode ( *owner ) || harness::model_dmx_all_mode ( *owner ) || harness::model_phys_mesh_all_mode ( *owner ) || harness::model_interchange_all_mode ( *owner ) || harness::model_presets_all_mode ( *owner ) || harness::model_decimate_all_mode ( *owner ) || harness::model_aim_all_mode ( *owner ) || harness::anim_events_all_mode ( *owner ) || harness::anim_blend_all_mode ( *owner ) || harness::model_companion_all_mode ( *owner ) || harness::model_rig_presets_all_mode ( *owner ) || harness::anim_curves_all_mode ( *owner ) || harness::model_graph_edit_all_mode ( *owner ) || harness::model_uv_all_mode ( *owner ) || harness::anim_import_all_mode ( *owner ) || harness::model_subdivide_all_mode ( *owner ) || harness::model_sculpt_all_mode ( *owner ) || harness::model_remesh_all_mode ( *owner ) || harness::model_boolean_all_mode ( *owner ) || harness::model_dump_mode ( *owner ) || harness::hull_probe_mode ( *owner ) || harness::model_build_all_mode ( *owner ) || harness::model_poly_all_mode ( *owner ) || harness::model_transform_all_mode ( *owner ) || harness::model_modeling_all_mode ( *owner ) || harness::model_bake_all_mode ( *owner ) || harness::model_multires_all_mode ( *owner ) || harness::model_fbx_all_mode ( *owner ) || harness::model_retopo_all_mode ( *owner ) || harness::model_sculpt_bench_mode ( *owner ) || harness::model_uv_angle_all_mode ( *owner ) || harness::model_graph_nodes_all_mode ( *owner ) );
 
 #else
 

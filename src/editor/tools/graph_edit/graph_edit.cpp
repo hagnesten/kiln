@@ -1,6 +1,7 @@
 #include "editor/tools/graph_edit/graph_edit.h"
 #include "editor/tools/save/save.h"
 #include "editor/shared/disk/disk.h"
+#include "assets/graph_nodes/graph_nodes.h"
 #include "base/strings/strings.h"
 
 assets::kv3_tree* models::graph_doc_tree ( assets::editable_doc& doc ) {
@@ -66,6 +67,99 @@ bool models::editor::model_graph_set_field ( int32_t node, const wchar_t* key, c
 	note.add ( L"Set " ).add ( key ).add ( L" of node " ).number ( node ).add ( L" to " ).add ( value );
 
 	return true;
+
+}
+
+bool models::editor::model_graph_change ( const wchar_t* op, const int32_t* numbers, const wchar_t* path, base::writer& note ) {
+
+	assets::kv3_tree* tree = model_graph_open ? graph_doc_tree ( model_graph_doc ) : nullptr;
+	base::text problem;
+
+	if ( !tree || !op ) {
+
+		note.add ( L"Open a graph first." );
+
+		return false;
+
+	}
+
+	if ( base::same_text ( op, L"add" ) ) {
+
+		int32_t made = assets::graph_add_node ( *tree, numbers [ 0 ], path, problem );
+
+		if ( made < 0 ) {
+
+			note.add ( L"Cannot add the node: " ).add ( problem.get ( ) );
+
+			return false;
+
+		}
+
+		model_graph_reload ( );
+		model_graph_pick = made;
+		note.add ( L"Added node " ).number ( made ).add ( L" as a copy of node " ).number ( numbers [ 0 ] ).add ( L"; set its fields to wire it in" );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( op, L"remove" ) ) {
+
+		if ( !assets::graph_remove_node ( *tree, numbers [ 0 ], problem ) ) {
+
+			note.add ( L"Cannot remove node " ).number ( numbers [ 0 ] ).add ( L": " ).add ( problem.get ( ) );
+
+			return false;
+
+		}
+
+		model_graph_reload ( );
+		model_graph_pick = -1;
+		note.add ( L"Removed node " ).number ( numbers [ 0 ] ).add ( L"; later nodes moved down one" );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( op, L"link" ) ) {
+
+		int32_t made = assets::graph_add_transition ( *tree, numbers [ 0 ], numbers [ 1 ], numbers [ 2 ], numbers [ 3 ], numbers [ 4 ], problem );
+
+		if ( made < 0 ) {
+
+			note.add ( L"Cannot add the transition: " ).add ( problem.get ( ) );
+
+			return false;
+
+		}
+
+		model_graph_reload ( );
+		note.add ( L"State " ).number ( numbers [ 1 ] ).add ( L" of machine " ).number ( numbers [ 0 ] ).add ( L" now goes to state " ).number ( numbers [ 2 ] ).add ( L" when node " ).number ( numbers [ 3 ] ).add ( L" is true (transition " ).number ( made ).add ( L")" );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( op, L"unlink" ) ) {
+
+		if ( !assets::graph_remove_transition ( *tree, numbers [ 0 ], numbers [ 1 ], numbers [ 2 ], problem ) ) {
+
+			note.add ( L"Cannot remove the transition: " ).add ( problem.get ( ) );
+
+			return false;
+
+		}
+
+		model_graph_reload ( );
+		note.add ( L"Removed transition " ).number ( numbers [ 2 ] ).add ( L" from state " ).number ( numbers [ 1 ] ).add ( L" of machine " ).number ( numbers [ 0 ] );
+
+		return true;
+
+	}
+
+	note.add ( L"Use add, remove, link or unlink." );
+
+	return false;
 
 }
 
