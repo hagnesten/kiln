@@ -10,6 +10,8 @@ namespace models {
 
 	constexpr int32_t scene_depth_limit = 32;
 
+	constexpr int32_t scene_field_room = 10;
+
 	enum class scene_kind : int32_t {
 
 		NONE,
@@ -24,6 +26,13 @@ namespace models {
 
 		scene_kind kind = scene_kind::NONE;
 		int32_t index = -1;
+
+	};
+
+	struct scene_row {
+
+		scene_ref ref;
+		int32_t depth = 0;
 
 	};
 

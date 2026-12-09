@@ -37,6 +37,9 @@ void models::editor::build_model_overlay ( ) {
 	if ( model_show_grid )
 		build_grid_overlay ( );
 
+	build_scene_overlay ( );
+	model_lines_pick = model_scene_pick;
+
 	int32_t picked_bone = outline_pick >= 0 && outline_pick < model_outline.count ( ) && model_outline [ static_cast < size_t > ( outline_pick ) ].kind == assets::outline_kind::BONE ? static_cast < int32_t > ( model_outline [ static_cast < size_t > ( outline_pick ) ].stat ) : -1;
 	render::color faint = ink ( tone::INK_FAINT );
 	render::color accent = ink ( tone::ACCENT );
@@ -237,6 +240,9 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	render::color backdrop = ink ( tone::SUNKEN );
 
 	if ( model_show_grid && ( model_grid_revision != model_mesh_revision || model_grid_tone != backdrop.r + backdrop.g * 2.0f + backdrop.b * 4.0f ) )
+		model_overlay_pick = -2;
+
+	if ( model_lines_scene != model_scene_revision || model_lines_pick.kind != model_scene_pick.kind || model_lines_pick.index != model_scene_pick.index )
 		model_overlay_pick = -2;
 
 	if ( model_overlay_pick != outline_pick ) {

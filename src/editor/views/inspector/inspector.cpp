@@ -3,6 +3,7 @@
 #include "editor/tools/effects/effects.h"
 #include "editor/views/selection/selection.h"
 #include "editor/views/sculpt_tools/sculpt_tools.h"
+#include "editor/views/scene_inspector/scene_inspector.h"
 #include "base/writer/writer.h"
 
 void models::kv3_value_text ( const assets::kv3_tree& tree, int32_t item, base::writer& out ) {
@@ -108,6 +109,15 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 	c.push_clip ( area );
 
 	float y = area.y + 10.0f - inspector_scroll.offset;
+
+	if ( scene_links_of ( model_scene_pick ) ) {
+
+		draw_scene_inspector ( area, y );
+		c.pop_clip ( );
+
+		return;
+
+	}
 
 	if ( outline_pick < 0 || outline_pick >= model_outline.count ( ) ) {
 

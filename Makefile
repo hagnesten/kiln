@@ -274,6 +274,8 @@ SOURCES = \
 	src/editor/views/inspector/inspector.cpp \
 	src/editor/views/outliner/outliner.cpp \
 	src/editor/views/overlays/overlays.cpp \
+	src/editor/views/scene_inspector/scene_inspector.cpp \
+	src/editor/views/scene_overlay/scene_overlay.cpp \
 	src/editor/views/sculpt_tools/sculpt_tools.cpp \
 	src/editor/views/selection/selection.cpp \
 	src/editor/views/skeleton/skeleton.cpp \
@@ -610,6 +612,8 @@ HEADERS = \
 	src/editor/views/inspector/inspector.h \
 	src/editor/views/outliner/outliner.h \
 	src/editor/views/overlays/overlays.h \
+	src/editor/views/scene_inspector/scene_inspector.h \
+	src/editor/views/scene_overlay/scene_overlay.h \
 	src/editor/views/sculpt_tools/sculpt_tools.h \
 	src/editor/views/selection/selection.h \
 	src/editor/views/skeleton/skeleton.h \

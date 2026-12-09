@@ -46,7 +46,7 @@ bool models::editor::model_gizmo_axes ( math::rect view, math::vec2& origin, mat
 
 	float center [ 3 ];
 
-	if ( model_gizmo_mode <= 0 || !model_selection_center ( center ) || !stage::project_point ( model_frame, view, center, origin ) )
+	if ( model_gizmo_mode <= 0 || !( model_selection_center ( center ) || const_cast < editor* > ( this )->scene_gizmo_center ( center ) ) || !stage::project_point ( model_frame, view, center, origin ) )
 		return false;
 
 	reach = base::max ( model_camera.distance * transform_gizmo_reach, 0.001f );
@@ -92,7 +92,11 @@ bool models::editor::model_gizmo_input ( math::rect view, uint64_t viewport_id )
 
 		if ( offset [ 0 ] != 0.0f || offset [ 1 ] != 0.0f || offset [ 2 ] != 0.0f || rotate [ 0 ] != 0.0f || rotate [ 1 ] != 0.0f || rotate [ 2 ] != 0.0f || scale != 1.0f ) {
 
-			model_transform_selection ( offset, rotate, scale, 0.0f, 0.0f, note );
+			if ( model_selection.empty ( ) && scene_links_of ( model_scene_pick ) )
+				scene_gizmo_apply ( offset, rotate, scale, note );
+			else
+				model_transform_selection ( offset, rotate, scale, 0.0f, 0.0f, note );
+
 			model_save_note = base::text ( note.text ( ) );
 
 		}

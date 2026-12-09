@@ -645,6 +645,16 @@ namespace models {
 
 		scene_ref model_scene_pick;
 
+		plugin::field model_scene_fields [ scene_field_room ];
+
+		scene_ref model_scene_fields_for;
+
+		int32_t model_scene_fields_revision = -1;
+
+		int32_t model_lines_scene = -1;
+
+		scene_ref model_lines_pick;
+
 		base::text model_project_path;
 
 		bool model_material_set ( const wchar_t* op, const pbr_material& value, base::writer& note );
@@ -656,6 +666,20 @@ namespace models {
 		bool model_scene_object ( const wchar_t* op, const scene_object& value, base::writer& note );
 
 		scene_ref scene_find ( const wchar_t* name );
+
+		void scene_rows ( base::list < scene_row >& out );
+
+		void scene_fields_fill ( );
+
+		void scene_fields_apply ( int32_t which, base::writer& note );
+
+		float draw_scene_inspector ( math::rect area, float y );
+
+		void build_scene_overlay ( );
+
+		bool scene_gizmo_center ( float* view );
+
+		bool scene_gizmo_apply ( const float* offset, const float* rotate, float scale, base::writer& note );
 
 		scene_links* scene_links_of ( scene_ref ref );
 
