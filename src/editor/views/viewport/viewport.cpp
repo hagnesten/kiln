@@ -134,6 +134,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	advance_model_animation ( );
 	update_bone_constraints ( );
+	tint_scene_parts ( );
 	advance_simulation ( );
 	advance_render_queue ( );
 	advance_scene_animation ( );
