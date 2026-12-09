@@ -39,6 +39,7 @@
     <ClCompile Include="src\assets\bcn\bcn.cpp" />
     <ClCompile Include="src\assets\body_mesh\body_mesh.cpp" />
     <ClCompile Include="src\assets\collada_io\collada_io.cpp" />
+    <ClCompile Include="src\assets\compositor\compositor.cpp" />
     <ClCompile Include="src\assets\decimate\decimate.cpp" />
     <ClCompile Include="src\assets\decode\decode.cpp" />
     <ClCompile Include="src\assets\dmx\dmx.cpp" />
@@ -101,6 +102,7 @@
     <ClCompile Include="src\assets\nm_graph_edit\nm_graph_edit.cpp" />
     <ClCompile Include="src\assets\nm_layout\nm_layout.cpp" />
     <ClCompile Include="src\assets\nm_motion\nm_motion.cpp" />
+    <ClCompile Include="src\assets\node_graph\node_graph.cpp" />
     <ClCompile Include="src\assets\normals\normals.cpp" />
     <ClCompile Include="src\assets\obj_io\obj_io.cpp" />
     <ClCompile Include="src\assets\paint\paint.cpp" />
@@ -256,6 +258,7 @@
     <ClCompile Include="src\editor\tools\clip_edit\clip_edit.cpp" />
     <ClCompile Include="src\editor\tools\clip_files\clip_files.cpp" />
     <ClCompile Include="src\editor\tools\companions\companions.cpp" />
+    <ClCompile Include="src\editor\tools\compositor_ops\compositor_ops.cpp" />
     <ClCompile Include="src\editor\tools\curves\curves.cpp" />
     <ClCompile Include="src\editor\tools\decimate\decimate.cpp" />
     <ClCompile Include="src\editor\tools\diff\diff.cpp" />
@@ -337,6 +340,7 @@
     <ClCompile Include="src\editor\views\inspector\inspector.cpp" />
     <ClCompile Include="src\editor\views\library_panel\library_panel.cpp" />
     <ClCompile Include="src\editor\views\modifier_panel\modifier_panel.cpp" />
+    <ClCompile Include="src\editor\views\node_view\node_view.cpp" />
     <ClCompile Include="src\editor\views\object_edit_bar\object_edit_bar.cpp" />
     <ClCompile Include="src\editor\views\outliner\outliner.cpp" />
     <ClCompile Include="src\editor\views\overlays\overlays.cpp" />
@@ -437,6 +441,7 @@
     <ClInclude Include="src\assets\bcn\bcn.h" />
     <ClInclude Include="src\assets\body_mesh\body_mesh.h" />
     <ClInclude Include="src\assets\collada_io\collada_io.h" />
+    <ClInclude Include="src\assets\compositor\compositor.h" />
     <ClInclude Include="src\assets\decimate\decimate.h" />
     <ClInclude Include="src\assets\decode\decode.h" />
     <ClInclude Include="src\assets\dmx\dmx.h" />
@@ -500,6 +505,7 @@
     <ClInclude Include="src\assets\nm_graph_edit\nm_graph_edit.h" />
     <ClInclude Include="src\assets\nm_layout\nm_layout.h" />
     <ClInclude Include="src\assets\nm_motion\nm_motion.h" />
+    <ClInclude Include="src\assets\node_graph\node_graph.h" />
     <ClInclude Include="src\assets\normals\normals.h" />
     <ClInclude Include="src\assets\obj_io\obj_io.h" />
     <ClInclude Include="src\assets\paint\paint.h" />
@@ -666,6 +672,7 @@
     <ClInclude Include="src\editor\tools\clip_edit\clip_edit.h" />
     <ClInclude Include="src\editor\tools\clip_files\clip_files.h" />
     <ClInclude Include="src\editor\tools\companions\companions.h" />
+    <ClInclude Include="src\editor\tools\compositor_ops\compositor_ops.h" />
     <ClInclude Include="src\editor\tools\curves\curves.h" />
     <ClInclude Include="src\editor\tools\decimate\decimate.h" />
     <ClInclude Include="src\editor\tools\diff\diff.h" />
@@ -747,6 +754,7 @@
     <ClInclude Include="src\editor\views\inspector\inspector.h" />
     <ClInclude Include="src\editor\views\library_panel\library_panel.h" />
     <ClInclude Include="src\editor\views\modifier_panel\modifier_panel.h" />
+    <ClInclude Include="src\editor\views\node_view\node_view.h" />
     <ClInclude Include="src\editor\views\object_edit_bar\object_edit_bar.h" />
     <ClInclude Include="src\editor\views\outliner\outliner.h" />
     <ClInclude Include="src\editor\views\overlays\overlays.h" />

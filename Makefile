@@ -30,6 +30,7 @@ SOURCES = \
 	src/assets/bcn/bcn.cpp \
 	src/assets/body_mesh/body_mesh.cpp \
 	src/assets/collada_io/collada_io.cpp \
+	src/assets/compositor/compositor.cpp \
 	src/assets/decimate/decimate.cpp \
 	src/assets/decode/decode.cpp \
 	src/assets/dmx/dmx.cpp \
@@ -92,6 +93,7 @@ SOURCES = \
 	src/assets/nm_graph_edit/nm_graph_edit.cpp \
 	src/assets/nm_layout/nm_layout.cpp \
 	src/assets/nm_motion/nm_motion.cpp \
+	src/assets/node_graph/node_graph.cpp \
 	src/assets/normals/normals.cpp \
 	src/assets/obj_io/obj_io.cpp \
 	src/assets/paint/paint.cpp \
@@ -247,6 +249,7 @@ SOURCES = \
 	src/editor/tools/clip_edit/clip_edit.cpp \
 	src/editor/tools/clip_files/clip_files.cpp \
 	src/editor/tools/companions/companions.cpp \
+	src/editor/tools/compositor_ops/compositor_ops.cpp \
 	src/editor/tools/curves/curves.cpp \
 	src/editor/tools/decimate/decimate.cpp \
 	src/editor/tools/diff/diff.cpp \
@@ -328,6 +331,7 @@ SOURCES = \
 	src/editor/views/inspector/inspector.cpp \
 	src/editor/views/library_panel/library_panel.cpp \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
+	src/editor/views/node_view/node_view.cpp \
 	src/editor/views/object_edit_bar/object_edit_bar.cpp \
 	src/editor/views/outliner/outliner.cpp \
 	src/editor/views/overlays/overlays.cpp \
@@ -428,6 +432,7 @@ HEADERS = \
 	src/assets/bcn/bcn.h \
 	src/assets/body_mesh/body_mesh.h \
 	src/assets/collada_io/collada_io.h \
+	src/assets/compositor/compositor.h \
 	src/assets/decimate/decimate.h \
 	src/assets/decode/decode.h \
 	src/assets/dmx/dmx.h \
@@ -491,6 +496,7 @@ HEADERS = \
 	src/assets/nm_graph_edit/nm_graph_edit.h \
 	src/assets/nm_layout/nm_layout.h \
 	src/assets/nm_motion/nm_motion.h \
+	src/assets/node_graph/node_graph.h \
 	src/assets/normals/normals.h \
 	src/assets/obj_io/obj_io.h \
 	src/assets/paint/paint.h \
@@ -657,6 +663,7 @@ HEADERS = \
 	src/editor/tools/clip_edit/clip_edit.h \
 	src/editor/tools/clip_files/clip_files.h \
 	src/editor/tools/companions/companions.h \
+	src/editor/tools/compositor_ops/compositor_ops.h \
 	src/editor/tools/curves/curves.h \
 	src/editor/tools/decimate/decimate.h \
 	src/editor/tools/diff/diff.h \
@@ -738,6 +745,7 @@ HEADERS = \
 	src/editor/views/inspector/inspector.h \
 	src/editor/views/library_panel/library_panel.h \
 	src/editor/views/modifier_panel/modifier_panel.h \
+	src/editor/views/node_view/node_view.h \
 	src/editor/views/object_edit_bar/object_edit_bar.h \
 	src/editor/views/outliner/outliner.h \
 	src/editor/views/overlays/overlays.h \
