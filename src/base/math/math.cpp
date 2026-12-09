@@ -21,6 +21,66 @@ float math::bits_float ( uint32_t bits ) {
 
 }
 
+bool math::invert_matrix ( const float* m, float* out ) {
+
+	double a [ 4 ] [ 8 ] = { };
+
+	for ( int32_t r = 0; r < 4; r++ ) {
+
+		for ( int32_t c = 0; c < 4; c++ )
+			a [ r ] [ c ] = m [ r * 4 + c ];
+
+		a [ r ] [ 4 + r ] = 1.0;
+
+	}
+
+	for ( int32_t c = 0; c < 4; c++ ) {
+
+		int32_t pivot = c;
+
+		for ( int32_t r = c + 1; r < 4; r++ )
+			if ( __builtin_fabs ( a [ r ] [ c ] ) > __builtin_fabs ( a [ pivot ] [ c ] ) )
+				pivot = r;
+
+		if ( __builtin_fabs ( a [ pivot ] [ c ] ) < 1e-20 )
+			return false;
+
+		for ( int32_t k = 0; k < 8; k++ ) {
+
+			double held = a [ c ] [ k ];
+
+			a [ c ] [ k ] = a [ pivot ] [ k ];
+			a [ pivot ] [ k ] = held;
+
+		}
+
+		double scale = 1.0 / a [ c ] [ c ];
+
+		for ( int32_t k = 0; k < 8; k++ )
+			a [ c ] [ k ] *= scale;
+
+		for ( int32_t r = 0; r < 4; r++ ) {
+
+			if ( r == c )
+				continue;
+
+			double factor = a [ r ] [ c ];
+
+			for ( int32_t k = 0; k < 8; k++ )
+				a [ r ] [ k ] -= factor * a [ c ] [ k ];
+
+		}
+
+	}
+
+	for ( int32_t r = 0; r < 4; r++ )
+		for ( int32_t c = 0; c < 4; c++ )
+			out [ r * 4 + c ] = static_cast < float > ( a [ r ] [ 4 + c ] );
+
+	return true;
+
+}
+
 void math::sin_cos ( float angle, float& sine, float& cosine ) {
 
 	float quadrant = round ( angle * 0.63661977236758134f );

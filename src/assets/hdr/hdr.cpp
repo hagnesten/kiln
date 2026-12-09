@@ -228,6 +228,137 @@ void assets::hdr_sample ( const hdr_image& image, const float* direction, float 
 
 }
 
+void assets::hdr_levels ( const hdr_image& image, base::list < float >& out ) {
+
+	out.clear ( );
+
+	if ( image.width <= 0 || image.height <= 0 || image.rgb.count ( ) < image.width * image.height * 3 )
+		return;
+
+	int32_t w = hdr_level_width;
+	int32_t h = hdr_level_width / 2;
+
+	for ( int32_t y = 0; y < h; y++ )
+		for ( int32_t x = 0; x < w; x++ ) {
+
+			int32_t x0 = x * image.width / w;
+			int32_t x1 = base::max ( x0 + 1, ( x + 1 ) * image.width / w );
+			int32_t y0 = y * image.height / h;
+			int32_t y1 = base::max ( y0 + 1, ( y + 1 ) * image.height / h );
+			double sum [ 3 ] = { };
+			int32_t count = 0;
+
+			for ( int32_t sy = y0; sy < y1 && sy < image.height; sy++ )
+				for ( int32_t sx = x0; sx < x1 && sx < image.width; sx++ ) {
+
+					const float* pixel = image.rgb.data ( ) + ( static_cast < size_t > ( sy ) * static_cast < size_t > ( image.width ) + static_cast < size_t > ( sx ) ) * 3;
+
+					for ( int32_t k = 0; k < 3; k++ )
+						sum [ k ] += pixel [ k ];
+
+					count++;
+
+				}
+
+			for ( int32_t k = 0; k < 3; k++ )
+				out.push ( static_cast < float > ( sum [ k ] / static_cast < double > ( base::max ( count, 1 ) ) ) );
+
+			out.push ( 1.0f );
+
+		}
+
+	size_t from = 0;
+
+	for ( int32_t level = 1; level < hdr_level_count; level++ ) {
+
+		int32_t pw = w;
+		int32_t ph = h;
+
+		w /= 2;
+		h /= 2;
+
+		size_t start = out.size ( );
+
+		for ( int32_t y = 0; y < h; y++ )
+			for ( int32_t x = 0; x < w; x++ ) {
+
+				float sum [ 4 ] = { };
+				float weight = 0.0f;
+
+				for ( int32_t dy = -1; dy <= 2; dy++ )
+					for ( int32_t dx = -1; dx <= 2; dx++ ) {
+
+						int32_t sx = ( x * 2 + dx + pw ) % pw;
+						int32_t sy = base::max ( 0, base::min ( y * 2 + dy, ph - 1 ) );
+						float wx = dx == -1 || dx == 2 ? 0.5f : 1.0f;
+						float wy = dy == -1 || dy == 2 ? 0.5f : 1.0f;
+						const float* pixel = out.data ( ) + from + ( static_cast < size_t > ( sy ) * static_cast < size_t > ( pw ) + static_cast < size_t > ( sx ) ) * 4;
+
+						for ( int32_t k = 0; k < 4; k++ )
+							sum [ k ] += pixel [ k ] * wx * wy;
+
+						weight += wx * wy;
+
+					}
+
+				for ( int32_t k = 0; k < 4; k++ )
+					out.push ( sum [ k ] / weight );
+
+			}
+
+		from = start;
+
+	}
+
+}
+
+void assets::hdr_level_sample ( const base::list < float >& levels, const float* direction, float turn, float level, float* out ) {
+
+	out [ 0 ] = out [ 1 ] = out [ 2 ] = 0.0f;
+
+	int32_t want = base::max ( 0, base::min ( static_cast < int32_t > ( level + 0.5f ), hdr_level_count - 1 ) );
+	int32_t w = hdr_level_width;
+	int32_t h = hdr_level_width / 2;
+	size_t from = 0;
+
+	for ( int32_t l = 0; l < want; l++ ) {
+
+		from += static_cast < size_t > ( w ) * static_cast < size_t > ( h ) * 4;
+		w /= 2;
+		h /= 2;
+
+	}
+
+	if ( levels.size ( ) < from + static_cast < size_t > ( w ) * static_cast < size_t > ( h ) * 4 )
+		return;
+
+	float u = 0.5f + ( math::atan2 ( direction [ 1 ], direction [ 0 ] ) + turn ) / 6.2831853f;
+	float v = math::acos ( base::max ( -1.0f, base::min ( 1.0f, direction [ 2 ] ) ) ) / 3.14159265f;
+
+	u -= math::floor ( u );
+
+	float fx = u * static_cast < float > ( w ) - 0.5f;
+	float fy = base::max ( 0.0f, base::min ( v * static_cast < float > ( h ) - 0.5f, static_cast < float > ( h - 1 ) ) );
+	int32_t x0 = static_cast < int32_t > ( math::floor ( fx ) );
+	int32_t y0 = static_cast < int32_t > ( fy );
+	float tx = fx - static_cast < float > ( x0 );
+	float ty = fy - static_cast < float > ( y0 );
+	int32_t y1 = base::min ( y0 + 1, h - 1 );
+
+	for ( int32_t corner = 0; corner < 4; corner++ ) {
+
+		int32_t cx = ( ( x0 + ( corner & 1 ) ) % w + w ) % w;
+		int32_t cy = corner & 2 ? y1 : y0;
+		float weight = ( corner & 1 ? tx : 1.0f - tx ) * ( corner & 2 ? ty : 1.0f - ty );
+		const float* pixel = levels.data ( ) + from + ( static_cast < size_t > ( cy ) * static_cast < size_t > ( w ) + static_cast < size_t > ( cx ) ) * 4;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out [ k ] += pixel [ k ] * weight;
+
+	}
+
+}
+
 void assets::hdr_average ( const hdr_image& image, float low, float high, float* out ) {
 
 	double sum [ 3 ] = { };

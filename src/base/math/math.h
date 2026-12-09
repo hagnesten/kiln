@@ -411,4 +411,6 @@ namespace math {
 
 	float bits_float ( uint32_t bits );
 
+	bool invert_matrix ( const float* m, float* out );
+
 }
