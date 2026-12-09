@@ -4,14 +4,14 @@ Kiln's aim is a general-purpose professional modeler with more mesh tools than B
 
 ## Next
 
-1. **Objects.** Edit a scene object's own mesh in place, "each origin" for several objects, picking items by clicking them in the viewport, and PBR materials shown in the viewport. Gizmo axes, median, bounds, origin and 3D cursor pivots, snap steps and typed amounts are in.
+1. **Objects.** "Each origin" for several objects, keeping the model visible while a scene object is edited, picking items by clicking them in the viewport, and PBR materials shown in the viewport. Gizmo axes, median, bounds, origin and 3D cursor pivots, snap steps and typed amounts are in.
 2. **Modifiers on the model.** Scene objects have a live stack. The model's own meshes still change only through destructive edits.
 
 ## Not yet at Blender's level
 
 Kiln covers mesh editing, sculpting, retopology, baking, UVs, rigging, weights, clips, physics shapes and path-traced stills and video. Blender still has these, and Kiln does not:
 
-- **Objects:** scene items form a hierarchy with hide, lock, collections, instances, join and separate, but a scene object's mesh is edited only by joining it into the model.
+- **Objects:** scene items form a hierarchy with hide, lock, collections, instances, join and separate, and a scene object's mesh opens for editing in place. While it is open the model's own mesh is set aside (not drawn), the model's undo history starts over when it comes back, and edge weights and material slots are still placed by rule rather than by clicking edges or faces.
 - **Modifiers:** scene objects have a live stack of nineteen modifiers, but the model's own meshes do not.
 - **Edit tools:** poke, collapse, dissolve, connect, spin, rip, slide, mark sharp and select linked, more, less, path and similar are in. Crease and bevel weights per edge are in for scene objects. Still missing: picking single edges to weight by clicking (weights go on by angle, on every edge, or by exact coordinates until scene meshes are edited in place), a bevel that splits the ends of a lone bevelled edge, and connect across faces bigger than quads.
 - **Procedural modeling:** curves (tubes and ribbons), NURBS surfaces, solid text and metaballs are in as generated scene objects, with control points that can follow empties. Still missing: node-based geometry, editing curve handles in the viewport, bevel profiles along a curve, text on a path, and per-letter fonts and styles.
