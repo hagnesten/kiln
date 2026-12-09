@@ -83,6 +83,14 @@ namespace models {
 
 	};
 
+	struct pose_entry {
+
+		base::text name;
+		base::list < base::text > bones;
+		base::list < float > worlds;
+
+	};
+
 	struct scene_camera {
 
 		base::text name;

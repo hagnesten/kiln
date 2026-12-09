@@ -277,6 +277,7 @@ SOURCES = \
 	src/editor/tools/paint/paint.cpp \
 	src/editor/tools/panes/panes.cpp \
 	src/editor/tools/physmesh/physmesh.cpp \
+	src/editor/tools/pose_library/pose_library.cpp \
 	src/editor/tools/presets/presets.cpp \
 	src/editor/tools/project/project.cpp \
 	src/editor/tools/project_items/project_items.cpp \
@@ -322,6 +323,7 @@ SOURCES = \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
 	src/editor/views/outliner/outliner.cpp \
 	src/editor/views/overlays/overlays.cpp \
+	src/editor/views/pose_panel/pose_panel.cpp \
 	src/editor/views/render_panel/render_panel.cpp \
 	src/editor/views/render_strip/render_strip.cpp \
 	src/editor/views/scene_inspector/scene_inspector.cpp \
@@ -675,6 +677,7 @@ HEADERS = \
 	src/editor/tools/paint/paint.h \
 	src/editor/tools/panes/panes.h \
 	src/editor/tools/physmesh/physmesh.h \
+	src/editor/tools/pose_library/pose_library.h \
 	src/editor/tools/presets/presets.h \
 	src/editor/tools/project/project.h \
 	src/editor/tools/project_items/project_items.h \
@@ -720,6 +723,7 @@ HEADERS = \
 	src/editor/views/modifier_panel/modifier_panel.h \
 	src/editor/views/outliner/outliner.h \
 	src/editor/views/overlays/overlays.h \
+	src/editor/views/pose_panel/pose_panel.h \
 	src/editor/views/render_panel/render_panel.h \
 	src/editor/views/render_strip/render_strip.h \
 	src/editor/views/scene_inspector/scene_inspector.h \

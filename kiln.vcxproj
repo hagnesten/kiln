@@ -286,6 +286,7 @@
     <ClCompile Include="src\editor\tools\paint\paint.cpp" />
     <ClCompile Include="src\editor\tools\panes\panes.cpp" />
     <ClCompile Include="src\editor\tools\physmesh\physmesh.cpp" />
+    <ClCompile Include="src\editor\tools\pose_library\pose_library.cpp" />
     <ClCompile Include="src\editor\tools\presets\presets.cpp" />
     <ClCompile Include="src\editor\tools\project\project.cpp" />
     <ClCompile Include="src\editor\tools\project_items\project_items.cpp" />
@@ -331,6 +332,7 @@
     <ClCompile Include="src\editor\views\modifier_panel\modifier_panel.cpp" />
     <ClCompile Include="src\editor\views\outliner\outliner.cpp" />
     <ClCompile Include="src\editor\views\overlays\overlays.cpp" />
+    <ClCompile Include="src\editor\views\pose_panel\pose_panel.cpp" />
     <ClCompile Include="src\editor\views\render_panel\render_panel.cpp" />
     <ClCompile Include="src\editor\views\render_strip\render_strip.cpp" />
     <ClCompile Include="src\editor\views\scene_inspector\scene_inspector.cpp" />
@@ -684,6 +686,7 @@
     <ClInclude Include="src\editor\tools\paint\paint.h" />
     <ClInclude Include="src\editor\tools\panes\panes.h" />
     <ClInclude Include="src\editor\tools\physmesh\physmesh.h" />
+    <ClInclude Include="src\editor\tools\pose_library\pose_library.h" />
     <ClInclude Include="src\editor\tools\presets\presets.h" />
     <ClInclude Include="src\editor\tools\project\project.h" />
     <ClInclude Include="src\editor\tools\project_items\project_items.h" />
@@ -729,6 +732,7 @@
     <ClInclude Include="src\editor\views\modifier_panel\modifier_panel.h" />
     <ClInclude Include="src\editor\views\outliner\outliner.h" />
     <ClInclude Include="src\editor\views\overlays\overlays.h" />
+    <ClInclude Include="src\editor\views\pose_panel\pose_panel.h" />
     <ClInclude Include="src\editor\views\render_panel\render_panel.h" />
     <ClInclude Include="src\editor\views\render_strip\render_strip.h" />
     <ClInclude Include="src\editor\views\scene_inspector\scene_inspector.h" />

@@ -460,6 +460,16 @@ namespace models {
 
 		bool model_ik_active = false;
 
+		base::list < pose_entry > model_poses;
+
+		bool model_pose_library ( const wchar_t* op, const wchar_t* name, double blend, base::writer& note );
+
+		float draw_pose_library ( float y, float left, float right );
+
+		plugin::field model_pose_name_field;
+
+		plugin::field model_pose_blend_field;
+
 		bool model_solve_aim ( int32_t bone, int32_t chain, const wchar_t* attachment, const float* target, base::writer& note );
 
 		bool model_root_motion ( const wchar_t* op, const float* values, base::writer& note );
