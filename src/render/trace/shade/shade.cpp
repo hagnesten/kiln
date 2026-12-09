@@ -207,6 +207,10 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 				if ( result.has [ 2 ] )
 					out.metallic = result.metallic;
 
+				if ( result.has [ assets::shader_output_normal ] && result.normal [ 0 ] * out.geometric [ 0 ] + result.normal [ 1 ] * out.geometric [ 1 ] + result.normal [ 2 ] * out.geometric [ 2 ] > 0.05f )
+					for ( int32_t k = 0; k < 3; k++ )
+						out.normal [ k ] = result.normal [ k ];
+
 			}
 
 		}
