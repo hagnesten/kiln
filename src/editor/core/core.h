@@ -592,6 +592,8 @@ namespace models {
 
 		void advance_render_queue ( );
 
+		bool model_script ( const wchar_t* text, base::list < wchar_t >& out );
+
 		float draw_render_queue ( math::rect area, float y );
 
 		base::list < render_entry > model_render_entries;

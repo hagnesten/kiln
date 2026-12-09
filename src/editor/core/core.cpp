@@ -8,6 +8,7 @@
 #include "shell/menus/menus.h"
 #include "shell/shortcuts/shortcuts.h"
 #include "shell/form/form.h"
+#include "shell/console/console.h"
 #include "editor/tools/scene_nodes/scene_nodes.h"
 #include "assets/modifiers/basic/basic.h"
 #include "assets/modifiers/generate/generate.h"
@@ -3288,6 +3289,18 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		marks.fill ( 8, 0 );
 		marks [ 0 ] = marks [ 1 ] = marks [ 2 ] = 1;
 		tools = tools && assets::select_similar ( tool_box.positions.data ( ), 8, tool_box.triangles.data ( ), tool_box.triangles.count ( ), 10.0f, marks ) == 4 && marks [ 3 ];
+
+		base::list < wchar_t > script_report;
+		base::list < base::text > console_keys;
+		base::list < base::text > console_values;
+		base::list < base::text > wrapped;
+		bool scripting = !model_script ( L"# a comment\nscenenode list\nnot_a_command now", script_report ) && base::contains_folded ( script_report.data ( ), L"scenenode:" ) && base::contains_folded ( script_report.data ( ), L"not_a_command: unknown command" );
+
+		scripting = scripting && model_script ( L"scenenode list", script_report );
+		scripting = scripting && shell::console_split_args ( L"op=bevel amount=0.5 name=\"two words\"", console_keys, console_values ) && console_keys.count ( ) == 3 && base::same_text ( console_values [ 2 ].get ( ), L"two words" ) && !shell::console_split_args ( L"loose", console_keys, console_values );
+		shell::console_wrap_text ( L"alpha beta gamma delta\nsecond", 11, wrapped );
+		scripting = scripting && wrapped.count ( ) == 3 && base::same_text ( wrapped [ 0 ].get ( ), L"alpha beta" ) && wrapped [ 2 ].size ( ) == 6;
+		verify ( scripting, L"model_script runs lines and names the ones it does not know, and the console splits quoted tool inputs and wraps long output" );
 
 		verify ( tools, L"poke, collapse, dissolve, connect, spin, rip and slide reshape meshes as expected, and linked, more, less, path and similar select the right vertices" );
 

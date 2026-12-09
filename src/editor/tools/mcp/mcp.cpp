@@ -122,7 +122,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_scene_node", "Work with the scene's objects, cameras, lights and empties as a hierarchy: list shows the tree; pick selects one in the outliner; place sets its position (and for objects and empties a turn and scale); parent and unparent build the hierarchy (children follow their parent's transform); hide and show, lock and unlock; collection groups items; rename, duplicate (a full copy) and instance (a linked copy sharing geometry); remove; look views the scene through a camera; empty adds an empty; join merges an object into a draw call of the model; separate moves the picked faces out into a new object.", "op:list (default), pick, place, parent, unparent, hide, show, lock, unlock, collection, rename, duplicate, instance, remove, look, empty, join or separate|name:Scene item name, or the new object name for separate|value:Parent name, collection, new name, or numbers: x y z [turn x y z [scale]] for place and empty, mesh call for join" },
 	{ "model_modifier", "Live modifier stack on a scene object: the object keeps its own geometry and the stack is evaluated for the viewport, renders and joins. Kinds: mirror, array, solidify, bevel, boolean, subdivision, decimate, remesh, shrinkwrap, displace, smooth, weld, screw, skin, wireframe, triangulate, curve, lattice and armature (op kinds explains each). add puts one at the end with its default values; set changes values; enable, disable, up, down, remove and apply (bakes the stack up to that modifier into the geometry) take an index.", "op:list (default), kinds, add, set, enable, disable, up, down, remove, apply or clear|object:Object name|kind:Modifier kind for add, like mirror or bevel|values:Numbers in the modifier's order, like 0 0.001 for mirror axis and merge|target:Object, empties or bone the modifier uses|index#:Position in the stack, from 0" },
 	{ "model_simulate", "Physics on scene objects: set gives an object a simulation (rigid bodies fall, tumble and collide; passive objects are obstacles; cloth drapes and can be pinned; soft bodies squash and spring back; particles and hair grow from the surface; fluid fills the object and pours; smoke and fire rise from it). field turns an empty into a force field (wind, vortex, attract, turbulence). bake runs every simulation together for a number of frames; frame, play and stop scrub through the result in the viewport and renders. op kinds explains every kind and value.", "op:list (default), kinds, set, field, bake, frame, play, stop or clear|name:Object for set, empty for field|kind:Simulation kind for set (rigid, passive, cloth, soft, particles, hair, fluid, smoke or none) or field kind|values:Numbers in the kind's order, see op kinds|number#:Frames for bake (default 72) or the frame to show" },
-	{ "model_render_queue", "The background render queue: model_render with queue true adds a job, and jobs render one after another on their own threads while the editor stays usable. list shows the running job's frame and progress, the waiting jobs and the finished ones; cancel stops the running job at once; remove drops a waiting job; clear empties the queue and cancels the running job; wait blocks until every job is done.", "op:list (default), cancel, remove, clear or wait|index#:Waiting job index for remove, from 0" }
+	{ "model_render_queue", "The background render queue: model_render with queue true adds a job, and jobs render one after another on their own threads while the editor stays usable. list shows the running job's frame and progress, the waiting jobs and the finished ones; cancel stops the running job at once; remove drops a waiting job; clear empties the queue and cancels the running job; wait blocks until every job is done.", "op:list (default), cancel, remove, clear or wait|index#:Waiting job index for remove, from 0" },
+	{ "model_script", "Run script commands, one per line, the same words a capture script or the in-app console (Shift+F4) takes: modelselect mesh 0, modelgeometry bevel 0.25, simulate bake 48 and so on. Lines starting with # are skipped. Returns what each line reported.", "text!:Script lines, one command per line" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2189,6 +2190,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				fail ( note.text ( ) );
 			else
 				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 106: {
+
+			base::list < wchar_t > report;
+
+			ok = model_script ( mcp_args::mcp_text ( args, count, L"text" ), report );
+
+			if ( !ok )
+				fail ( report.count ( ) > 1 ? report.data ( ) : L"Give at least one script line." );
+			else
+				text.add ( report.data ( ) );
 
 			break;
 
