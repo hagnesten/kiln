@@ -8,6 +8,7 @@
 #include "editor/tools/curves/curves.h"
 #include "editor/tools/uv/uv.h"
 #include "editor/views/transform_gizmo/transform_gizmo.h"
+#include "assets/sculpt/sculpt.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 
@@ -150,10 +151,21 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 		model_sculpt_last = mouse;
 		model_sculpt_dab ( mouse, view, key_shift );
 
-	} else if ( model_sculpt_stroke && mouse_down && math::abs ( mouse.x - model_sculpt_last.x ) + math::abs ( mouse.y - model_sculpt_last.y ) >= base::max ( sculpt_pixels * 0.2f, 3.0f ) ) {
+	} else if ( model_sculpt_stroke && mouse_down ) {
 
-		model_sculpt_dab ( mouse, view, key_shift );
-		model_sculpt_last = mouse;
+		float moved = math::abs ( mouse.x - model_sculpt_last.x ) + math::abs ( mouse.y - model_sculpt_last.y );
+		bool airbrush = model_sculpt_method == static_cast < int32_t > ( assets::sculpt_method::airbrush );
+		bool dots = model_sculpt_method == static_cast < int32_t > ( assets::sculpt_method::dots );
+
+		if ( airbrush || ( dots && moved >= 1.0f ) || moved >= base::max ( sculpt_pixels * 0.2f, 3.0f ) ) {
+
+			model_sculpt_dab ( mouse, view, key_shift );
+			model_sculpt_last = mouse;
+
+		}
+
+		if ( airbrush )
+			redraw ( 2 );
 
 	}
 
@@ -286,6 +298,30 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	draw_weight_marks ( view );
 	draw_selection_marks ( view );
 	draw_transform_gizmo ( view );
+
+	if ( model_sculpt_on && model_sculpt_mask.count ( ) == model_mesh.vertices.count ( ) ) {
+
+		int32_t stride = base::max ( 1, model_mesh.vertices.count ( ) / 60000 );
+
+		c.push_clip ( view );
+
+		for ( int32_t v = 0; v < model_mesh.vertices.count ( ); v += stride ) {
+
+			float amount = model_sculpt_mask [ static_cast < size_t > ( v ) ];
+
+			if ( amount < 0.05f )
+				continue;
+
+			math::vec2 at;
+
+			if ( stage::project_point ( model_frame, view, model_mesh.vertices [ static_cast < size_t > ( v ) ].position, at ) )
+				c.circle ( at, 2.2f, render::color ( 0.05f, 0.05f, 0.08f, 0.75f * amount ) );
+
+		}
+
+		c.pop_clip ( );
+
+	}
 
 	if ( model_box_selecting ) {
 

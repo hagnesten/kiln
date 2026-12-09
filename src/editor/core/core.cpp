@@ -917,6 +917,27 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"modelsculptoptions" ) || base::same_text ( word, L"modelsculptmask" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t key [ 32 ] = { };
+		wchar_t value [ 64 ] = { };
+		base::writer note;
+
+		line.next ( key, 32 );
+		line.next ( value, 64 );
+
+		if ( base::same_text ( word, L"modelsculptmask" ) )
+			model_sculpt_mask_op ( key, note );
+		else
+			model_sculpt_options ( key, value, note );
+
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"renderqueue" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -3326,6 +3347,139 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		marks.fill ( 8, 0 );
 		marks [ 0 ] = marks [ 1 ] = marks [ 2 ] = 1;
 		tools = tools && assets::select_similar ( tool_box.positions.data ( ), 8, tool_box.triangles.data ( ), tool_box.triangles.count ( ), 10.0f, marks ) == 4 && marks [ 3 ];
+
+		assets::topology_mesh plane;
+		int32_t plane_side = 21;
+
+		for ( int32_t j = 0; j < plane_side; j++ )
+			for ( int32_t i = 0; i < plane_side; i++ ) {
+
+				plane.positions.push ( static_cast < float > ( i - plane_side / 2 ) * 0.5f );
+				plane.positions.push ( static_cast < float > ( j - plane_side / 2 ) * 0.5f );
+				plane.positions.push ( 0.0f );
+
+			}
+
+		for ( int32_t j = 0; j + 1 < plane_side; j++ )
+			for ( int32_t i = 0; i + 1 < plane_side; i++ ) {
+
+				uint32_t a = static_cast < uint32_t > ( j * plane_side + i );
+				const uint32_t quad [ 6 ] = { a, a + 1, a + static_cast < uint32_t > ( plane_side ) + 1, a, a + static_cast < uint32_t > ( plane_side ) + 1, a + static_cast < uint32_t > ( plane_side ) };
+
+				for ( uint32_t value : quad )
+					plane.triangles.push ( value );
+
+			}
+
+		plane.vertex_count = plane_side * plane_side;
+
+		auto plane_index = [ & ] ( float x, float y ) {
+
+			return ( static_cast < int32_t > ( y * 2.0f ) + plane_side / 2 ) * plane_side + static_cast < int32_t > ( x * 2.0f ) + plane_side / 2;
+
+		};
+
+		assets::sculpt_settings carve;
+		assets::sculpt_report carve_report;
+		base::list < float > carved;
+		base::list < uint8_t > carve_touched;
+		base::list < float > plane_mask;
+		base::list < int32_t > plane_sets;
+		base::list < float > carve_points;
+		const float center_point [ 3 ] = { 0.0f, 0.0f, 0.0f };
+
+		for ( float value : center_point )
+			carve_points.push ( value );
+
+		plane_mask.fill ( static_cast < size_t > ( plane.vertex_count ), 0.0f );
+
+		for ( int32_t v = 0; v < plane.vertex_count; v++ )
+			if ( plane.positions [ static_cast < size_t > ( v * 3 ) ] < -0.01f )
+				plane_mask [ static_cast < size_t > ( v ) ] = 1.0f;
+
+		carve.radius = 4.0f;
+		carve.strength = 1.0f;
+
+		bool sculpting = assets::sculpt_stroke ( plane, carve_points, carve, carved, carve_touched, carve_report, &plane_mask, nullptr ) && carved [ static_cast < size_t > ( plane_index ( -1.0f, 0.0f ) * 3 + 2 ) ] == 0.0f && carved [ static_cast < size_t > ( plane_index ( 1.0f, 0.0f ) * 3 + 2 ) ] > 0.0f;
+
+		carve_points [ 0 ] = 3.0f;
+		carve_points [ 1 ] = 3.0f;
+		carve.radius = 1.0f;
+		carve.symmetry = 3;
+		sculpting = sculpting && assets::sculpt_stroke ( plane, carve_points, carve, carved, carve_touched, carve_report ) && carve_report.dabs == 4 && carved [ static_cast < size_t > ( plane_index ( -3.0f, -3.0f ) * 3 + 2 ) ] > 0.0f && carved [ static_cast < size_t > ( plane_index ( 3.0f, -3.0f ) * 3 + 2 ) ] > 0.0f;
+
+		carve.symmetry = 0;
+		carve_points [ 0 ] = 0.0f;
+		carve_points [ 1 ] = 0.0f;
+		carve.radius = 4.0f;
+		carve.alpha = assets::sculpt_alpha::ring;
+		sculpting = sculpting && assets::sculpt_stroke ( plane, carve_points, carve, carved, carve_touched, carve_report ) && carved [ static_cast < size_t > ( plane_index ( 0.0f, 0.0f ) * 3 + 2 ) ] == 0.0f && carved [ static_cast < size_t > ( plane_index ( 2.5f, 0.0f ) * 3 + 2 ) ] > 0.0f;
+
+		carve.alpha = assets::sculpt_alpha::none;
+		carve.method = assets::sculpt_method::anchored;
+		carve.radius = 1.0f;
+		carve_points.push ( 3.0f );
+		carve_points.push ( 0.0f );
+		carve_points.push ( 0.0f );
+		sculpting = sculpting && assets::sculpt_stroke ( plane, carve_points, carve, carved, carve_touched, carve_report ) && carve_report.dabs == 1 && carved [ static_cast < size_t > ( plane_index ( 2.0f, 0.0f ) * 3 + 2 ) ] > 0.0f;
+
+		carve.method = assets::sculpt_method::space;
+		carve_points.resize ( 3 );
+		carve.brush = assets::sculpt_brush::rotate;
+		carve.radius = 3.0f;
+		sculpting = sculpting && assets::sculpt_stroke ( plane, carve_points, carve, carved, carve_touched, carve_report );
+
+		int32_t turned = plane_index ( 1.0f, 0.0f );
+
+		sculpting = sculpting && math::abs ( carved [ static_cast < size_t > ( turned * 3 + 1 ) ] ) > 0.01f && math::abs ( carved [ static_cast < size_t > ( turned * 3 + 2 ) ] ) < 1e-4f;
+
+		plane_mask.fill ( static_cast < size_t > ( plane.vertex_count ), 0.0f );
+		carve.brush = assets::sculpt_brush::mask;
+		carve.radius = 2.0f;
+		sculpting = sculpting && assets::sculpt_stroke ( plane, carve_points, carve, carved, carve_touched, carve_report, &plane_mask, nullptr ) && plane_mask [ static_cast < size_t > ( plane_index ( 0.0f, 0.0f ) ) ] > 0.5f && plane_mask [ static_cast < size_t > ( plane_index ( 4.0f, 4.0f ) ) ] == 0.0f;
+
+		plane_sets.fill ( static_cast < size_t > ( plane.vertex_count ), 0 );
+
+		for ( int32_t v = 0; v < plane.vertex_count; v++ )
+			if ( plane.positions [ static_cast < size_t > ( v * 3 ) ] < -0.01f )
+				plane_sets [ static_cast < size_t > ( v ) ] = 1;
+
+		carve.brush = assets::sculpt_brush::draw;
+		carve.face_set_only = true;
+		carve.radius = 4.0f;
+		carve_points [ 0 ] = -1.0f;
+		sculpting = sculpting && assets::sculpt_stroke ( plane, carve_points, carve, carved, carve_touched, carve_report, nullptr, &plane_sets ) && carved [ static_cast < size_t > ( plane_index ( -1.0f, 0.0f ) * 3 + 2 ) ] > 0.0f && carved [ static_cast < size_t > ( plane_index ( 1.0f, 0.0f ) * 3 + 2 ) ] == 0.0f;
+
+		carve.face_set_only = false;
+		carve.brush = assets::sculpt_brush::boundary;
+		carve.delta [ 2 ] = 1.0f;
+		carve_points [ 0 ] = 5.0f;
+		carve.radius = 2.0f;
+		sculpting = sculpting && assets::sculpt_stroke ( plane, carve_points, carve, carved, carve_touched, carve_report ) && carved [ static_cast < size_t > ( plane_index ( 5.0f, 0.0f ) * 3 + 2 ) ] > 0.0f && carved [ static_cast < size_t > ( plane_index ( 4.5f, 0.0f ) * 3 + 2 ) ] == 0.0f;
+
+		base::list < uint8_t > every_face;
+		assets::topology_edit refined;
+		base::text refine_problem;
+
+		every_face.fill ( static_cast < size_t > ( plane.triangles.count ( ) / 3 ), 1 );
+		sculpting = sculpting && assets::refine_faces ( plane, every_face, 0.4f, refined, refine_problem ) > 0 && refined.triangles.count ( ) > plane.triangles.count ( ) && refined.sources.count ( ) == refined.positions.count ( ) / 3;
+
+		float worst = 0.0f;
+
+		for ( int32_t t = 0; sculpting && t + 2 < refined.triangles.count ( ); t += 3 )
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				uint32_t a = refined.triangles [ static_cast < size_t > ( t + k ) ];
+				uint32_t b = refined.triangles [ static_cast < size_t > ( t + ( k + 1 ) % 3 ) ];
+				const float* pa = a < static_cast < uint32_t > ( plane.vertex_count ) ? plane.positions.data ( ) + a * 3 : refined.positions.data ( ) + ( a - plane.vertex_count ) * 3;
+				const float* pb = b < static_cast < uint32_t > ( plane.vertex_count ) ? plane.positions.data ( ) + b * 3 : refined.positions.data ( ) + ( b - plane.vertex_count ) * 3;
+
+				worst = base::max ( worst, math::sqrt ( ( pa [ 0 ] - pb [ 0 ] ) * ( pa [ 0 ] - pb [ 0 ] ) + ( pa [ 1 ] - pb [ 1 ] ) * ( pa [ 1 ] - pb [ 1 ] ) + ( pa [ 2 ] - pb [ 2 ] ) * ( pa [ 2 ] - pb [ 2 ] ) ) );
+
+			}
+
+		sculpting = sculpting && worst <= 0.4f;
+		verify ( sculpting, L"sculpt masks protect, symmetry repeats on two axes, ring alphas, anchored strokes, rotate, mask and face set brushes, boundary edges and dyntopo refine all work" );
 
 		base::list < wchar_t > script_report;
 		base::list < base::text > console_keys;

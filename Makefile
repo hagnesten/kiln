@@ -277,6 +277,7 @@ SOURCES = \
 	src/editor/tools/scene_nodes/scene_nodes.cpp \
 	src/editor/tools/script_runner/script_runner.cpp \
 	src/editor/tools/sculpt/sculpt.cpp \
+	src/editor/tools/sculpt_layers/sculpt_layers.cpp \
 	src/editor/tools/selection/selection.cpp \
 	src/editor/tools/simulate/simulate.cpp \
 	src/editor/tools/skeleton/skeleton.cpp \
@@ -652,6 +653,7 @@ HEADERS = \
 	src/editor/tools/scene_nodes/scene_nodes.h \
 	src/editor/tools/script_runner/script_runner.h \
 	src/editor/tools/sculpt/sculpt.h \
+	src/editor/tools/sculpt_layers/sculpt_layers.h \
 	src/editor/tools/selection/selection.h \
 	src/editor/tools/simulate/simulate.h \
 	src/editor/tools/skeleton/skeleton.h \

@@ -286,6 +286,7 @@
     <ClCompile Include="src\editor\tools\scene_nodes\scene_nodes.cpp" />
     <ClCompile Include="src\editor\tools\script_runner\script_runner.cpp" />
     <ClCompile Include="src\editor\tools\sculpt\sculpt.cpp" />
+    <ClCompile Include="src\editor\tools\sculpt_layers\sculpt_layers.cpp" />
     <ClCompile Include="src\editor\tools\selection\selection.cpp" />
     <ClCompile Include="src\editor\tools\simulate\simulate.cpp" />
     <ClCompile Include="src\editor\tools\skeleton\skeleton.cpp" />
@@ -661,6 +662,7 @@
     <ClInclude Include="src\editor\tools\scene_nodes\scene_nodes.h" />
     <ClInclude Include="src\editor\tools\script_runner\script_runner.h" />
     <ClInclude Include="src\editor\tools\sculpt\sculpt.h" />
+    <ClInclude Include="src\editor\tools\sculpt_layers\sculpt_layers.h" />
     <ClInclude Include="src\editor\tools\selection\selection.h" />
     <ClInclude Include="src\editor\tools\simulate\simulate.h" />
     <ClInclude Include="src\editor\tools\skeleton\skeleton.h" />

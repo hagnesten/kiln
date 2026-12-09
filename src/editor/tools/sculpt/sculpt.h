@@ -18,6 +18,6 @@ namespace models {
 
 	bool parse_sculpt_points ( const wchar_t* text, base::list < float >& out );
 
-	bool sculpt_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call, const base::list < float >& points, const assets::sculpt_settings& settings, doc_history::doc_step* step, sculpt_totals& out, base::text& problem );
+	bool sculpt_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call, const base::list < float >& points, const assets::sculpt_settings& settings, doc_history::doc_step* step, sculpt_totals& out, base::text& problem, base::list < float >* mask = nullptr, base::list < int32_t >* sets = nullptr );
 
 }

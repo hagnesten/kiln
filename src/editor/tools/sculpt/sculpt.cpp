@@ -1,5 +1,6 @@
 #include "editor/tools/sculpt/sculpt.h"
 #include "editor/tools/hitbox/hitbox.h"
+#include "editor/tools/sculpt_layers/sculpt_layers.h"
 #include "platform/parallel/parallel.h"
 #include "assets/mesh_edit/mesh_edit.h"
 #include "assets/normals/normals.h"
@@ -51,7 +52,7 @@ bool models::parse_sculpt_points ( const wchar_t* text, base::list < float >& ou
 
 }
 
-bool models::sculpt_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call, const base::list < float >& points, const assets::sculpt_settings& settings, doc_history::doc_step* step, sculpt_totals& out, base::text& problem ) {
+bool models::sculpt_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call, const base::list < float >& points, const assets::sculpt_settings& settings, doc_history::doc_step* step, sculpt_totals& out, base::text& problem, base::list < float >* mask, base::list < int32_t >* sets ) {
 
 	out = sculpt_totals ( );
 
@@ -79,7 +80,7 @@ bool models::sculpt_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call,
 
 	}
 
-	if ( !assets::sculpt_stroke ( current, points, settings, moved, touched, report ) ) {
+	if ( !assets::sculpt_stroke ( current, points, settings, moved, touched, report, mask, sets ) ) {
 
 		problem = base::text ( L"the stroke has no points" );
 
@@ -89,6 +90,9 @@ bool models::sculpt_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call,
 
 	out.dabs = report.dabs;
 	out.largest_move = report.largest_move;
+
+	if ( settings.brush == assets::sculpt_brush::mask || settings.brush == assets::sculpt_brush::face_set )
+		return true;
 
 	if ( !report.touched ) {
 
@@ -333,6 +337,23 @@ bool models::editor::model_sculpt_dab ( math::vec2 at, math::rect view, bool inv
 			if ( span.mesh == mesh && span.buffer == buffer )
 				model_sculpt_display_first = span.first;
 
+		sculpt_layers_ready ( );
+
+		assets::sculpt_surface& layers = model_sculpt_session.surface;
+
+		for ( int32_t w = 0; w < layers.welds; w++ )
+			for ( int32_t m = layers.first_vertex [ static_cast < size_t > ( w ) ]; m < layers.first_vertex [ static_cast < size_t > ( w ) + 1 ]; m++ ) {
+
+				int32_t display = model_sculpt_display_first + layers.members [ static_cast < size_t > ( m ) ];
+
+				if ( display < 0 || display >= model_sculpt_mask.count ( ) )
+					continue;
+
+				layers.mask [ static_cast < size_t > ( w ) ] = base::max ( layers.mask [ static_cast < size_t > ( w ) ], model_sculpt_mask [ static_cast < size_t > ( display ) ] );
+				layers.face_set [ static_cast < size_t > ( w ) ] = model_sculpt_sets [ static_cast < size_t > ( display ) ];
+
+			}
+
 		model_sculpt_dirty_low = -1;
 		model_sculpt_dirty_high = -1;
 		model_sculpt_stroke = true;
@@ -352,9 +373,16 @@ bool models::editor::model_sculpt_dab ( math::vec2 at, math::rect view, bool inv
 	settings.radius = radius;
 	settings.strength = static_cast < float > ( base::clamp ( strength, 0.0, 1.0 ) );
 	settings.mirror = model_sculpt_mirror;
+	settings.symmetry = model_sculpt_symmetry;
+	settings.alpha = static_cast < assets::sculpt_alpha > ( base::clamp ( model_sculpt_alpha, 0, assets::sculpt_alpha_count - 1 ) );
+	settings.method = static_cast < assets::sculpt_method > ( base::clamp ( model_sculpt_method, 0, assets::sculpt_method_count - 1 ) );
+	settings.face_set_only = model_sculpt_face_set_only;
+	settings.face_set_value = model_sculpt_face_set_value;
 	settings.subtract = invert;
 
-	if ( settings.brush == assets::sculpt_brush::grab ) {
+	bool dragging = settings.brush == assets::sculpt_brush::grab || settings.brush == assets::sculpt_brush::snake_hook || settings.brush == assets::sculpt_brush::thumb || settings.brush == assets::sculpt_brush::elastic || settings.brush == assets::sculpt_brush::pose || settings.brush == assets::sculpt_brush::boundary || settings.brush == assets::sculpt_brush::cloth;
+
+	if ( dragging ) {
 
 		if ( model_sculpt_dabs == 0 ) {
 
@@ -382,7 +410,28 @@ bool models::editor::model_sculpt_dab ( math::vec2 at, math::rect view, bool inv
 	const assets::sculpt_surface& surface = model_sculpt_session.surface;
 
 	assets::sculpt_session_dab ( model_sculpt_session, settings, source, changed );
-	model_sculpt_dabs += settings.mirror >= 0 ? 2 : 1;
+	model_sculpt_dabs++;
+
+	if ( settings.brush == assets::sculpt_brush::mask || settings.brush == assets::sculpt_brush::face_set ) {
+
+		for ( int32_t w = 0; w < surface.welds; w++ )
+			for ( int32_t m = surface.first_vertex [ static_cast < size_t > ( w ) ]; m < surface.first_vertex [ static_cast < size_t > ( w ) + 1 ]; m++ ) {
+
+				int32_t display = model_sculpt_display_first + surface.members [ static_cast < size_t > ( m ) ];
+
+				if ( display < 0 || display >= model_sculpt_mask.count ( ) )
+					continue;
+
+				model_sculpt_mask [ static_cast < size_t > ( display ) ] = surface.mask [ static_cast < size_t > ( w ) ];
+				model_sculpt_sets [ static_cast < size_t > ( display ) ] = surface.face_set [ static_cast < size_t > ( w ) ];
+
+			}
+
+		redraw ( 2 );
+
+		return true;
+
+	}
 
 	for ( int32_t w : changed )
 		for ( int32_t m = surface.first_vertex [ static_cast < size_t > ( w ) ]; m < surface.first_vertex [ static_cast < size_t > ( w ) + 1 ]; m++ ) {
@@ -475,12 +524,36 @@ int32_t models::editor::model_sculpt_finish ( base::writer& note ) {
 	if ( !model_sculpt_dabs )
 		return 0;
 
+	if ( model_sculpt_brush == static_cast < int32_t > ( assets::sculpt_brush::mask ) || model_sculpt_brush == static_cast < int32_t > ( assets::sculpt_brush::face_set ) ) {
+
+		int32_t marked = 0;
+
+		for ( float value : model_sculpt_mask )
+			marked += value > 0.5f ? 1 : 0;
+
+		model_sculpt_session = assets::sculpt_session ( );
+		model_sculpt_step = doc_history::doc_step ( );
+
+		if ( model_sculpt_brush == static_cast < int32_t > ( assets::sculpt_brush::mask ) )
+			note.add ( L"Mask now covers " ).number ( marked ).add ( L" vertices; other brushes leave them alone" );
+		else
+			note.add ( L"Painted face set " ).number ( model_sculpt_face_set_value );
+
+		return model_sculpt_dabs;
+
+	}
+
 	base::list < float > moved;
 	base::list < uint8_t > touched;
 	base::list < assets::topology_call > calls;
 	base::list < assets::mesh_vertex_data > vertex_list;
+	base::list < int32_t > refine_region;
 
 	assets::sculpt_session_result ( model_sculpt_session, moved, touched );
+
+	for ( int32_t v = 0; model_sculpt_dyntopo && v < touched.count ( ); v++ )
+		if ( touched [ static_cast < size_t > ( v ) ] )
+			refine_region.push ( model_sculpt_display_first + v );
 
 	if ( assets::read_topology_calls ( model, model_sculpt_mesh, calls ) && model_sculpt_call < calls.count ( ) && assets::read_mesh_vertices ( model, model_sculpt_mesh, vertex_list ) ) {
 
@@ -512,6 +585,22 @@ int32_t models::editor::model_sculpt_finish ( base::writer& note ) {
 	model_sculpt_step = doc_history::doc_step ( );
 	model_rebuild ( );
 
+	if ( model_sculpt_dyntopo && !refine_region.empty ( ) ) {
+
+		base::list < int32_t > kept = model_selection;
+		base::writer refined;
+
+		model_selection = refine_region;
+
+		if ( model_geometry_op ( L"refine", model_sculpt_detail, 1.0f, refined ) > 0 )
+			note.add ( L"; dyntopo: " ).add ( refined.text ( ) );
+
+		model_selection = kept;
+		model_sculpt_mask.clear ( );
+		model_sculpt_sets.clear ( );
+
+	}
+
 	return model_sculpt_dabs;
 
 }
@@ -532,7 +621,10 @@ bool models::editor::model_sculpt ( int32_t mesh, int32_t call, const wchar_t* b
 
 	if ( !assets::parse_sculpt_brush ( brush, settings.brush ) ) {
 
-		note.add ( L"Brushes: draw, clay, inflate, smooth, flatten, pinch, crease, grab, scrape, layer, blob." );
+		note.add ( L"Brushes:" );
+
+		for ( int32_t k = 0; k < assets::sculpt_brush_count; k++ )
+			note.add ( k ? L", " : L" " ).add ( assets::sculpt_brush_names [ k ] );
 
 		return false;
 
@@ -546,9 +638,11 @@ bool models::editor::model_sculpt ( int32_t mesh, int32_t call, const wchar_t* b
 
 	}
 
-	if ( settings.brush == assets::sculpt_brush::grab && ( !parse_sculpt_points ( delta, moving ) || moving.count ( ) != 3 ) ) {
+	bool dragging = settings.brush == assets::sculpt_brush::grab || settings.brush == assets::sculpt_brush::snake_hook || settings.brush == assets::sculpt_brush::thumb || settings.brush == assets::sculpt_brush::elastic || settings.brush == assets::sculpt_brush::pose || settings.brush == assets::sculpt_brush::cloth;
 
-		note.add ( L"The grab brush needs a delta of x y z units." );
+	if ( ( dragging || ( delta && *delta ) ) && ( !parse_sculpt_points ( delta, moving ) || moving.count ( ) != 3 ) ) {
+
+		note.add ( L"This brush needs a delta of x y z units to drag by." );
 
 		return false;
 
@@ -560,17 +654,76 @@ bool models::editor::model_sculpt ( int32_t mesh, int32_t call, const wchar_t* b
 	settings.radius = radius;
 	settings.strength = strength;
 	settings.subtract = subtract;
-	settings.mirror = mirror && *mirror ? ( mirror [ 0 ] == L'x' ? 0 : mirror [ 0 ] == L'y' ? 1 : mirror [ 0 ] == L'z' ? 2 : -1 ) : -1;
+	settings.symmetry = model_sculpt_symmetry;
+	settings.mirror = model_sculpt_mirror;
+	settings.alpha = static_cast < assets::sculpt_alpha > ( base::clamp ( model_sculpt_alpha, 0, assets::sculpt_alpha_count - 1 ) );
+	settings.method = static_cast < assets::sculpt_method > ( base::clamp ( model_sculpt_method, 0, assets::sculpt_method_count - 1 ) );
+	settings.face_set_only = model_sculpt_face_set_only;
+	settings.face_set_value = model_sculpt_face_set_value;
+
+	if ( mirror && *mirror ) {
+
+		settings.mirror = -1;
+		settings.symmetry = 0;
+
+		for ( const wchar_t* at = mirror; *at; at++ )
+			settings.symmetry |= *at == L'x' ? 1 : *at == L'y' ? 2 : *at == L'z' ? 4 : 0;
+
+	}
 
 	doc_history::doc_step step;
 	sculpt_totals totals;
 	base::text problem;
+	base::list < float > local_mask;
+	base::list < int32_t > local_sets;
+	int32_t first = -1;
+	int32_t span_count = 0;
+	base::list < assets::topology_call > calls;
 
-	if ( !sculpt_doc ( model, mesh, call, stroke, settings, &step, totals, problem ) ) {
+	sculpt_layers_ready ( );
+
+	if ( model_refresh_spans ( ) && assets::read_topology_calls ( model, mesh, calls ) && call >= 0 && call < calls.count ( ) )
+		for ( const vertex_span& span : model_spans )
+			if ( span.mesh == mesh && span.buffer == calls [ static_cast < size_t > ( call ) ].vertex_buffer ) {
+
+				first = span.first;
+				span_count = span.count;
+
+			}
+
+	for ( int32_t v = 0; first >= 0 && v < span_count && first + v < model_sculpt_mask.count ( ); v++ ) {
+
+		local_mask.push ( model_sculpt_mask [ static_cast < size_t > ( first + v ) ] );
+		local_sets.push ( model_sculpt_sets [ static_cast < size_t > ( first + v ) ] );
+
+	}
+
+	if ( !sculpt_doc ( model, mesh, call, stroke, settings, &step, totals, problem, first >= 0 ? &local_mask : nullptr, first >= 0 ? &local_sets : nullptr ) ) {
 
 		note.add ( L"Cannot sculpt: " ).add ( problem.get ( ) );
 
 		return false;
+
+	}
+
+	for ( int32_t v = 0; first >= 0 && v < local_mask.count ( ) && first + v < model_sculpt_mask.count ( ); v++ ) {
+
+		model_sculpt_mask [ static_cast < size_t > ( first + v ) ] = local_mask [ static_cast < size_t > ( v ) ];
+		model_sculpt_sets [ static_cast < size_t > ( first + v ) ] = local_sets [ static_cast < size_t > ( v ) ];
+
+	}
+
+	if ( settings.brush == assets::sculpt_brush::mask || settings.brush == assets::sculpt_brush::face_set ) {
+
+		int32_t marked = 0;
+
+		for ( float value : model_sculpt_mask )
+			marked += value > 0.5f ? 1 : 0;
+
+		note.add ( settings.brush == assets::sculpt_brush::mask ? L"Mask now covers " : L"Face set painted; mask covers " ).number ( marked ).add ( L" vertices" );
+		redraw ( 2 );
+
+		return true;
 
 	}
 

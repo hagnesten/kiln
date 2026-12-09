@@ -120,6 +120,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"render_queue_list", "model_render_queue", L"op=list", L"Show the render queue", { }, { } },
 	{ L"render_cancel", "model_render_queue", L"op=cancel", L"Cancel the running render", { keys::F12, false, true, false }, { } },
 	{ L"mark_sharp", "model_geometry", L"op=sharp", L"Mark sharp edges", { }, { } },
+	{ L"refine", "model_geometry", L"op=refine", L"Refine long edges", { }, { } },
 	{ L"select_linked", "model_select", L"rule=linked", L"Select linked", { 'L', true, false, false }, { } },
 	{ L"select_less", "model_select", L"rule=less", L"Shrink the selection", { keys::OEM_MINUS, true, false, false }, { } },
 	{ L"select_similar", "model_select", L"rule=similar;value=10", L"Select faces facing the same way", { }, { } },
