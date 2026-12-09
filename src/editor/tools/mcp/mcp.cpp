@@ -118,7 +118,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_scene_object", "Place other models in the scene: a .glb, .gltf, .fbx, .obj, .smd or .dmx file read with Kiln's importers, moved, turned (degrees about x, y, z) and scaled in model units, with its own colour and roughness. Objects render with the model and are saved in the .kiln project with their geometry.", "op:add (default), move, remove, list or clear|name:Object name|path:Mesh file for add|position:x y z|turn:Degrees about x y z|scale#:Default 1|color:r g b, default 0.7 0.7 0.7|roughness#:Default 0.6" },
 	{ "model_starter", "Start a model from a starter that needs no game files: biped (a human-proportioned character with a skeleton and a skinned body), quadruped (a four-legged animal with a tail) or scene (a gold torus with PBR material, lights and two cameras). Each sets up a material, scene cameras and a key light so model_render works at once. Works with no model open.", "kind!:biped, quadruped or scene|path:Game path ending in .vmdl, default models/kiln/<kind>.vmdl" },
 	{ "model_overlay", "Turn viewport overlays on or off: the floor grid under the model (sized to it, heavier every fifth line, red along x and green along y), bones, hitboxes and physics shapes. With no name, lists their state.", "name:grid, bones, hitboxes or physics|value:on, off or toggle, default on" },
-	{ "model_scene_node", "Work with the scene's objects, cameras, lights and empties as a hierarchy: list shows the tree; pick selects one in the outliner; place sets its position (and for objects and empties a turn and scale); parent and unparent build the hierarchy (children follow their parent's transform); hide and show, lock and unlock; collection groups items; rename, duplicate (a full copy) and instance (a linked copy sharing geometry); remove; look views the scene through a camera; empty adds an empty; join merges an object into a draw call of the model; separate moves the picked faces out into a new object.", "op:list (default), pick, place, parent, unparent, hide, show, lock, unlock, collection, rename, duplicate, instance, remove, look, empty, join or separate|name:Scene item name, or the new object name for separate|value:Parent name, collection, new name, or numbers: x y z [turn x y z [scale]] for place and empty, mesh call for join" }
+	{ "model_scene_node", "Work with the scene's objects, cameras, lights and empties as a hierarchy: list shows the tree; pick selects one in the outliner; place sets its position (and for objects and empties a turn and scale); parent and unparent build the hierarchy (children follow their parent's transform); hide and show, lock and unlock; collection groups items; rename, duplicate (a full copy) and instance (a linked copy sharing geometry); remove; look views the scene through a camera; empty adds an empty; join merges an object into a draw call of the model; separate moves the picked faces out into a new object.", "op:list (default), pick, place, parent, unparent, hide, show, lock, unlock, collection, rename, duplicate, instance, remove, look, empty, join or separate|name:Scene item name, or the new object name for separate|value:Parent name, collection, new name, or numbers: x y z [turn x y z [scale]] for place and empty, mesh call for join" },
+	{ "model_modifier", "Live modifier stack on a scene object: the object keeps its own geometry and the stack is evaluated for the viewport, renders and joins. Kinds: mirror, array, solidify, bevel, boolean, subdivision, decimate, remesh, shrinkwrap, displace, smooth, weld, screw, skin, wireframe, triangulate, curve, lattice and armature (op kinds explains each). add puts one at the end with its default values; set changes values; enable, disable, up, down, remove and apply (bakes the stack up to that modifier into the geometry) take an index.", "op:list (default), kinds, add, set, enable, disable, up, down, remove, apply or clear|object:Object name|kind:Modifier kind for add, like mirror or bevel|values:Numbers in the modifier's order, like 0 0.001 for mirror axis and merge|target:Object, empties or bone the modifier uses|index#:Position in the stack, from 0" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2175,6 +2176,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				ok = model_quad_remesh ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"resolution", 64.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"relax", 30.0 ) ), note );
 			else
 				ok = model_shrinkwrap ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), mcp_args::mcp_text ( args, count, L"target" ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"offset", 0.0 ) ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 103: {
+
+			base::writer note;
+
+			ok = model_modifier ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"object" ), mcp_args::mcp_text ( args, count, L"kind" ), mcp_args::mcp_text ( args, count, L"values" ), mcp_args::mcp_text ( args, count, L"target" ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"index", -1.0 ) ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

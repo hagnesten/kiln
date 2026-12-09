@@ -6,6 +6,7 @@
 #include "assets/kv3_writer/kv3_writer.h"
 #include "assets/kv3_text/kv3_text.h"
 #include "assets/nm_build/nm_build.h"
+#include "assets/modifiers/stack/stack.h"
 #include "base/strings/strings.h"
 
 int32_t models::project_add ( assets::kv3_tree& tree, int32_t parent, assets::kv3_kind kind, const wchar_t* key ) {
@@ -254,6 +255,19 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 		project_text ( out, item, L"source", object.source.get ( ) );
 		project_links ( out, item, object.links );
 
+		int32_t stack = project_add ( out, item, assets::kv3_kind::ARRAY, L"modifiers" );
+
+		for ( const assets::modifier_spec& spec : object.modifiers ) {
+
+			int32_t entry = project_add ( out, stack, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, entry, L"kind", assets::modifier_infos [ static_cast < int32_t > ( spec.kind ) ].name );
+			project_number ( out, entry, L"enabled", spec.enabled ? 1.0 : 0.0 );
+			project_vector ( out, entry, L"values", spec.values, assets::modifier_value_count );
+			project_text ( out, entry, L"target", spec.target.get ( ) );
+
+		}
+
 	}
 
 	int32_t empties = project_add ( out, root, assets::kv3_kind::ARRAY, L"empties" );
@@ -492,6 +506,26 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 
 		made.source = base::text ( shared ? shared : L"" );
 		read_project_links ( tree, item, made.links );
+
+		int32_t stack = assets::tree_child ( tree, item, L"modifiers" );
+
+		for ( int32_t m = 0; stack >= 0 && m < tree.items [ static_cast < size_t > ( stack ) ].children.count ( ); m++ ) {
+
+			int32_t entry = tree.items [ static_cast < size_t > ( stack ) ].children [ static_cast < size_t > ( m ) ];
+			int32_t kind = assets::find_modifier_kind ( assets::tree_string ( tree, entry, L"kind" ) );
+			const wchar_t* aimed = assets::tree_string ( tree, entry, L"target" );
+
+			if ( kind < 0 )
+				continue;
+
+			assets::modifier_spec& spec = made.modifiers.emplace ( );
+
+			spec.kind = static_cast < assets::modifier_kind > ( kind );
+			spec.enabled = assets::tree_number ( tree, entry, L"enabled", 1.0 ) != 0.0;
+			read_project_vector ( tree, entry, L"values", spec.values, assets::modifier_value_count );
+			spec.target = base::text ( aimed ? aimed : L"" );
+
+		}
 
 	}
 

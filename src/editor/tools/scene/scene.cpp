@@ -46,7 +46,7 @@ void models::place_scene_point ( const scene_object& object, const float* in, fl
 
 }
 
-void models::append_scene_object ( assets::model_mesh& display, const scene_object& object, const scene_matrix& world, const wchar_t* material ) {
+void models::append_scene_object ( assets::model_mesh& display, const assets::mod_mesh& object, const scene_matrix& world, const wchar_t* material ) {
 
 	uint32_t first_vertex = static_cast < uint32_t > ( display.vertices.count ( ) );
 	uint32_t first_index = static_cast < uint32_t > ( display.indices.count ( ) );
@@ -499,7 +499,7 @@ void models::editor::model_trace_objects ( render::trace_scene& scene ) {
 		if ( model_objects [ static_cast < size_t > ( o ) ].links.hidden )
 			continue;
 
-		const scene_object& object = *scene_geometry ( model_objects [ static_cast < size_t > ( o ) ] );
+		const assets::mod_mesh& object = scene_mesh ( o );
 		uint32_t first = static_cast < uint32_t > ( scene.positions.count ( ) / 3 );
 		int32_t count = object.positions.count ( ) / 3;
 		bool textured = object.uvs.count ( ) == count * 2;

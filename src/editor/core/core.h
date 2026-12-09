@@ -643,6 +643,8 @@ namespace models {
 
 		base::list < scene_empty > model_empties;
 
+		base::list < object_cache > model_object_caches;
+
 		scene_ref model_scene_pick;
 
 		plugin::field model_scene_fields [ scene_field_room ];
@@ -688,6 +690,12 @@ namespace models {
 		void scene_world ( scene_ref ref, scene_matrix& out );
 
 		const scene_object* scene_geometry ( const scene_object& object );
+
+		void modifier_inputs ( int32_t object, base::list < assets::modifier_input >& out, uint64_t& key );
+
+		const assets::mod_mesh& scene_mesh ( int32_t object );
+
+		bool model_modifier ( const wchar_t* op, const wchar_t* object, const wchar_t* kind, const wchar_t* values, const wchar_t* target, int32_t index, base::writer& note );
 
 		bool model_scene_node ( const wchar_t* op, const wchar_t* name, const wchar_t* value, base::writer& note );
 

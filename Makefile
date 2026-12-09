@@ -68,6 +68,12 @@ SOURCES = \
 	src/assets/model/model.cpp \
 	src/assets/model_build/model_build.cpp \
 	src/assets/model_outline/model_outline.cpp \
+	src/assets/modifiers/basic/basic.cpp \
+	src/assets/modifiers/bevel/bevel.cpp \
+	src/assets/modifiers/deform/deform.cpp \
+	src/assets/modifiers/generate/generate.cpp \
+	src/assets/modifiers/reshape/reshape.cpp \
+	src/assets/modifiers/stack/stack.cpp \
 	src/assets/nm_anim/nm_anim.cpp \
 	src/assets/nm_blend/nm_blend.cpp \
 	src/assets/nm_build/nm_build.cpp \
@@ -234,6 +240,7 @@ SOURCES = \
 	src/editor/tools/keying/keying.cpp \
 	src/editor/tools/mcp/mcp.cpp \
 	src/editor/tools/mesh/mesh.cpp \
+	src/editor/tools/modifiers/modifiers.cpp \
 	src/editor/tools/motion/motion.cpp \
 	src/editor/tools/multires/multires.cpp \
 	src/editor/tools/native_clip/native_clip.cpp \
@@ -397,6 +404,13 @@ HEADERS = \
 	src/assets/model/model.h \
 	src/assets/model_build/model_build.h \
 	src/assets/model_outline/model_outline.h \
+	src/assets/modifiers/basic/basic.h \
+	src/assets/modifiers/bevel/bevel.h \
+	src/assets/modifiers/deform/deform.h \
+	src/assets/modifiers/generate/generate.h \
+	src/assets/modifiers/modifier_types/modifier_types.h \
+	src/assets/modifiers/reshape/reshape.h \
+	src/assets/modifiers/stack/stack.h \
 	src/assets/nm_anim/nm_anim.h \
 	src/assets/nm_blend/nm_blend.h \
 	src/assets/nm_build/nm_build.h \
@@ -572,6 +586,7 @@ HEADERS = \
 	src/editor/tools/keying/keying.h \
 	src/editor/tools/mcp/mcp.h \
 	src/editor/tools/mesh/mesh.h \
+	src/editor/tools/modifiers/modifiers.h \
 	src/editor/tools/motion/motion.h \
 	src/editor/tools/multires/multires.h \
 	src/editor/tools/native_clip/native_clip.h \

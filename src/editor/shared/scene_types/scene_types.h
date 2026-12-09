@@ -3,6 +3,7 @@
 #include "base/types/types.h"
 #include "base/list/list.h"
 #include "base/text/text.h"
+#include "assets/modifiers/modifier_types/modifier_types.h"
 
 namespace models {
 
@@ -109,6 +110,16 @@ namespace models {
 		base::list < uint32_t > triangles;
 		base::text source;
 		scene_links links;
+		base::list < assets::modifier_spec > modifiers;
+
+	};
+
+	struct object_cache {
+
+		uint64_t key = 0;
+		bool valid = false;
+		assets::mod_mesh mesh;
+		base::text problem;
 
 	};
 

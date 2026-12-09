@@ -77,6 +77,12 @@
     <ClCompile Include="src\assets\model\model.cpp" />
     <ClCompile Include="src\assets\model_build\model_build.cpp" />
     <ClCompile Include="src\assets\model_outline\model_outline.cpp" />
+    <ClCompile Include="src\assets\modifiers\basic\basic.cpp" />
+    <ClCompile Include="src\assets\modifiers\bevel\bevel.cpp" />
+    <ClCompile Include="src\assets\modifiers\deform\deform.cpp" />
+    <ClCompile Include="src\assets\modifiers\generate\generate.cpp" />
+    <ClCompile Include="src\assets\modifiers\reshape\reshape.cpp" />
+    <ClCompile Include="src\assets\modifiers\stack\stack.cpp" />
     <ClCompile Include="src\assets\nm_anim\nm_anim.cpp" />
     <ClCompile Include="src\assets\nm_blend\nm_blend.cpp" />
     <ClCompile Include="src\assets\nm_build\nm_build.cpp" />
@@ -243,6 +249,7 @@
     <ClCompile Include="src\editor\tools\keying\keying.cpp" />
     <ClCompile Include="src\editor\tools\mcp\mcp.cpp" />
     <ClCompile Include="src\editor\tools\mesh\mesh.cpp" />
+    <ClCompile Include="src\editor\tools\modifiers\modifiers.cpp" />
     <ClCompile Include="src\editor\tools\motion\motion.cpp" />
     <ClCompile Include="src\editor\tools\multires\multires.cpp" />
     <ClCompile Include="src\editor\tools\native_clip\native_clip.cpp" />
@@ -406,6 +413,13 @@
     <ClInclude Include="src\assets\model\model.h" />
     <ClInclude Include="src\assets\model_build\model_build.h" />
     <ClInclude Include="src\assets\model_outline\model_outline.h" />
+    <ClInclude Include="src\assets\modifiers\basic\basic.h" />
+    <ClInclude Include="src\assets\modifiers\bevel\bevel.h" />
+    <ClInclude Include="src\assets\modifiers\deform\deform.h" />
+    <ClInclude Include="src\assets\modifiers\generate\generate.h" />
+    <ClInclude Include="src\assets\modifiers\modifier_types\modifier_types.h" />
+    <ClInclude Include="src\assets\modifiers\reshape\reshape.h" />
+    <ClInclude Include="src\assets\modifiers\stack\stack.h" />
     <ClInclude Include="src\assets\nm_anim\nm_anim.h" />
     <ClInclude Include="src\assets\nm_blend\nm_blend.h" />
     <ClInclude Include="src\assets\nm_build\nm_build.h" />
@@ -581,6 +595,7 @@
     <ClInclude Include="src\editor\tools\keying\keying.h" />
     <ClInclude Include="src\editor\tools\mcp\mcp.h" />
     <ClInclude Include="src\editor\tools\mesh\mesh.h" />
+    <ClInclude Include="src\editor\tools\modifiers\modifiers.h" />
     <ClInclude Include="src\editor\tools\motion\motion.h" />
     <ClInclude Include="src\editor\tools\multires\multires.h" />
     <ClInclude Include="src\editor\tools\native_clip\native_clip.h" />

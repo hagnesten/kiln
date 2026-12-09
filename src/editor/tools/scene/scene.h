@@ -10,7 +10,7 @@ namespace models {
 
 	void place_scene_point ( const scene_object& object, const float* in, float* out );
 
-	void append_scene_object ( assets::model_mesh& display, const scene_object& object, const scene_matrix& world, const wchar_t* material );
+	void append_scene_object ( assets::model_mesh& display, const assets::mod_mesh& object, const scene_matrix& world, const wchar_t* material );
 
 	void catmull_rom ( const float* a, const float* b, const float* c, const float* d, float t, int32_t count, float* out );
 

@@ -9,6 +9,10 @@
 #include "shell/shortcuts/shortcuts.h"
 #include "shell/form/form.h"
 #include "editor/tools/scene_nodes/scene_nodes.h"
+#include "assets/modifiers/basic/basic.h"
+#include "assets/modifiers/generate/generate.h"
+#include "assets/modifiers/reshape/reshape.h"
+#include "assets/modifiers/bevel/bevel.h"
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
@@ -818,6 +822,44 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 		}
 
 		model_remesh ( static_cast < int32_t > ( values [ 0 ] ), static_cast < int32_t > ( values [ 1 ] ), static_cast < int32_t > ( values [ 2 ] ), static_cast < int32_t > ( values [ 3 ] ), values [ 4 ] != 0, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"modifier" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t object [ 128 ] = { };
+		wchar_t kind [ 32 ] = { };
+		wchar_t part [ 128 ] = { };
+		base::writer values;
+		base::writer aimed;
+		int32_t index = -1;
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( object, 128 );
+
+		if ( base::same_text ( op, L"add" ) )
+			line.next ( kind, 32 );
+
+		while ( line.next ( part, 128 ) ) {
+
+			double number = 0.0;
+
+			if ( base::starts_with ( part, base::text_length ( part ), L"target=" ) )
+				aimed.add ( part + 7 );
+			else if ( index < 0 && !base::same_text ( op, L"add" ) && base::parse_real ( part, number ) )
+				index = static_cast < int32_t > ( number );
+			else
+				values.add ( values.size ( ) ? L" " : L"" ).add ( part );
+
+		}
+
+		model_modifier ( op, object, kind, values.text ( ), aimed.text ( ), index, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -2972,6 +3014,79 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		nodes = nodes && twin_parts == 1 && model_scene_node ( L"unlock", L"cube_twin", nullptr, node_note ) && model_scene_node ( L"remove", L"cube", nullptr, node_note ) && scene_find ( L"cube_twin" ).kind == scene_kind::OBJECT && model_objects [ static_cast < size_t > ( scene_find ( L"cube_twin" ).index ) ].triangles.count ( ) == 3;
 
 		verify ( nodes, L"scene items parent, transform through their parents, refuse loops, instance shared geometry, hide and lock" );
+
+		assets::mod_mesh box;
+		const float box_corners [ 8 ] [ 3 ] = { { -1, -1, -1 }, { 1, -1, -1 }, { 1, 1, -1 }, { -1, 1, -1 }, { -1, -1, 1 }, { 1, -1, 1 }, { 1, 1, 1 }, { -1, 1, 1 } };
+		const uint32_t box_faces [ 12 ] [ 3 ] = { { 0, 2, 1 }, { 0, 3, 2 }, { 4, 5, 6 }, { 4, 6, 7 }, { 0, 1, 5 }, { 0, 5, 4 }, { 1, 2, 6 }, { 1, 6, 5 }, { 2, 3, 7 }, { 2, 7, 6 }, { 3, 0, 4 }, { 3, 4, 7 } };
+
+		for ( const float* corner : box_corners )
+			for ( int32_t k = 0; k < 3; k++ )
+				box.positions.push ( corner [ k ] );
+
+		for ( const uint32_t* face : box_faces )
+			for ( int32_t k = 0; k < 3; k++ )
+				box.triangles.push ( face [ k ] );
+
+		auto closed = [ ] ( const assets::mod_mesh& mesh ) {
+
+			base::list < uint32_t > edges;
+			int32_t uses_total = 0;
+
+			assets::unique_edges ( mesh, edges );
+			uses_total = mesh.triangles.count ( );
+
+			return edges.count ( ) / 2 * 2 == uses_total;
+
+		};
+
+		assets::mod_mesh trial = box;
+		base::text why;
+		float shift [ 3 ] = { 3.0f, 0.0f, 0.0f };
+		bool built_shapes = assets::bevel_mesh ( trial, 0.2f, 30.0f ) && trial.triangles.count ( ) / 3 == 12 + 12 * 2 + 8 && closed ( trial );
+
+		trial = box;
+		assets::array_mesh ( trial, 3, shift );
+		built_shapes = built_shapes && trial.triangles.count ( ) / 3 == 36;
+		trial = box;
+		assets::mirror_mesh ( trial, 0, 0.0f );
+		built_shapes = built_shapes && trial.triangles.count ( ) / 3 == 24;
+		trial = box;
+		built_shapes = built_shapes && assets::subdivide_mesh ( trial, 1, why ) && trial.triangles.count ( ) / 3 == 48;
+		trial = box;
+		assets::wireframe_mesh ( trial, 0.1f );
+		built_shapes = built_shapes && trial.triangles.count ( ) / 3 == 18 * 12;
+		trial = box;
+		assets::weld_mesh ( trial, 4.0f );
+		built_shapes = built_shapes && trial.positions.count ( ) / 3 == 1 && trial.triangles.empty ( );
+
+		assets::mod_mesh sheet;
+		const float sheet_corners [ 4 ] [ 3 ] = { { 0, 0, 0 }, { 1, 0, 0 }, { 1, 1, 0 }, { 0, 1, 0 } };
+
+		for ( const float* corner : sheet_corners )
+			for ( int32_t k = 0; k < 3; k++ )
+				sheet.positions.push ( corner [ k ] );
+
+		sheet.triangles.push ( 0 ); sheet.triangles.push ( 1 ); sheet.triangles.push ( 2 );
+		sheet.triangles.push ( 0 ); sheet.triangles.push ( 2 ); sheet.triangles.push ( 3 );
+		assets::solidify_mesh ( sheet, 0.1f );
+		built_shapes = built_shapes && sheet.triangles.count ( ) / 3 == 4 + 8 && closed ( sheet );
+
+		verify ( built_shapes, L"bevel, array, mirror, subdivision, wireframe, weld and solidify build the expected closed meshes" );
+
+		scene_object stacked;
+		base::writer stack_note;
+
+		stacked.name = base::text ( L"stacked" );
+		stacked.path = base::text ( L"made" );
+		stacked.positions = box.positions;
+		stacked.triangles = box.triangles;
+		model_objects.push ( stacked );
+
+		int32_t stacked_at = scene_find ( L"stacked" ).index;
+		bool stack_ok = model_modifier ( L"add", L"stacked", L"mirror", L"0 0", nullptr, -1, stack_note ) && scene_mesh ( stacked_at ).triangles.count ( ) / 3 == 24 && model_modifier ( L"add", L"stacked", L"array", L"2 5 0 0", nullptr, -1, stack_note ) && scene_mesh ( stacked_at ).triangles.count ( ) / 3 == 48 && model_modifier ( L"disable", L"stacked", nullptr, nullptr, nullptr, 0, stack_note ) && scene_mesh ( stacked_at ).triangles.count ( ) / 3 == 24 && model_modifier ( L"enable", L"stacked", nullptr, nullptr, nullptr, 0, stack_note ) && model_modifier ( L"apply", L"stacked", nullptr, nullptr, nullptr, 0, stack_note ) && model_objects [ static_cast < size_t > ( stacked_at ) ].triangles.count ( ) / 3 == 24 && model_objects [ static_cast < size_t > ( stacked_at ) ].modifiers.count ( ) == 1 && scene_mesh ( stacked_at ).triangles.count ( ) / 3 == 48 && model_modifier ( L"add", L"stacked", L"lattice", nullptr, L"nowhere", -1, stack_note ) && !model_object_caches [ static_cast < size_t > ( stacked_at ) ].problem.empty ( );
+
+		model_scene_node ( L"remove", L"stacked", nullptr, stack_note );
+		verify ( stack_ok, L"an object's modifier stack evaluates live, turns off, applies into its geometry and reports modifiers it had to skip" );
 
 		shell::finder_entry found;
 		base::list < shell::finder_input > inputs;

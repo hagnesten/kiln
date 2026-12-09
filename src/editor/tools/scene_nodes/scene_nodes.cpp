@@ -73,6 +73,70 @@ void models::matrix_vector ( const scene_matrix& matrix, const float* in, float*
 
 }
 
+bool models::matrix_invert ( const scene_matrix& matrix, scene_matrix& out ) {
+
+	const float* m = matrix.m;
+	float a = m [ 0 ];
+	float b = m [ 1 ];
+	float c = m [ 2 ];
+	float d = m [ 4 ];
+	float e = m [ 5 ];
+	float f = m [ 6 ];
+	float g = m [ 8 ];
+	float h = m [ 9 ];
+	float i = m [ 10 ];
+	float co0 = e * i - f * h;
+	float co1 = f * g - d * i;
+	float co2 = d * h - e * g;
+	float det = a * co0 + b * co1 + c * co2;
+
+	if ( math::abs ( det ) < 1e-12f )
+		return false;
+
+	float inv = 1.0f / det;
+	scene_matrix made;
+
+	made.m [ 0 ] = co0 * inv;
+	made.m [ 1 ] = ( c * h - b * i ) * inv;
+	made.m [ 2 ] = ( b * f - c * e ) * inv;
+	made.m [ 4 ] = co1 * inv;
+	made.m [ 5 ] = ( a * i - c * g ) * inv;
+	made.m [ 6 ] = ( c * d - a * f ) * inv;
+	made.m [ 8 ] = co2 * inv;
+	made.m [ 9 ] = ( b * g - a * h ) * inv;
+	made.m [ 10 ] = ( a * e - b * d ) * inv;
+
+	for ( int32_t r = 0; r < 3; r++ )
+		made.m [ r * 4 + 3 ] = -( made.m [ r * 4 ] * m [ 3 ] + made.m [ r * 4 + 1 ] * m [ 7 ] + made.m [ r * 4 + 2 ] * m [ 11 ] );
+
+	out = made;
+
+	return true;
+
+}
+
+void models::matrix_from_columns ( const float* columns, scene_matrix& out ) {
+
+	for ( int32_t r = 0; r < 3; r++ )
+		for ( int32_t c = 0; c < 4; c++ )
+			out.m [ r * 4 + c ] = columns [ c * 4 + r ];
+
+}
+
+void models::matrix_view_to_source ( const scene_matrix& view, scene_matrix& out ) {
+
+	scene_matrix to_view;
+	scene_matrix to_source;
+
+	to_view.m [ 0 ] = 1.0f; to_view.m [ 1 ] = 0.0f; to_view.m [ 2 ] = 0.0f;
+	to_view.m [ 4 ] = 0.0f; to_view.m [ 5 ] = 0.0f; to_view.m [ 6 ] = 1.0f;
+	to_view.m [ 8 ] = 0.0f; to_view.m [ 9 ] = -1.0f; to_view.m [ 10 ] = 0.0f;
+	matrix_invert ( to_view, to_source );
+	matrix_multiply ( view, to_view, out );
+	matrix_multiply ( to_source, out, out );
+
+}
+
 models::scene_ref models::editor::scene_find ( const wchar_t* name ) {
 
 	scene_ref found;
@@ -726,7 +790,7 @@ bool models::editor::model_scene_join ( const wchar_t* name, int32_t mesh, int32
 	}
 
 	const scene_object& object = model_objects [ static_cast < size_t > ( ref.index ) ];
-	const scene_object* owner = scene_geometry ( object );
+	const assets::mod_mesh* owner = &scene_mesh ( ref.index );
 	scene_matrix world;
 	uint32_t first = static_cast < uint32_t > ( source.positions.count ( ) / 3 );
 	int32_t count = owner->positions.count ( ) / 3;

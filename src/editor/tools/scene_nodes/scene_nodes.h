@@ -14,4 +14,10 @@ namespace models {
 
 	void matrix_vector ( const scene_matrix& matrix, const float* in, float* out );
 
+	bool matrix_invert ( const scene_matrix& matrix, scene_matrix& out );
+
+	void matrix_from_columns ( const float* columns, scene_matrix& out );
+
+	void matrix_view_to_source ( const scene_matrix& view, scene_matrix& out );
+
 }
