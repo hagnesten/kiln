@@ -610,6 +610,7 @@ Standalone Source 2 clips (`.vnmclip_c`, the animation-graph format) also play. 
 | `modelmaterial [set\|list\|clear] <match> r g b rough metal er eg eb` | Sets plain PBR values on matching materials. |
 | `scenecamera [op] <name> ex ey ez tx ty tz [field]` | Adds, moves, removes or lists scene cameras. |
 | `scenelight [op] <name> px py pz tx ty tz [power] [size] [r g b]` | Adds, moves, removes or lists scene lights. |
+| `modifier <op> <object> [kind] [index] [values ...] [target=name]` | Modifier stack: kinds, list, add, set, enable, disable, up, down, remove, apply and clear. |
 | `scenenode <op> <name> [value]` | Scene hierarchy: list, pick, place, parent, unparent, hide, show, lock, unlock, collection, rename, duplicate, instance, remove, look, empty, join and separate. |
 | `modeloverlay [grid\|bones\|hitboxes\|physics] [on\|off\|toggle]` | Turns a viewport overlay on or off, or lists them. |
 | `modelstarter <biped\|quadruped\|scene> [path]` | Starts a model and scene from a template that needs no game files. |

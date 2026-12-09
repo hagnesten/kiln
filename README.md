@@ -108,6 +108,36 @@ The outliner lists the scene under the model, with eye and lock toggles on each 
 
 ![The scene in the outliner, a light in the inspector and a camera frustum](docs/media/kiln-scene-outliner.png)
 
+### Modifiers
+
+Each scene object has a live modifier stack. The object keeps its own triangles, and the stack is worked out again whenever it or something it uses changes, for the viewport, renders and Join. The inspector lists the stack with named fields for every value. Each modifier can be turned off, moved up or down, applied (baked into the object's triangles) or removed, and the chips under the stack add any of the nineteen kinds:
+
+| Modifier | What it does |
+| --- | --- |
+| mirror | Mirrored copy across the object's x, y or z plane, seam welded |
+| array | Repeated copies, each shifted by an offset |
+| solidify | Thickness: an inner shell joined at open edges |
+| bevel | Chamfers edges sharper than an angle, with corner caps |
+| boolean | Union, subtract or intersect with another object, through a voxel grid |
+| subdivision | Loop subdivision, one to three levels |
+| decimate | Quadric collapse to a share of the triangles |
+| remesh | One even, closed voxel surface |
+| shrinkwrap | Every vertex onto another object's surface |
+| displace | Along the normals, by noise or a constant |
+| smooth | Toward the average of the neighbours |
+| weld | Merges vertices closer than a distance |
+| screw | Sweeps the edges around an axis, rising as it turns |
+| skin | Round tubes on edges and joints on vertices |
+| wireframe | Square struts along every edge |
+| triangulate | Kept for stacks from other tools; Kiln meshes are already triangles |
+| curve | Bends the object along a path through empties |
+| lattice | Free-form 2×2×2 cage whose corners follow eight empties |
+| armature | Follows a bone of the model's skeleton as it is posed |
+
+A modifier that cannot run, such as a boolean with no target, is skipped, and the inspector says which one and why.
+
+![An object with array, bevel and displace modifiers](docs/media/kiln-modifiers.png)
+
 ## Source 2
 
 - Start a model from nothing (a box, sphere, cylinder, plane, cone or torus, or any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx`): Kiln writes every block of the `.vmdl_c` itself, with no game files needed.
@@ -121,7 +151,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 103 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 104 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }

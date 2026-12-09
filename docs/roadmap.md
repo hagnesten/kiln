@@ -5,14 +5,14 @@ Kiln's aim is a general-purpose professional modeler with more mesh tools than B
 ## Next
 
 1. **Objects.** Edit a scene object's own mesh in place, gizmo pivots (median, each origin, cursor) with local or global axes, picking items by clicking them in the viewport, and PBR materials shown in the viewport.
-2. **Modifiers.** A live stack per object and for the model.
+2. **Modifiers on the model.** Scene objects have a live stack. The model's own meshes still change only through destructive edits.
 
 ## Not yet at Blender's level
 
 Kiln covers mesh editing, sculpting, retopology, baking, UVs, rigging, weights, clips, physics shapes and path-traced stills and video. Blender still has these, and Kiln does not:
 
 - **Objects:** scene items form a hierarchy with hide, lock, collections, instances, join and separate, but a scene object's mesh is edited only by joining it into the model.
-- **Modifiers:** edits are destructive. There is no live stack of array, mirror, solidify, bevel, boolean or subdivision modifiers.
+- **Modifiers:** scene objects have a live stack of nineteen modifiers, but the model's own meshes do not.
 - **Procedural modeling:** no node-based geometry, curves, NURBS, text or metaballs.
 - **Materials:** PBR values and painted canvases, but no node shader editor, glass, subsurface scattering, volumes or layered materials.
 - **Rendering:** no depth of field, motion blur, hair or volumetrics, and no real-time PBR viewport mode.
