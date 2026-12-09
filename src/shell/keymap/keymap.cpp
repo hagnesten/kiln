@@ -159,6 +159,8 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"geometry_scatter", "model_geometry_nodes", L"op=preset;name=@picked;kind=scatter", L"Geometry nodes: scatter cubes over the picked object", { }, { } },
 	{ L"geometry_rocky", "model_geometry_nodes", L"op=preset;name=@picked;kind=rocky", L"Geometry nodes: make the picked object rocky", { }, { } },
 	{ L"geometry_apply", "model_geometry_nodes", L"op=apply;name=@picked", L"Apply geometry nodes to the mesh", { }, { } },
+	{ L"sequencer", "model_sequencer", L"op=toggle", L"Video sequencer", { }, { } },
+	{ L"sequencer_list", "model_sequencer", L"op=list", L"List sequencer strips", { }, { } },
 	{ L"pencil_draw", "model_pencil", L"op=toggle", L"Draw with the grease pencil", { }, { } },
 	{ L"pencil_mesh", "model_pencil", L"op=convert", L"Turn pencil strokes into a mesh", { }, { } },
 	{ L"pencil_clear", "model_pencil", L"op=clear", L"Clear pencil strokes", { }, { } },

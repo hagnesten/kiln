@@ -39,6 +39,8 @@
 #include "editor/tools/shader_ops/shader_ops.h"
 #include "editor/tools/addons/addons.h"
 #include "assets/geometry_nodes/geometry_nodes.h"
+#include "editor/tools/sequencer_ops/sequencer_ops.h"
+#include "render/png/png.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
@@ -1066,7 +1068,7 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) ) {
+	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) || base::same_text ( word, L"sequencer" ) ) {
 
 		wchar_t op [ 32 ] = { };
 		const wchar_t* at = rest ? rest : L"";
@@ -1104,7 +1106,9 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 		};
 
-		if ( base::same_text ( word, L"geonodes" ) )
+		if ( base::same_text ( word, L"sequencer" ) )
+			model_sequencer ( op, field ( L"kind" ), field ( L"path" ), static_cast < int32_t > ( number ( L"index", -1.0 ) ), static_cast < int32_t > ( number ( L"channel", 0.0 ) ), static_cast < int32_t > ( number ( L"start", 0.0 ) ), static_cast < int32_t > ( number ( L"length", 0.0 ) ), field ( L"values" ), note );
+		else if ( base::same_text ( word, L"geonodes" ) )
 			model_geometry_nodes ( op, field ( L"name" ), field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
 		else if ( base::same_text ( word, L"addon" ) )
 			model_addon_tool ( op, field ( L"name" ), field ( L"folder" ), field ( L"values" ), note );
@@ -4299,6 +4303,80 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_scene_node ( L"remove", L"geo_probe", nullptr, geo_note );
 		model_geo_object = -1;
 		verify ( geo_ok, L"geometry nodes pass the object through by default, scatter points onto the surface, instance shapes on them, move, join and refuse loops, and the editor runs the rocky preset and applies it to the mesh" );
+
+		assets::seq_project seq_test;
+		assets::seq_strip seq_red;
+		assets::seq_strip seq_blue;
+		base::list < float > seq_rgb;
+		base::text seq_name;
+
+		seq_test.width = 8;
+		seq_test.height = 4;
+		seq_red.color [ 0 ] = 1.0f;
+		seq_red.color [ 1 ] = 0.0f;
+		seq_red.color [ 2 ] = 0.0f;
+		seq_red.length = 10;
+		seq_blue.color [ 0 ] = 0.0f;
+		seq_blue.color [ 1 ] = 0.0f;
+		seq_blue.color [ 2 ] = 1.0f;
+		seq_blue.channel = 1;
+		seq_blue.start = 5;
+		seq_blue.length = 10;
+		seq_blue.fade_in = 4;
+		seq_test.strips.push ( seq_red );
+		seq_test.strips.push ( seq_blue );
+		assets::seq_frame ( seq_test, 5, nullptr, nullptr, seq_rgb );
+
+		bool sequenced = seq_rgb.count ( ) == 96 && math::abs ( seq_rgb [ 0 ] - 0.8f ) < 1e-4f && math::abs ( seq_rgb [ 2 ] - 0.2f ) < 1e-4f && assets::seq_length ( seq_test ) == 15;
+
+		assets::seq_frame ( seq_test, 12, nullptr, nullptr, seq_rgb );
+		sequenced = sequenced && seq_rgb [ 0 ] == 0.0f && math::abs ( seq_rgb [ 2 ] - 1.0f ) < 1e-4f;
+		assets::seq_frame ( seq_test, 20, nullptr, nullptr, seq_rgb );
+		sequenced = sequenced && seq_rgb [ 0 ] + seq_rgb [ 1 ] + seq_rgb [ 2 ] == 0.0f;
+		assets::seq_frame_path ( L"shot_####.png", 7, seq_name );
+		sequenced = sequenced && base::same_text ( seq_name.get ( ), L"shot_0007.png" );
+
+		wchar_t seq_temp [ 512 ] = { };
+
+		if ( platform::environment ( L"TEMP", seq_temp, 480 ) <= 0 )
+			base::copy_text ( L"/tmp", seq_temp, 512 );
+
+		base::writer seq_picture;
+		base::writer seq_movie;
+		base::writer seq_frames;
+		base::writer seq_first;
+		base::writer seq_note;
+		uint8_t seq_pixels [ 32 ];
+		base::list < uint8_t > seq_bytes;
+
+		for ( int32_t i = 0; i < 8; i++ ) {
+
+			seq_pixels [ i * 4 ] = 0;
+			seq_pixels [ i * 4 + 1 ] = 255;
+			seq_pixels [ i * 4 + 2 ] = 0;
+			seq_pixels [ i * 4 + 3 ] = 255;
+
+		}
+
+		seq_picture.add ( seq_temp ).add ( L"/kiln_seq_green.png" );
+		seq_movie.add ( seq_temp ).add ( L"/kiln_seq_test.mp4" );
+		seq_frames.add ( seq_temp ).add ( L"/kiln_seq_frames/f_##.png" );
+		seq_first.add ( seq_temp ).add ( L"/kiln_seq_frames/f_01.png" );
+
+		assets::seq_project seq_kept = model_seq;
+
+		model_seq = assets::seq_project ( );
+		sequenced = sequenced && render::write_png ( seq_picture.text ( ), seq_pixels, 4, 2 ) && model_sequencer ( L"size", nullptr, nullptr, -1, 0, 0, 0, L"64 32 10", seq_note );
+		sequenced = sequenced && model_sequencer ( L"add", L"color", nullptr, -1, 0, 0, 3, L"ff0000", seq_note ) && model_sequencer ( L"add", L"image", seq_picture.text ( ), -1, 1, 1, 2, nullptr, seq_note );
+		sequenced = sequenced && model_sequencer ( L"set", nullptr, nullptr, 1, 0, 0, 0, L"1 0 0 0 0", seq_note ) && !model_sequencer ( L"add", L"image", nullptr, -1, 0, 0, 0, nullptr, seq_note );
+		assets::seq_frame ( model_seq, 1, seq_fetch_image, this, seq_rgb );
+		sequenced = sequenced && seq_rgb.count ( ) == 64 * 32 * 3 && seq_rgb [ ( 16 * 64 + 32 ) * 3 + 1 ] > 0.99f && seq_rgb [ ( 16 * 64 + 32 ) * 3 ] < 0.01f;
+		sequenced = sequenced && model_sequencer ( L"render", nullptr, seq_movie.text ( ), -1, 0, 0, 0, nullptr, seq_note ) && disk::read_bytes_from_disk ( seq_movie.text ( ), seq_bytes ) && seq_bytes.count ( ) > 200;
+		sequenced = sequenced && model_sequencer ( L"render", nullptr, seq_frames.text ( ), -1, 0, 0, 0, nullptr, seq_note ) && disk::read_bytes_from_disk ( seq_first.text ( ), seq_bytes ) && seq_bytes.count ( ) > 20;
+		model_seq = seq_kept;
+		model_seq_cache.clear ( );
+		model_seq_pick = -1;
+		verify ( sequenced, L"the sequencer layers channels with fades and blends, numbers sequence frames, loads picture strips, and renders a sequence to an .mp4 and to numbered .png frames" );
 
 		int32_t journal_undo = model_scene_undo.count ( );
 		int32_t journal_lights = model_lights.count ( );
