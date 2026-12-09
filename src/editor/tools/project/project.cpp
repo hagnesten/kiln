@@ -231,6 +231,9 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 		project_vector ( out, item, L"color", light.color, 3 );
 		project_number ( out, item, L"power", light.power );
 		project_number ( out, item, L"size", light.size );
+		project_number ( out, item, L"kind", static_cast < double > ( light.kind ) );
+		project_number ( out, item, L"cone", light.cone );
+		project_number ( out, item, L"blend", light.blend );
 		project_links ( out, item, light.links );
 
 	}
@@ -477,6 +480,9 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 		read_project_vector ( tree, item, L"color", made.color, 3 );
 		made.power = static_cast < float > ( assets::tree_number ( tree, item, L"power", 3.0 ) );
 		made.size = static_cast < float > ( assets::tree_number ( tree, item, L"size", 10.0 ) );
+		made.kind = static_cast < int32_t > ( assets::tree_number ( tree, item, L"kind", 0.0 ) );
+		made.cone = static_cast < float > ( assets::tree_number ( tree, item, L"cone", 45.0 ) );
+		made.blend = static_cast < float > ( assets::tree_number ( tree, item, L"blend", 0.2 ) );
 		read_project_links ( tree, item, made.links );
 
 	}

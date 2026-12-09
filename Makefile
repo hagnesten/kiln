@@ -311,10 +311,12 @@ SOURCES = \
 	src/platform/x11/request/request.cpp \
 	src/render/camera/camera.cpp \
 	src/render/canvas/canvas.cpp \
+	src/render/exr/exr.cpp \
 	src/render/gpu/gpu.cpp \
 	src/render/h264/h264.cpp \
 	src/render/h264_decode/h264_decode.cpp \
 	src/render/h264_encode/h264_encode.cpp \
+	src/render/jpeg/jpeg.cpp \
 	src/render/png/png.cpp \
 	src/render/raster/raster.cpp \
 	src/render/software/software.cpp \
@@ -662,11 +664,13 @@ HEADERS = \
 	src/render/canvas/canvas.h \
 	src/render/colors/colors.h \
 	src/render/commands/commands.h \
+	src/render/exr/exr.h \
 	src/render/fonts/fonts.h \
 	src/render/gpu/gpu.h \
 	src/render/h264/h264.h \
 	src/render/h264_decode/h264_decode.h \
 	src/render/h264_encode/h264_encode.h \
+	src/render/jpeg/jpeg.h \
 	src/render/png/png.h \
 	src/render/raster/raster.h \
 	src/render/software/software.h \

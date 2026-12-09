@@ -35,12 +35,28 @@ namespace render {
 
 	};
 
+	enum class light_kind : int32_t {
+
+		AREA,
+		POINT,
+		SPOT,
+		SUN,
+		DISK
+
+	};
+
 	struct trace_light {
 
+		light_kind kind = light_kind::AREA;
 		float corner [ 3 ] = { };
 		float edge_u [ 3 ] = { };
 		float edge_v [ 3 ] = { };
 		float radiance [ 3 ] = { };
+		float position [ 3 ] = { };
+		float direction [ 3 ] = { 0.0f, 0.0f, -1.0f };
+		float radius = 0.0f;
+		float cone = 0.0f;
+		float blend = 0.0f;
 
 	};
 
@@ -50,6 +66,18 @@ namespace render {
 		float target [ 3 ] = { };
 		float up [ 3 ] = { 0.0f, 0.0f, 1.0f };
 		float field = 0.6f;
+		float aperture = 0.0f;
+		float focus = 0.0f;
+		bool moving = false;
+		float eye_end [ 3 ] = { };
+		float target_end [ 3 ] = { };
+
+	};
+
+	struct trace_region {
+
+		float low [ 2 ] = { 0.0f, 0.0f };
+		float high [ 2 ] = { 1.0f, 1.0f };
 
 	};
 
@@ -72,6 +100,12 @@ namespace render {
 		float sky_horizon [ 3 ] = { 0.16f, 0.16f, 0.17f };
 		float background [ 3 ] = { 0.11f, 0.11f, 0.12f };
 		bool denoise = true;
+		trace_region region;
+		float adaptive = 0.0f;
+		int32_t adaptive_least = 16;
+		float fog_density = 0.0f;
+		float fog_color [ 3 ] = { 0.8f, 0.8f, 0.85f };
+		float fog_height = 1e30f;
 
 	};
 

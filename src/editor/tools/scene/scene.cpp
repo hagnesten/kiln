@@ -268,7 +268,7 @@ bool models::editor::model_scene_light ( const wchar_t* op, const scene_light& v
 		note.add ( L"Lights " ).number ( model_lights.count ( ) );
 
 		for ( const scene_light& item : model_lights )
-			note.add ( L"\n" ).add ( item.name.get ( ) ).add ( L" at " ).fixed ( item.position [ 0 ], 2 ).add ( L" " ).fixed ( item.position [ 1 ], 2 ).add ( L" " ).fixed ( item.position [ 2 ], 2 ).add ( L" power " ).fixed ( item.power, 2 ).add ( L" size " ).fixed ( item.size, 2 );
+			note.add ( L"\n" ).add ( item.name.get ( ) ).add ( L" " ).add ( item.kind == 1 ? L"point" : item.kind == 2 ? L"spot" : item.kind == 3 ? L"sun" : item.kind == 4 ? L"disk" : L"area" ).add ( L" at " ).fixed ( item.position [ 0 ], 2 ).add ( L" " ).fixed ( item.position [ 1 ], 2 ).add ( L" " ).fixed ( item.position [ 2 ], 2 ).add ( L" power " ).fixed ( item.power, 2 ).add ( L" size " ).fixed ( item.size, 2 );
 
 		return true;
 
@@ -660,7 +660,49 @@ void models::editor::model_scene_lights ( const studio_request& request, render:
 		scene_world ( scene_ref { scene_kind::LIGHT, l }, world );
 		matrix_point ( world, light.position, position );
 		matrix_point ( world, light.target, target );
-		studio_light ( scene, target, position, light.size, light.size, light.color, light.power );
+
+		if ( light.kind <= 0 ) {
+
+			studio_light ( scene, target, position, light.size, light.size, light.color, light.power );
+
+			continue;
+
+		}
+
+		render::trace_light& made = scene.lights.emplace ( );
+		float gap [ 3 ] = { target [ 0 ] - position [ 0 ], target [ 1 ] - position [ 1 ], target [ 2 ] - position [ 2 ] };
+		float distance_squared = gap [ 0 ] * gap [ 0 ] + gap [ 1 ] * gap [ 1 ] + gap [ 2 ] * gap [ 2 ];
+		float length = math::sqrt ( distance_squared );
+		float scale = light.power;
+
+		made.kind = light.kind == 1 ? render::light_kind::POINT : light.kind == 2 ? render::light_kind::SPOT : light.kind == 3 ? render::light_kind::SUN : render::light_kind::DISK;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			made.position [ k ] = position [ k ];
+			made.direction [ k ] = length > 1e-6f ? gap [ k ] / length : ( k == 2 ? -1.0f : 0.0f );
+
+		}
+
+		if ( made.kind == render::light_kind::POINT || made.kind == render::light_kind::SPOT ) {
+
+			made.radius = light.size * 0.5f;
+			scale = light.power * distance_squared;
+
+		} else if ( made.kind == render::light_kind::SUN )
+			made.radius = math::radians ( light.size );
+		else {
+
+			made.radius = light.size * 0.5f;
+			scale = light.power * distance_squared / base::max ( 3.14159265f * made.radius * made.radius, 1e-4f );
+
+		}
+
+		made.cone = math::radians ( base::clamp ( light.cone, 1.0f, 179.0f ) );
+		made.blend = light.blend;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			made.radiance [ k ] = light.color [ k ] * scale;
 
 	}
 

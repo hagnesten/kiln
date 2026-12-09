@@ -8,6 +8,7 @@
 #include "render/camera/camera.h"
 #include "render/video/video.h"
 #include "render/trace/scene/scene.h"
+#include "render/trace/film/film.h"
 #include "editor/shared/layout/layout.h"
 #include "assets/editable_doc/editable_doc.h"
 #include "assets/model_outline/model_outline.h"
@@ -79,6 +80,16 @@ namespace models {
 		base::text camera;
 		base::text camera_path;
 		int32_t lights = 0;
+		float aperture = 0.0f;
+		float focus_distance = 0.0f;
+		float shutter = 0.0f;
+		float region [ 4 ] = { 0.0f, 0.0f, 1.0f, 1.0f };
+		float adaptive = 0.0f;
+		float fog_density = 0.0f;
+		float fog_color [ 3 ] = { 0.8f, 0.8f, 0.85f };
+		float fog_height = 1e30f;
+		bool passes = false;
+		int32_t quality = 92;
 
 	};
 
@@ -525,6 +536,8 @@ namespace models {
 		void model_turntable_capture ( );
 
 		bool model_render ( const wchar_t* path, const studio_request& request, base::writer& note );
+
+		bool model_write_passes ( const wchar_t* stem, const render::trace_buffers& buffers, base::writer& note );
 
 		bool model_material_image ( const wchar_t* material, bool normal, assets::texture_image& out, int32_t& mode );
 

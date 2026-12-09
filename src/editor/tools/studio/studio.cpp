@@ -8,6 +8,9 @@
 #include "loader/images/images.h"
 #include "render/png/png.h"
 #include "render/video/video.h"
+#include "render/exr/exr.h"
+#include "render/jpeg/jpeg.h"
+#include "render/trace/film/film.h"
 #include "base/strings/strings.h"
 #include "base/math/math.h"
 #include "base/utility/utility.h"
@@ -857,13 +860,140 @@ bool models::studio_self_test ( base::writer& report ) {
 
 }
 
+const wchar_t* const models::studio_option_keys [ 10 ] = { L"aperture", L"focus_distance", L"shutter", L"region", L"adaptive", L"fog", L"fog_color", L"fog_height", L"passes", L"quality" };
+
+bool models::studio_option ( studio_request& request, const wchar_t* key, const wchar_t* value ) {
+
+	if ( !key || !value || !*value )
+		return false;
+
+	float numbers [ 4 ] = { };
+	int32_t given = 0;
+
+	for ( const wchar_t* at = value; *at && given < 4; ) {
+
+		wchar_t piece [ 48 ] = { };
+		int32_t n = 0;
+		double number = 0.0;
+
+		while ( *at == L' ' || *at == L',' )
+			at++;
+
+		while ( *at && *at != L' ' && *at != L',' && n < 47 )
+			piece [ n++ ] = *at++;
+
+		if ( n && base::parse_real ( piece, number ) )
+			numbers [ given++ ] = static_cast < float > ( number );
+
+	}
+
+	if ( base::same_text ( key, L"passes" ) ) {
+
+		request.passes = base::same_text ( value, L"true" ) || base::same_text ( value, L"1" );
+
+		return true;
+
+	}
+
+	if ( !given )
+		return false;
+
+	if ( base::same_text ( key, L"aperture" ) )
+		request.aperture = base::max ( numbers [ 0 ], 0.0f );
+	else if ( base::same_text ( key, L"focus_distance" ) )
+		request.focus_distance = base::max ( numbers [ 0 ], 0.0f );
+	else if ( base::same_text ( key, L"shutter" ) )
+		request.shutter = base::clamp ( numbers [ 0 ], 0.0f, 1.0f );
+	else if ( base::same_text ( key, L"region" ) && given == 4 )
+		for ( int32_t k = 0; k < 4; k++ )
+			request.region [ k ] = base::clamp ( numbers [ k ], 0.0f, 1.0f );
+	else if ( base::same_text ( key, L"adaptive" ) )
+		request.adaptive = base::max ( numbers [ 0 ], 0.0f );
+	else if ( base::same_text ( key, L"fog" ) )
+		request.fog_density = base::max ( numbers [ 0 ], 0.0f );
+	else if ( base::same_text ( key, L"fog_color" ) && given >= 3 )
+		for ( int32_t k = 0; k < 3; k++ )
+			request.fog_color [ k ] = base::clamp ( numbers [ k ], 0.0f, 1.0f );
+	else if ( base::same_text ( key, L"fog_height" ) )
+		request.fog_height = numbers [ 0 ];
+	else if ( base::same_text ( key, L"quality" ) )
+		request.quality = base::clamp ( static_cast < int32_t > ( numbers [ 0 ] ), 1, 100 );
+	else
+		return false;
+
+	return true;
+
+}
+
+bool models::editor::model_write_passes ( const wchar_t* stem, const render::trace_buffers& buffers, base::writer& note ) {
+
+	size_t pixels = static_cast < size_t > ( buffers.width ) * static_cast < size_t > ( buffers.height );
+	float far = 0.0f;
+	base::list < uint8_t > image;
+
+	for ( size_t i = 0; i < pixels; i++ )
+		far = base::max ( far, buffers.depth [ i ] );
+
+	const wchar_t* names [ 3 ] = { L"_depth.png", L"_normal.png", L"_albedo.png" };
+
+	for ( int32_t pass = 0; pass < 3; pass++ ) {
+
+		image.resize ( pixels * 4 );
+
+		for ( size_t i = 0; i < pixels; i++ ) {
+
+			float rgb [ 3 ];
+
+			if ( pass == 0 ) {
+
+				float shade = buffers.depth [ i ] > 0.0f && far > 0.0f ? 1.0f - buffers.depth [ i ] / far : 0.0f;
+
+				rgb [ 0 ] = rgb [ 1 ] = rgb [ 2 ] = shade;
+
+			} else if ( pass == 1 ) {
+
+				for ( int32_t k = 0; k < 3; k++ )
+					rgb [ k ] = buffers.normal [ i * 3 + static_cast < size_t > ( k ) ] * 0.5f + 0.5f;
+
+			} else
+				for ( int32_t k = 0; k < 3; k++ )
+					rgb [ k ] = render::linear_to_srgb ( base::clamp ( buffers.albedo [ i * 3 + static_cast < size_t > ( k ) ], 0.0f, 1.0f ) );
+
+			image [ i * 4 ] = static_cast < uint8_t > ( base::clamp ( rgb [ 2 ], 0.0f, 1.0f ) * 255.0f + 0.5f );
+			image [ i * 4 + 1 ] = static_cast < uint8_t > ( base::clamp ( rgb [ 1 ], 0.0f, 1.0f ) * 255.0f + 0.5f );
+			image [ i * 4 + 2 ] = static_cast < uint8_t > ( base::clamp ( rgb [ 0 ], 0.0f, 1.0f ) * 255.0f + 0.5f );
+			image [ i * 4 + 3 ] = 255;
+
+		}
+
+		base::writer target;
+		base::writer native;
+
+		target.add ( stem ).add ( names [ pass ] );
+		disk::native_path ( target.text ( ), native );
+		disk::make_folders ( native.text ( ) );
+
+		if ( !render::write_png ( native.text ( ), image.data ( ), buffers.width, buffers.height ) ) {
+
+			note.add ( L"Could not write " ).add ( native.text ( ) );
+
+			return false;
+
+		}
+
+	}
+
+	return true;
+
+}
+
 bool models::editor::model_render ( const wchar_t* path, const studio_request& request, base::writer& note ) {
 
 	model_refresh_display ( );
 
 	if ( model_display.vertices.empty ( ) || !path || !*path ) {
 
-		note.add ( L"Open a model and give a .png, .mp4 or folder path." );
+		note.add ( L"Open a model and give a .png, .jpg, .exr, .mp4 or folder path." );
 
 		return false;
 
@@ -878,7 +1008,9 @@ bool models::editor::model_render ( const wchar_t* path, const studio_request& r
 	}
 
 	bool video = base::ends_with_folded ( path, L".mp4" );
-	bool still = request.frames == 1 && base::ends_with_folded ( path, L".png" );
+	bool exr = base::ends_with_folded ( path, L".exr" );
+	bool jpeg = base::ends_with_folded ( path, L".jpg" ) || base::ends_with_folded ( path, L".jpeg" );
+	bool still = request.frames == 1 && ( base::ends_with_folded ( path, L".png" ) || exr || jpeg );
 
 	if ( video && ( ( request.width & 1 ) || ( request.height & 1 ) ) ) {
 
@@ -939,14 +1071,97 @@ bool models::editor::model_render ( const wchar_t* path, const studio_request& r
 
 		model_trace_frame ( request, turn, scene, bounds, f > 0, settings, camera );
 		model_camera_at ( request, f, request.frames, camera );
+
+		if ( request.shutter > 0.0f && request.frames > 1 ) {
+
+			render::trace_settings later_settings;
+			render::trace_camera later;
+			float later_turn = request.turn * ( static_cast < float > ( f ) + request.shutter ) / static_cast < float > ( request.frames );
+			int32_t steps = 16;
+
+			model_trace_frame ( request, later_turn, scene, bounds, true, later_settings, later );
+			model_camera_at ( request, f * steps + static_cast < int32_t > ( request.shutter * steps + 0.5f ), ( request.frames - 1 ) * steps + 1, later );
+			camera.moving = true;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				camera.eye_end [ k ] = later.eye [ k ];
+				camera.target_end [ k ] = later.target [ k ];
+
+			}
+
+		}
+
+		camera.aperture = request.aperture;
+		camera.focus = request.focus_distance;
+		settings.region.low [ 0 ] = request.region [ 0 ];
+		settings.region.low [ 1 ] = request.region [ 1 ];
+		settings.region.high [ 0 ] = request.region [ 2 ];
+		settings.region.high [ 1 ] = request.region [ 3 ];
+		settings.adaptive = request.adaptive;
+		settings.fog_density = request.fog_density;
+		settings.fog_height = request.fog_height;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			settings.fog_color [ k ] = request.fog_color [ k ];
+
 		model_scene_lights ( request, scene );
 		settings.seed = static_cast < uint64_t > ( f + 1 );
 
-		if ( !render::render_trace ( scene, settings, camera, pixels ) ) {
+		render::trace_buffers buffers;
+
+		if ( !render::trace_image ( scene, settings, camera, buffers ) ) {
 
 			note.add ( L"The render failed." );
 
 			return false;
+
+		}
+
+		render::tonemap_trace ( buffers, settings.exposure, pixels );
+
+		if ( request.passes && !video ) {
+
+			base::writer stem;
+			const wchar_t* dot = nullptr;
+
+			for ( const wchar_t* at = path; *at; at++ )
+				if ( *at == L'.' )
+					dot = at;
+
+			for ( const wchar_t* at = path; *at && ( still ? at != dot : true ); at++ )
+				stem.add ( *at );
+
+			if ( !still )
+				stem.add ( L"\\frame_" ).number ( f + 1 );
+
+			if ( !model_write_passes ( stem.text ( ), buffers, note ) )
+				return false;
+
+		}
+
+		if ( still && ( exr || jpeg ) ) {
+
+			base::list < uint8_t > file;
+			base::writer native;
+
+			if ( exr )
+				render::exr_bytes ( buffers.width, buffers.height, buffers.color.data ( ), settings.exposure, file );
+			else
+				render::jpeg_bytes ( pixels.data ( ), request.width, request.height, request.quality, file );
+
+			disk::native_path ( path, native );
+			disk::make_folders ( native.text ( ) );
+
+			if ( !disk::write_bytes ( native.text ( ), file ) ) {
+
+				note.add ( L"Could not write " ).add ( native.text ( ) );
+
+				return false;
+
+			}
+
+			continue;
 
 		}
 

@@ -91,6 +91,9 @@ namespace models {
 		float color [ 3 ] = { 1.0f, 1.0f, 1.0f };
 		float power = 3.0f;
 		float size = 10.0f;
+		int32_t kind = 0;
+		float cone = 45.0f;
+		float blend = 0.2f;
 		scene_links links;
 
 	};

@@ -31,7 +31,11 @@ namespace render {
 
 	void direct_light ( const trace_scene& scene, const trace_surface& surface, const float* wo, base::random& random, float* out );
 
-	void camera_ray ( const trace_camera& camera, const trace_settings& settings, float x, float y, trace_ray& ray );
+	void camera_ray ( const trace_camera& camera, const trace_settings& settings, float x, float y, base::random& random, trace_ray& ray );
+
+	bool light_sample ( const trace_light& light, const float* point, base::random& random, float* wi, float& distance, float* incoming );
+
+	bool fog_scatter ( const trace_scene& scene, const trace_settings& settings, const trace_ray& ray, float limit, base::random& random, float* throughput, float* radiance, trace_ray& next );
 
 	void trace_path ( const trace_scene& scene, const trace_settings& settings, trace_ray ray, base::random& random, trace_sample_out& out );
 

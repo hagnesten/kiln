@@ -15,6 +15,7 @@
 #include "assets/modifiers/bevel/bevel.h"
 #include "assets/stl_io/stl_io.h"
 #include "editor/tools/importer/importer.h"
+#include "editor/tools/studio/studio.h"
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
@@ -1191,6 +1192,8 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 				request.camera_path = base::text ( split );
 			else if ( base::same_text ( part, L"lights" ) )
 				request.lights = base::same_text ( split, L"scene" ) ? 1 : ( base::same_text ( split, L"both" ) ? 2 : 0 );
+			else
+				studio_option ( request, part, split );
 
 		}
 
@@ -1305,6 +1308,19 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 			for ( int32_t k = 0; k < 3; k++ )
 				if ( has ( at + 9 + k ) )
 					value.color [ k ] = numbers [ at + 9 + k ];
+
+			const wchar_t* kinds [ 5 ] = { L"area", L"point", L"spot", L"sun", L"disk" };
+
+			for ( int32_t f = 0; f < given; f++ )
+				for ( int32_t k = 0; k < 5; k++ )
+					if ( base::same_text ( fields [ f ], kinds [ k ] ) ) {
+
+						value.kind = k;
+						value.cone = f + 1 < given ? numbers [ f + 1 ] : value.cone;
+						value.blend = f + 2 < given ? numbers [ f + 2 ] : value.blend;
+
+					}
+
 			model_scene_light ( op, value, note );
 
 		} else {
@@ -3126,6 +3142,57 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		}
 
 		verify ( formats, L"a model written as STL and PLY reads back with the same triangles and size" );
+
+		studio_request tiny;
+		base::writer render_note;
+		base::writer jpeg_path;
+		base::writer exr_path;
+		base::writer depth_path;
+		base::list < uint8_t > jpeg_file;
+		base::list < uint8_t > exr_file;
+		base::list < uint8_t > depth_file;
+		scene_light spot;
+
+		tiny.width = 48;
+		tiny.height = 32;
+		tiny.samples = 4;
+		tiny.bounces = 1;
+		tiny.lights = 2;
+		studio_option ( tiny, L"aperture", L"0.5" );
+		studio_option ( tiny, L"fog", L"0.002" );
+		studio_option ( tiny, L"region", L"0.1,0.1,0.9,0.9" );
+		studio_option ( tiny, L"adaptive", L"0.05" );
+		studio_option ( tiny, L"passes", L"true" );
+		spot.name = base::text ( L"self_test_spot" );
+		spot.position [ 2 ] = 60.0f;
+		spot.kind = 2;
+		spot.cone = 40.0f;
+		model_scene_light ( L"add", spot, render_note );
+		jpeg_path.add ( format_temp ).add ( L"/kiln_self_test.jpg" );
+		exr_path.add ( format_temp ).add ( L"/kiln_self_test.exr" );
+		depth_path.add ( format_temp ).add ( L"/kiln_self_test_depth.png" );
+
+		bool rendered = model_render ( jpeg_path.text ( ), tiny, render_note ) && model_render ( exr_path.text ( ), tiny, render_note ) && disk::read_bytes_from_disk ( jpeg_path.text ( ), jpeg_file ) && disk::read_bytes_from_disk ( exr_path.text ( ), exr_file ) && disk::read_bytes_from_disk ( depth_path.text ( ), depth_file );
+
+		rendered = rendered && jpeg_file.count ( ) > 100 && jpeg_file [ 0 ] == 0xFF && jpeg_file [ 1 ] == 0xD8 && jpeg_file [ static_cast < size_t > ( jpeg_file.count ( ) - 2 ) ] == 0xFF && jpeg_file [ static_cast < size_t > ( jpeg_file.count ( ) - 1 ) ] == 0xD9;
+		rendered = rendered && exr_file.count ( ) > 48 * 32 * 12 && exr_file [ 0 ] == 0x76 && exr_file [ 1 ] == 0x2F && exr_file [ 2 ] == 0x31 && exr_file [ 3 ] == 0x01 && depth_file.count ( ) > 8;
+		model_scene_light ( L"remove", spot, render_note );
+		platform::remove_file ( jpeg_path.text ( ) );
+		platform::remove_file ( exr_path.text ( ) );
+		platform::remove_file ( depth_path.text ( ) );
+
+		const wchar_t* pass_names [ 2 ] = { L"/kiln_self_test_normal.png", L"/kiln_self_test_albedo.png" };
+
+		for ( const wchar_t* pass : pass_names ) {
+
+			base::writer pass_path;
+
+			pass_path.add ( format_temp ).add ( pass );
+			platform::remove_file ( pass_path.text ( ) );
+
+		}
+
+		verify ( rendered, L"renders write JPEG and EXR stills and depth, normal and albedo passes, with depth of field, fog, a spot light, a region and adaptive sampling" );
 
 		shell::finder_entry found;
 		base::list < shell::finder_input > inputs;

@@ -345,35 +345,13 @@ void render::direct_light ( const trace_scene& scene, const trace_surface& surfa
 
 	for ( const trace_light& light : scene.lights ) {
 
-		float a = random.unit ( );
-		float b = random.unit ( );
-		float target [ 3 ];
+		float wi [ 3 ];
+		float distance = 0.0f;
+		float incoming [ 3 ];
 
-		for ( int32_t k = 0; k < 3; k++ )
-			target [ k ] = light.corner [ k ] + light.edge_u [ k ] * a + light.edge_v [ k ] * b;
-
-		math::vec3 across = math::cross ( math::vec3 ( light.edge_u [ 0 ], light.edge_u [ 1 ], light.edge_u [ 2 ] ), math::vec3 ( light.edge_v [ 0 ], light.edge_v [ 1 ], light.edge_v [ 2 ] ) );
-		float area = math::sqrt ( math::dot ( across, across ) );
-
-		if ( area <= 0.0f )
+		if ( !light_sample ( light, surface.point, random, wi, distance, incoming ) )
 			continue;
 
-		math::vec3 facing = across * ( 1.0f / area );
-		math::vec3 toward ( target [ 0 ] - surface.point [ 0 ], target [ 1 ] - surface.point [ 1 ], target [ 2 ] - surface.point [ 2 ] );
-		float distance_squared = math::dot ( toward, toward );
-		float distance = math::sqrt ( distance_squared );
-
-		if ( distance < 1e-4f )
-			continue;
-
-		toward = toward * ( 1.0f / distance );
-
-		float cos_light = -math::dot ( facing, toward );
-
-		if ( cos_light <= 0.0f )
-			continue;
-
-		float wi [ 3 ] = { toward.x, toward.y, toward.z };
 		float value [ 3 ];
 		float pdf = 0.0f;
 
@@ -397,19 +375,252 @@ void render::direct_light ( const trace_scene& scene, const trace_surface& surfa
 		if ( trace_any ( scene, shadow ) )
 			continue;
 
-		float scale = cos_light * area / distance_squared;
-
 		for ( int32_t k = 0; k < 3; k++ )
-			out [ k ] += light.radiance [ k ] * value [ k ] * scale;
+			out [ k ] += incoming [ k ] * value [ k ];
 
 	}
 
 }
 
-void render::camera_ray ( const trace_camera& camera, const trace_settings& settings, float x, float y, trace_ray& ray ) {
+bool render::light_sample ( const trace_light& light, const float* point, base::random& random, float* wi, float& distance, float* incoming ) {
 
-	math::vec3 eye ( camera.eye [ 0 ], camera.eye [ 1 ], camera.eye [ 2 ] );
-	math::vec3 forward = math::normalize ( math::vec3 ( camera.target [ 0 ], camera.target [ 1 ], camera.target [ 2 ] ) - eye );
+	math::vec3 from ( point [ 0 ], point [ 1 ], point [ 2 ] );
+	math::vec3 aim ( light.direction [ 0 ], light.direction [ 1 ], light.direction [ 2 ] );
+
+	if ( light.kind == light_kind::SUN ) {
+
+		math::vec3 toward = math::normalize ( aim * -1.0f );
+
+		if ( light.radius > 0.0f ) {
+
+			math::vec3 helper = math::abs ( toward.z ) < 0.9f ? math::vec3 ( 0.0f, 0.0f, 1.0f ) : math::vec3 ( 1.0f, 0.0f, 0.0f );
+			math::vec3 side = math::normalize ( math::cross ( toward, helper ) );
+			math::vec3 up = math::cross ( side, toward );
+			float spread = light.radius * math::sqrt ( random.unit ( ) );
+			float sine = 0.0f;
+			float cosine = 1.0f;
+
+			math::sin_cos ( 6.28318531f * random.unit ( ), sine, cosine );
+			toward = math::normalize ( toward + side * ( cosine * spread ) + up * ( sine * spread ) );
+
+		}
+
+		wi [ 0 ] = toward.x;
+		wi [ 1 ] = toward.y;
+		wi [ 2 ] = toward.z;
+		distance = trace_far;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			incoming [ k ] = light.radiance [ k ];
+
+		return true;
+
+	}
+
+	math::vec3 target;
+	float scale = 1.0f;
+
+	if ( light.kind == light_kind::AREA || light.kind == light_kind::DISK ) {
+
+		math::vec3 facing;
+		float area = 0.0f;
+
+		if ( light.kind == light_kind::AREA ) {
+
+			float a = random.unit ( );
+			float b = random.unit ( );
+			math::vec3 across = math::cross ( math::vec3 ( light.edge_u [ 0 ], light.edge_u [ 1 ], light.edge_u [ 2 ] ), math::vec3 ( light.edge_v [ 0 ], light.edge_v [ 1 ], light.edge_v [ 2 ] ) );
+
+			area = math::sqrt ( math::dot ( across, across ) );
+
+			if ( area <= 0.0f )
+				return false;
+
+			facing = across * ( 1.0f / area );
+			target = math::vec3 ( light.corner [ 0 ] + light.edge_u [ 0 ] * a + light.edge_v [ 0 ] * b, light.corner [ 1 ] + light.edge_u [ 1 ] * a + light.edge_v [ 1 ] * b, light.corner [ 2 ] + light.edge_u [ 2 ] * a + light.edge_v [ 2 ] * b );
+
+		} else {
+
+			facing = math::normalize ( aim );
+
+			math::vec3 helper = math::abs ( facing.z ) < 0.9f ? math::vec3 ( 0.0f, 0.0f, 1.0f ) : math::vec3 ( 1.0f, 0.0f, 0.0f );
+			math::vec3 side = math::normalize ( math::cross ( facing, helper ) );
+			math::vec3 up = math::cross ( side, facing );
+			float r = light.radius * math::sqrt ( random.unit ( ) );
+			float sine = 0.0f;
+			float cosine = 1.0f;
+
+			math::sin_cos ( 6.28318531f * random.unit ( ), sine, cosine );
+			target = math::vec3 ( light.position [ 0 ], light.position [ 1 ], light.position [ 2 ] ) + side * ( cosine * r ) + up * ( sine * r );
+			area = 3.14159265f * light.radius * light.radius;
+
+			if ( area <= 0.0f )
+				return false;
+
+		}
+
+		math::vec3 toward = target - from;
+		float distance_squared = math::dot ( toward, toward );
+
+		distance = math::sqrt ( distance_squared );
+
+		if ( distance < 1e-4f )
+			return false;
+
+		toward = toward * ( 1.0f / distance );
+
+		float cos_light = -math::dot ( facing, toward );
+
+		if ( cos_light <= 0.0f )
+			return false;
+
+		wi [ 0 ] = toward.x;
+		wi [ 1 ] = toward.y;
+		wi [ 2 ] = toward.z;
+		scale = cos_light * area / distance_squared;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			incoming [ k ] = light.radiance [ k ] * scale;
+
+		return true;
+
+	}
+
+	math::vec3 jitter ( 0.0f, 0.0f, 0.0f );
+
+	if ( light.radius > 0.0f ) {
+
+		for ( int32_t tries = 0; tries < 8; tries++ ) {
+
+			jitter = math::vec3 ( random.unit ( ) * 2.0f - 1.0f, random.unit ( ) * 2.0f - 1.0f, random.unit ( ) * 2.0f - 1.0f );
+
+			if ( math::dot ( jitter, jitter ) <= 1.0f )
+				break;
+
+		}
+
+		jitter = jitter * light.radius;
+
+	}
+
+	target = math::vec3 ( light.position [ 0 ], light.position [ 1 ], light.position [ 2 ] ) + jitter;
+
+	math::vec3 toward = target - from;
+	float distance_squared = math::dot ( toward, toward );
+
+	distance = math::sqrt ( distance_squared );
+
+	if ( distance < 1e-4f )
+		return false;
+
+	toward = toward * ( 1.0f / distance );
+	scale = 1.0f / distance_squared;
+
+	if ( light.kind == light_kind::SPOT ) {
+
+		float along = -math::dot ( toward, math::normalize ( aim ) );
+		float outer = math::cos ( light.cone * 0.5f );
+		float inner = math::cos ( light.cone * 0.5f * ( 1.0f - base::clamp ( light.blend, 0.0f, 1.0f ) ) );
+		float t = inner > outer ? base::clamp ( ( along - outer ) / ( inner - outer ), 0.0f, 1.0f ) : ( along >= outer ? 1.0f : 0.0f );
+
+		scale *= t * t * ( 3.0f - 2.0f * t );
+
+		if ( scale <= 0.0f )
+			return false;
+
+	}
+
+	wi [ 0 ] = toward.x;
+	wi [ 1 ] = toward.y;
+	wi [ 2 ] = toward.z;
+
+	for ( int32_t k = 0; k < 3; k++ )
+		incoming [ k ] = light.radiance [ k ] * scale;
+
+	return true;
+
+}
+
+bool render::fog_scatter ( const trace_scene& scene, const trace_settings& settings, const trace_ray& ray, float limit, base::random& random, float* throughput, float* radiance, trace_ray& next ) {
+
+	if ( settings.fog_density <= 0.0f )
+		return false;
+
+	float travel = -math::log ( base::max ( 1.0f - random.unit ( ), 1e-7f ) ) / settings.fog_density;
+
+	if ( travel >= limit )
+		return false;
+
+	float point [ 3 ];
+
+	for ( int32_t k = 0; k < 3; k++ )
+		point [ k ] = ray.origin [ k ] + ray.direction [ k ] * travel;
+
+	if ( point [ 2 ] > settings.fog_height )
+		return false;
+
+	for ( int32_t k = 0; k < 3; k++ )
+		throughput [ k ] *= settings.fog_color [ k ];
+
+	for ( const trace_light& light : scene.lights ) {
+
+		float wi [ 3 ];
+		float distance = 0.0f;
+		float incoming [ 3 ];
+
+		if ( !light_sample ( light, point, random, wi, distance, incoming ) )
+			continue;
+
+		trace_ray shadow;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			shadow.origin [ k ] = point [ k ];
+			shadow.direction [ k ] = wi [ k ];
+
+		}
+
+		shadow.limit = distance - trace_offset * 2.0f;
+		prepare_ray ( shadow );
+
+		if ( trace_any ( scene, shadow ) )
+			continue;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			radiance [ k ] += throughput [ k ] * incoming [ k ] * 0.0795774715f;
+
+	}
+
+	float z = random.unit ( ) * 2.0f - 1.0f;
+	float r = math::sqrt ( base::max ( 1.0f - z * z, 0.0f ) );
+	float sine = 0.0f;
+	float cosine = 1.0f;
+
+	math::sin_cos ( 6.28318531f * random.unit ( ), sine, cosine );
+	next = trace_ray ( );
+
+	for ( int32_t k = 0; k < 3; k++ )
+		next.origin [ k ] = point [ k ];
+
+	next.direction [ 0 ] = r * cosine;
+	next.direction [ 1 ] = r * sine;
+	next.direction [ 2 ] = z;
+	prepare_ray ( next );
+
+	return true;
+
+}
+
+void render::camera_ray ( const trace_camera& camera, const trace_settings& settings, float x, float y, base::random& random, trace_ray& ray ) {
+
+	float time = camera.moving ? random.unit ( ) : 0.0f;
+	math::vec3 eye ( camera.eye [ 0 ] + ( camera.eye_end [ 0 ] - camera.eye [ 0 ] ) * time, camera.eye [ 1 ] + ( camera.eye_end [ 1 ] - camera.eye [ 1 ] ) * time, camera.eye [ 2 ] + ( camera.eye_end [ 2 ] - camera.eye [ 2 ] ) * time );
+	math::vec3 aim ( camera.target [ 0 ] + ( camera.target_end [ 0 ] - camera.target [ 0 ] ) * time, camera.target [ 1 ] + ( camera.target_end [ 1 ] - camera.target [ 1 ] ) * time, camera.target [ 2 ] + ( camera.target_end [ 2 ] - camera.target [ 2 ] ) * time );
+
+	if ( !camera.moving )
+		aim = math::vec3 ( camera.target [ 0 ], camera.target [ 1 ], camera.target [ 2 ] );
+
+	math::vec3 forward = math::normalize ( aim - eye );
 	math::vec3 right = math::normalize ( math::cross ( forward, math::vec3 ( camera.up [ 0 ], camera.up [ 1 ], camera.up [ 2 ] ) ) );
 	math::vec3 up = math::cross ( right, forward );
 	float sine = 0.0f;
@@ -422,12 +633,28 @@ void render::camera_ray ( const trace_camera& camera, const trace_settings& sett
 	float px = ( 2.0f * x / static_cast < float > ( settings.width ) - 1.0f ) * half * aspect;
 	float py = ( 1.0f - 2.0f * y / static_cast < float > ( settings.height ) ) * half;
 	math::vec3 direction = math::normalize ( forward + right * px + up * py );
+	math::vec3 origin = eye;
+
+	if ( camera.aperture > 0.0f ) {
+
+		math::vec3 to_aim = aim - eye;
+		float focus = camera.focus > 0.0f ? camera.focus : math::sqrt ( math::dot ( to_aim, to_aim ) );
+		float along = math::dot ( direction, forward );
+		math::vec3 focal = eye + direction * ( focus / base::max ( along, 1e-4f ) );
+		float radius = camera.aperture * math::sqrt ( random.unit ( ) );
+		float sine = 0.0f;
+		float cosine = 1.0f;
+
+		math::sin_cos ( 6.28318531f * random.unit ( ), sine, cosine );
+		origin = eye + right * ( cosine * radius ) + up * ( sine * radius );
+		direction = math::normalize ( focal - origin );
+
+	}
 
 	ray = trace_ray ( );
-
-	for ( int32_t k = 0; k < 3; k++ )
-		ray.origin [ k ] = camera.eye [ k ];
-
+	ray.origin [ 0 ] = origin.x;
+	ray.origin [ 1 ] = origin.y;
+	ray.origin [ 2 ] = origin.z;
 	ray.direction [ 0 ] = direction.x;
 	ray.direction [ 1 ] = direction.y;
 	ray.direction [ 2 ] = direction.z;
@@ -445,8 +672,37 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 	for ( int32_t bounce = 0; bounce <= settings.bounces; bounce++ ) {
 
 		trace_surface surface;
+		bool hit = surface_at ( scene, settings, ray, surface );
 
-		if ( !surface_at ( scene, settings, ray, surface ) ) {
+		if ( settings.fog_density > 0.0f ) {
+
+			float limit = trace_far;
+
+			if ( hit )
+				limit = math::sqrt ( ( surface.point [ 0 ] - ray.origin [ 0 ] ) * ( surface.point [ 0 ] - ray.origin [ 0 ] ) + ( surface.point [ 1 ] - ray.origin [ 1 ] ) * ( surface.point [ 1 ] - ray.origin [ 1 ] ) + ( surface.point [ 2 ] - ray.origin [ 2 ] ) * ( surface.point [ 2 ] - ray.origin [ 2 ] ) );
+
+			trace_ray next;
+
+			if ( fog_scatter ( scene, settings, ray, limit, random, throughput, out.radiance, next ) ) {
+
+				if ( bounce == 0 ) {
+
+					out.background = false;
+
+					for ( int32_t k = 0; k < 3; k++ )
+						out.albedo [ k ] = settings.fog_color [ k ];
+
+				}
+
+				ray = next;
+
+				continue;
+
+			}
+
+		}
+
+		if ( !hit ) {
 
 			float sky [ 3 ];
 

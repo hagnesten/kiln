@@ -16,7 +16,10 @@ void render::trace_rows ( trace_job& job ) {
 	const trace_settings& settings = *job.settings;
 	trace_buffers& buffers = *job.buffers;
 	int32_t samples = base::max ( settings.samples, 1 );
-	float share = 1.0f / static_cast < float > ( samples );
+	int32_t low_x = static_cast < int32_t > ( base::clamp ( settings.region.low [ 0 ], 0.0f, 1.0f ) * static_cast < float > ( settings.width ) );
+	int32_t high_x = static_cast < int32_t > ( base::clamp ( settings.region.high [ 0 ], 0.0f, 1.0f ) * static_cast < float > ( settings.width ) + 0.999f );
+	int32_t low_y = static_cast < int32_t > ( base::clamp ( settings.region.low [ 1 ], 0.0f, 1.0f ) * static_cast < float > ( settings.height ) );
+	int32_t high_y = static_cast < int32_t > ( base::clamp ( settings.region.high [ 1 ], 0.0f, 1.0f ) * static_cast < float > ( settings.height ) + 0.999f );
 
 	for ( ;; ) {
 
@@ -27,6 +30,24 @@ void render::trace_rows ( trace_job& job ) {
 
 		for ( int32_t x = 0; x < settings.width; x++ ) {
 
+			size_t at = static_cast < size_t > ( y ) * static_cast < size_t > ( settings.width ) + static_cast < size_t > ( x );
+
+			if ( x < low_x || x >= high_x || y < low_y || y >= high_y ) {
+
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					buffers.color [ at * 3 + static_cast < size_t > ( k ) ] = settings.background [ k ];
+					buffers.albedo [ at * 3 + static_cast < size_t > ( k ) ] = settings.background [ k ];
+					buffers.normal [ at * 3 + static_cast < size_t > ( k ) ] = 0.0f;
+
+				}
+
+				buffers.depth [ at ] = 0.0f;
+
+				continue;
+
+			}
+
 			base::random random;
 			uint64_t key = settings.seed * 0x9E3779B97F4A7C15ull + static_cast < uint64_t > ( y ) * 0x100000001B3ull + static_cast < uint64_t > ( x ) * 0xC2B2AE3D27D4EB4Full;
 
@@ -36,6 +57,9 @@ void render::trace_rows ( trace_job& job ) {
 			float albedo [ 3 ] = { };
 			float normal [ 3 ] = { };
 			float depth = 0.0f;
+			double sum = 0.0;
+			double squares = 0.0;
+			int32_t taken = 0;
 
 			for ( int32_t s = 0; s < samples; s++ ) {
 
@@ -44,22 +68,53 @@ void render::trace_rows ( trace_job& job ) {
 				float jx = ( static_cast < float > ( s % 4 ) + random.unit ( ) ) * 0.25f;
 				float jy = ( static_cast < float > ( ( s / 4 ) % 4 ) + random.unit ( ) ) * 0.25f;
 
-				camera_ray ( *job.camera, settings, static_cast < float > ( x ) + jx, static_cast < float > ( y ) + jy, ray );
+				camera_ray ( *job.camera, settings, static_cast < float > ( x ) + jx, static_cast < float > ( y ) + jy, random, ray );
 				trace_path ( *job.scene, settings, ray, random, sample );
 
 				for ( int32_t k = 0; k < 3; k++ ) {
 
-					color [ k ] += sample.radiance [ k ] * share;
-					albedo [ k ] += sample.albedo [ k ] * share;
-					normal [ k ] += sample.normal [ k ] * share;
+					color [ k ] += math::finite ( sample.radiance [ k ] ) ? sample.radiance [ k ] : 0.0f;
+					albedo [ k ] += sample.albedo [ k ];
+					normal [ k ] += sample.normal [ k ];
 
 				}
 
-				depth += sample.depth * share;
+				depth += sample.depth;
+				taken++;
+
+				double light = static_cast < double > ( sample.radiance [ 0 ] * 0.2126f + sample.radiance [ 1 ] * 0.7152f + sample.radiance [ 2 ] * 0.0722f );
+
+				if ( math::finite ( static_cast < float > ( light ) ) ) {
+
+					sum += light;
+					squares += light * light;
+
+				}
+
+				if ( settings.adaptive > 0.0f && taken >= settings.adaptive_least && taken % 8 == 0 ) {
+
+					double mean = sum / taken;
+					double variance = base::max ( squares / taken - mean * mean, 0.0 );
+					double error = math::sqrt ( static_cast < float > ( variance / taken ) );
+
+					if ( error / base::max ( mean, 0.002 ) < static_cast < double > ( settings.adaptive ) )
+						break;
+
+				}
 
 			}
 
-			size_t at = static_cast < size_t > ( y ) * static_cast < size_t > ( settings.width ) + static_cast < size_t > ( x );
+			float share = 1.0f / static_cast < float > ( base::max ( taken, 1 ) );
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				color [ k ] *= share;
+				albedo [ k ] *= share;
+				normal [ k ] *= share;
+
+			}
+
+			depth *= share;
 
 			for ( int32_t k = 0; k < 3; k++ ) {
 

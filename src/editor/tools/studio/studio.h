@@ -29,6 +29,10 @@ namespace models {
 
 	void parse_studio_finishes ( const wchar_t* text, base::list < studio_finish >& out );
 
+	bool studio_option ( studio_request& request, const wchar_t* key, const wchar_t* value );
+
+	extern const wchar_t* const studio_option_keys [ 10 ];
+
 	bool load_studio_png ( const wchar_t* path, int32_t& width, int32_t& height, base::list < uint8_t >& rgba );
 
 	void studio_light ( render::trace_scene& scene, const float* center, const float* from, float width, float height, const float* color, float irradiance );

@@ -320,10 +320,12 @@
     <ClCompile Include="src\platform\x11\request\request.cpp" />
     <ClCompile Include="src\render\camera\camera.cpp" />
     <ClCompile Include="src\render\canvas\canvas.cpp" />
+    <ClCompile Include="src\render\exr\exr.cpp" />
     <ClCompile Include="src\render\gpu\gpu.cpp" />
     <ClCompile Include="src\render\h264\h264.cpp" />
     <ClCompile Include="src\render\h264_decode\h264_decode.cpp" />
     <ClCompile Include="src\render\h264_encode\h264_encode.cpp" />
+    <ClCompile Include="src\render\jpeg\jpeg.cpp" />
     <ClCompile Include="src\render\png\png.cpp" />
     <ClCompile Include="src\render\raster\raster.cpp" />
     <ClCompile Include="src\render\software\software.cpp" />
@@ -671,11 +673,13 @@
     <ClInclude Include="src\render\canvas\canvas.h" />
     <ClInclude Include="src\render\colors\colors.h" />
     <ClInclude Include="src\render\commands\commands.h" />
+    <ClInclude Include="src\render\exr\exr.h" />
     <ClInclude Include="src\render\fonts\fonts.h" />
     <ClInclude Include="src\render\gpu\gpu.h" />
     <ClInclude Include="src\render\h264\h264.h" />
     <ClInclude Include="src\render\h264_decode\h264_decode.h" />
     <ClInclude Include="src\render\h264_encode\h264_encode.h" />
+    <ClInclude Include="src\render\jpeg\jpeg.h" />
     <ClInclude Include="src\render\png\png.h" />
     <ClInclude Include="src\render\raster\raster.h" />
     <ClInclude Include="src\render\software\software.h" />
