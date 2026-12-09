@@ -173,6 +173,44 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 		for ( int32_t k = 0; k < 3; k++ )
 			out.subsurface_color [ k ] = material.subsurface_color [ k ];
 
+		if ( material.shader >= 0 && material.shader < scene.shaders.count ( ) ) {
+
+			assets::shader_point point;
+			assets::shader_result result;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				point.position [ k ] = out.point [ k ];
+				point.normal [ k ] = out.normal [ k ];
+				point.view [ k ] = walk.direction [ k ];
+
+			}
+
+			point.uv [ 0 ] = uv [ 0 ];
+			point.uv [ 1 ] = uv [ 1 ];
+
+			if ( assets::shader_run ( scene.shaders [ static_cast < size_t > ( material.shader ) ], point, result ) ) {
+
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					if ( result.has [ 0 ] )
+						out.albedo [ k ] = result.color [ k ] * texel [ k ];
+
+					if ( result.has [ 3 ] )
+						out.emission [ k ] = result.emission [ k ];
+
+				}
+
+				if ( result.has [ 1 ] )
+					out.roughness = result.roughness;
+
+				if ( result.has [ 2 ] )
+					out.metallic = result.metallic;
+
+			}
+
+		}
+
 		return true;
 
 	}

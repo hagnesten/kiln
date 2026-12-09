@@ -2,6 +2,7 @@
 
 #include "base/types/types.h"
 #include "base/list/list.h"
+#include "assets/shader_nodes/shader_nodes.h"
 
 namespace render {
 
@@ -39,6 +40,7 @@ namespace render {
 		float anisotropy = 0.0f;
 		float subsurface = 0.0f;
 		float subsurface_color [ 3 ] = { 1.0f, 0.4f, 0.3f };
+		int32_t shader = -1;
 
 	};
 
@@ -160,6 +162,7 @@ namespace render {
 		base::list < int32_t > triangle_materials;
 		base::list < trace_material > materials;
 		base::list < trace_texture > textures;
+		base::list < assets::shader_program > shaders;
 		base::list < trace_light > lights;
 		base::list < trace_node > nodes;
 		base::list < int32_t > order;
