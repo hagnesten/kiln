@@ -3,6 +3,8 @@
 #include "editor/tools/material_slots/material_slots.h"
 #include "editor/views/skeleton/skeleton.h"
 #include "render/trace/bvh/bvh.h"
+#include "editor/shared/disk/disk.h"
+#include "loader/images/images.h"
 #include "render/trace/scene/scene.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -156,7 +158,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 	}
 
-	if ( base::same_text ( verb, L"on" ) || base::same_text ( verb, L"toggle" ) || base::same_text ( verb, L"dab" ) || base::same_text ( verb, L"lift" ) || base::same_text ( verb, L"stencil_clear" ) || base::same_text ( verb, L"stencil_invert" ) ) {
+	if ( base::same_text ( verb, L"on" ) || base::same_text ( verb, L"toggle" ) || base::same_text ( verb, L"dab" ) || base::same_text ( verb, L"lift" ) || base::same_text ( verb, L"stencil_clear" ) || base::same_text ( verb, L"stencil_invert" ) || base::same_text ( verb, L"stencil_image" ) ) {
 
 		if ( model.blocks.empty ( ) || model_mesh.vertices.empty ( ) ) {
 
@@ -213,6 +215,44 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 		}
 
+		if ( base::same_text ( verb, L"stencil_image" ) ) {
+
+			assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
+			size_t texels = static_cast < size_t > ( canvas.size ) * static_cast < size_t > ( canvas.size );
+			base::list < uint8_t > bytes;
+			base::writer native;
+			loader::picture picture;
+
+			if ( at && *at )
+				disk::native_path ( at, native );
+
+			if ( !at || !*at || !disk::read_bytes_from_disk ( native.text ( ), bytes ) || !loader::decode_png ( bytes.data ( ), static_cast < uint64_t > ( bytes.count ( ) ), picture ) || picture.width < 1 || picture.height < 1 ) {
+
+				note.add ( L"Give at as the path of a .png: white parts take paint, black parts are protected, greys in between." );
+
+				return false;
+
+			}
+
+			canvas.mask.fill ( texels, 1.0f );
+
+			for ( int32_t y = 0; y < canvas.size; y++ )
+				for ( int32_t x = 0; x < canvas.size; x++ ) {
+
+					int32_t px = base::min ( x * picture.width / canvas.size, picture.width - 1 );
+					int32_t py = base::min ( y * picture.height / canvas.size, picture.height - 1 );
+					const uint8_t* texel = picture.bgra.data ( ) + ( static_cast < size_t > ( py ) * static_cast < size_t > ( picture.width ) + static_cast < size_t > ( px ) ) * 4;
+
+					canvas.mask [ static_cast < size_t > ( y ) * static_cast < size_t > ( canvas.size ) + static_cast < size_t > ( x ) ] = ( texel [ 0 ] * 0.0722f + texel [ 1 ] * 0.7152f + texel [ 2 ] * 0.2126f ) / 255.0f;
+
+				}
+
+			model_show_canvas ( canvas );
+			note.add ( L"The stencil comes from " ).add ( at ).add ( L": white takes paint, black is protected" );
+
+			return true;
+
+		}
 		if ( base::same_text ( verb, L"stencil_clear" ) || base::same_text ( verb, L"stencil_invert" ) ) {
 
 			assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
@@ -279,7 +319,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 	}
 
-	note.add ( L"Paint brush ops: on, off, toggle, set, dab, lift, stencil_clear, stencil_invert, modes, state." );
+	note.add ( L"Paint brush ops: on, off, toggle, set, dab, lift, stencil_clear, stencil_invert, stencil_image, modes, state." );
 
 	return false;
 

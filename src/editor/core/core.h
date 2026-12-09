@@ -1027,6 +1027,8 @@ namespace models {
 
 		bool model_tex_uv_painting = false;
 
+		plugin::field model_tex_stencil_field;
+
 		int32_t model_handle_drag = -1;
 
 		float model_handle_plane [ 4 ] = { };

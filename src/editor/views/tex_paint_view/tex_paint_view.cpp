@@ -372,6 +372,16 @@ float models::editor::draw_tex_panel ( math::rect area, float y ) {
 	}
 
 	y += 34.0f;
+	float stencil_w = right - left - 116.0f;
+	uint64_t stencil_id = make_id ( "model_tex_stencil_image" );
+
+	text_field ( make_id ( "model_tex_stencil_path" ), model_tex_stencil_field, math::rect ( left, y, stencil_w, 26.0f ), L"Stencil image .png", icons::FOLDER, render::font::SMALL );
+
+	if ( button ( stencil_id, math::rect ( left + stencil_w + 4.0f, y, 112.0f, 26.0f ), L"Stencil image", 0, false ) && model_tex_stencil_field.length )
+		model_paint_brush ( L"stencil_image", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, model_tex_stencil_field.text, note );
+
+	tip ( stencil_id, L"Use a picture as the stencil: its white parts take paint and its black parts are protected", math::rect ( left + stencil_w + 4.0f, y, 112.0f, 26.0f ) );
+	y += 34.0f;
 	if ( button ( make_id ( "model_tex_off" ), math::rect ( left, y, right - left, 26.0f ), L"Stop painting", icons::CLOSE, false ) )
 		model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, note );
 
