@@ -193,7 +193,13 @@ bool models::editor::model_material_set ( const wchar_t* op, const pbr_material&
 	for ( pbr_material& item : model_pbr )
 		if ( base::same_text ( item.match.get ( ), value.match.get ( ) ) ) {
 
+			assets::node_graph kept = item.shader;
+
 			item = value;
+
+			if ( value.shader.nodes.empty ( ) )
+				item.shader = kept;
+
 			note.add ( L"Material " ).add ( value.match.get ( ) ).add ( L" updated" );
 			redraw ( 2 );
 

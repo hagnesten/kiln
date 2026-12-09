@@ -323,6 +323,8 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 
 			}
 
+			material.shader = model_shader_program ( item, scene );
+
 		}
 
 		bool plain = finish && base::same_text ( finish->image.get ( ), L"-" );
@@ -433,6 +435,8 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 					material.subsurface_color [ k ] = item.subsurface_color [ k ];
 
 				}
+
+				material.shader = model_shader_program ( item, scene );
 
 			}
 

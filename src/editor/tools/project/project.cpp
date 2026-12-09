@@ -3,6 +3,7 @@
 #include "editor/tools/bone_constraints/bone_constraints.h"
 #include "editor/tools/compositor_ops/compositor_ops.h"
 #include "assets/compositor/compositor.h"
+#include "assets/shader_nodes/shader_nodes.h"
 #include "editor/tools/paint/paint.h"
 #include "editor/tools/game_clips/game_clips.h"
 #include "editor/shared/disk/disk.h"
@@ -217,6 +218,9 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 		project_number ( out, item, L"subsurface", material.subsurface );
 		project_vector ( out, item, L"subsurface_color", material.subsurface_color, 3 );
 
+		if ( material.shader.nodes.count ( ) > 1 )
+			write_project_graph ( out, item, L"shader_nodes", L"shader_links", material.shader, assets::shader_kinds );
+
 	}
 
 	int32_t cameras = project_add ( out, root, assets::kv3_kind::ARRAY, L"cameras" );
@@ -279,33 +283,8 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	}
 
-	if ( owner.model_compositor_ready && !compositor_is_plain ( owner.model_compositor ) ) {
-
-		int32_t nodes = project_add ( out, root, assets::kv3_kind::ARRAY, L"compositor_nodes" );
-		base::list < float > links;
-
-		for ( const assets::graph_node& item : owner.model_compositor.nodes ) {
-
-			int32_t entry = project_add ( out, nodes, assets::kv3_kind::OBJECT, nullptr );
-			float place [ 2 ] = { item.x, item.y };
-
-			project_text ( out, entry, L"kind", assets::comp_kinds [ item.kind ].name );
-			project_vector ( out, entry, L"place", place, 2 );
-			project_vector ( out, entry, L"values", item.values, assets::node_value_count );
-
-		}
-
-		for ( const assets::graph_link& link : owner.model_compositor.links ) {
-
-			links.push ( static_cast < float > ( link.from ) );
-			links.push ( static_cast < float > ( link.to ) );
-			links.push ( static_cast < float > ( link.socket ) );
-
-		}
-
-		project_floats ( out, root, L"compositor_links", links );
-
-	}
+	if ( owner.model_compositor_ready && !compositor_is_plain ( owner.model_compositor ) )
+		write_project_graph ( out, root, L"compositor_nodes", L"compositor_links", owner.model_compositor, assets::comp_kinds );
 
 	if ( !owner.model_strokes.empty ( ) ) {
 
@@ -622,36 +601,12 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 
 	resolve_linked ( note );
 	assets::comp_default_graph ( model_compositor );
+	model_shader_material = -1;
+	model_node_target = 0;
 	model_compositor_ready = true;
 	model_node_pick = -1;
 
-	if ( project_list_count ( tree, L"compositor_nodes" ) > 0 ) {
-
-		base::list < float > links;
-
-		model_compositor = assets::node_graph ( );
-
-		for ( int32_t n = 0; n < project_list_count ( tree, L"compositor_nodes" ); n++ ) {
-
-			int32_t item = project_list_item ( tree, L"compositor_nodes", n );
-			int32_t kind = assets::graph_find_kind ( assets::comp_kinds, assets::comp_kind_count, assets::tree_string ( tree, item, L"kind" ) );
-			float place [ 2 ] = { };
-
-			read_project_vector ( tree, item, L"place", place, 2 );
-
-			int32_t made = assets::graph_add ( model_compositor, assets::comp_kinds, assets::comp_kind_count, kind < 0 ? static_cast < int32_t > ( assets::comp_kind::RENDER ) : kind, place [ 0 ], place [ 1 ] );
-
-			if ( made >= 0 )
-				read_project_vector ( tree, item, L"values", model_compositor.nodes [ static_cast < size_t > ( made ) ].values, assets::node_value_count );
-
-		}
-
-		read_project_floats ( tree, tree.root, L"compositor_links", links );
-
-		for ( int32_t l = 0; l + 2 < links.count ( ); l += 3 )
-			assets::graph_connect ( model_compositor, assets::comp_kinds, static_cast < int32_t > ( links [ static_cast < size_t > ( l ) ] ), static_cast < int32_t > ( links [ static_cast < size_t > ( l + 1 ) ] ), static_cast < int32_t > ( links [ static_cast < size_t > ( l + 2 ) ] ) );
-
-	}
+	read_project_graph ( tree, tree.root, L"compositor_nodes", L"compositor_links", model_compositor, assets::comp_kinds, assets::comp_kind_count );
 
 	model_strokes.clear ( );
 

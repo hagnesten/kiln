@@ -6,6 +6,7 @@
 #include "assets/modifiers/modifier_types/modifier_types.h"
 #include "assets/simulate/sim_types/sim_types.h"
 #include "assets/anim_curve/anim_curve.h"
+#include "assets/node_graph/node_graph.h"
 
 namespace models {
 
@@ -80,6 +81,7 @@ namespace models {
 		float anisotropy = 0.0f;
 		float subsurface = 0.0f;
 		float subsurface_color [ 3 ] = { 1.0f, 0.4f, 0.3f };
+		assets::node_graph shader;
 
 	};
 

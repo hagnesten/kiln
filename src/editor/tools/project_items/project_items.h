@@ -17,6 +17,10 @@ namespace models {
 
 	void write_project_object ( assets::kv3_tree& tree, int32_t objects, const scene_object& object );
 
+	void write_project_graph ( assets::kv3_tree& tree, int32_t parent, const wchar_t* nodes_key, const wchar_t* links_key, const assets::node_graph& graph, const assets::node_kind_info* kinds );
+
+	bool read_project_graph ( const assets::kv3_tree& tree, int32_t parent, const wchar_t* nodes_key, const wchar_t* links_key, assets::node_graph& graph, const assets::node_kind_info* kinds, int32_t kind_count );
+
 	bool read_project_file ( const wchar_t* path, assets::kv3_tree& tree );
 
 	int32_t project_list_count ( const assets::kv3_tree& tree, const wchar_t* key );

@@ -5,6 +5,7 @@
 #include "assets/kv3_writer/kv3_writer.h"
 #include "assets/modifiers/stack/stack.h"
 #include "assets/simulate/sim_table/sim_table.h"
+#include "assets/shader_nodes/shader_nodes.h"
 #include "base/strings/strings.h"
 
 void models::read_project_material ( const assets::kv3_tree& tree, int32_t item, pbr_material& made ) {
@@ -24,6 +25,7 @@ void models::read_project_material ( const assets::kv3_tree& tree, int32_t item,
 	made.anisotropy = static_cast < float > ( assets::tree_number ( tree, item, L"anisotropy", 0.0 ) );
 	made.subsurface = static_cast < float > ( assets::tree_number ( tree, item, L"subsurface", 0.0 ) );
 	read_project_vector ( tree, item, L"subsurface_color", made.subsurface_color, 3 );
+	read_project_graph ( tree, item, L"shader_nodes", L"shader_links", made.shader, assets::shader_kinds, assets::shader_kind_count );
 
 }
 
@@ -301,6 +303,68 @@ bool models::read_project_file ( const wchar_t* path, assets::kv3_tree& tree ) {
 	disk::native_path ( path, native );
 
 	return disk::read_bytes_from_disk ( native.text ( ), bytes ) && assets::parse_kv3 ( bytes.data ( ), static_cast < uint64_t > ( bytes.count ( ) ), document ) && assets::tree_from_document ( document, tree ) && assets::tree_number ( tree, tree.root, L"kiln_project", 0.0 ) >= 1.0;
+
+}
+
+void models::write_project_graph ( assets::kv3_tree& tree, int32_t parent, const wchar_t* nodes_key, const wchar_t* links_key, const assets::node_graph& graph, const assets::node_kind_info* kinds ) {
+
+	int32_t nodes = project_add ( tree, parent, assets::kv3_kind::ARRAY, nodes_key );
+	base::list < float > links;
+
+	for ( const assets::graph_node& item : graph.nodes ) {
+
+		int32_t entry = project_add ( tree, nodes, assets::kv3_kind::OBJECT, nullptr );
+		float place [ 2 ] = { item.x, item.y };
+
+		project_text ( tree, entry, L"kind", kinds [ item.kind ].name );
+		project_vector ( tree, entry, L"place", place, 2 );
+		project_vector ( tree, entry, L"values", item.values, assets::node_value_count );
+
+	}
+
+	for ( const assets::graph_link& link : graph.links ) {
+
+		links.push ( static_cast < float > ( link.from ) );
+		links.push ( static_cast < float > ( link.to ) );
+		links.push ( static_cast < float > ( link.socket ) );
+
+	}
+
+	project_floats ( tree, parent, links_key, links );
+
+}
+
+bool models::read_project_graph ( const assets::kv3_tree& tree, int32_t parent, const wchar_t* nodes_key, const wchar_t* links_key, assets::node_graph& graph, const assets::node_kind_info* kinds, int32_t kind_count ) {
+
+	int32_t list = assets::tree_child ( tree, parent, nodes_key );
+
+	if ( list < 0 || tree.items [ static_cast < size_t > ( list ) ].children.empty ( ) )
+		return false;
+
+	base::list < float > links;
+
+	graph = assets::node_graph ( );
+
+	for ( int32_t item : tree.items [ static_cast < size_t > ( list ) ].children ) {
+
+		int32_t kind = assets::graph_find_kind ( kinds, kind_count, assets::tree_string ( tree, item, L"kind" ) );
+		float place [ 2 ] = { };
+
+		read_project_vector ( tree, item, L"place", place, 2 );
+
+		int32_t made = assets::graph_add ( graph, kinds, kind_count, kind < 0 ? 0 : kind, place [ 0 ], place [ 1 ] );
+
+		if ( made >= 0 )
+			read_project_vector ( tree, item, L"values", graph.nodes [ static_cast < size_t > ( made ) ].values, assets::node_value_count );
+
+	}
+
+	read_project_floats ( tree, parent, links_key, links );
+
+	for ( int32_t l = 0; l + 2 < links.count ( ); l += 3 )
+		assets::graph_connect ( graph, kinds, static_cast < int32_t > ( links [ static_cast < size_t > ( l ) ] ), static_cast < int32_t > ( links [ static_cast < size_t > ( l + 1 ) ] ), static_cast < int32_t > ( links [ static_cast < size_t > ( l + 2 ) ] ) );
+
+	return true;
 
 }
 
