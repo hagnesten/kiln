@@ -57,7 +57,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Stencils | Done | Stencil brush mode, Stencil image in the paint panel |
 | Clone and smear | Done | Brush modes |
 | Paint layers | Done | Layers list in the paint panel, UV menu, `model_paint_layers` |
-| Vertex colours | Missing | The viewport's vertex format has no colour yet |
+| Vertex colours | Done | UV menu Vertex paint, inspector panel, `model_vertex_colors` |
 | UV seams, pin, stitch, align, smart and box projections | Done | UV menu and pane, `model_uv`, `model_uv_edit` |
 | Baking | Done | `model_bake` |
 
