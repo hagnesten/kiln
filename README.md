@@ -119,6 +119,9 @@ A `.kiln` project holds the whole working state in one file: the model, painted 
 - **Append and link:** File > Append from another project copies objects, lights, cameras, empties and materials out of any `.kiln` file, renaming them when a name is taken and keeping parents. File > Link objects from another project adds objects that keep following their file: the mesh, colour, modifiers and settings are read again every time the project opens, while place and parent stay in this project. The inspector shows which file a linked object comes from, with Reload and Make local. File > See what another project holds lists a file's contents first. `model_library` does all of this over MCP, and `library append path=... names=...` in the console.
 
 ![A linked metaball object with its Linked from panel](docs/media/kiln-linked-object.png)
+- **Asset browser:** File > Asset browser (Shift+F1) shows every object, light, camera, empty and material saved in the `.kiln` projects of a folder, as tiles with shaded previews of each mesh (generated objects included) and material swatches. Search by name, project or detail, filter by kind, pick a tile, then Append or Link. It starts in the open project's folder. `model_assets` gives the same list over MCP, and `assetlist folder=...` in the console.
+
+![The asset browser with metaballs, a curve, a NURBS sheet, text, lights, cameras and a material](docs/media/kiln-asset-browser.png)
 - **Lights:** area, disk, point, spot (cone and soft edge) and sun lights with a position, target, colour and power, used instead of or next to the studio lights.
 - **Renders:** depth of field, camera motion blur, fog, smoke and fire volumes, render regions, adaptive sampling, depth, normal and albedo passes, and PNG, JPEG, 32-bit EXR and MP4 output.
 - **Render settings:** with nothing picked, the inspector shows every render setting as a named field with a tip: output file with .png, .jpg, .exr and .mp4 chips, size, samples, bounces, frames, turn, exposure, field of view, aperture and focus, shutter, fog, adaptive noise, JPEG quality, studio or scene lights, the camera to render through, and denoise, passes and animate toggles. Render runs it in the background; Render and wait blocks until it is done.
@@ -225,7 +228,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 111 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 112 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
