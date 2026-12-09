@@ -17,12 +17,12 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"Sculpt", L"@model_sculpt,multires,remesh,subdivide,bake" },
 	{ L"Weights", L"@model_weights,@model_bone_weights,@model_bind_vertices,@model_brush" },
 	{ L"Rig", L"add_bone,@model_rename_bone,@model_reparent_bone,@model_remove_bone,@model_bind_pose,-,@model_attachment,@model_fit_hitbox,-,@model_body,@model_ik" },
-	{ L"Animation", L"new_clip,@model_key,@model_keys,@model_curve,@model_pose,-,@model_blend_clip,@model_retarget,@model_root_motion,@model_events,-,@model_clip_save,@model_clip_file,@model_graph_edit" },
+	{ L"Animation", L"key_location,key_rotation,key_scale,scene_play,scene_stop,anim_list,@model_scene_animate,-,new_clip,@model_key,@model_keys,@model_curve,@model_pose,-,@model_blend_clip,@model_retarget,@model_root_motion,@model_events,-,@model_clip_save,@model_clip_file,@model_graph_edit" },
 	{ L"Physics", L"@model_hull,@model_physics_mesh,@model_transform_physics,-,@model_joints,@model_joint,ragdoll" },
 	{ L"Render", L"render,turntable,@model_render,-,render_queue_list,render_cancel,@model_render_queue,-,scene_camera,scene_light,material" },
 	{ L"Ship", L"checks,@model_verify,-,save_vmdl,export_vpk,export_file,@model_export_gltf,@model_export_vmdl" },
 	{ L"Help", L"finder,shortcuts,console,tour" },
-	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list" },
+	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list,-,key_location,key_rotation,key_scale,@model_scene_animate" },
 	{ L"Simulate", L"sim_rigid,sim_passive,sim_cloth,sim_soft,sim_particles,sim_hair,sim_fluid,sim_smoke,sim_none,-,field_wind,field_vortex,field_attract,field_turbulence,-,sim_bake,sim_play,sim_stop,sim_clear,sim_list,@model_simulate" }
 };
 

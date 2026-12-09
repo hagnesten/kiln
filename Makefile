@@ -19,6 +19,7 @@ endif
 
 SOURCES = \
 	src/assets/anim/anim.cpp \
+	src/assets/anim_curve/anim_curve.cpp \
 	src/assets/anim_import/anim_import.cpp \
 	src/assets/audio/mp3/mp3.cpp \
 	src/assets/audio/spec/spec.cpp \
@@ -37,6 +38,7 @@ SOURCES = \
 	src/assets/dxt_encode/dxt_encode.cpp \
 	src/assets/editable_doc/editable_doc.cpp \
 	src/assets/etc/etc.cpp \
+	src/assets/expression/expression.cpp \
 	src/assets/exr/exr.cpp \
 	src/assets/fbx_io/fbx_io.cpp \
 	src/assets/gltf/gltf.cpp \
@@ -274,6 +276,8 @@ SOURCES = \
 	src/editor/tools/retopo/retopo.cpp \
 	src/editor/tools/save/save.cpp \
 	src/editor/tools/scene/scene.cpp \
+	src/editor/tools/scene_anim/scene_anim.cpp \
+	src/editor/tools/scene_anim_ops/scene_anim_ops.cpp \
 	src/editor/tools/scene_nodes/scene_nodes.cpp \
 	src/editor/tools/script_runner/script_runner.cpp \
 	src/editor/tools/sculpt/sculpt.cpp \
@@ -307,6 +311,7 @@ SOURCES = \
 	src/editor/views/render_strip/render_strip.cpp \
 	src/editor/views/scene_inspector/scene_inspector.cpp \
 	src/editor/views/scene_overlay/scene_overlay.cpp \
+	src/editor/views/scene_timeline/scene_timeline.cpp \
 	src/editor/views/sculpt_tools/sculpt_tools.cpp \
 	src/editor/views/selection/selection.cpp \
 	src/editor/views/sim_panel/sim_panel.cpp \
@@ -384,6 +389,7 @@ SOURCES = \
 
 HEADERS = \
 	src/assets/anim/anim.h \
+	src/assets/anim_curve/anim_curve.h \
 	src/assets/anim_import/anim_import.h \
 	src/assets/audio/mp3/mp3.h \
 	src/assets/audio/spec/spec.h \
@@ -402,6 +408,7 @@ HEADERS = \
 	src/assets/dxt_encode/dxt_encode.h \
 	src/assets/editable_doc/editable_doc.h \
 	src/assets/etc/etc.h \
+	src/assets/expression/expression.h \
 	src/assets/exr/exr.h \
 	src/assets/fbx_io/fbx_io.h \
 	src/assets/gltf/gltf.h \
@@ -650,6 +657,8 @@ HEADERS = \
 	src/editor/tools/retopo/retopo.h \
 	src/editor/tools/save/save.h \
 	src/editor/tools/scene/scene.h \
+	src/editor/tools/scene_anim/scene_anim.h \
+	src/editor/tools/scene_anim_ops/scene_anim_ops.h \
 	src/editor/tools/scene_nodes/scene_nodes.h \
 	src/editor/tools/script_runner/script_runner.h \
 	src/editor/tools/sculpt/sculpt.h \
@@ -683,6 +692,7 @@ HEADERS = \
 	src/editor/views/render_strip/render_strip.h \
 	src/editor/views/scene_inspector/scene_inspector.h \
 	src/editor/views/scene_overlay/scene_overlay.h \
+	src/editor/views/scene_timeline/scene_timeline.h \
 	src/editor/views/sculpt_tools/sculpt_tools.h \
 	src/editor/views/selection/selection.h \
 	src/editor/views/sim_panel/sim_panel.h \

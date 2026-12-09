@@ -28,6 +28,7 @@
   <Import Project="props\kiln.props" />
   <ItemGroup>
     <ClCompile Include="src\assets\anim\anim.cpp" />
+    <ClCompile Include="src\assets\anim_curve\anim_curve.cpp" />
     <ClCompile Include="src\assets\anim_import\anim_import.cpp" />
     <ClCompile Include="src\assets\audio\mp3\mp3.cpp" />
     <ClCompile Include="src\assets\audio\spec\spec.cpp" />
@@ -46,6 +47,7 @@
     <ClCompile Include="src\assets\dxt_encode\dxt_encode.cpp" />
     <ClCompile Include="src\assets\editable_doc\editable_doc.cpp" />
     <ClCompile Include="src\assets\etc\etc.cpp" />
+    <ClCompile Include="src\assets\expression\expression.cpp" />
     <ClCompile Include="src\assets\exr\exr.cpp" />
     <ClCompile Include="src\assets\fbx_io\fbx_io.cpp" />
     <ClCompile Include="src\assets\gltf\gltf.cpp" />
@@ -283,6 +285,8 @@
     <ClCompile Include="src\editor\tools\retopo\retopo.cpp" />
     <ClCompile Include="src\editor\tools\save\save.cpp" />
     <ClCompile Include="src\editor\tools\scene\scene.cpp" />
+    <ClCompile Include="src\editor\tools\scene_anim\scene_anim.cpp" />
+    <ClCompile Include="src\editor\tools\scene_anim_ops\scene_anim_ops.cpp" />
     <ClCompile Include="src\editor\tools\scene_nodes\scene_nodes.cpp" />
     <ClCompile Include="src\editor\tools\script_runner\script_runner.cpp" />
     <ClCompile Include="src\editor\tools\sculpt\sculpt.cpp" />
@@ -316,6 +320,7 @@
     <ClCompile Include="src\editor\views\render_strip\render_strip.cpp" />
     <ClCompile Include="src\editor\views\scene_inspector\scene_inspector.cpp" />
     <ClCompile Include="src\editor\views\scene_overlay\scene_overlay.cpp" />
+    <ClCompile Include="src\editor\views\scene_timeline\scene_timeline.cpp" />
     <ClCompile Include="src\editor\views\sculpt_tools\sculpt_tools.cpp" />
     <ClCompile Include="src\editor\views\selection\selection.cpp" />
     <ClCompile Include="src\editor\views\sim_panel\sim_panel.cpp" />
@@ -393,6 +398,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\assets\anim\anim.h" />
+    <ClInclude Include="src\assets\anim_curve\anim_curve.h" />
     <ClInclude Include="src\assets\anim_import\anim_import.h" />
     <ClInclude Include="src\assets\audio\mp3\mp3.h" />
     <ClInclude Include="src\assets\audio\spec\spec.h" />
@@ -411,6 +417,7 @@
     <ClInclude Include="src\assets\dxt_encode\dxt_encode.h" />
     <ClInclude Include="src\assets\editable_doc\editable_doc.h" />
     <ClInclude Include="src\assets\etc\etc.h" />
+    <ClInclude Include="src\assets\expression\expression.h" />
     <ClInclude Include="src\assets\exr\exr.h" />
     <ClInclude Include="src\assets\fbx_io\fbx_io.h" />
     <ClInclude Include="src\assets\gltf\gltf.h" />
@@ -659,6 +666,8 @@
     <ClInclude Include="src\editor\tools\retopo\retopo.h" />
     <ClInclude Include="src\editor\tools\save\save.h" />
     <ClInclude Include="src\editor\tools\scene\scene.h" />
+    <ClInclude Include="src\editor\tools\scene_anim\scene_anim.h" />
+    <ClInclude Include="src\editor\tools\scene_anim_ops\scene_anim_ops.h" />
     <ClInclude Include="src\editor\tools\scene_nodes\scene_nodes.h" />
     <ClInclude Include="src\editor\tools\script_runner\script_runner.h" />
     <ClInclude Include="src\editor\tools\sculpt\sculpt.h" />
@@ -692,6 +701,7 @@
     <ClInclude Include="src\editor\views\render_strip\render_strip.h" />
     <ClInclude Include="src\editor\views\scene_inspector\scene_inspector.h" />
     <ClInclude Include="src\editor\views\scene_overlay\scene_overlay.h" />
+    <ClInclude Include="src\editor\views\scene_timeline\scene_timeline.h" />
     <ClInclude Include="src\editor\views\sculpt_tools\sculpt_tools.h" />
     <ClInclude Include="src\editor\views\selection\selection.h" />
     <ClInclude Include="src\editor\views\sim_panel\sim_panel.h" />

@@ -115,6 +115,7 @@ namespace models {
 		int32_t clip_frames = 0;
 		int32_t frame = 0;
 		int32_t sim_start = 0;
+		float scene_time = 0.0f;
 		int32_t triangles = 0;
 		float bounds [ 6 ] = { };
 		render::trace_scene scene;
@@ -615,6 +616,50 @@ namespace models {
 		void advance_render_queue ( );
 
 		bool model_script ( const wchar_t* text, base::list < wchar_t >& out );
+
+		base::list < scene_channel > model_channels;
+
+		base::list < scene_constraint > model_constraints;
+
+		base::list < scene_strip > model_strips;
+
+		base::list < scene_marker > model_markers;
+
+		float model_scene_time = 0.0f;
+
+		int32_t model_scene_start = 0;
+
+		int32_t model_scene_end = 120;
+
+		float model_scene_fps = 24.0f;
+
+		bool model_scene_playing = false;
+
+		double model_scene_clock = 0.0;
+
+		float* scene_property ( scene_ref ref, const wchar_t* name );
+
+		void scene_world_point ( scene_ref ref, float* out );
+
+		void scene_evaluate ( float frame );
+
+		void scene_constrain ( const scene_constraint& constraint, float frame );
+
+		bool model_scene_animate ( const wchar_t* op, const wchar_t* name, const wchar_t* property, const wchar_t* values, double number, base::writer& note );
+
+		void advance_scene_animation ( );
+
+		bool scene_animated ( ) const;
+
+		float draw_scene_timeline ( math::rect area );
+
+		int32_t model_timeline_mode = 0;
+
+		int32_t model_timeline_pick = -1;
+
+		int32_t model_timeline_key = -1;
+
+		bool model_timeline_dragging = false;
 
 		float draw_render_queue ( math::rect area, float y );
 

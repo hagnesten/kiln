@@ -23,6 +23,10 @@
 #include "assets/mesh_tools/mesh_tools.h"
 #include "assets/select_tools/select_tools.h"
 #include "assets/collada_io/collada_io.h"
+#include "assets/anim_curve/anim_curve.h"
+#include "assets/expression/expression.h"
+#include "editor/tools/scene_anim/scene_anim.h"
+#include "platform/keys/keys.h"
 #include "assets/usd_io/usd_io.h"
 #include "editor/tools/importer/importer.h"
 #include "editor/tools/studio/studio.h"
@@ -179,6 +183,27 @@ bool models::editor::key ( uint32_t code ) {
 
 	if ( model_gizmo_type ( code ) )
 		return true;
+
+	if ( ( code == 'X' || code == keys::DELETE_KEY ) && model_timeline_pick >= 0 && model_timeline_pick < model_channels.count ( ) && model_timeline_key >= 0 && model_timeline_key < model_channels [ static_cast < size_t > ( model_timeline_pick ) ].curve.keys.count ( ) ) {
+
+		scene_channel& channel = model_channels [ static_cast < size_t > ( model_timeline_pick ) ];
+
+		channel.curve.keys.remove_at ( static_cast < size_t > ( model_timeline_key ) );
+		assets::curve_slopes ( channel.curve );
+		model_timeline_key = -1;
+
+		if ( channel.curve.keys.empty ( ) && channel.driver.empty ( ) ) {
+
+			model_channels.remove_at ( static_cast < size_t > ( model_timeline_pick ) );
+			model_timeline_pick = -1;
+
+		}
+
+		scene_evaluate ( model_scene_time );
+
+		return true;
+
+	}
 
 	return code == 0;
 
@@ -911,6 +936,47 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 		}
 
 		model_modifier ( op, object, kind, values.text ( ), aimed.text ( ), index, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"sceneanimate" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t name [ 128 ] = { };
+		wchar_t property [ 128 ] = { };
+		base::writer note;
+		double number = -1.0;
+
+		line.next ( op, 32 );
+
+		if ( base::same_text ( op, L"frame" ) || base::same_text ( op, L"unstrip" ) ) {
+
+			line.next ( name, 128 );
+			base::parse_real ( name, number );
+			name [ 0 ] = 0;
+
+		} else if ( !base::same_text ( op, L"range" ) && !base::same_text ( op, L"strip" ) && !base::same_text ( op, L"play" ) && !base::same_text ( op, L"stop" ) && !base::same_text ( op, L"clear" ) && !base::same_text ( op, L"list" ) ) {
+
+			line.next ( name, 128 );
+
+			if ( !base::same_text ( op, L"marker" ) && !base::same_text ( op, L"unmarker" ) && !base::same_text ( op, L"action" ) )
+				line.next ( property, 128 );
+
+		}
+
+		const wchar_t* values = line.cursor ? line.cursor : L"";
+
+		while ( *values == L' ' )
+			values++;
+
+		if ( base::same_text ( op, L"marker" ) && base::parse_real ( values, number ) )
+			values = L"";
+
+		model_scene_animate ( op, name, property, values, number, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -3067,10 +3133,10 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		copy.position [ 0 ] = 30.0f;
 		copy.turn [ 2 ] = 45.0f;
 
-		bool placed = built && model_material_set ( L"set", metal, note ) && model_scene_camera ( L"add", front, note ) && model_scene_camera ( L"add", side, note ) && model_scene_light ( L"add", lamp, note ) && model_scene_object ( L"add", copy, note ) && model_objects.count ( ) == 1 && model_objects [ 0 ].triangles.count ( ) >= 36 && model_simulate ( L"set", L"copy", L"cloth", L"0.9 0.2 0.5", -1, note );
+		bool placed = built && model_material_set ( L"set", metal, note ) && model_scene_camera ( L"add", front, note ) && model_scene_camera ( L"add", side, note ) && model_scene_light ( L"add", lamp, note ) && model_scene_object ( L"add", copy, note ) && model_objects.count ( ) == 1 && model_objects [ 0 ].triangles.count ( ) >= 36 && model_simulate ( L"set", L"copy", L"cloth", L"0.9 0.2 0.5", -1, note ) && model_scene_animate ( L"key", L"copy", L"location", L"0", -1.0, note ) && model_scene_animate ( L"key", L"copy", L"z", L"12 4 bounce", -1.0, note ) && model_scene_animate ( L"marker", L"start", nullptr, nullptr, 3.0, note );
 		base::list < uint8_t > first_bytes;
 		base::list < uint8_t > second_bytes;
-		bool round_trip = placed && model_project_save ( project_a.text ( ), note ) && model_project_open ( project_a.text ( ), note ) && model_project_save ( project_b.text ( ), note ) && disk::read_bytes_from_disk ( project_a.text ( ), first_bytes ) && disk::read_bytes_from_disk ( project_b.text ( ), second_bytes ) && first_bytes.count ( ) == second_bytes.count ( ) && model_canvases.count ( ) == 1 && model_pbr.count ( ) == 1 && model_cameras.count ( ) == 2 && model_lights.count ( ) == 1 && model_objects.count ( ) == 1 && model_objects [ 0 ].sim.kind == assets::sim_kind::CLOTH && math::abs ( model_objects [ 0 ].sim.values [ 2 ] - 0.5f ) < 1e-4f;
+		bool round_trip = placed && model_project_save ( project_a.text ( ), note ) && model_project_open ( project_a.text ( ), note ) && model_project_save ( project_b.text ( ), note ) && disk::read_bytes_from_disk ( project_a.text ( ), first_bytes ) && disk::read_bytes_from_disk ( project_b.text ( ), second_bytes ) && first_bytes.count ( ) == second_bytes.count ( ) && model_canvases.count ( ) == 1 && model_pbr.count ( ) == 1 && model_cameras.count ( ) == 2 && model_lights.count ( ) == 1 && model_objects.count ( ) == 1 && model_objects [ 0 ].sim.kind == assets::sim_kind::CLOTH && math::abs ( model_objects [ 0 ].sim.values [ 2 ] - 0.5f ) < 1e-4f && model_channels.count ( ) == 3 && model_markers.count ( ) == 1 && model_channels [ 2 ].curve.keys.count ( ) == 2;
 
 		for ( int32_t i = 0; round_trip && i < first_bytes.count ( ); i++ )
 			round_trip = first_bytes [ static_cast < size_t > ( i ) ] == second_bytes [ static_cast < size_t > ( i ) ];
@@ -3494,6 +3560,77 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		verify ( scripting, L"model_script runs lines and names the ones it does not know, and the console splits quoted tool inputs and wraps long output" );
 
 		verify ( tools, L"poke, collapse, dissolve, connect, spin, rip and slide reshape meshes as expected, and linked, more, less, path and similar select the right vertices" );
+
+		assets::anim_curve curve;
+		bool animating = true;
+
+		assets::curve_set_key ( curve, 0.0f, 0.0f, assets::curve_shape::linear );
+		assets::curve_set_key ( curve, 10.0f, 10.0f, assets::curve_shape::linear );
+		animating = animating && math::abs ( assets::curve_value ( curve, 5.0f ) - 5.0f ) < 1e-4f && math::abs ( assets::curve_value ( curve, 20.0f ) - 10.0f ) < 1e-4f;
+		curve.extend = assets::curve_extend::cycle;
+		animating = animating && math::abs ( assets::curve_value ( curve, 15.0f ) - 5.0f ) < 1e-3f;
+		curve.extend = assets::curve_extend::cycle_offset;
+		animating = animating && math::abs ( assets::curve_value ( curve, 15.0f ) - 15.0f ) < 1e-3f;
+		curve.keys [ 0 ].shape = assets::curve_shape::ease_in;
+		curve.extend = assets::curve_extend::hold;
+		animating = animating && math::abs ( assets::curve_value ( curve, 5.0f ) - 2.5f ) < 1e-3f;
+		curve.keys [ 0 ].shape = assets::curve_shape::constant;
+		animating = animating && assets::curve_value ( curve, 9.0f ) == 0.0f;
+
+		double evaluated = 0.0;
+		base::text expression_problem;
+
+		animating = animating && assets::evaluate_expression ( L"2 + 3 * 4", nullptr, nullptr, evaluated, expression_problem ) && evaluated == 14.0;
+		animating = animating && assets::evaluate_expression ( L"max(2, 5) + abs(-1) - 2^2", nullptr, nullptr, evaluated, expression_problem ) && math::abs ( static_cast < float > ( evaluated ) - 2.0f ) < 1e-4f;
+		animating = animating && !assets::evaluate_expression ( L"1 +", nullptr, nullptr, evaluated, expression_problem ) && !assets::evaluate_expression ( L"nowhere * 2", nullptr, nullptr, evaluated, expression_problem );
+
+		base::writer anim_note;
+		const wchar_t* anim_empties [ 6 ] = { L"anim_a", L"anim_b", L"anim_c", L"anim_d", L"anim_p1", L"anim_p2" };
+		const wchar_t* anim_places [ 6 ] = { L"0 0 0", L"10 0 0", L"0 0 0", L"0 0 0", L"0 0 0", L"0 20 0" };
+
+		for ( int32_t e = 0; e < 6; e++ ) {
+
+			model_scene_node ( L"empty", anim_empties [ e ], nullptr, anim_note );
+			model_scene_node ( L"place", anim_empties [ e ], anim_places [ e ], anim_note );
+
+		}
+
+		animating = animating && model_scene_animate ( L"key", L"anim_a", L"location", L"0", -1.0, anim_note );
+		* scene_property ( scene_find ( L"anim_a" ), L"x" ) = 10.0f;
+		animating = animating && model_scene_animate ( L"key", L"anim_a", L"location", L"10", -1.0, anim_note ) && model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 5.0, anim_note );
+		animating = animating && math::abs ( *scene_property ( scene_find ( L"anim_a" ), L"x" ) - 5.0f ) < 1e-3f;
+		animating = animating && model_scene_animate ( L"driver", L"anim_b", L"z", L"anim_a.x * 2", -1.0, anim_note ) && !model_scene_animate ( L"driver", L"anim_b", L"y", L"anim_a.nothing", -1.0, anim_note );
+		animating = animating && model_scene_animate ( L"constrain", L"anim_c", L"track_to", L"anim_b", -1.0, anim_note ) && model_scene_animate ( L"constrain", L"anim_d", L"follow_path", L"anim_p1,anim_p2 0 10", -1.0, anim_note ) && model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 5.0, anim_note );
+		animating = animating && math::abs ( *scene_property ( scene_find ( L"anim_b" ), L"z" ) - 10.0f ) < 1e-3f && math::abs ( *scene_property ( scene_find ( L"anim_c" ), L"turn_y" ) + 45.0f ) < 0.1f && math::abs ( *scene_property ( scene_find ( L"anim_d" ), L"y" ) - 10.0f ) < 0.1f;
+		animating = animating && model_scene_animate ( L"action", L"anim_a", nullptr, L"slide", -1.0, anim_note ) && model_scene_animate ( L"strip", nullptr, nullptr, L"slide 20 1 2 1 0", -1.0, anim_note ) && model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 35.0, anim_note );
+		animating = animating && math::abs ( *scene_property ( scene_find ( L"anim_a" ), L"x" ) - 5.0f ) < 1e-3f;
+
+		scene_object squashed;
+
+		squashed.name = base::text ( L"anim_box" );
+		squashed.path = base::text ( L"made" );
+		squashed.positions = box.positions;
+		squashed.triangles = box.triangles;
+		model_objects.push ( squashed );
+
+		int32_t squashed_at = scene_find ( L"anim_box" ).index;
+
+		animating = animating && model_scene_animate ( L"shape_add", L"anim_box", L"flat", L"squash 0.5", -1.0, anim_note ) && model_scene_animate ( L"key", L"anim_box", L"shape:flat", L"40 1", -1.0, anim_note ) && model_scene_animate ( L"key", L"anim_box", L"shape:flat", L"30 0", -1.0, anim_note ) && model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 40.0, anim_note );
+
+		float squash_high = -1e30f;
+
+		for ( int32_t v = 2; animating && v < scene_mesh ( squashed_at ).positions.count ( ); v += 3 )
+			squash_high = base::max ( squash_high, scene_mesh ( squashed_at ).positions [ static_cast < size_t > ( v ) ] );
+
+		animating = animating && math::abs ( squash_high - 0.0f ) < 1e-3f;
+		animating = animating && model_scene_animate ( L"clear", nullptr, nullptr, nullptr, -1.0, anim_note ) && !scene_animated ( );
+		model_scene_node ( L"remove", L"anim_box", nullptr, anim_note );
+
+		for ( const wchar_t* name : anim_empties )
+			model_scene_node ( L"remove", name, nullptr, anim_note );
+
+		animating = animating && base::same_text ( models::model_mcp_tools [ 106 ].name, "model_script" ) && base::same_text ( models::model_mcp_tools [ 107 ].name, "model_sculpt_options" ) && base::same_text ( models::model_mcp_tools [ 108 ].name, "model_scene_animate" );
+		verify ( animating, L"curves interpolate and cycle, expressions evaluate, keys, drivers, track_to, follow_path, NLA strips and shape keys animate the scene, and the newest tools sit at their dispatch numbers" );
 
 		base::writer sim_note;
 		scene_object sim_item;

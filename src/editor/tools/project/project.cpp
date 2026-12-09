@@ -8,6 +8,7 @@
 #include "assets/nm_build/nm_build.h"
 #include "assets/modifiers/stack/stack.h"
 #include "assets/simulate/sim_table/sim_table.h"
+#include "editor/tools/scene_anim/scene_anim.h"
 #include "base/strings/strings.h"
 
 int32_t models::project_add ( assets::kv3_tree& tree, int32_t parent, assets::kv3_kind kind, const wchar_t* key ) {
@@ -279,6 +280,22 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 		}
 
+		if ( !object.shapes.empty ( ) ) {
+
+			int32_t shapes = project_add ( out, item, assets::kv3_kind::ARRAY, L"shapes" );
+
+			for ( const scene_shape& shape : object.shapes ) {
+
+				int32_t entry = project_add ( out, shapes, assets::kv3_kind::OBJECT, nullptr );
+
+				project_text ( out, entry, L"name", shape.name.get ( ) );
+				project_number ( out, entry, L"weight", shape.weight );
+				project_floats ( out, entry, L"positions", shape.positions );
+
+			}
+
+		}
+
 		if ( object.sim.kind != assets::sim_kind::NONE ) {
 
 			project_text ( out, item, L"simulation", assets::sim_infos [ static_cast < int32_t > ( object.sim.kind ) ].name );
@@ -305,6 +322,81 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 			project_text ( out, item, L"field", assets::field_names [ static_cast < int32_t > ( empty.field.kind ) ] );
 			project_number ( out, item, L"field_strength", empty.field.strength );
 			project_number ( out, item, L"field_falloff", empty.field.falloff );
+
+		}
+
+	}
+
+	if ( owner.scene_animated ( ) || !owner.model_strips.empty ( ) || !owner.model_markers.empty ( ) ) {
+
+		int32_t animation = project_add ( out, root, assets::kv3_kind::OBJECT, L"animation" );
+		float range [ 3 ] = { static_cast < float > ( owner.model_scene_start ), static_cast < float > ( owner.model_scene_end ), owner.model_scene_fps };
+		int32_t channels = project_add ( out, animation, assets::kv3_kind::ARRAY, L"channels" );
+
+		project_vector ( out, animation, L"range", range, 3 );
+
+		for ( const scene_channel& channel : owner.model_channels ) {
+
+			int32_t item = project_add ( out, channels, assets::kv3_kind::OBJECT, nullptr );
+			base::list < float > keys;
+			float curve_settings [ 3 ] = { static_cast < float > ( channel.curve.extend ), channel.curve.noise_amount, channel.curve.noise_scale };
+
+			for ( const assets::curve_key& key : channel.curve.keys ) {
+
+				keys.push ( key.frame );
+				keys.push ( key.value );
+				keys.push ( static_cast < float > ( key.shape ) );
+				keys.push ( key.in_slope );
+				keys.push ( key.out_slope );
+				keys.push ( key.free_handles ? 1.0f : 0.0f );
+
+			}
+
+			project_text ( out, item, L"owner", channel.owner.get ( ) );
+			project_text ( out, item, L"property", channel.property.get ( ) );
+			project_text ( out, item, L"action", channel.action.get ( ) ? channel.action.get ( ) : L"" );
+			project_text ( out, item, L"driver", channel.driver.get ( ) ? channel.driver.get ( ) : L"" );
+			project_number ( out, item, L"muted", channel.muted ? 1.0 : 0.0 );
+			project_vector ( out, item, L"curve", curve_settings, 3 );
+			project_floats ( out, item, L"keys", keys );
+
+		}
+
+		int32_t constraints = project_add ( out, animation, assets::kv3_kind::ARRAY, L"constraints" );
+
+		for ( const scene_constraint& constraint : owner.model_constraints ) {
+
+			int32_t item = project_add ( out, constraints, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, item, L"owner", constraint.owner.get ( ) );
+			project_text ( out, item, L"kind", constraint_kind_names [ static_cast < int32_t > ( constraint.kind ) ] );
+			project_text ( out, item, L"target", constraint.target.get ( ) ? constraint.target.get ( ) : L"" );
+			project_vector ( out, item, L"values", constraint.values, constraint_value_count );
+			project_number ( out, item, L"influence", constraint.influence );
+			project_number ( out, item, L"enabled", constraint.enabled ? 1.0 : 0.0 );
+
+		}
+
+		int32_t strips = project_add ( out, animation, assets::kv3_kind::ARRAY, L"strips" );
+
+		for ( const scene_strip& strip : owner.model_strips ) {
+
+			int32_t item = project_add ( out, strips, assets::kv3_kind::OBJECT, nullptr );
+			float numbers [ 6 ] = { strip.start, strip.scale, static_cast < float > ( strip.repeat ), strip.influence, strip.add ? 1.0f : 0.0f, strip.muted ? 1.0f : 0.0f };
+
+			project_text ( out, item, L"action", strip.action.get ( ) );
+			project_vector ( out, item, L"settings", numbers, 6 );
+
+		}
+
+		int32_t markers = project_add ( out, animation, assets::kv3_kind::ARRAY, L"markers" );
+
+		for ( const scene_marker& marker : owner.model_markers ) {
+
+			int32_t item = project_add ( out, markers, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, item, L"name", marker.name.get ( ) );
+			project_number ( out, item, L"frame", marker.frame );
 
 		}
 
@@ -410,6 +502,11 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 	model_cameras.clear ( );
 	model_lights.clear ( );
 	model_objects.clear ( );
+	model_channels.clear ( );
+	model_constraints.clear ( );
+	model_strips.clear ( );
+	model_markers.clear ( );
+	model_scene_playing = false;
 	model_sim_frames = 0;
 	model_sim_frame = 0;
 	model_sim_playing = false;
@@ -579,6 +676,20 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 
 		}
 
+		int32_t shapes = assets::tree_child ( tree, item, L"shapes" );
+
+		for ( int32_t s = 0; shapes >= 0 && s < tree.items [ static_cast < size_t > ( shapes ) ].children.count ( ); s++ ) {
+
+			int32_t entry = tree.items [ static_cast < size_t > ( shapes ) ].children [ static_cast < size_t > ( s ) ];
+			scene_shape& shape = made.shapes.emplace ( );
+			const wchar_t* shape_name = assets::tree_string ( tree, entry, L"name" );
+
+			shape.name = base::text ( shape_name ? shape_name : L"" );
+			shape.weight = static_cast < float > ( assets::tree_number ( tree, entry, L"weight", 0.0 ) );
+			read_project_floats ( tree, entry, L"positions", shape.positions );
+
+		}
+
 	}
 
 	int32_t empties = assets::tree_child ( tree, tree.root, L"empties" );
@@ -602,6 +713,109 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 			made.field.kind = static_cast < assets::field_kind > ( field );
 			made.field.strength = static_cast < float > ( assets::tree_number ( tree, item, L"field_strength", 300.0 ) );
 			made.field.falloff = static_cast < float > ( assets::tree_number ( tree, item, L"field_falloff", 0.0 ) );
+
+		}
+
+	}
+
+	int32_t animation = assets::tree_child ( tree, tree.root, L"animation" );
+
+	if ( animation >= 0 ) {
+
+		float range [ 3 ] = { 0.0f, 120.0f, 24.0f };
+		int32_t channels = assets::tree_child ( tree, animation, L"channels" );
+		int32_t constraints = assets::tree_child ( tree, animation, L"constraints" );
+		int32_t strips = assets::tree_child ( tree, animation, L"strips" );
+		int32_t markers = assets::tree_child ( tree, animation, L"markers" );
+
+		read_project_vector ( tree, animation, L"range", range, 3 );
+		model_scene_start = static_cast < int32_t > ( range [ 0 ] );
+		model_scene_end = static_cast < int32_t > ( range [ 1 ] );
+		model_scene_fps = range [ 2 ];
+
+		auto text_of = [ & ] ( int32_t item, const wchar_t* key ) {
+
+			const wchar_t* value = assets::tree_string ( tree, item, key );
+
+			return base::text ( value ? value : L"" );
+
+		};
+
+		for ( int32_t c = 0; channels >= 0 && c < tree.items [ static_cast < size_t > ( channels ) ].children.count ( ); c++ ) {
+
+			int32_t item = tree.items [ static_cast < size_t > ( channels ) ].children [ static_cast < size_t > ( c ) ];
+			scene_channel& channel = model_channels.emplace ( );
+			float settings [ 3 ] = { 0.0f, 0.0f, 10.0f };
+			base::list < float > keys;
+
+			channel.owner = text_of ( item, L"owner" );
+			channel.property = text_of ( item, L"property" );
+			channel.action = text_of ( item, L"action" );
+			channel.driver = text_of ( item, L"driver" );
+			channel.muted = assets::tree_number ( tree, item, L"muted", 0.0 ) != 0.0;
+			read_project_vector ( tree, item, L"curve", settings, 3 );
+			channel.curve.extend = static_cast < assets::curve_extend > ( base::clamp ( static_cast < int32_t > ( settings [ 0 ] ), 0, assets::curve_extend_count - 1 ) );
+			channel.curve.noise_amount = settings [ 1 ];
+			channel.curve.noise_scale = settings [ 2 ];
+			read_project_floats ( tree, item, L"keys", keys );
+
+			for ( int32_t k = 0; k + 5 < keys.count ( ); k += 6 ) {
+
+				assets::curve_key& key = channel.curve.keys.emplace ( );
+
+				key.frame = keys [ static_cast < size_t > ( k ) ];
+				key.value = keys [ static_cast < size_t > ( k + 1 ) ];
+				key.shape = static_cast < assets::curve_shape > ( base::clamp ( static_cast < int32_t > ( keys [ static_cast < size_t > ( k + 2 ) ] ), 0, assets::curve_shape_count - 1 ) );
+				key.in_slope = keys [ static_cast < size_t > ( k + 3 ) ];
+				key.out_slope = keys [ static_cast < size_t > ( k + 4 ) ];
+				key.free_handles = keys [ static_cast < size_t > ( k + 5 ) ] != 0.0f;
+
+			}
+
+		}
+
+		for ( int32_t c = 0; constraints >= 0 && c < tree.items [ static_cast < size_t > ( constraints ) ].children.count ( ); c++ ) {
+
+			int32_t item = tree.items [ static_cast < size_t > ( constraints ) ].children [ static_cast < size_t > ( c ) ];
+			scene_constraint& constraint = model_constraints.emplace ( );
+			base::text kind = text_of ( item, L"kind" );
+
+			for ( int32_t k = 0; k < constraint_kind_count; k++ )
+				if ( base::same_text ( kind.get ( ), constraint_kind_names [ k ] ) )
+					constraint.kind = static_cast < constraint_kind > ( k );
+
+			constraint.owner = text_of ( item, L"owner" );
+			constraint.target = text_of ( item, L"target" );
+			constraint.influence = static_cast < float > ( assets::tree_number ( tree, item, L"influence", 1.0 ) );
+			constraint.enabled = assets::tree_number ( tree, item, L"enabled", 1.0 ) != 0.0;
+			read_project_vector ( tree, item, L"values", constraint.values, constraint_value_count );
+
+		}
+
+		for ( int32_t s = 0; strips >= 0 && s < tree.items [ static_cast < size_t > ( strips ) ].children.count ( ); s++ ) {
+
+			int32_t item = tree.items [ static_cast < size_t > ( strips ) ].children [ static_cast < size_t > ( s ) ];
+			scene_strip& strip = model_strips.emplace ( );
+			float numbers [ 6 ] = { 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f };
+
+			strip.action = text_of ( item, L"action" );
+			read_project_vector ( tree, item, L"settings", numbers, 6 );
+			strip.start = numbers [ 0 ];
+			strip.scale = numbers [ 1 ];
+			strip.repeat = static_cast < int32_t > ( numbers [ 2 ] );
+			strip.influence = numbers [ 3 ];
+			strip.add = numbers [ 4 ] != 0.0f;
+			strip.muted = numbers [ 5 ] != 0.0f;
+
+		}
+
+		for ( int32_t m = 0; markers >= 0 && m < tree.items [ static_cast < size_t > ( markers ) ].children.count ( ); m++ ) {
+
+			int32_t item = tree.items [ static_cast < size_t > ( markers ) ].children [ static_cast < size_t > ( m ) ];
+			scene_marker& marker = model_markers.emplace ( );
+
+			marker.name = text_of ( item, L"name" );
+			marker.frame = static_cast < float > ( assets::tree_number ( tree, item, L"frame", 0.0 ) );
 
 		}
 

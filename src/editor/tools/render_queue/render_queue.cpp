@@ -93,6 +93,7 @@ bool models::editor::render_task_begin ( render_task& task, const wchar_t* path,
 	}
 
 	task.sim_start = model_sim_frame;
+	task.scene_time = model_scene_time;
 	task.active = true;
 
 	return true;
@@ -107,6 +108,9 @@ void models::editor::render_task_prepare ( render_task& task ) {
 
 	if ( model_sim_frames > 0 && request.frames > 1 )
 		model_sim_frame = ( task.sim_start + f ) % model_sim_frames;
+
+	if ( scene_animated ( ) && request.frames > 1 )
+		scene_evaluate ( static_cast < float > ( model_scene_start + f ) );
 
 	if ( task.clip ) {
 
@@ -265,6 +269,9 @@ bool models::editor::render_task_end ( render_task& task, base::writer& note ) {
 
 	model_sim_frame = task.sim_start;
 	task.active = false;
+
+	if ( scene_animated ( ) && request.frames > 1 )
+		scene_evaluate ( task.scene_time );
 
 	if ( task.clip ) {
 
