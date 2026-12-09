@@ -50,6 +50,7 @@ SOURCES = \
 	src/assets/gltf_read/gltf_read.cpp \
 	src/assets/graph_nodes/graph_nodes.cpp \
 	src/assets/grid_fill/grid_fill.cpp \
+	src/assets/heat_weights/heat_weights.cpp \
 	src/assets/hull_split/hull_split.cpp \
 	src/assets/hull_write/hull_write.cpp \
 	src/assets/ik/ik.cpp \
@@ -438,6 +439,7 @@ HEADERS = \
 	src/assets/gltf_read/gltf_read.h \
 	src/assets/graph_nodes/graph_nodes.h \
 	src/assets/grid_fill/grid_fill.h \
+	src/assets/heat_weights/heat_weights.h \
 	src/assets/hull_split/hull_split.h \
 	src/assets/hull_write/hull_write.h \
 	src/assets/ik/ik.h \
