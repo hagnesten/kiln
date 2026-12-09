@@ -38,6 +38,7 @@
 #include "assets/shader_nodes/shader_nodes.h"
 #include "editor/tools/shader_ops/shader_ops.h"
 #include "editor/tools/addons/addons.h"
+#include "editor/tools/scene/scene.h"
 #include "assets/geometry_nodes/geometry_nodes.h"
 #include "editor/tools/sequencer_ops/sequencer_ops.h"
 #include "render/png/png.h"
@@ -1069,7 +1070,7 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) || base::same_text ( word, L"sequencer" ) ) {
+	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) || base::same_text ( word, L"sequencer" ) || base::same_text ( word, L"meshmodifier" ) ) {
 
 		wchar_t op [ 32 ] = { };
 		const wchar_t* at = rest ? rest : L"";
@@ -1107,7 +1108,9 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 		};
 
-		if ( base::same_text ( word, L"sequencer" ) )
+		if ( base::same_text ( word, L"meshmodifier" ) )
+			model_mesh_modifiers ( op, field ( L"kind" ), static_cast < int32_t > ( number ( L"index", -1.0 ) ), field ( L"values" ), note );
+		else if ( base::same_text ( word, L"sequencer" ) )
 			model_sequencer ( op, field ( L"kind" ), field ( L"path" ), static_cast < int32_t > ( number ( L"index", -1.0 ) ), static_cast < int32_t > ( number ( L"channel", 0.0 ) ), static_cast < int32_t > ( number ( L"start", 0.0 ) ), static_cast < int32_t > ( number ( L"length", 0.0 ) ), field ( L"values" ), note );
 		else if ( base::same_text ( word, L"geonodes" ) )
 			model_geometry_nodes ( op, field ( L"name" ), field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
@@ -5297,6 +5300,30 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			editing = editing && less_now == model_mesh.vertices.count ( ) && linked_now == less_now && model_undo ( );
 			editing = editing && model_mesh.vertices.count ( ) == before;
 			verify ( editing, L"poke runs on an open model as one undo step, linked selects all of it, and undo restores it" );
+
+			auto shown_triangles = [ & ] ( ) {
+
+				model_refresh_display ( );
+
+				int32_t total = 0;
+
+				for ( const assets::model_part& part : model_display.parts )
+					if ( ( part.lod_mask & 1u ) && part.material.get ( ) && !base::starts_with ( part.material.get ( ), base::text_length ( part.material.get ( ) ), scene_part_prefix ) )
+						total += static_cast < int32_t > ( part.index_count / 3 );
+
+				return total;
+
+			};
+
+			base::writer modifier_note;
+			int32_t plain_triangles = shown_triangles ( );
+			int32_t mesh_vertices = model_mesh.vertices.count ( );
+			bool modified = plain_triangles == 12 && model_mesh_modifiers ( L"add", L"subdivision", -1, L"1", modifier_note ) && shown_triangles ( ) == 48 && model_mesh.vertices.count ( ) == mesh_vertices;
+
+			modified = modified && model_mesh_modifiers ( L"add", L"solidify", -1, L"0.5", modifier_note ) && shown_triangles ( ) > 48;
+			modified = modified && model_mesh_modifiers ( L"disable", nullptr, 1, nullptr, modifier_note ) && shown_triangles ( ) == 48 && !model_mesh_modifiers ( L"add", L"boolean", -1, nullptr, modifier_note ) && !model_mesh_modifiers ( L"remove", nullptr, 9, nullptr, modifier_note );
+			modified = modified && model_mesh_modifiers ( L"clear", nullptr, -1, nullptr, modifier_note ) && shown_triangles ( ) == 12;
+			verify ( modified, L"the model's own live modifiers change what is shown and rendered without touching the edited mesh, turn off, refuse kinds that need another object, and clear back to the plain mesh" );
 
 			base::writer uv_note;
 			int32_t uv_steps = model_steps.at;
