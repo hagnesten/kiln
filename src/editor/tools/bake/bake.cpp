@@ -114,6 +114,16 @@ bool models::editor::model_bake ( const wchar_t* high, int32_t mesh, int32_t cal
 	}
 
 	render::trace_scene scene;
+
+	if ( !model_spec_scene ( high, scene, note ) )
+		return false;
+
+	return model_bake_scene ( scene, mesh, call, size, samples, folder, material, note, nearest );
+
+}
+
+bool models::editor::model_spec_scene ( const wchar_t* high, render::trace_scene& scene, base::writer& note ) {
+
 	base::text problem;
 
 	if ( high && base::starts_with ( high, base::text_length ( high ), L"call " ) ) {
@@ -164,13 +174,13 @@ bool models::editor::model_bake ( const wchar_t* high, int32_t mesh, int32_t cal
 
 	} else {
 
-		note.add ( L"Name the high mesh: call <mesh> <call>, or a .glb, .obj, .smd or .dmx file." );
+		note.add ( L"Name the mesh: call <mesh> <call>, or a .fbx, .glb, .obj, .smd or .dmx file." );
 
 		return false;
 
 	}
 
-	return model_bake_scene ( scene, mesh, call, size, samples, folder, material, note, nearest );
+	return true;
 
 }
 

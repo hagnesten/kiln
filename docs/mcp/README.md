@@ -128,6 +128,8 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_import_new` | Turns a `.glb`, `.obj`, `.smd` or `.dmx` file into a new model written from nothing. |
 | `model_bake` | Bakes a tangent-space normal map and an occlusion map from another draw call or a mesh file onto a draw call's UVs, on every core; can write PNGs and a `.vmat` and point the draw call at it. `mode` = `cage` or `nearest`. |
 | `model_multires` | `op` = `add` (keep levels up to 4), `level` (switch, one undo step), `bake` (top level down onto level 0) or `clear`. |
+| `model_quad_remesh` | Rebuilds a draw call as quads that follow a smoothed curvature cross field, every vertex on the original surface, attributes carried over. |
+| `model_shrinkwrap` | Moves a draw call's vertices onto another draw call or a mesh file, optionally offset along its normal. |
 | `model_select_mode` | Sets vertex, edge or face selection; the current selection is filtered at once and later box and rule selections follow the mode. |
 | `model_gizmo` | Shows the move, rotate or scale gizmo on the selection in the viewport, or hides it. |
 | `model_transform_selection` | Moves, turns (degrees about x, y, z) and scales the selection about its center as one undo step, with an optional proportional falloff radius and a grid snap for the move. |

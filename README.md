@@ -33,6 +33,7 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Mesh edits | Vertex, edge and face selection, edge loops and rings, a move/turn/scale gizmo with proportional falloff, extrude, inset, rounded bevels, loop cut, knife, bridge, fill, grid fill, split, merge, mirror and flip, with normals and tangents recomputed. |
 | Baking | High-to-low tangent-space normal and ambient occlusion maps through the path tracer's tree, on every core, with PNG and material output. |
 | Multiresolution | Kept subdivision levels: sculpt on the top level, switch levels with exact undo, bake down to the level you ship. |
+| Retopology | Quad remeshing that follows a smoothed curvature field with every vertex on the original surface, and shrinkwrap onto another surface. |
 | Decimation | Quadric edge collapse that keeps seams and open edges. |
 | UV unwrapping | Seam detection, flattening and chart packing, shown in a UV pane. |
 | Texture painting | Fill, masks, patterns, grime, baked ambient occlusion and relief that becomes a normal map. |
@@ -51,7 +52,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 92 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 94 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }

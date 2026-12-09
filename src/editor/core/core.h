@@ -677,6 +677,12 @@ namespace models {
 
 		bool model_bake_scene ( const render::trace_scene& scene, int32_t mesh, int32_t call, int32_t size, int32_t samples, const wchar_t* folder, const wchar_t* material, base::writer& note, bool nearest );
 
+		bool model_spec_scene ( const wchar_t* high, render::trace_scene& scene, base::writer& note );
+
+		bool model_quad_remesh ( int32_t mesh, int32_t call, int32_t resolution, int32_t relax, base::writer& note );
+
+		bool model_shrinkwrap ( int32_t mesh, int32_t call, const wchar_t* target, float offset, base::writer& note );
+
 		bool model_multires_add ( int32_t mesh, int32_t call, int32_t levels, base::writer& note );
 
 		bool model_multires_level ( int32_t level, base::writer& note );

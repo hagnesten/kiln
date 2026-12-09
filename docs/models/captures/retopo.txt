@@ -1,0 +1,19 @@
+size 1920 1080
+theme dark
+modelnewempty torus 48
+frames 10
+modelquadremesh 0 0 40 30
+frames 8
+modelview wireframe
+move 1000 500
+frames 6
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

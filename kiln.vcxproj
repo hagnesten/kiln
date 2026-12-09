@@ -94,6 +94,7 @@
     <ClCompile Include="src\assets\phys_mesh\phys_mesh.cpp" />
     <ClCompile Include="src\assets\poly_bevel\poly_bevel.cpp" />
     <ClCompile Include="src\assets\poly_loops\poly_loops.cpp" />
+    <ClCompile Include="src\assets\quad_remesh\quad_remesh.cpp" />
     <ClCompile Include="src\assets\quickhull\quickhull.cpp" />
     <ClCompile Include="src\assets\ragdoll\ragdoll.cpp" />
     <ClCompile Include="src\assets\remesh\remesh.cpp" />
@@ -102,6 +103,7 @@
     <ClCompile Include="src\assets\retarget\retarget.cpp" />
     <ClCompile Include="src\assets\sculpt\sculpt.cpp" />
     <ClCompile Include="src\assets\select_modes\select_modes.cpp" />
+    <ClCompile Include="src\assets\shrinkwrap\shrinkwrap.cpp" />
     <ClCompile Include="src\assets\skeleton_edit\skeleton_edit.cpp" />
     <ClCompile Include="src\assets\smd_io\smd_io.cpp" />
     <ClCompile Include="src\assets\source2\source2.cpp" />
@@ -175,6 +177,7 @@
     <ClCompile Include="src\editor\harness\presets_all\presets_all.cpp" />
     <ClCompile Include="src\editor\harness\remesh_all\remesh_all.cpp" />
     <ClCompile Include="src\editor\harness\retarget_all\retarget_all.cpp" />
+    <ClCompile Include="src\editor\harness\retopo_all\retopo_all.cpp" />
     <ClCompile Include="src\editor\harness\rig_presets_all\rig_presets_all.cpp" />
     <ClCompile Include="src\editor\harness\roundtrip\roundtrip.cpp" />
     <ClCompile Include="src\editor\harness\sculpt_all\sculpt_all.cpp" />
@@ -238,6 +241,7 @@
     <ClCompile Include="src\editor\tools\presets\presets.cpp" />
     <ClCompile Include="src\editor\tools\remesh\remesh.cpp" />
     <ClCompile Include="src\editor\tools\retarget\retarget.cpp" />
+    <ClCompile Include="src\editor\tools\retopo\retopo.cpp" />
     <ClCompile Include="src\editor\tools\save\save.cpp" />
     <ClCompile Include="src\editor\tools\sculpt\sculpt.cpp" />
     <ClCompile Include="src\editor\tools\selection\selection.cpp" />
@@ -293,6 +297,7 @@
     <ClCompile Include="src\render\trace\bake\bake.cpp" />
     <ClCompile Include="src\render\trace\bvh\bvh.cpp" />
     <ClCompile Include="src\render\trace\film\film.cpp" />
+    <ClCompile Include="src\render\trace\nearest\nearest.cpp" />
     <ClCompile Include="src\render\trace\scene\scene.cpp" />
     <ClCompile Include="src\render\trace\shade\shade.cpp" />
     <ClCompile Include="src\render\typeface\typeface.cpp" />
@@ -384,6 +389,7 @@
     <ClInclude Include="src\assets\phys_mesh\phys_mesh.h" />
     <ClInclude Include="src\assets\poly_bevel\poly_bevel.h" />
     <ClInclude Include="src\assets\poly_loops\poly_loops.h" />
+    <ClInclude Include="src\assets\quad_remesh\quad_remesh.h" />
     <ClInclude Include="src\assets\quickhull\quickhull.h" />
     <ClInclude Include="src\assets\ragdoll\ragdoll.h" />
     <ClInclude Include="src\assets\remesh\remesh.h" />
@@ -392,6 +398,7 @@
     <ClInclude Include="src\assets\retarget\retarget.h" />
     <ClInclude Include="src\assets\sculpt\sculpt.h" />
     <ClInclude Include="src\assets\select_modes\select_modes.h" />
+    <ClInclude Include="src\assets\shrinkwrap\shrinkwrap.h" />
     <ClInclude Include="src\assets\skeleton_edit\skeleton_edit.h" />
     <ClInclude Include="src\assets\smd_io\smd_io.h" />
     <ClInclude Include="src\assets\source2\source2.h" />
@@ -472,6 +479,7 @@
     <ClInclude Include="src\editor\harness\presets_all\presets_all.h" />
     <ClInclude Include="src\editor\harness\remesh_all\remesh_all.h" />
     <ClInclude Include="src\editor\harness\retarget_all\retarget_all.h" />
+    <ClInclude Include="src\editor\harness\retopo_all\retopo_all.h" />
     <ClInclude Include="src\editor\harness\rig_presets_all\rig_presets_all.h" />
     <ClInclude Include="src\editor\harness\roundtrip\roundtrip.h" />
     <ClInclude Include="src\editor\harness\sculpt_all\sculpt_all.h" />
@@ -536,6 +544,7 @@
     <ClInclude Include="src\editor\tools\presets\presets.h" />
     <ClInclude Include="src\editor\tools\remesh\remesh.h" />
     <ClInclude Include="src\editor\tools\retarget\retarget.h" />
+    <ClInclude Include="src\editor\tools\retopo\retopo.h" />
     <ClInclude Include="src\editor\tools\save\save.h" />
     <ClInclude Include="src\editor\tools\sculpt\sculpt.h" />
     <ClInclude Include="src\editor\tools\selection\selection.h" />
@@ -594,6 +603,7 @@
     <ClInclude Include="src\render\trace\bake\bake.h" />
     <ClInclude Include="src\render\trace\bvh\bvh.h" />
     <ClInclude Include="src\render\trace\film\film.h" />
+    <ClInclude Include="src\render\trace\nearest\nearest.h" />
     <ClInclude Include="src\render\trace\scene\scene.h" />
     <ClInclude Include="src\render\trace\shade\shade.h" />
     <ClInclude Include="src\render\typeface\typeface.h" />
