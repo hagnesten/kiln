@@ -4,6 +4,7 @@
 #include "shell/workspaces/workspaces.h"
 #include "shell/style/icons/icons.h"
 #include "shell/actions/actions.h"
+#include "base/files/files.h"
 #include "editor/core/core.h"
 #include "platform/keys/keys.h"
 #include "base/utf8/utf8.h"
@@ -236,6 +237,94 @@ void shell::app::build_finder ( ) {
 	}
 
 	finder.built = true;
+	load_finder_marks ( );
+
+}
+
+void shell::app::load_finder_marks ( ) {
+
+	base::writer path;
+	base::list < char > text;
+
+	if ( !settings_file ( L"finder.txt", path ) || !files::read_limited ( path.text ( ), text, finder_marks_room ) )
+		return;
+
+	const char* at = text.data ( );
+	int32_t recents = 0;
+
+	finder.favourites.clear ( );
+
+	while ( at && *at ) {
+
+		char kind [ 16 ] = { };
+		char name [ 64 ] = { };
+		int32_t n = 0;
+
+		while ( *at && *at != ' ' && *at != '\n' && n < 15 )
+			kind [ n++ ] = *at++;
+
+		n = 0;
+
+		while ( *at == ' ' )
+			at++;
+
+		while ( *at && *at != '\n' && *at != '\r' && n < 63 )
+			name [ n++ ] = *at++;
+
+		while ( *at == '\n' || *at == '\r' )
+			at++;
+
+		int32_t entry = finder_entry_of ( name );
+
+		if ( entry < 0 )
+			continue;
+
+		if ( base::same_text ( kind, "pin" ) && finder.favourites.count ( ) < finder_favourite_room )
+			finder.favourites.push ( entry );
+		else if ( base::same_text ( kind, "recent" ) && recents < finder_recent_room )
+			finder.recent [ recents++ ] = entry;
+
+	}
+
+	finder.marks++;
+
+}
+
+void shell::app::save_finder_marks ( ) {
+
+	base::writer path;
+	base::list < char > body;
+
+	if ( !settings_file ( L"finder.txt", path ) )
+		return;
+
+	auto line = [ & ] ( const char* kind, int32_t entry ) {
+
+		if ( entry < 0 || entry >= finder.entries.count ( ) )
+			return;
+
+		const wchar_t* name = finder.entries [ static_cast < size_t > ( entry ) ].name.get ( );
+
+		for ( const char* c = kind; *c; c++ )
+			body.push ( *c );
+
+		body.push ( ' ' );
+
+		for ( const wchar_t* c = name; *c; c++ )
+			body.push ( static_cast < char > ( *c ) );
+
+		body.push ( '\n' );
+
+	};
+
+	for ( int32_t entry : finder.favourites )
+		line ( "pin", entry );
+
+	for ( int32_t entry : finder.recent )
+		line ( "recent", entry );
+
+	body.push ( 0 );
+	files::write_later ( path.text ( ), body.data ( ), body.count ( ) - 1 );
 
 }
 
@@ -429,6 +518,7 @@ bool shell::app::run_finder ( ) {
 
 	}
 
+	save_finder_marks ( );
 	pending = base::max ( pending, 3 );
 
 	return ok;
@@ -442,6 +532,7 @@ void shell::app::finder_pin ( int32_t entry ) {
 
 			finder.favourites.remove_at ( static_cast < size_t > ( i ) );
 			finder.marks++;
+			save_finder_marks ( );
 
 			return;
 
@@ -451,6 +542,7 @@ void shell::app::finder_pin ( int32_t entry ) {
 
 		finder.favourites.push ( entry );
 		finder.marks++;
+		save_finder_marks ( );
 
 	}
 

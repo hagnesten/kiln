@@ -115,6 +115,7 @@ void shell::app::frame ( double seconds ) {
 
 		draw_chrome ( );
 		draw_menu_bar ( menu_area );
+		draw_tour ( );
 		draw_menu_drop ( );
 
 		if ( finder.open )
@@ -531,6 +532,16 @@ bool shell::app::text_command ( const wchar_t* word, const wchar_t* rest ) {
 	if ( base::same_text ( word, L"finder" ) ) {
 
 		open_finder ( rest );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"tour" ) ) {
+
+		tour_checked = true;
+		tour_step = rest && *rest >= L'1' && *rest <= L'9' ? *rest - L'1' : 0;
+		pending = base::max ( pending, 3 );
 
 		return true;
 

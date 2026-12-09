@@ -148,7 +148,19 @@ namespace shell {
 
 		void ensure_bindings ( );
 
-		bool shortcuts_file ( base::writer& out );
+		bool settings_file ( const wchar_t* name, base::writer& out );
+
+		void load_finder_marks ( );
+
+		void save_finder_marks ( );
+
+		void context_hint ( base::writer& out );
+
+		void key_hint ( base::writer& out, const wchar_t* action, const wchar_t* verb );
+
+		void draw_tour ( );
+
+		void finish_tour ( );
 
 		void load_bindings ( );
 
@@ -388,6 +400,7 @@ namespace shell {
 		int32_t shortcut_slot = 0;
 		plugin::scroller shortcuts_scroll;
 		base::text shortcuts_note;
+		bool tour_checked = false;
 
 	};
 

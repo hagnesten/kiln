@@ -14,6 +14,8 @@ namespace shell {
 
 	constexpr int32_t finder_summary_room = 160;
 
+	constexpr int32_t finder_marks_room = 1 << 14;
+
 	constexpr float finder_width = 780.0f;
 
 	constexpr float finder_height = 580.0f;

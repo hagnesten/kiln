@@ -119,7 +119,7 @@ bool shell::read_bindings ( const char* text, key_chord bindings [ key_action_co
 
 }
 
-bool shell::app::shortcuts_file ( base::writer& out ) {
+bool shell::app::settings_file ( const wchar_t* name, base::writer& out ) {
 
 	wchar_t folder [ 600 ] = { };
 
@@ -127,7 +127,7 @@ bool shell::app::shortcuts_file ( base::writer& out ) {
 		return false;
 
 	platform::make_folder ( folder );
-	out.add ( folder ).add ( platform::path_separator ( ) == L'\\' ? L"\\keys.txt" : L"/keys.txt" );
+	out.add ( folder ).add ( platform::path_separator ( ) == L'\\' ? L"\\" : L"/" ).add ( name );
 
 	return true;
 
@@ -138,7 +138,7 @@ void shell::app::load_bindings ( ) {
 	base::writer path;
 	base::list < char > text;
 
-	if ( shortcuts_file ( path ) && files::read_limited ( path.text ( ), text, keys_file_room ) && text.count ( ) > 1 )
+	if ( settings_file ( L"keys.txt", path ) && files::read_limited ( path.text ( ), text, keys_file_room ) && text.count ( ) > 1 )
 		read_bindings ( text.data ( ), bindings );
 
 }
@@ -148,7 +148,7 @@ void shell::app::save_bindings ( ) {
 	base::writer path;
 	base::list < char > body;
 
-	if ( !shortcuts_file ( path ) )
+	if ( !settings_file ( L"keys.txt", path ) )
 		return;
 
 	write_bindings ( bindings, body );
