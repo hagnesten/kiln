@@ -276,6 +276,26 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	}
 
+	if ( !owner.model_poses.empty ( ) ) {
+
+		int32_t poses = project_add ( out, root, assets::kv3_kind::ARRAY, L"poses" );
+
+		for ( const pose_entry& pose : owner.model_poses ) {
+
+			int32_t item = project_add ( out, poses, assets::kv3_kind::OBJECT, nullptr );
+			base::writer names;
+
+			for ( int32_t b = 0; b < pose.bones.count ( ); b++ )
+				names.add ( b ? L"|" : L"" ).add ( pose.bones [ static_cast < size_t > ( b ) ].get ( ) );
+
+			project_text ( out, item, L"name", pose.name.get ( ) );
+			project_text ( out, item, L"bones", names.text ( ) );
+			project_floats ( out, item, L"worlds", pose.worlds );
+
+		}
+
+	}
+
 	if ( owner.scene_animated ( ) || !owner.model_strips.empty ( ) || !owner.model_markers.empty ( ) ) {
 
 		int32_t animation = project_add ( out, root, assets::kv3_kind::OBJECT, L"animation" );
@@ -523,6 +543,39 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 		read_project_empty ( tree, project_list_item ( tree, L"empties", e ), model_empties.emplace ( ) );
 
 	resolve_linked ( note );
+	model_poses.clear ( );
+
+	for ( int32_t p = 0; p < project_list_count ( tree, L"poses" ); p++ ) {
+
+		int32_t item = project_list_item ( tree, L"poses", p );
+		pose_entry& pose = model_poses.emplace ( );
+		const wchar_t* pose_name = assets::tree_string ( tree, item, L"name" );
+		const wchar_t* bone_names = assets::tree_string ( tree, item, L"bones" );
+
+		pose.name = base::text ( pose_name ? pose_name : L"" );
+		read_project_floats ( tree, item, L"worlds", pose.worlds );
+
+		for ( const wchar_t* at = bone_names ? bone_names : L""; *at; ) {
+
+			base::writer piece;
+
+			while ( *at && *at != L'|' ) {
+
+				wchar_t single [ 2 ] = { *at, 0 };
+
+				piece.add ( single );
+				at++;
+
+			}
+
+			pose.bones.push ( base::text ( piece.text ( ) ) );
+
+			if ( *at == L'|' )
+				at++;
+
+		}
+
+	}
 
 	int32_t animation = assets::tree_child ( tree, tree.root, L"animation" );
 
