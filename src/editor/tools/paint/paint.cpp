@@ -109,6 +109,58 @@ void models::editor::model_show_canvas ( const assets::paint_canvas& canvas ) {
 
 }
 
+int32_t models::editor::model_ensure_canvas ( const assets::model_part& part, int32_t size, bool fresh, base::writer& note ) {
+
+	const assets::model_part* target = &part;
+	int32_t found = -1;
+
+	for ( int32_t c = 0; c < model_canvases.count ( ); c++ )
+		if ( !base::compare_folded ( model_canvases [ static_cast < size_t > ( c ) ].material.get ( ), target->material.get ( ) ) )
+			found = c;
+
+	if ( found < 0 || fresh || model_canvases [ static_cast < size_t > ( found ) ].size != size ) {
+
+		assets::paint_surface surface;
+
+		paint_surface_from ( model_mesh, *target, surface );
+
+		assets::paint_canvas made;
+
+		if ( !assets::build_paint_canvas ( surface, size, made ) ) {
+
+			note.add ( L"The draw call has no UVs to paint into; unwrap it first (16 to 4096 texels)." );
+
+			return -1;
+
+		}
+
+		made.material = base::text ( target->material.get ( ) );
+
+		if ( found >= 0 && model_canvases [ static_cast < size_t > ( found ) ].size == size )
+			made.detail = model_canvases [ static_cast < size_t > ( found ) ].detail;
+
+		assets::texture_image original;
+		int32_t mode = 0;
+
+		if ( model_material_image ( target->material.get ( ), false, original, mode ) )
+			assets::set_paint_base ( made, original.rgba.data ( ), original.width, original.height );
+		else
+			assets::set_paint_base ( made, nullptr, 0, 0 );
+
+		if ( found < 0 ) {
+
+			model_canvases.push ( static_cast < assets::paint_canvas&& > ( made ) );
+			found = model_canvases.count ( ) - 1;
+
+		} else
+			model_canvases [ static_cast < size_t > ( found ) ] = static_cast < assets::paint_canvas&& > ( made );
+
+	}
+
+	return found;
+
+}
+
 bool models::editor::model_paint ( const wchar_t* spec, int32_t mesh, int32_t call, int32_t size, bool fresh, base::writer& note ) {
 
 	if ( model.blocks.empty ( ) || model_mesh.vertices.empty ( ) ) {
@@ -176,50 +228,10 @@ bool models::editor::model_paint ( const wchar_t* spec, int32_t mesh, int32_t ca
 
 	}
 
-	int32_t found = -1;
+	int32_t found = model_ensure_canvas ( *target, size, fresh, note );
 
-	for ( int32_t c = 0; c < model_canvases.count ( ); c++ )
-		if ( !base::compare_folded ( model_canvases [ static_cast < size_t > ( c ) ].material.get ( ), target->material.get ( ) ) )
-			found = c;
-
-	if ( found < 0 || fresh || model_canvases [ static_cast < size_t > ( found ) ].size != size ) {
-
-		assets::paint_surface surface;
-
-		paint_surface_from ( model_mesh, *target, surface );
-
-		assets::paint_canvas made;
-
-		if ( !assets::build_paint_canvas ( surface, size, made ) ) {
-
-			note.add ( L"The draw call has no UVs to paint into; unwrap it first (16 to 4096 texels)." );
-
-			return false;
-
-		}
-
-		made.material = base::text ( target->material.get ( ) );
-
-		if ( found >= 0 && model_canvases [ static_cast < size_t > ( found ) ].size == size )
-			made.detail = model_canvases [ static_cast < size_t > ( found ) ].detail;
-
-		assets::texture_image original;
-		int32_t mode = 0;
-
-		if ( model_material_image ( target->material.get ( ), false, original, mode ) )
-			assets::set_paint_base ( made, original.rgba.data ( ), original.width, original.height );
-		else
-			assets::set_paint_base ( made, nullptr, 0, 0 );
-
-		if ( found < 0 ) {
-
-			model_canvases.push ( static_cast < assets::paint_canvas&& > ( made ) );
-			found = model_canvases.count ( ) - 1;
-
-		} else
-			model_canvases [ static_cast < size_t > ( found ) ] = static_cast < assets::paint_canvas&& > ( made );
-
-	}
+	if ( found < 0 )
+		return false;
 
 	assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( found ) ];
 	base::list < assets::paint_bone > bones;
