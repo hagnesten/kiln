@@ -125,6 +125,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"add_text", "model_generate", L"op=add;kind=text;source=Text", L"Add 3D text", { }, { } },
 	{ L"add_metaball", "model_generate", L"op=add;kind=metaball", L"Add metaballs", { }, { } },
 	{ L"convert_mesh", "model_generate", L"op=convert;name=@picked", L"Convert the picked object to a mesh", { }, { } },
+	{ L"weights_heat", "model_weights", L"op=heat", L"Heat weights for the selected vertices", { }, { } },
 	{ L"pose_save", "model_pose_library", L"op=save", L"Save the pose to the library", { }, { } },
 	{ L"pose_apply", "model_pose_library", L"op=apply", L"Apply a pose from the library", { }, { } },
 	{ L"pose_rest", "model_pose_library", L"op=rest", L"Back to the rest pose", { }, { } },

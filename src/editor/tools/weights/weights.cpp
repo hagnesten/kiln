@@ -1,9 +1,76 @@
 #include "editor/tools/weights/weights.h"
+#include "assets/heat_weights/heat_weights.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::weight_op_names [ 8 ] = { L"add", L"subtract", L"set", L"smooth", L"normalize", L"mirror", L"auto", L"transfer" };
+const wchar_t* const models::weight_op_names [ weight_op_count ] = { L"add", L"subtract", L"set", L"smooth", L"normalize", L"mirror", L"auto", L"transfer", L"heat" };
+
+bool models::heat_bone_weights ( const assets::model_mesh& mesh, base::list < float >& out, base::list < int32_t >& bones ) {
+
+	bones.clear ( );
+
+	base::list < bool > deform;
+
+	deform.fill ( static_cast < size_t > ( mesh.bones.count ( ) ), false );
+
+	for ( const assets::model_vertex& vertex : mesh.vertices )
+		for ( int32_t k = 0; k < 4; k++ )
+			if ( vertex.weights [ k ] > 0.0f && vertex.bones [ k ] < mesh.bones.count ( ) )
+				deform [ vertex.bones [ k ] ] = true;
+
+	for ( int32_t b = 0; b < mesh.bones.count ( ); b++ )
+		if ( deform [ static_cast < size_t > ( b ) ] )
+			bones.push ( b );
+
+	if ( bones.count ( ) < 2 ) {
+
+		bones.clear ( );
+
+		for ( int32_t b = 0; b < mesh.bones.count ( ); b++ )
+			bones.push ( b );
+
+	}
+
+	base::list < float > segments;
+
+	for ( int32_t b : bones ) {
+
+		const float* head = mesh.bones [ static_cast < size_t > ( b ) ].world + 12;
+		float tail [ 3 ] = { head [ 0 ], head [ 1 ], head [ 2 ] };
+		int32_t children = 0;
+		float sum [ 3 ] = { };
+
+		for ( const assets::model_bone& other : mesh.bones )
+			if ( other.parent == b ) {
+
+				for ( int32_t k = 0; k < 3; k++ )
+					sum [ k ] += other.world [ 12 + k ];
+
+				children++;
+
+			}
+
+		for ( int32_t k = 0; children && k < 3; k++ )
+			tail [ k ] = sum [ k ] / static_cast < float > ( children );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			segments.push ( head [ k ] );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			segments.push ( tail [ k ] );
+
+	}
+
+	base::list < float > positions;
+
+	for ( const assets::model_vertex& vertex : mesh.vertices )
+		for ( int32_t k = 0; k < 3; k++ )
+			positions.push ( vertex.position [ k ] );
+
+	return !bones.empty ( ) && assets::heat_weights ( positions.data ( ), mesh.vertices.count ( ), mesh.indices.data ( ), mesh.indices.count ( ), segments.data ( ), bones.count ( ), out );
+
+}
 
 void models::read_mesh_weights ( const assets::model_mesh& mesh, base::list < assets::vertex_weights >& out ) {
 
@@ -347,6 +414,44 @@ bool models::compute_weight_op ( const assets::model_mesh& mesh, const base::lis
 			}
 
 			assets::blend_weights ( sources.data ( ), factors.data ( ), sources.count ( ), values [ static_cast < size_t > ( v ) ] );
+
+		}
+
+		return true;
+
+	}
+
+	if ( op == weight_op::HEAT ) {
+
+		base::list < float > heat;
+		base::list < int32_t > bones;
+
+		if ( !heat_bone_weights ( mesh, heat, bones ) )
+			return false;
+
+		for ( int32_t v : selection ) {
+
+			if ( v < 0 || v >= total )
+				continue;
+
+			base::list < assets::weight_entry > entries;
+
+			for ( int32_t b = 0; b < bones.count ( ); b++ ) {
+
+				float weight = heat [ static_cast < size_t > ( v ) * static_cast < size_t > ( bones.count ( ) ) + static_cast < size_t > ( b ) ];
+
+				if ( weight < 0.01f )
+					continue;
+
+				assets::weight_entry& entry = entries.emplace ( );
+
+				entry.bone = bones [ static_cast < size_t > ( b ) ];
+				entry.weight = weight;
+
+			}
+
+			if ( !entries.empty ( ) )
+				assets::keep_strongest ( entries, values [ static_cast < size_t > ( v ) ] );
 
 		}
 

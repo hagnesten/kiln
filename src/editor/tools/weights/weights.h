@@ -16,10 +16,15 @@ namespace models {
 		MIRROR,
 		AUTO,
 		TRANSFER,
+		HEAT
 
 	};
 
-	extern const wchar_t* const weight_op_names [ 8 ];
+	constexpr int32_t weight_op_count = 9;
+
+	extern const wchar_t* const weight_op_names [ weight_op_count ];
+
+	bool heat_bone_weights ( const assets::model_mesh& mesh, base::list < float >& out, base::list < int32_t >& bones );
 
 	struct point_grid {
 

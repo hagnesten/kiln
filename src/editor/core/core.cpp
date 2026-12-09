@@ -29,6 +29,8 @@
 #include "assets/edge_marks/edge_marks.h"
 #include "editor/tools/edge_weights/edge_weights.h"
 #include "editor/tools/pose_library/pose_library.h"
+#include "editor/tools/weights/weights.h"
+#include "assets/heat_weights/heat_weights.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
@@ -1939,7 +1941,7 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 		line.next ( op_text, 32 );
 
-		for ( int32_t k = 0; k < 8; k++ )
+		for ( int32_t k = 0; k < models::weight_op_count; k++ )
 			if ( base::same_text ( op_text, models::weight_op_names [ k ] ) )
 				op = k;
 
@@ -3632,6 +3634,72 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		weighted = weighted && model_edge_marks ( L"clear", L"edge_box", L"crease", 1.0, 30.0, nullptr, edge_note ) && model_objects [ static_cast < size_t > ( edge_at ) ].edge_marks.empty ( ) && reach ( scene_mesh ( edge_at ) ) < 9.5f;
 		weighted = weighted && model_edge_marks ( L"edges", L"edge_box", L"bevel", 0.5, 0.0, L"-10 -10 -10 10 -10 -10", edge_note ) && assets::count_edge_marks ( model_objects [ static_cast < size_t > ( edge_at ) ].edge_marks, assets::edge_mark_bevel ) == 1 && !model_edge_marks ( L"edges", L"edge_box", L"bevel", 0.5, 0.0, L"1 2 3", edge_note ) && !model_edge_marks ( L"sharp", L"edge_box", L"wobble", 1.0, 30.0, nullptr, edge_note );
 		model_scene_node ( L"remove", L"edge_box", nullptr, edge_note );
+
+		assets::mod_mesh limb;
+		base::list < float > limb_line;
+		const float limb_points [ 6 ] = { 0.0f, 0.0f, 0.0f, 20.0f, 0.0f, 0.0f };
+		const float limb_bones [ 12 ] = { 0.0f, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 20.0f, 0.0f, 0.0f };
+		base::list < float > limb_heat;
+
+		for ( float value : limb_points )
+			limb_line.push ( value );
+
+		bool heated = assets::curve_tube ( limb_line, 2.0f, 12, 24, false, false, 1.0f, limb ) && assets::heat_weights ( limb.positions.data ( ), limb.positions.count ( ) / 3, limb.triangles.data ( ), limb.triangles.count ( ), limb_bones, 2, limb_heat );
+		float worst_end = 1.0f;
+		float middle_low = 1.0f;
+		float middle_high = 0.0f;
+		float sum_error = 0.0f;
+		float previous_low = -1.0f;
+		bool rising = true;
+
+		for ( int32_t v = 0; heated && v < limb.positions.count ( ) / 3; v++ ) {
+
+			float x = limb.positions [ static_cast < size_t > ( v ) * 3 ];
+			float first = limb_heat [ static_cast < size_t > ( v ) * 2 ];
+			float second = limb_heat [ static_cast < size_t > ( v ) * 2 + 1 ];
+
+			sum_error = base::max ( sum_error, math::abs ( first + second - 1.0f ) );
+
+			if ( x < 2.5f )
+				worst_end = base::min ( worst_end, first );
+
+			if ( x > 17.5f )
+				worst_end = base::min ( worst_end, second );
+
+			if ( math::abs ( x - 10.0f ) < 0.6f ) {
+
+				middle_low = base::min ( middle_low, first );
+				middle_high = base::max ( middle_high, first );
+
+			}
+
+		}
+
+		for ( float probe = 1.0f; heated && probe < 20.0f; probe += 1.0f ) {
+
+			float average = 0.0f;
+			int32_t samples = 0;
+
+			for ( int32_t v = 0; v < limb.positions.count ( ) / 3; v++ )
+				if ( math::abs ( limb.positions [ static_cast < size_t > ( v ) * 3 ] - probe ) < 0.5f ) {
+
+					average += limb_heat [ static_cast < size_t > ( v ) * 2 + 1 ];
+					samples++;
+
+				}
+
+			if ( !samples )
+				continue;
+
+			average /= static_cast < float > ( samples );
+			rising = rising && average >= previous_low - 1e-3f;
+			previous_low = average;
+
+		}
+
+		heated = heated && worst_end > 0.9f && middle_low > 0.2f && middle_high < 0.8f && sum_error < 1e-4f && rising && base::same_text ( weight_op_names [ static_cast < int32_t > ( weight_op::HEAT ) ], L"heat" );
+
+		verify ( heated, L"heat weights give each bone its own end of a limb, blend smoothly through the joint, rise steadily along it and sum to one" );
 
 		verify ( weighted, L"crease weights keep subdivided edges sharp (half weights halfway), carry down every level, bevel weights chamfer only marked edges, and scene objects mark their sharp edges" );
 

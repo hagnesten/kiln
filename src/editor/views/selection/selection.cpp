@@ -1,6 +1,7 @@
 #include "editor/views/selection/selection.h"
 #include "editor/tools/mesh/mesh.h"
 #include "editor/tools/skin/skin.h"
+#include "editor/tools/weights/weights.h"
 #include "editor/tools/geometry/geometry.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -153,12 +154,12 @@ void models::editor::draw_selection_tools ( math::rect area ) {
 
 	text_field ( make_id ( "model_weight_amount" ), model_weight_field, amount_area, L"0.25", icons::EXPORT, render::font::MONO );
 
-	const uint32_t weight_icons [ 8 ] = { icons::ADD, icons::REMOVE, icons::PIN, icons::WRAP, icons::GAUGE, icons::SWITCH, icons::BOLT, icons::COPY };
-	const wchar_t* weight_tips [ 8 ] = { L"Add the amount to the picked bone's weight", L"Subtract the amount from the picked bone's weight", L"Set the picked bone's weight to the amount", L"Smooth with triangle neighbors", L"Normalize to four bones summing to one", L"Mirror from the other side, left and right bones swapped", L"Auto-weight from the distance to each deforming bone", L"Transfer from the nearest vertex of the mesh number in the field" };
-	const char* weight_ids [ 8 ] = { "model_weight_add", "model_weight_subtract", "model_weight_set", "model_weight_smooth", "model_weight_normalize", "model_weight_mirror", "model_weight_auto", "model_weight_transfer" };
+	const uint32_t weight_icons [ weight_op_count ] = { icons::ADD, icons::REMOVE, icons::PIN, icons::WRAP, icons::GAUGE, icons::SWITCH, icons::BOLT, icons::COPY, icons::SUN };
+	const wchar_t* weight_tips [ weight_op_count ] = { L"Add the amount to the picked bone's weight", L"Subtract the amount from the picked bone's weight", L"Set the picked bone's weight to the amount", L"Smooth with triangle neighbors", L"Normalize to four bones summing to one", L"Mirror from the other side, left and right bones swapped", L"Auto-weight from the distance to each deforming bone", L"Transfer from the nearest vertex of the mesh number in the field", L"Heat weights: each bone's influence spreads over the surface like heat, for smooth joints" };
+	const char* weight_ids [ weight_op_count ] = { "model_weight_add", "model_weight_subtract", "model_weight_set", "model_weight_smooth", "model_weight_normalize", "model_weight_mirror", "model_weight_auto", "model_weight_transfer", "model_weight_heat" };
 	float x = amount_area.right ( ) + 18.0f;
 
-	for ( int32_t k = 0; k < 8; k++ ) {
+	for ( int32_t k = 0; k < weight_op_count; k++ ) {
 
 		bool needs_bone = k <= 2;
 
