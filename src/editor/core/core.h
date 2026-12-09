@@ -23,6 +23,8 @@
 #include "assets/paint/paint.h"
 #include "assets/paint_brush/paint_brush.h"
 #include "editor/shared/scene_state/scene_state.h"
+#include "editor/shared/seq_cache/seq_cache.h"
+#include "assets/sequencer/sequencer.h"
 #include "assets/sculpt_session/sculpt_session.h"
 #include "assets/texture/texture.h"
 #include "editor/shared/scene_types/scene_types.h"
@@ -1166,6 +1168,34 @@ namespace models {
 		int32_t model_shader_material = -1;
 
 		int32_t model_geo_object = -1;
+
+		assets::seq_project model_seq;
+
+		base::list < seq_cached > model_seq_cache;
+
+		int32_t model_seq_frame = 0;
+
+		int32_t model_seq_pick = -1;
+
+		int32_t model_seq_revision = 0;
+
+		bool model_seq_open = false;
+
+		int32_t model_seq_drag = -1;
+
+		float model_seq_grab [ 2 ] = { };
+
+		base::list < float > model_seq_preview;
+
+		int32_t model_seq_preview_key = -1;
+
+		plugin::field model_seq_fields [ 6 ];
+
+		int32_t model_seq_fields_for = -2;
+
+		bool model_sequencer ( const wchar_t* op, const wchar_t* kind, const wchar_t* path, int32_t index, int32_t channel, int32_t start, int32_t length, const wchar_t* values, base::writer& note );
+
+		void draw_sequencer_view ( math::rect area );
 
 		bool model_geometry_nodes ( const wchar_t* op, const wchar_t* name, const wchar_t* kind, int32_t node, int32_t target, int32_t socket, const wchar_t* values, double x, double y, base::writer& note );
 
