@@ -1,0 +1,7 @@
+name: Light ring
+about: Puts a ring of lights around the model, all aimed at its centre
+menu: Add
+input: count 6 How many lights
+input: radius 60 How far from the centre
+input: height 40 How high above the ground
+repeat $count scenelight ring_$i {cos(i*6.2832/count)*radius} {sin(i*6.2832/count)*radius} $height 0 0 8 2 10 1 0.9 0.8

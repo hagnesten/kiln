@@ -162,4 +162,5 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_paint_brush` | Texture brushes on the model's first painted material. `op` = `on`, `off`, `toggle`, `set` (`mode` draw, erase, soften, smear or clone; `color`, `radius`, `strength`, `hardness`, `clone` x y), `dab` (`at` x y z on the model, or u v), `lift`, `modes` or `state`. |
 | `model_scene_history` | The joint undo history of scene changes and model edits. `op` = `list`, `undo`, `redo` or `clear`; `model_undo` and `model_redo` step through both. |
 | `model_uv_edit` | UV tools on the selected vertices. `op` = `align_u`, `align_v`, `stitch`, `pin`, `unpin` or `pins`; pinned charts keep their place through the next unwrap. |
+| `model_addons` | Add-ons from `.addon` files. `op` = `list`, `folder` (`folder`), `reload`, `run` (`name`, `values` as key=value inputs), `enable` or `disable`. |
 | `model_transform_selection` | Moves, turns (degrees about x, y, z) and scales the selection about its center as one undo step, with an optional proportional falloff radius and a grid snap for the move. |
