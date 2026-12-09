@@ -4,7 +4,7 @@
 
 namespace models {
 
-	constexpr int32_t shader_preset_count = 4;
+	constexpr int32_t shader_preset_count = 5;
 
 	extern const wchar_t* const shader_presets [ shader_preset_count ];
 

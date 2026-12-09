@@ -5,7 +5,7 @@
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::shader_presets [ shader_preset_count ] = { L"marble", L"checker", L"rust", L"rim" };
+const wchar_t* const models::shader_presets [ shader_preset_count ] = { L"marble", L"checker", L"rust", L"rim", L"hammered" };
 
 bool models::shader_preset ( assets::node_graph& graph, const wchar_t* name ) {
 
@@ -107,6 +107,23 @@ bool models::shader_preset ( assets::node_graph& graph, const wchar_t* name ) {
 		set ( ramp, 5, 1.6f );
 		link ( facing, ramp, 0 );
 		link ( ramp, 0, 3 );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( name, L"hammered" ) ) {
+
+		assets::shader_default_graph ( graph );
+
+		int32_t cells = add ( shader_kind::VORONOI, 20.0f, 150.0f );
+		int32_t bump = add ( shader_kind::BUMP, 220.0f, 150.0f );
+
+		set ( cells, 0, 6.0f );
+		set ( bump, 0, 1.2f );
+		set ( bump, 1, 0.05f );
+		link ( cells, bump, 0 );
+		link ( bump, 0, 4 );
 
 		return true;
 
@@ -287,7 +304,7 @@ bool models::editor::model_shader_op ( const wchar_t* op, const wchar_t* materia
 			assets::shader_default_graph ( graph );
 		else if ( !shader_preset ( graph, name ) ) {
 
-			note.add ( L"Presets: marble, checker, rust, rim." );
+			note.add ( L"Presets: marble, checker, rust, rim, hammered." );
 
 			return false;
 

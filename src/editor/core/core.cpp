@@ -4030,6 +4030,28 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		shade_point.view [ 2 ] = 0.0f;
 		shaded = shaded && assets::shader_run ( rim_program, shade_point, shade_result ) && shade_result.emission [ 2 ] > 1.5f;
 
+		assets::node_graph bump_graph;
+		assets::shader_program bump_program;
+		assets::shader_point bump_point;
+
+		assets::shader_default_graph ( bump_graph );
+
+		int32_t bump_map = assets::graph_add ( bump_graph, assets::shader_kinds, assets::shader_kind_count, static_cast < int32_t > ( assets::shader_kind::MAPPING ), 0.0f, 0.0f );
+		int32_t bump_ramp = assets::graph_add ( bump_graph, assets::shader_kinds, assets::shader_kind_count, static_cast < int32_t > ( assets::shader_kind::GRADIENT ), 0.0f, 0.0f );
+		int32_t bump_node = assets::graph_add ( bump_graph, assets::shader_kinds, assets::shader_kind_count, static_cast < int32_t > ( assets::shader_kind::BUMP ), 0.0f, 0.0f );
+
+		bump_graph.nodes [ static_cast < size_t > ( bump_map ) ].values [ 0 ] = 1.0f;
+		bump_graph.nodes [ static_cast < size_t > ( bump_map ) ].values [ 3 ] = 0.5f;
+		bump_graph.nodes [ static_cast < size_t > ( bump_ramp ) ].values [ 0 ] = 0.0f;
+		bump_graph.nodes [ static_cast < size_t > ( bump_ramp ) ].values [ 1 ] = -10.0f;
+		bump_graph.nodes [ static_cast < size_t > ( bump_ramp ) ].values [ 2 ] = 10.0f;
+		shaded = shaded && assets::graph_connect ( bump_graph, assets::shader_kinds, bump_map, bump_ramp, 0 ) && assets::graph_connect ( bump_graph, assets::shader_kinds, bump_ramp, bump_node, 0 ) && assets::graph_connect ( bump_graph, assets::shader_kinds, bump_node, 0, assets::shader_output_normal ) && assets::graph_connect ( bump_graph, assets::shader_kinds, bump_map, 0, 0 );
+		bump_point.position [ 0 ] = 20.0f;
+		shaded = shaded && assets::shader_compile ( bump_graph, bump_program ) && assets::shader_run ( bump_program, bump_point, shade_result );
+		shaded = shaded && math::abs ( shade_result.color [ 0 ] - 1.5f ) < 1e-4f && shade_result.has [ assets::shader_output_normal ] && shade_result.normal [ 0 ] < -0.001f && shade_result.normal [ 2 ] > 0.9f;
+		bump_graph.nodes [ static_cast < size_t > ( bump_ramp ) ].values [ 0 ] = 2.0f;
+		shaded = shaded && assets::shader_compile ( bump_graph, bump_program ) && assets::shader_run ( bump_program, bump_point, shade_result ) && math::abs ( shade_result.normal [ 2 ] - 1.0f ) < 1e-4f;
+
 		base::writer shade_note;
 		render::trace_scene shade_scene;
 		int32_t shade_before = model_pbr.count ( );
@@ -4042,7 +4064,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_pbr.pop ( );
 
 		model_shader_material = -1;
-		verify ( shaded, L"shader nodes compile in order and drive colour and roughness per point, checker squares alternate, noise stays between 0 and 1 with real variation, links refuse loops, the rim preset glows only at grazing angles, and the editor makes, edits and clears a material's shader" );
+		verify ( shaded, L"shader nodes compile in order and drive colour and roughness per point, checker squares alternate, noise stays between 0 and 1 with real variation, links refuse loops, the rim preset glows only at grazing angles, mapping offsets and scales vectors, bump tilts the normal down a slope and leaves it on a flat height, and the editor makes, edits and clears a material's shader" );
 
 		verify ( heated, L"heat weights give each bone its own end of a limb, blend smoothly through the joint, rise steadily along it and sum to one" );
 
