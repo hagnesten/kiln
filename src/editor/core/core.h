@@ -298,6 +298,18 @@ namespace models {
 
 		int32_t model_gizmo_pivot = 0;
 
+		float model_cursor_point [ 3 ] = { };
+
+		bool model_cursor_shown = true;
+
+		bool model_cursor ( const wchar_t* op, const wchar_t* values, base::writer& note );
+
+		bool cursor_from_screen ( math::vec2 at, math::rect view, float* source );
+
+		bool selection_source_center ( float* source );
+
+		void draw_cursor_mark ( math::rect view );
+
 		float model_gizmo_step = 1.0f;
 
 		wchar_t model_gizmo_typed [ 24 ] = { };

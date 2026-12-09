@@ -286,6 +286,7 @@ SOURCES = \
 	src/editor/tools/scene/scene.cpp \
 	src/editor/tools/scene_anim/scene_anim.cpp \
 	src/editor/tools/scene_anim_ops/scene_anim_ops.cpp \
+	src/editor/tools/scene_cursor/scene_cursor.cpp \
 	src/editor/tools/scene_nodes/scene_nodes.cpp \
 	src/editor/tools/script_runner/script_runner.cpp \
 	src/editor/tools/sculpt/sculpt.cpp \
@@ -307,6 +308,7 @@ SOURCES = \
 	src/editor/tools/weights/weights.cpp \
 	src/editor/tools/workspace_state/workspace_state.cpp \
 	src/editor/views/browser/browser.cpp \
+	src/editor/views/cursor_mark/cursor_mark.cpp \
 	src/editor/views/editor/editor.cpp \
 	src/editor/views/generator_panel/generator_panel.cpp \
 	src/editor/views/gizmo/gizmo.cpp \
@@ -679,6 +681,7 @@ HEADERS = \
 	src/editor/tools/scene/scene.h \
 	src/editor/tools/scene_anim/scene_anim.h \
 	src/editor/tools/scene_anim_ops/scene_anim_ops.h \
+	src/editor/tools/scene_cursor/scene_cursor.h \
 	src/editor/tools/scene_nodes/scene_nodes.h \
 	src/editor/tools/script_runner/script_runner.h \
 	src/editor/tools/sculpt/sculpt.h \
@@ -700,6 +703,7 @@ HEADERS = \
 	src/editor/tools/weights/weights.h \
 	src/editor/tools/workspace_state/workspace_state.h \
 	src/editor/views/browser/browser.h \
+	src/editor/views/cursor_mark/cursor_mark.h \
 	src/editor/views/editor/editor.h \
 	src/editor/views/generator_panel/generator_panel.h \
 	src/editor/views/gizmo/gizmo.h \

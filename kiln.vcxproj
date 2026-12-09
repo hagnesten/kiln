@@ -295,6 +295,7 @@
     <ClCompile Include="src\editor\tools\scene\scene.cpp" />
     <ClCompile Include="src\editor\tools\scene_anim\scene_anim.cpp" />
     <ClCompile Include="src\editor\tools\scene_anim_ops\scene_anim_ops.cpp" />
+    <ClCompile Include="src\editor\tools\scene_cursor\scene_cursor.cpp" />
     <ClCompile Include="src\editor\tools\scene_nodes\scene_nodes.cpp" />
     <ClCompile Include="src\editor\tools\script_runner\script_runner.cpp" />
     <ClCompile Include="src\editor\tools\sculpt\sculpt.cpp" />
@@ -316,6 +317,7 @@
     <ClCompile Include="src\editor\tools\weights\weights.cpp" />
     <ClCompile Include="src\editor\tools\workspace_state\workspace_state.cpp" />
     <ClCompile Include="src\editor\views\browser\browser.cpp" />
+    <ClCompile Include="src\editor\views\cursor_mark\cursor_mark.cpp" />
     <ClCompile Include="src\editor\views\editor\editor.cpp" />
     <ClCompile Include="src\editor\views\generator_panel\generator_panel.cpp" />
     <ClCompile Include="src\editor\views\gizmo\gizmo.cpp" />
@@ -688,6 +690,7 @@
     <ClInclude Include="src\editor\tools\scene\scene.h" />
     <ClInclude Include="src\editor\tools\scene_anim\scene_anim.h" />
     <ClInclude Include="src\editor\tools\scene_anim_ops\scene_anim_ops.h" />
+    <ClInclude Include="src\editor\tools\scene_cursor\scene_cursor.h" />
     <ClInclude Include="src\editor\tools\scene_nodes\scene_nodes.h" />
     <ClInclude Include="src\editor\tools\script_runner\script_runner.h" />
     <ClInclude Include="src\editor\tools\sculpt\sculpt.h" />
@@ -709,6 +712,7 @@
     <ClInclude Include="src\editor\tools\weights\weights.h" />
     <ClInclude Include="src\editor\tools\workspace_state\workspace_state.h" />
     <ClInclude Include="src\editor\views\browser\browser.h" />
+    <ClInclude Include="src\editor\views\cursor_mark\cursor_mark.h" />
     <ClInclude Include="src\editor\views\editor\editor.h" />
     <ClInclude Include="src\editor\views\generator_panel\generator_panel.h" />
     <ClInclude Include="src\editor\views\gizmo\gizmo.h" />
