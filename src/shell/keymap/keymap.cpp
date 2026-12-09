@@ -168,6 +168,8 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"model_subsurf", "model_mesh_modifiers", L"op=add;kind=subdivision", L"Live subdivision on the model", { }, { } },
 	{ L"model_solidify", "model_mesh_modifiers", L"op=add;kind=solidify", L"Live solidify on the model", { }, { } },
 	{ L"model_modifiers_list", "model_mesh_modifiers", L"op=list", L"List the model's modifiers", { }, { } },
+	{ L"environment_load", "model_environment", L"op=load", L"Light renders with an .hdr environment", { }, { } },
+	{ L"environment_clear", "model_environment", L"op=clear", L"Back to the studio sky", { }, { } },
 	{ L"pencil_draw", "model_pencil", L"op=toggle", L"Draw with the grease pencil", { }, { } },
 	{ L"pencil_mesh", "model_pencil", L"op=convert", L"Turn pencil strokes into a mesh", { }, { } },
 	{ L"pencil_clear", "model_pencil", L"op=clear", L"Clear pencil strokes", { }, { } },

@@ -1071,7 +1071,7 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) || base::same_text ( word, L"sequencer" ) || base::same_text ( word, L"meshmodifier" ) ) {
+	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) || base::same_text ( word, L"sequencer" ) || base::same_text ( word, L"meshmodifier" ) || base::same_text ( word, L"environment" ) ) {
 
 		wchar_t op [ 32 ] = { };
 		const wchar_t* at = rest ? rest : L"";
@@ -1109,7 +1109,9 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 		};
 
-		if ( base::same_text ( word, L"meshmodifier" ) )
+		if ( base::same_text ( word, L"environment" ) )
+			model_environment ( op, field ( L"path" ), number ( L"strength", 0.0 ), number ( L"turn", -1e30 ), field ( L"shown" ), field ( L"studio" ), note );
+		else if ( base::same_text ( word, L"meshmodifier" ) )
 			model_mesh_modifiers ( op, field ( L"kind" ), static_cast < int32_t > ( number ( L"index", -1.0 ) ), field ( L"values" ), note );
 		else if ( base::same_text ( word, L"sequencer" ) )
 			model_sequencer ( op, field ( L"kind" ), field ( L"path" ), static_cast < int32_t > ( number ( L"index", -1.0 ) ), static_cast < int32_t > ( number ( L"channel", 0.0 ) ), static_cast < int32_t > ( number ( L"start", 0.0 ) ), static_cast < int32_t > ( number ( L"length", 0.0 ) ), field ( L"values" ), note );
@@ -4534,6 +4536,65 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		}
 
 		verify ( curved, L"a curve's control point moves by number to exact coordinates, the curve's mesh follows it, and points that do not exist are refused" );
+
+		assets::hdr_image sky_test;
+		assets::hdr_image sky_back;
+		base::list < uint8_t > sky_bytes;
+
+		sky_test.width = 16;
+		sky_test.height = 8;
+
+		for ( int32_t y = 0; y < 8; y++ )
+			for ( int32_t x = 0; x < 16; x++ ) {
+
+				sky_test.rgb.push ( y < 4 ? 0.5f : 0.05f );
+				sky_test.rgb.push ( y < 4 ? 1.0f : 0.04f );
+				sky_test.rgb.push ( y < 4 ? 4.0f : 0.03f );
+
+			}
+
+		assets::write_hdr ( sky_test, sky_bytes );
+
+		float sky_up [ 3 ] = { 0.0f, 0.0f, 1.0f };
+		float sky_down [ 3 ] = { 0.0f, 0.0f, -1.0f };
+		float sky_seen [ 3 ];
+		bool skied = assets::read_hdr ( sky_bytes.data ( ), static_cast < uint64_t > ( sky_bytes.count ( ) ), sky_back ) && sky_back.width == 16 && sky_back.height == 8;
+
+		assets::hdr_sample ( sky_back, sky_up, 0.0f, sky_seen );
+		skied = skied && math::abs ( sky_seen [ 2 ] - 4.0f ) < 0.1f && math::abs ( sky_seen [ 0 ] - 0.5f ) < 0.02f;
+		assets::hdr_sample ( sky_back, sky_down, 0.0f, sky_seen );
+		skied = skied && sky_seen [ 2 ] < 0.05f;
+
+		render::trace_scene sky_scene;
+		render::trace_settings sky_settings;
+		render::trace_ray sky_ray;
+		render::trace_sample_out sky_out;
+		base::random sky_random;
+
+		render::build_trace_bvh ( sky_scene );
+		sky_settings.ground = false;
+		sky_settings.sky_image = &sky_back;
+		sky_settings.sky_strength = 2.0f;
+		sky_ray.direction [ 2 ] = 1.0f;
+		render::prepare_ray ( sky_ray );
+		sky_random.seed ( 3 );
+		render::trace_path ( sky_scene, sky_settings, sky_ray, sky_random, sky_out );
+		skied = skied && math::abs ( sky_out.radiance [ 2 ] - 8.0f ) < 0.3f;
+
+		base::writer sky_path;
+		base::writer sky_note;
+		wchar_t sky_temp [ 512 ] = { };
+
+		if ( platform::environment ( L"TEMP", sky_temp, 480 ) <= 0 )
+			base::copy_text ( L"/tmp", sky_temp, 512 );
+
+		sky_path.add ( sky_temp ).add ( L"/kiln_sky_test.hdr" );
+		skied = skied && disk::write_bytes ( sky_path.text ( ), sky_bytes ) && model_environment ( L"load", sky_path.text ( ), 1.5, 90.0, L"off", nullptr, sky_note ) && model_sky.width == 16 && model_sky_strength == 1.5f && model_sky_turn == 90.0f && !model_sky_shown;
+		skied = skied && !model_environment ( L"load", L"missing_sky.hdr", 0.0, -1e30, nullptr, nullptr, sky_note ) && model_environment ( L"clear", nullptr, 0.0, -1e30, nullptr, nullptr, sky_note ) && model_sky.width == 0;
+		model_sky_strength = 1.0f;
+		model_sky_turn = 0.0f;
+		model_sky_shown = true;
+		verify ( skied, L".hdr environment images read and write, light the sky by direction with their strength, show where rays miss, and load and clear through the environment tool" );
 
 		int32_t journal_undo = model_scene_undo.count ( );
 		int32_t journal_lights = model_lights.count ( );
