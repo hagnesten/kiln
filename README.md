@@ -113,6 +113,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Decimation | Quadric edge collapse that keeps seams and open edges. |
 | UV unwrapping | Seam detection, flattening and chart packing, shown in a UV pane. |
 | Texture painting | Fill, masks, patterns, grime, baked ambient occlusion and relief that becomes a normal map. |
+| Undo history | Ctrl+Z steps back through everything in the order it happened: model edits and scene changes alike (objects, lights, cameras, empties, materials and shaders, grease pencil, animation channels, constraints, strips, markers, poses, bone constraints, the compositor, the 3D cursor and painted texels). A finished drag or a tool call is one step. The History panel lists both, with scene steps marked by an icon and undone ones greyed until redone; Edit > Undo history and `model_scene_history` list them too. |
 | Paint brushes | UV > Texture paint turns the viewport into a brush: drag on the model to paint its texture where the mouse meets the surface, with a ring showing the brush size. Modes draw, erase (back to the texture underneath), soften, smear (drags colour along the stroke) and clone (copies from an offset); colour, radius, strength and hardness sit in the inspector. Only surfaces facing the stroke take paint. `model_paint_brush` also paints by coordinates, or flat in UV space. |
 | Rendering | An offline path tracer for studio renders and turntables written as H.264 MP4. |
 
@@ -129,6 +130,8 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 ![Editing a scene object's mesh in place, with the Done and Cancel bar](docs/media/kiln-object-edit.png)
 
 ![Grease pencil strokes drawn around and over the torus](docs/media/kiln-grease-pencil.png)
+
+![The History panel after two undos: the shader change and the blue stroke are greyed, ready to redo](docs/media/kiln-undo-history.png)
 
 ![Brush strokes painted on the torus: a red wave smeared down into a blue band](docs/media/kiln-texture-paint.png)
 
@@ -262,7 +265,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 122 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 123 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
