@@ -112,7 +112,10 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 
 	if ( scene_links_of ( model_scene_pick ) ) {
 
-		draw_scene_inspector ( area, y );
+		float end = draw_scene_inspector ( area, y );
+		float most = base::max ( end + inspector_scroll.offset - area.bottom ( ) + 12.0f, 0.0f );
+
+		inspector_scroll.target = base::min ( inspector_scroll.target, most );
 		c.pop_clip ( );
 
 		return;
