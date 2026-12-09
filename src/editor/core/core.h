@@ -626,6 +626,12 @@ namespace models {
 
 		render::typeface model_text_face;
 
+		bool model_library ( const wchar_t* op, const wchar_t* path, const wchar_t* names, base::writer& note );
+
+		int32_t resolve_linked ( base::writer& note );
+
+		float draw_library_panel ( math::rect area, float y, int32_t object );
+
 		float draw_generator_panel ( math::rect area, float y, int32_t object );
 
 		plugin::field model_generator_source;
