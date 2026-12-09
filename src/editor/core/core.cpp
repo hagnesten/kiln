@@ -1045,6 +1045,22 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"editobject" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t name [ 128 ] = { };
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( name, 128 );
+		model_edit_object ( op, name, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"materialslot" ) ) {
 
 		wchar_t op [ 32 ] = { };
@@ -4753,6 +4769,57 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_skeleton_edit ( static_cast < int32_t > ( skeleton_op::REMOVE ), L"arm_hand", nullptr, nullptr, 0, rig_note );
 			model_skeleton_edit ( static_cast < int32_t > ( skeleton_op::REMOVE ), L"arm_low", nullptr, nullptr, 0, rig_note );
 			model_skeleton_edit ( static_cast < int32_t > ( skeleton_op::REMOVE ), L"arm_up", nullptr, nullptr, 0, rig_note );
+			base::writer edit_note;
+			scene_object edit_probe;
+			const float probe_corners [ 8 ] [ 3 ] = { { -2, -2, -2 }, { 2, -2, -2 }, { 2, 2, -2 }, { -2, 2, -2 }, { -2, -2, 2 }, { 2, -2, 2 }, { 2, 2, 2 }, { -2, 2, 2 } };
+			const uint32_t probe_faces [ 36 ] = { 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7 };
+			int32_t model_vertices_before = model_mesh.vertices.count ( );
+			base::text model_path_before ( model.path.get ( ) ? model.path.get ( ) : L"" );
+
+			edit_probe.name = base::text ( L"edit_probe" );
+			edit_probe.path = base::text ( L"generated" );
+			edit_probe.position [ 0 ] = 30.0f;
+
+			for ( const float* corner : probe_corners )
+				for ( int32_t k = 0; k < 3; k++ )
+					edit_probe.positions.push ( corner [ k ] );
+
+			for ( uint32_t index : probe_faces )
+				edit_probe.triangles.push ( index );
+
+			model_objects.push ( edit_probe );
+
+			auto probe_reach = [ & ] ( ) {
+
+				const scene_object& item = model_objects [ static_cast < size_t > ( scene_find ( L"edit_probe" ).index ) ];
+				float most = 0.0f;
+
+				for ( float value : item.positions )
+					most = base::max ( most, math::abs ( value ) );
+
+				return most;
+
+			};
+
+			bool edited = model_edit_object ( L"begin", L"edit_probe", edit_note ) && !model_editing_object.empty ( ) && model_objects [ static_cast < size_t > ( scene_find ( L"edit_probe" ).index ) ].links.hidden && base::contains_folded ( model.path.get ( ), L"editing_edit_probe" );
+			float world_high = -1e30f;
+
+			for ( const assets::model_vertex& vertex : model_mesh.vertices )
+				world_high = base::max ( world_high, vertex.position [ 0 ] );
+
+			edited = edited && math::abs ( world_high - 32.0f ) < 1e-3f && !model_project_save ( L"C:/nowhere/never.kiln", edit_note ) && !model_edit_object ( L"begin", L"edit_probe", edit_note );
+			model_gizmo_mode = 3;
+			model_gizmo_options ( L"global", L"median", 1.0, edit_note );
+			edited = edited && model_select_rule ( L"mesh", 0.0, false ) > 0 && model_gizmo_apply ( 0, 2.0f, edit_note ) && model_edit_object ( L"done", nullptr, edit_note );
+			edited = edited && model_editing_object.empty ( ) && math::abs ( probe_reach ( ) - 4.0f ) < 1e-3f && model_objects [ static_cast < size_t > ( scene_find ( L"edit_probe" ).index ) ].position [ 0 ] == 30.0f && !model_objects [ static_cast < size_t > ( scene_find ( L"edit_probe" ).index ) ].links.hidden;
+			edited = edited && model_mesh.vertices.count ( ) == model_vertices_before && base::same_text ( model.path.get ( ) ? model.path.get ( ) : L"", model_path_before.get ( ) );
+			edited = edited && model_edit_object ( L"begin", L"edit_probe", edit_note ) && model_select_rule ( L"mesh", 0.0, false ) > 0 && model_gizmo_apply ( 0, 3.0f, edit_note ) && model_edit_object ( L"cancel", nullptr, edit_note ) && math::abs ( probe_reach ( ) - 4.0f ) < 1e-3f;
+			edited = edited && !model_edit_object ( L"done", nullptr, edit_note ) && !model_edit_object ( L"begin", L"nobody", edit_note );
+			model_gizmo_mode = 0;
+			model_selection.clear ( );
+			model_scene_node ( L"remove", L"edit_probe", nullptr, edit_note );
+			verify ( edited, L"a scene object's mesh opens for editing where it stands, takes model edits, goes back on done with its place kept, drops edits on cancel, and the model that was open comes back" );
+
 			verify ( rigged, L"bone constraints copy a location, bend a two-bone IK chain onto its target with the joint toward the pole, track, follow as a child, stay inside a box, and refuse bad input" );
 
 		}

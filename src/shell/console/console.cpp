@@ -19,7 +19,7 @@ const wchar_t* const shell::console_words [ console_word_count ] = {
 	L"modelragdoll", L"modelredo", L"modelremesh", L"modelrender", L"modelrestore", L"modelretarget", L"modelrootmotion", L"modelsave", L"modelsculpt", L"modelsculptmode",
 	L"modelselect", L"modelselectmode", L"modelset", L"modelshrinkwrap", L"modelstarter", L"modelsubdivide", L"modeltransform", L"modelturntable", L"modeluv", L"modelview",
 	L"modelviewmodel", L"modelvmdl", L"modelvpk", L"modelweights", L"modifier", L"renderqueue", L"scenecamera", L"scenelight", L"scenenode", L"sceneobject",
-	L"shortcuts", L"simulate", L"theme", L"tour", L"workspace", L"modelundo", L"sceneanimate", L"generate", L"library", L"assetlist", L"assetbrowser", L"cursor", L"edgeweights", L"poselibrary", L"boneconstraint", L"materialslot"
+	L"shortcuts", L"simulate", L"theme", L"tour", L"workspace", L"modelundo", L"sceneanimate", L"generate", L"library", L"assetlist", L"assetbrowser", L"cursor", L"edgeweights", L"poselibrary", L"boneconstraint", L"materialslot", L"editobject"
 };
 
 void shell::console_wrap_text ( const wchar_t* text, int32_t width, base::list < base::text >& out ) {
