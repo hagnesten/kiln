@@ -1,0 +1,87 @@
+#pragma once
+
+#include "shell/api/api.h"
+#include "base/list/list.h"
+#include "base/text/text.h"
+
+namespace shell {
+
+	constexpr int32_t finder_input_room = 40;
+
+	constexpr int32_t finder_recent_room = 8;
+
+	constexpr int32_t finder_favourite_room = 32;
+
+	constexpr float finder_width = 780.0f;
+
+	constexpr float finder_height = 580.0f;
+
+	constexpr float finder_row = 42.0f;
+
+	constexpr float finder_field = 28.0f;
+
+	struct finder_input {
+
+		base::text name;
+		base::text about;
+		bool needed = false;
+		bool number = false;
+		bool flag = false;
+
+	};
+
+	struct finder_entry {
+
+		int32_t index = -1;
+		base::text title;
+		base::text name;
+		base::text about;
+		base::text summary;
+		base::list < finder_input > inputs;
+
+	};
+
+	struct finder_state {
+
+		bool open = false;
+		bool built = false;
+		bool focus_query = false;
+		plugin::field query;
+		uint32_t query_seen = ~0u;
+		int32_t workspace_seen = -1;
+		uint32_t marks_seen = 0;
+		uint32_t marks = 0;
+		base::list < finder_entry > entries;
+		base::list < int32_t > shown;
+		base::list < int32_t > tags;
+		int32_t pick = 0;
+		int32_t form = -1;
+		int32_t focus_value = -1;
+		plugin::field values [ finder_input_room ];
+		base::text reply;
+		bool reply_ok = true;
+		plugin::scroller list_scroll;
+		plugin::scroller form_scroll;
+		float list_height = 0.0f;
+		int32_t recent [ finder_recent_room ] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+		base::list < int32_t > favourites;
+
+	};
+
+	extern const char* const finder_suggestions [ 8 ];
+
+	extern const wchar_t* const finder_tag_names [ 4 ];
+
+	void finder_wide ( const char* in, base::text& out );
+
+	void finder_parse_inputs ( const char* params, base::list < finder_input >& out );
+
+	void finder_title ( const char* name, base::text& out );
+
+	void finder_summary ( const wchar_t* about, base::text& out );
+
+	int32_t finder_score ( const finder_entry& entry, const wchar_t* query );
+
+	bool finder_listed ( const char* list, const wchar_t* name );
+
+}

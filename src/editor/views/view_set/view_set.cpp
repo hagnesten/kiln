@@ -37,7 +37,7 @@ bool models::editor::model_view_set ( const wchar_t* name, const wchar_t* value,
 	}
 
 	for ( int32_t i = 0; i < view_toggle_count; i++ )
-		note.add ( i ? L", " : L"View: " ).add ( view_toggle_names [ i ] ).add ( *toggles [ i ] ? L" on" : L" off" );
+		note.add ( i ? L", " : L"Overlays: " ).add ( view_toggle_names [ i ] ).add ( *toggles [ i ] ? L" on" : L" off" );
 
 	return true;
 

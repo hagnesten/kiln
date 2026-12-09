@@ -160,6 +160,6 @@ void shell::app::draw_start ( math::rect area ) {
 
 	}
 
-	canvas.text ( L"Opens .kiln projects, FBX, glTF, OBJ, SMD, DMX and Source 2 models. Ctrl+O opens a file.", render::font::SMALL, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, column );
+	canvas.text ( L"Opens .kiln projects, FBX, glTF, OBJ, SMD, DMX and Source 2 models. Ctrl+K finds any command by name or description.", render::font::SMALL, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, column );
 
 }

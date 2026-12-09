@@ -325,6 +325,7 @@ SOURCES = \
 	src/shell/bridge/bridge.cpp \
 	src/shell/capture/capture.cpp \
 	src/shell/chrome/chrome.cpp \
+	src/shell/finder/finder.cpp \
 	src/shell/icon/icon.cpp \
 	src/shell/kit/kit.cpp \
 	src/shell/mcp/mcp.cpp \
@@ -656,6 +657,7 @@ HEADERS = \
 	src/shell/bridge/bridge.h \
 	src/shell/capture/capture.h \
 	src/shell/chrome/chrome.h \
+	src/shell/finder/finder.h \
 	src/shell/icon/icon.h \
 	src/shell/kit/kit.h \
 	src/shell/mcp/mcp.h \

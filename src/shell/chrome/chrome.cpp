@@ -183,6 +183,10 @@ void shell::app::draw_chrome ( ) {
 	}
 
 	float right = draw_window_buttons ( head ) - header_button * 0.5f - 8.0f;
+	float find_w = right - x > 620.0f ? 176.0f : 30.0f;
+
+	draw_finder_button ( math::rect ( x + 10.0f, middle - 13.0f, find_w, 26.0f ) );
+	x += find_w + 18.0f;
 
 	if ( icon_button ( make_id ( "chrome_full" ), math::vec2 ( right, middle ), header_button, fullscreen ? icons::BACK_TO_WINDOW : icons::FULL_SCREEN, 14.0f, fullscreen ? L"Leave full screen (F11)" : L"Full screen (F11)" ) ) {
 

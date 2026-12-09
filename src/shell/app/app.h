@@ -1,6 +1,7 @@
 #pragma once
 
 #include "shell/api/api.h"
+#include "shell/finder/finder.h"
 #include "render/gpu/gpu.h"
 #include "render/canvas/canvas.h"
 #include "editor/shared/local_archive/local_archive.h"
@@ -98,6 +99,26 @@ namespace shell {
 		void draw_start ( math::rect area );
 
 		void apply_workspace ( int32_t index );
+
+		void build_finder ( );
+
+		void filter_finder ( );
+
+		void open_finder ( const wchar_t* query );
+
+		void close_finder ( );
+
+		void finder_form ( int32_t entry );
+
+		bool run_finder ( );
+
+		void finder_pin ( int32_t entry );
+
+		bool finder_key ( uint32_t code );
+
+		void draw_finder ( );
+
+		void draw_finder_button ( math::rect area );
 
 		void draw_tip ( );
 
@@ -316,6 +337,7 @@ namespace shell {
 		math::rect status_area;
 		math::rect work_area;
 		mutable plugin::input live;
+		finder_state finder;
 
 	};
 

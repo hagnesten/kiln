@@ -111,6 +111,9 @@ void shell::app::frame ( double seconds ) {
 
 		draw_chrome ( );
 
+		if ( finder.open )
+			draw_finder ( );
+
 	}
 
 	draw_tip ( );
@@ -470,7 +473,13 @@ void shell::app::handle_keys ( ) {
 
 	for ( uint32_t code : keys ) {
 
+		if ( finder_key ( code ) )
+			continue;
+
 		if ( focused_field && edit_keys ( *focused_field, code ) )
+			continue;
+
+		if ( finder.open )
 			continue;
 
 		if ( tool && tool->key ( code ) )
@@ -515,6 +524,14 @@ void shell::app::handle_keys ( ) {
 }
 
 bool shell::app::text_command ( const wchar_t* word, const wchar_t* rest ) {
+
+	if ( base::same_text ( word, L"finder" ) ) {
+
+		open_finder ( rest );
+
+		return true;
+
+	}
 
 	if ( base::same_text ( word, L"assets" ) || base::same_text ( word, L"archive" ) ) {
 

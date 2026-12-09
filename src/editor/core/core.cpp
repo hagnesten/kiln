@@ -3,6 +3,7 @@
 #include "editor/tools/body/body.h"
 #include "editor/views/grid/grid.h"
 #include "editor/tools/mcp/mcp.h"
+#include "shell/finder/finder.h"
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
@@ -2919,6 +2920,25 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 				unique = unique && !base::same_text ( model_mcp_tools [ a ].name, model_mcp_tools [ b ].name );
 
 		verify ( unique, L"every MCP tool has its own name" );
+
+		shell::finder_entry found;
+		base::list < shell::finder_input > inputs;
+
+		shell::finder_title ( "model_scene_light", found.title );
+		shell::finder_wide ( "model_scene_light", found.name );
+		shell::finder_wide ( "Add, move, remove or list square area lights in model units.", found.about );
+		shell::finder_parse_inputs ( "kind!:biped, quadruped or scene|size#:Edge length|soft?:Soft shadows", inputs );
+
+		bool findable = base::same_text ( found.title.get ( ), L"Scene light" ) && inputs.count ( ) == 3 && inputs [ 0 ].needed && inputs [ 1 ].number && inputs [ 2 ].flag && base::same_text ( inputs [ 1 ].about.get ( ), L"Edge length" ) && shell::finder_score ( found, L"area light" ) > shell::finder_score ( found, L"square" ) && shell::finder_score ( found, L"cloth" ) == 0 && shell::finder_listed ( shell::finder_suggestions [ 2 ], L"model_sculpt" ) && !shell::finder_listed ( shell::finder_suggestions [ 2 ], L"model_sculp" );
+
+		for ( int32_t k = 0; findable && k < model_mcp_count; k++ ) {
+
+			shell::finder_parse_inputs ( model_mcp_tools [ k ].params, inputs );
+			findable = inputs.count ( ) <= shell::finder_input_room && model_mcp_tools [ k ].description && model_mcp_tools [ k ].description [ 0 ];
+
+		}
+
+		verify ( findable, L"the command finder titles, scores and lists every command with its inputs" );
 
 	}
 
