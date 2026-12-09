@@ -21,6 +21,12 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 
 ![Sculpt workspace with the brush panel](docs/media/kiln-sculpt.png)
 
+## Finding commands
+
+Ctrl+K, F3 or the search box in the title bar opens the command finder. Describe what you want in plain words ("light", "smooth", "export"). Each command shows what it does, and a form lists every input with what it means and whether it is required. Enter or Run carries the command out, and the result shows in the finder. Tab moves between inputs, the arrow keys move through the list and Esc closes it. With nothing typed, the finder starts with your recent and pinned commands, then the ones suggested for the current workspace, then every command. Every command in the finder is also an MCP tool.
+
+![The command finder with the Scene light form](docs/media/kiln-finder.png)
+
 ## Showcase
 
 Ember is an original character built from nothing in Kiln, made only through `Kiln.exe --mcp`. [docs/models/showcase/ember.json](docs/models/showcase/ember.json) is the full list of 75 calls; sent in order by any MCP client from the repository folder, it makes everything below.
