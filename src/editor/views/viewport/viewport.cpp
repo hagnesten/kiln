@@ -11,6 +11,7 @@
 #include "assets/sculpt/sculpt.h"
 #include "editor/views/scene_timeline/scene_timeline.h"
 #include "editor/views/node_view/node_view.h"
+#include "editor/tools/scene_undo/scene_undo.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 
@@ -76,6 +77,11 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	plugin::painter& c = paint ( );
 	uint64_t id = make_id ( "model_viewport" );
 	plugin::widget& orbit = state ( id );
+
+	if ( !mouse_down && !model_tex_painting && ( model_scene_mouse_was || clock - model_scene_watched > scene_watch_interval ) )
+		model_scene_watch ( nullptr );
+
+	model_scene_mouse_was = mouse_down;
 
 	if ( view.w < 8.0f || view.h < 8.0f )
 		return;
