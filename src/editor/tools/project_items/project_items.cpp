@@ -76,6 +76,28 @@ void models::read_project_object ( const assets::kv3_tree& tree, int32_t item, s
 	read_project_floats ( tree, item, L"uvs", made.uvs );
 	read_project_indices ( tree, item, L"triangles", made.triangles );
 	read_project_floats ( tree, item, L"edge_marks", made.edge_marks );
+
+	int32_t slots = assets::tree_child ( tree, item, L"slots" );
+
+	for ( int32_t s = 0; slots >= 0 && s < tree.items [ static_cast < size_t > ( slots ) ].children.count ( ); s++ ) {
+
+		int32_t entry = tree.items [ static_cast < size_t > ( slots ) ].children [ static_cast < size_t > ( s ) ];
+		object_slot& slot = made.slots.emplace ( );
+		const wchar_t* slot_name = assets::tree_string ( tree, entry, L"name" );
+
+		slot.name = base::text ( slot_name ? slot_name : L"" );
+		read_project_vector ( tree, entry, L"color", slot.color, 3 );
+		slot.roughness = static_cast < float > ( assets::tree_number ( tree, entry, L"roughness", 0.6 ) );
+		slot.metallic = static_cast < float > ( assets::tree_number ( tree, entry, L"metallic", 0.0 ) );
+
+	}
+
+	base::list < float > faces;
+
+	read_project_floats ( tree, item, L"face_slots", faces );
+
+	for ( float value : faces )
+		made.face_slots.push ( static_cast < int32_t > ( value ) );
 	made.source = base::text ( shared ? shared : L"" );
 	made.library = base::text ( library ? library : L"" );
 	made.library_name = base::text ( library_name ? library_name : L"" );
@@ -196,6 +218,29 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 
 	if ( !object.edge_marks.empty ( ) )
 		project_floats ( out, item, L"edge_marks", object.edge_marks );
+
+	if ( !object.slots.empty ( ) ) {
+
+		int32_t slots = project_add ( out, item, assets::kv3_kind::ARRAY, L"slots" );
+		base::list < float > faces;
+
+		for ( const object_slot& slot : object.slots ) {
+
+			int32_t entry = project_add ( out, slots, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, entry, L"name", slot.name.get ( ) );
+			project_vector ( out, entry, L"color", slot.color, 3 );
+			project_number ( out, entry, L"roughness", slot.roughness );
+			project_number ( out, entry, L"metallic", slot.metallic );
+
+		}
+
+		for ( int32_t value : object.face_slots )
+			faces.push ( static_cast < float > ( value ) );
+
+		project_floats ( out, item, L"face_slots", faces );
+
+	}
 
 	int32_t stack = project_add ( out, item, assets::kv3_kind::ARRAY, L"modifiers" );
 

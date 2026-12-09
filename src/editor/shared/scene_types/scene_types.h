@@ -174,6 +174,15 @@ namespace models {
 
 	};
 
+	struct object_slot {
+
+		base::text name;
+		float color [ 3 ] = { 0.7f, 0.7f, 0.7f };
+		float roughness = 0.6f;
+		float metallic = 0.0f;
+
+	};
+
 	struct scene_object {
 
 		base::text name;
@@ -197,6 +206,8 @@ namespace models {
 		base::text library;
 		base::text library_name;
 		base::list < float > edge_marks;
+		base::list < object_slot > slots;
+		base::list < int32_t > face_slots;
 
 	};
 

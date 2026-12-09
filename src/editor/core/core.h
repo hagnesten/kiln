@@ -1022,6 +1022,22 @@ namespace models {
 
 		int32_t model_object_material_base = -1;
 
+		base::list < int32_t > model_object_material_first;
+
+		uint64_t model_tint_key = 0;
+
+		void tint_scene_parts ( );
+
+		bool model_material_slots ( const wchar_t* op, const wchar_t* name, const wchar_t* slot, const wchar_t* color, double roughness, double metallic, const wchar_t* rule, base::writer& note );
+
+		float draw_slot_panel ( math::rect area, float y, int32_t object );
+
+		int32_t model_slot_pick = 0;
+
+		plugin::field model_slot_name_field;
+
+		plugin::field model_slot_color_field;
+
 		bool model_camera_at ( const studio_request& request, int32_t frame, int32_t frames, render::trace_camera& camera );
 
 		void model_scene_lights ( const studio_request& request, render::trace_scene& scene );

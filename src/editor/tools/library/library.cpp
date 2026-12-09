@@ -49,6 +49,8 @@ void models::library_take_data ( const scene_object& from, scene_object& into ) 
 	into.shapes = from.shapes;
 	into.sim = from.sim;
 	into.edge_marks = from.edge_marks;
+	into.slots = from.slots;
+	into.face_slots = from.face_slots;
 
 }
 

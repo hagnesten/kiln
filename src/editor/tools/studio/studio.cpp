@@ -386,39 +386,53 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 	}
 
 	model_object_material_base = scene.materials.count ( );
+	model_object_material_first.clear ( );
 
 	for ( const scene_object& object : model_objects ) {
 
-		render::trace_material& material = scene.materials.emplace ( );
-		base::writer tag;
+		const scene_object& owner = *scene_geometry ( object );
 
-		material.roughness = object.roughness;
+		model_object_material_first.push ( scene.materials.count ( ) );
 
-		for ( int32_t k = 0; k < 3; k++ )
-			material.color [ k ] = object.color [ k ];
+		for ( int32_t s = 0; s <= owner.slots.count ( ); s++ ) {
 
-		tag.add ( scene_part_prefix ).add ( object.name.get ( ) );
+			render::trace_material& material = scene.materials.emplace ( );
+			base::writer tag;
+			const object_slot* slot = s > 0 ? &owner.slots [ static_cast < size_t > ( s - 1 ) ] : nullptr;
 
-		for ( const pbr_material& item : model_pbr ) {
+			material.roughness = slot ? slot->roughness : object.roughness;
+			material.metallic = slot ? slot->metallic : 0.0f;
 
-			if ( !base::contains_folded ( tag.text ( ), item.match.get ( ) ) )
-				continue;
+			for ( int32_t k = 0; k < 3; k++ )
+				material.color [ k ] = slot ? slot->color [ k ] : object.color [ k ];
 
-			material.roughness = item.roughness;
-			material.metallic = item.metallic;
-			material.sheen = item.sheen;
-			material.transmission = item.transmission;
-			material.ior = item.ior;
-			material.clearcoat = item.clearcoat;
-			material.clearcoat_roughness = item.clearcoat_roughness;
-			material.anisotropy = item.anisotropy;
-			material.subsurface = item.subsurface;
+			tag.add ( scene_part_prefix ).add ( object.name.get ( ) );
 
-			for ( int32_t k = 0; k < 3; k++ ) {
+			if ( slot )
+				tag.add ( L"/" ).add ( slot->name.get ( ) );
 
-				material.color [ k ] = item.color [ k ];
-				material.emission [ k ] = item.emission [ k ];
-				material.subsurface_color [ k ] = item.subsurface_color [ k ];
+			for ( const pbr_material& item : model_pbr ) {
+
+				if ( !base::contains_folded ( tag.text ( ), item.match.get ( ) ) )
+					continue;
+
+				material.roughness = item.roughness;
+				material.metallic = item.metallic;
+				material.sheen = item.sheen;
+				material.transmission = item.transmission;
+				material.ior = item.ior;
+				material.clearcoat = item.clearcoat;
+				material.clearcoat_roughness = item.clearcoat_roughness;
+				material.anisotropy = item.anisotropy;
+				material.subsurface = item.subsurface;
+
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					material.color [ k ] = item.color [ k ];
+					material.emission [ k ] = item.emission [ k ];
+					material.subsurface_color [ k ] = item.subsurface_color [ k ];
+
+				}
 
 			}
 

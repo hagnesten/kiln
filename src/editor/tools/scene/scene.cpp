@@ -46,7 +46,7 @@ void models::place_scene_point ( const scene_object& object, const float* in, fl
 
 }
 
-void models::append_scene_object ( assets::model_mesh& display, const assets::mod_mesh& object, const scene_matrix& world, const wchar_t* material ) {
+void models::append_scene_object ( assets::model_mesh& display, const assets::mod_mesh& object, const scene_matrix& world, const wchar_t* material, const base::list < object_slot >* slots ) {
 
 	uint32_t first_vertex = static_cast < uint32_t > ( display.vertices.count ( ) );
 	uint32_t first_index = static_cast < uint32_t > ( display.indices.count ( ) );
@@ -88,17 +88,55 @@ void models::append_scene_object ( assets::model_mesh& display, const assets::mo
 
 	}
 
-	for ( uint32_t index : object.triangles )
-		if ( index < static_cast < uint32_t > ( count ) )
-			display.indices.push ( index + first_vertex );
+	bool split = slots && !slots->empty ( ) && object.face_slots.count ( ) == object.triangles.count ( ) / 3;
+	int32_t groups = split ? slots->count ( ) + 1 : 1;
 
-	assets::model_part& part = display.parts.emplace ( );
+	for ( int32_t group = 0; group < groups; group++ ) {
 
-	part.first_index = first_index;
-	part.index_count = static_cast < uint32_t > ( display.indices.count ( ) ) - first_index;
-	part.material = base::text ( material );
-	part.lod_mask = ~0u;
-	part.group_mask = ~0ull;
+		uint32_t start = static_cast < uint32_t > ( display.indices.count ( ) );
+
+		for ( int32_t t = 0; t + 2 < object.triangles.count ( ); t += 3 ) {
+
+			if ( split ) {
+
+				int32_t slot = object.face_slots [ static_cast < size_t > ( t / 3 ) ];
+
+				if ( slot < 0 || slot > slots->count ( ) )
+					slot = 0;
+
+				if ( slot != group )
+					continue;
+
+			}
+
+			bool valid = true;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				valid = valid && object.triangles [ static_cast < size_t > ( t + k ) ] < static_cast < uint32_t > ( count );
+
+			for ( int32_t k = 0; valid && k < 3; k++ )
+				display.indices.push ( object.triangles [ static_cast < size_t > ( t + k ) ] + first_vertex );
+
+		}
+
+		if ( split && group > 0 && display.indices.count ( ) == static_cast < int32_t > ( start ) )
+			continue;
+
+		assets::model_part& part = display.parts.emplace ( );
+		base::writer name;
+
+		name.add ( material );
+
+		if ( group > 0 )
+			name.add ( L"/" ).add ( ( *slots ) [ static_cast < size_t > ( group - 1 ) ].name.get ( ) );
+
+		part.first_index = group == 0 ? first_index : start;
+		part.index_count = static_cast < uint32_t > ( display.indices.count ( ) ) - part.first_index;
+		part.material = base::text ( name.text ( ) );
+		part.lod_mask = ~0u;
+		part.group_mask = ~0ull;
+
+	}
 
 }
 
@@ -553,10 +591,19 @@ void models::editor::model_trace_objects ( render::trace_scene& scene ) {
 			if ( a >= static_cast < uint32_t > ( count ) || b >= static_cast < uint32_t > ( count ) || c >= static_cast < uint32_t > ( count ) || a == b || b == c || a == c )
 				continue;
 
+			int32_t slot = 0;
+			int32_t slot_count = scene_geometry ( model_objects [ static_cast < size_t > ( o ) ] )->slots.count ( );
+
+			if ( object.face_slots.count ( ) == object.triangles.count ( ) / 3 )
+				slot = object.face_slots [ static_cast < size_t > ( t / 3 ) ];
+
+			if ( slot < 0 || slot > slot_count )
+				slot = 0;
+
 			scene.indices.push ( first + a );
 			scene.indices.push ( first + b );
 			scene.indices.push ( first + c );
-			scene.triangle_materials.push ( model_object_material_base + o );
+			scene.triangle_materials.push ( ( o < model_object_material_first.count ( ) ? model_object_material_first [ static_cast < size_t > ( o ) ] : model_object_material_base + o ) + slot );
 
 		}
 
