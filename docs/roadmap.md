@@ -4,7 +4,7 @@ Kiln's aim is a general-purpose professional modeler with more mesh tools than B
 
 ## Next
 
-1. **Scenes in the viewport.** Scene objects, cameras and lights drawn and picked in the viewport, and PBR materials shown there, not only in renders.
+1. **Scenes in the viewport.** Scene cameras and lights drawn as gizmos, objects picked and moved with the gizmo, and PBR materials shown in the viewport, not only in renders.
 ## Open from the model editor
 
 - matching the game's exact orthographic coverage for physics meshes.

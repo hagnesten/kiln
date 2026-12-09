@@ -464,7 +464,7 @@ Keys:
 
 ## Scenes
 
-`scenecamera [add|move|remove|list|clear] <name> ex ey ez tx ty tz [field]`, `scenelight [op] <name> px py pz tx ty tz [power] [size] [r g b]` and `sceneobject [op] <name> [path] x y z tx ty tz [scale]` (or `model_scene_camera`, `model_scene_light`, `model_scene_object`) build a scene around the open model, up to 64 of each. Coordinates are model units (x forward, y left, z up). Objects load from any mesh file Kiln imports; normals are computed when the file has none, and `move` keeps an object's colour and roughness. Objects are path-traced with the model, so they cast and take shadows.
+`scenecamera [add|move|remove|list|clear] <name> ex ey ez tx ty tz [field]`, `scenelight [op] <name> px py pz tx ty tz [power] [size] [r g b]` and `sceneobject [op] <name> [path] x y z tx ty tz [scale]` (or `model_scene_camera`, `model_scene_light`, `model_scene_object`) build a scene around the open model, up to 64 of each. Coordinates are model units (x forward, y left, z up). Objects load from any mesh file Kiln imports; normals are computed when the file has none, and `move` keeps an object's colour and roughness. Objects are drawn in the viewport with the model and path-traced with it, so they cast and take shadows.
 
 `modelmaterial [set|list|clear] <match> r g b rough metal er eg eb` (or `model_material`) sets plain PBR values on every material whose name contains the match. They override the game material's textures in renders; emission makes a material glow and light its surroundings.
 

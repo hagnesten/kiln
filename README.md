@@ -64,7 +64,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 A `.kiln` project holds the whole working state in one file: the model, painted canvases, PBR material overrides, scene cameras, lights and objects, and the open clip. Saving the same scene twice gives the same bytes.
 
 - **Materials:** plain PBR values (colour, roughness, metal, sheen, emission) set on any material whose name contains a match.
-- **Objects:** any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx` placed in the scene with a position, turn and scale, its own colour and roughness. Objects render next to the model.
+- **Objects:** any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx` placed in the scene with a position, turn and scale, its own colour and roughness. Objects show in the viewport and render next to the model.
 - **Lights:** area lights with a position, target, colour, power and size, used instead of or next to the studio lights.
 - **Cameras:** named cameras with an eye, target and field of view. A render can use one camera, or fly a smooth path through several over its frames for video.
 - **Templates:** the start page builds a biped character, a four-legged animal or a lit scene from nothing, each with a material, cameras and a key light ready to render.
