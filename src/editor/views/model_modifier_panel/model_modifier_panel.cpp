@@ -16,7 +16,7 @@ float models::editor::draw_model_modifier_panel ( float y, float left, float rig
 	y += 16.0f;
 
 	if ( model_modifiers.empty ( ) )
-		y += c.paragraph ( L"Modifiers change how the model looks without changing the mesh you edit: they run live on its first level of detail, in the viewport and in renders. Add one:", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
+		y += c.paragraph ( L"Modifiers change how the model looks without changing the mesh you edit: they run live on every level of detail, in the viewport and in renders, and follow the skeleton when posed. Add one:", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 	int32_t remove_at = -1;
 

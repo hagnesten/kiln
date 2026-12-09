@@ -17,7 +17,7 @@ void models::apply_model_modifiers ( const base::list < assets::modifier_spec >&
 
 		assets::model_part part = display.parts [ static_cast < size_t > ( p ) ];
 
-		if ( !( part.lod_mask & 1u ) || !part.index_count )
+		if ( !part.lod_mask || !part.index_count )
 			continue;
 
 		assets::mod_mesh mesh;
@@ -61,8 +61,123 @@ void models::apply_model_modifiers ( const base::list < assets::modifier_spec >&
 		if ( mesh.normals.count ( ) != mesh.positions.count ( ) )
 			assets::mesh_normals ( mesh );
 
+		base::list < int32_t > sources;
+
+		for ( int32_t v = 0; v < remap.count ( ); v++ )
+			if ( remap [ static_cast < size_t > ( v ) ] >= 0 )
+				sources.push ( v );
+
+		int32_t first_vertex = display.vertices.count ( );
+		int32_t first_part = display.parts.count ( );
+
 		display.parts [ static_cast < size_t > ( p ) ].lod_mask = 0;
 		append_scene_object ( display, mesh, identity, part.material.get ( ) );
+
+		for ( int32_t made = first_part; made < display.parts.count ( ); made++ ) {
+
+			display.parts [ static_cast < size_t > ( made ) ].lod_mask = part.lod_mask;
+			display.parts [ static_cast < size_t > ( made ) ].group_mask = part.group_mask;
+
+		}
+
+		carry_model_attributes ( display, sources, first_vertex );
+
+	}
+
+}
+
+void models::carry_model_attributes ( assets::model_mesh& display, const base::list < int32_t >& sources, int32_t first_vertex ) {
+
+	if ( sources.empty ( ) || first_vertex >= display.vertices.count ( ) )
+		return;
+
+	float low [ 3 ] = { 1e30f, 1e30f, 1e30f };
+	float high [ 3 ] = { -1e30f, -1e30f, -1e30f };
+
+	for ( int32_t s : sources )
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			low [ k ] = base::min ( low [ k ], display.vertices [ static_cast < size_t > ( s ) ].position [ k ] );
+			high [ k ] = base::max ( high [ k ], display.vertices [ static_cast < size_t > ( s ) ].position [ k ] );
+
+		}
+
+	float span = base::max ( high [ 0 ] - low [ 0 ], base::max ( high [ 1 ] - low [ 1 ], high [ 2 ] - low [ 2 ] ) );
+	float cell = base::max ( span / static_cast < float > ( carry_grid ), 1e-4f );
+	int32_t cells = carry_grid + 1;
+	base::list < int32_t > heads;
+	base::list < int32_t > next;
+
+	heads.fill ( static_cast < size_t > ( cells ) * static_cast < size_t > ( cells ) * static_cast < size_t > ( cells ), -1 );
+	next.fill ( sources.size ( ), -1 );
+
+	auto cell_of = [ & ] ( const float* position, int32_t* out ) {
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out [ k ] = base::max ( 0, base::min ( static_cast < int32_t > ( ( position [ k ] - low [ k ] ) / cell ), cells - 1 ) );
+
+	};
+
+	for ( int32_t i = 0; i < sources.count ( ); i++ ) {
+
+		int32_t at [ 3 ];
+
+		cell_of ( display.vertices [ static_cast < size_t > ( sources [ static_cast < size_t > ( i ) ] ) ].position, at );
+
+		size_t slot = ( static_cast < size_t > ( at [ 2 ] ) * static_cast < size_t > ( cells ) + static_cast < size_t > ( at [ 1 ] ) ) * static_cast < size_t > ( cells ) + static_cast < size_t > ( at [ 0 ] );
+
+		next [ static_cast < size_t > ( i ) ] = heads [ slot ];
+		heads [ slot ] = i;
+
+	}
+
+	for ( int32_t v = first_vertex; v < display.vertices.count ( ); v++ ) {
+
+		assets::model_vertex& made = display.vertices [ static_cast < size_t > ( v ) ];
+		int32_t at [ 3 ];
+		int32_t best = -1;
+		float best_distance = 1e30f;
+
+		cell_of ( made.position, at );
+
+		for ( int32_t reach = 0; reach < cells && best < 0; reach++ )
+			for ( int32_t z = base::max ( 0, at [ 2 ] - reach ); z <= base::min ( cells - 1, at [ 2 ] + reach ); z++ )
+				for ( int32_t y = base::max ( 0, at [ 1 ] - reach ); y <= base::min ( cells - 1, at [ 1 ] + reach ); y++ )
+					for ( int32_t x = base::max ( 0, at [ 0 ] - reach ); x <= base::min ( cells - 1, at [ 0 ] + reach ); x++ ) {
+
+						size_t slot = ( static_cast < size_t > ( z ) * static_cast < size_t > ( cells ) + static_cast < size_t > ( y ) ) * static_cast < size_t > ( cells ) + static_cast < size_t > ( x );
+
+						for ( int32_t i = heads [ slot ]; i >= 0; i = next [ static_cast < size_t > ( i ) ] ) {
+
+							const float* p = display.vertices [ static_cast < size_t > ( sources [ static_cast < size_t > ( i ) ] ) ].position;
+							float dx = p [ 0 ] - made.position [ 0 ];
+							float dy = p [ 1 ] - made.position [ 1 ];
+							float dz = p [ 2 ] - made.position [ 2 ];
+							float distance = dx * dx + dy * dy + dz * dz;
+
+							if ( distance < best_distance ) {
+
+								best_distance = distance;
+								best = sources [ static_cast < size_t > ( i ) ];
+
+							}
+
+						}
+
+					}
+
+		if ( best < 0 )
+			continue;
+
+		const assets::model_vertex& from = display.vertices [ static_cast < size_t > ( best ) ];
+
+		for ( int32_t k = 0; k < 4; k++ ) {
+
+			made.bones [ k ] = from.bones [ k ];
+			made.weights [ k ] = from.weights [ k ];
+			made.color [ k ] = from.color [ k ];
+
+		}
 
 	}
 
@@ -95,7 +210,7 @@ bool models::editor::model_mesh_modifiers ( const wchar_t* op, const wchar_t* ki
 
 	if ( base::same_text ( verb, L"list" ) ) {
 
-		note.add ( L"The model's modifiers: " ).number ( model_modifiers.count ( ) ).add ( model_modifiers.empty ( ) ? L", so it shows as edited" : L", run live on its first level of detail in the viewport and in renders" );
+		note.add ( L"The model's modifiers: " ).number ( model_modifiers.count ( ) ).add ( model_modifiers.empty ( ) ? L", so it shows as edited" : L", run live on every level of detail in the viewport and in renders" );
 
 		for ( int32_t m = 0; m < model_modifiers.count ( ); m++ ) {
 

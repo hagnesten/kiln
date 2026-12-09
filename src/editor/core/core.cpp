@@ -1,6 +1,8 @@
 #include "editor/core/core.h"
 #include "render/software_scene/software_scene.h"
 #include "assets/vertex_tints/vertex_tints.h"
+#include "editor/tools/model_modifiers/model_modifiers.h"
+#include "assets/modifiers/stack/stack.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/body/body.h"
 #include "editor/views/grid/grid.h"
@@ -5519,6 +5521,65 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			modified = modified && model_mesh_modifiers ( L"disable", nullptr, 1, nullptr, modifier_note ) && shown_triangles ( ) == 48 && !model_mesh_modifiers ( L"add", L"boolean", -1, nullptr, modifier_note ) && !model_mesh_modifiers ( L"remove", nullptr, 9, nullptr, modifier_note );
 			modified = modified && model_mesh_modifiers ( L"clear", nullptr, -1, nullptr, modifier_note ) && shown_triangles ( ) == 12;
 			verify ( modified, L"the model's own live modifiers change what is shown and rendered without touching the edited mesh, turn off, refuse kinds that need another object, and clear back to the plain mesh" );
+
+			assets::model_mesh lod_mesh;
+			base::list < assets::modifier_spec > lod_stack;
+			base::text lod_problem;
+
+			for ( int32_t q = 0; q < 2; q++ ) {
+
+				float corners [ 4 ] [ 3 ] = { { 0.0f, 0.0f, 0.0f }, { 2.0f, 0.0f, 0.0f }, { 2.0f, 0.0f, 2.0f }, { 0.0f, 0.0f, 2.0f } };
+				uint32_t base_vertex = static_cast < uint32_t > ( lod_mesh.vertices.count ( ) );
+				assets::model_part& lod_part = lod_mesh.parts.emplace ( );
+
+				for ( int32_t c = 0; c < 4; c++ ) {
+
+					assets::model_vertex& vertex = lod_mesh.vertices.emplace ( );
+
+					for ( int32_t k = 0; k < 3; k++ )
+						vertex.position [ k ] = corners [ c ] [ k ] + static_cast < float > ( q ) * 5.0f;
+
+					vertex.normal [ 1 ] = 1.0f;
+					vertex.bones [ 0 ] = static_cast < uint16_t > ( c < 2 ? 3 : 7 );
+					vertex.weights [ 0 ] = 1.0f;
+					vertex.color [ 0 ] = c < 2 ? 0.25f : 1.0f;
+
+				}
+
+				uint32_t quad [ 6 ] = { 0, 1, 2, 0, 2, 3 };
+
+				lod_part.first_index = static_cast < uint32_t > ( lod_mesh.indices.count ( ) );
+				lod_part.index_count = 6;
+				lod_part.lod_mask = q == 0 ? 1u : 2u;
+				lod_part.material = base::text ( L"lod_probe" );
+
+				for ( uint32_t i : quad )
+					lod_mesh.indices.push ( base_vertex + i );
+
+			}
+
+			assets::modifier_spec& lod_spec = lod_stack.emplace ( );
+
+			lod_spec.kind = static_cast < assets::modifier_kind > ( assets::find_modifier_kind ( L"subdivision" ) );
+
+			for ( int32_t f = 0; f < assets::modifier_value_count; f++ )
+				lod_spec.values [ f ] = assets::modifier_infos [ static_cast < int32_t > ( lod_spec.kind ) ].defaults [ f ];
+
+			lod_spec.values [ 0 ] = 1.0f;
+			apply_model_modifiers ( lod_stack, lod_mesh, 2, lod_problem );
+
+			bool lods = lod_mesh.parts.count ( ) == 4 && lod_mesh.parts [ 0 ].lod_mask == 0 && lod_mesh.parts [ 1 ].lod_mask == 0 && lod_mesh.parts [ 2 ].lod_mask == 1u && lod_mesh.parts [ 3 ].lod_mask == 2u && lod_mesh.vertices.count ( ) > 8;
+
+			for ( int32_t v = 8; lods && v < lod_mesh.vertices.count ( ); v++ ) {
+
+				const assets::model_vertex& vertex = lod_mesh.vertices [ static_cast < size_t > ( v ) ];
+				bool low_side = vertex.position [ 2 ] - ( v >= 8 && vertex.position [ 0 ] > 4.0f ? 5.0f : 0.0f ) < 0.5f;
+
+				lods = lods && vertex.weights [ 0 ] == 1.0f && ( vertex.bones [ 0 ] == 3 || vertex.bones [ 0 ] == 7 ) && ( !low_side || vertex.bones [ 0 ] == 3 );
+
+			}
+
+			verify ( lods, L"model modifiers run on every level of detail, and the vertices they make keep the bones, weights and colours of the nearest original vertex so posed models still bend" );
 
 			int32_t pbr_slot = model_stage.material_slot ( L"materials/dev/graygrid.vmat" );
 			bool pbr_shown = pbr_slot >= 0;
