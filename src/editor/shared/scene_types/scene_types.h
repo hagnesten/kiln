@@ -159,6 +159,8 @@ namespace models {
 		assets::sim_cache baked;
 		base::list < scene_shape > shapes;
 		scene_generator generator;
+		base::text library;
+		base::text library_name;
 
 	};
 

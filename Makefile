@@ -261,6 +261,7 @@ SOURCES = \
 	src/editor/tools/interchange/interchange.cpp \
 	src/editor/tools/joints/joints.cpp \
 	src/editor/tools/keying/keying.cpp \
+	src/editor/tools/library/library.cpp \
 	src/editor/tools/mcp/mcp.cpp \
 	src/editor/tools/mesh/mesh.cpp \
 	src/editor/tools/modifiers/modifiers.cpp \
@@ -274,6 +275,7 @@ SOURCES = \
 	src/editor/tools/physmesh/physmesh.cpp \
 	src/editor/tools/presets/presets.cpp \
 	src/editor/tools/project/project.cpp \
+	src/editor/tools/project_items/project_items.cpp \
 	src/editor/tools/remesh/remesh.cpp \
 	src/editor/tools/render_queue/render_queue.cpp \
 	src/editor/tools/retarget/retarget.cpp \
@@ -309,6 +311,7 @@ SOURCES = \
 	src/editor/views/graph/graph.cpp \
 	src/editor/views/grid/grid.cpp \
 	src/editor/views/inspector/inspector.cpp \
+	src/editor/views/library_panel/library_panel.cpp \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
 	src/editor/views/outliner/outliner.cpp \
 	src/editor/views/overlays/overlays.cpp \
@@ -647,6 +650,7 @@ HEADERS = \
 	src/editor/tools/interchange/interchange.h \
 	src/editor/tools/joints/joints.h \
 	src/editor/tools/keying/keying.h \
+	src/editor/tools/library/library.h \
 	src/editor/tools/mcp/mcp.h \
 	src/editor/tools/mesh/mesh.h \
 	src/editor/tools/modifiers/modifiers.h \
@@ -660,6 +664,7 @@ HEADERS = \
 	src/editor/tools/physmesh/physmesh.h \
 	src/editor/tools/presets/presets.h \
 	src/editor/tools/project/project.h \
+	src/editor/tools/project_items/project_items.h \
 	src/editor/tools/remesh/remesh.h \
 	src/editor/tools/render_queue/render_queue.h \
 	src/editor/tools/retarget/retarget.h \
@@ -695,6 +700,7 @@ HEADERS = \
 	src/editor/views/graph/graph.h \
 	src/editor/views/grid/grid.h \
 	src/editor/views/inspector/inspector.h \
+	src/editor/views/library_panel/library_panel.h \
 	src/editor/views/modifier_panel/modifier_panel.h \
 	src/editor/views/outliner/outliner.h \
 	src/editor/views/overlays/overlays.h \

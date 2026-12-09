@@ -1,4 +1,5 @@
 #include "editor/tools/project/project.h"
+#include "editor/tools/project_items/project_items.h"
 #include "editor/tools/paint/paint.h"
 #include "editor/tools/game_clips/game_clips.h"
 #include "editor/shared/disk/disk.h"
@@ -249,70 +250,8 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	int32_t objects = project_add ( out, root, assets::kv3_kind::ARRAY, L"objects" );
 
-	for ( const scene_object& object : owner.model_objects ) {
-
-		int32_t item = project_add ( out, objects, assets::kv3_kind::OBJECT, nullptr );
-
-		project_text ( out, item, L"name", object.name.get ( ) );
-		project_text ( out, item, L"path", object.path.get ( ) );
-		project_vector ( out, item, L"position", object.position, 3 );
-		project_vector ( out, item, L"turn", object.turn, 3 );
-		project_number ( out, item, L"scale", object.scale );
-		project_vector ( out, item, L"color", object.color, 3 );
-		project_number ( out, item, L"roughness", object.roughness );
-		project_floats ( out, item, L"positions", object.positions );
-		project_floats ( out, item, L"normals", object.normals );
-		project_floats ( out, item, L"uvs", object.uvs );
-		project_indices ( out, item, L"triangles", object.triangles );
-		project_text ( out, item, L"source", object.source.get ( ) );
-		project_links ( out, item, object.links );
-
-		int32_t stack = project_add ( out, item, assets::kv3_kind::ARRAY, L"modifiers" );
-
-		for ( const assets::modifier_spec& spec : object.modifiers ) {
-
-			int32_t entry = project_add ( out, stack, assets::kv3_kind::OBJECT, nullptr );
-
-			project_text ( out, entry, L"kind", assets::modifier_infos [ static_cast < int32_t > ( spec.kind ) ].name );
-			project_number ( out, entry, L"enabled", spec.enabled ? 1.0 : 0.0 );
-			project_vector ( out, entry, L"values", spec.values, assets::modifier_value_count );
-			project_text ( out, entry, L"target", spec.target.get ( ) );
-
-		}
-
-		if ( object.generator.kind != generator_kind::NONE ) {
-
-			project_number ( out, item, L"generator", static_cast < double > ( object.generator.kind ) );
-			project_text ( out, item, L"generator_source", object.generator.source.get ( ) ? object.generator.source.get ( ) : L"" );
-			project_vector ( out, item, L"generator_values", object.generator.values, generator_value_count );
-			project_floats ( out, item, L"generator_points", object.generator.points );
-
-		}
-
-		if ( !object.shapes.empty ( ) ) {
-
-			int32_t shapes = project_add ( out, item, assets::kv3_kind::ARRAY, L"shapes" );
-
-			for ( const scene_shape& shape : object.shapes ) {
-
-				int32_t entry = project_add ( out, shapes, assets::kv3_kind::OBJECT, nullptr );
-
-				project_text ( out, entry, L"name", shape.name.get ( ) );
-				project_number ( out, entry, L"weight", shape.weight );
-				project_floats ( out, entry, L"positions", shape.positions );
-
-			}
-
-		}
-
-		if ( object.sim.kind != assets::sim_kind::NONE ) {
-
-			project_text ( out, item, L"simulation", assets::sim_infos [ static_cast < int32_t > ( object.sim.kind ) ].name );
-			project_vector ( out, item, L"simulation_values", object.sim.values, assets::sim_value_count );
-
-		}
-
-	}
+	for ( const scene_object& object : owner.model_objects )
+		write_project_object ( out, objects, object );
 
 	int32_t empties = project_add ( out, root, assets::kv3_kind::ARRAY, L"empties" );
 
@@ -565,180 +504,22 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 
 	}
 
-	int32_t materials = assets::tree_child ( tree, tree.root, L"materials" );
+	for ( int32_t m = 0; m < project_list_count ( tree, L"materials" ); m++ )
+		read_project_material ( tree, project_list_item ( tree, L"materials", m ), model_pbr.emplace ( ) );
 
-	for ( int32_t m = 0; materials >= 0 && m < tree.items [ static_cast < size_t > ( materials ) ].children.count ( ); m++ ) {
+	for ( int32_t c = 0; c < project_list_count ( tree, L"cameras" ); c++ )
+		read_project_camera ( tree, project_list_item ( tree, L"cameras", c ), model_cameras.emplace ( ) );
 
-		int32_t item = tree.items [ static_cast < size_t > ( materials ) ].children [ static_cast < size_t > ( m ) ];
-		pbr_material& made = model_pbr.emplace ( );
-		const wchar_t* match = assets::tree_string ( tree, item, L"match" );
+	for ( int32_t l = 0; l < project_list_count ( tree, L"lights" ); l++ )
+		read_project_light ( tree, project_list_item ( tree, L"lights", l ), model_lights.emplace ( ) );
 
-		made.match = base::text ( match ? match : L"" );
-		read_project_vector ( tree, item, L"color", made.color, 3 );
-		made.roughness = static_cast < float > ( assets::tree_number ( tree, item, L"roughness", 0.55 ) );
-		made.metallic = static_cast < float > ( assets::tree_number ( tree, item, L"metallic", 0.0 ) );
-		made.sheen = static_cast < float > ( assets::tree_number ( tree, item, L"sheen", 0.0 ) );
-		read_project_vector ( tree, item, L"emission", made.emission, 3 );
-		made.transmission = static_cast < float > ( assets::tree_number ( tree, item, L"transmission", 0.0 ) );
-		made.ior = static_cast < float > ( assets::tree_number ( tree, item, L"ior", 1.45 ) );
-		made.clearcoat = static_cast < float > ( assets::tree_number ( tree, item, L"clearcoat", 0.0 ) );
-		made.clearcoat_roughness = static_cast < float > ( assets::tree_number ( tree, item, L"clearcoat_roughness", 0.05 ) );
-		made.anisotropy = static_cast < float > ( assets::tree_number ( tree, item, L"anisotropy", 0.0 ) );
-		made.subsurface = static_cast < float > ( assets::tree_number ( tree, item, L"subsurface", 0.0 ) );
-		read_project_vector ( tree, item, L"subsurface_color", made.subsurface_color, 3 );
+	for ( int32_t o = 0; o < project_list_count ( tree, L"objects" ); o++ )
+		read_project_object ( tree, project_list_item ( tree, L"objects", o ), model_objects.emplace ( ) );
 
-	}
+	for ( int32_t e = 0; e < project_list_count ( tree, L"empties" ); e++ )
+		read_project_empty ( tree, project_list_item ( tree, L"empties", e ), model_empties.emplace ( ) );
 
-	int32_t cameras = assets::tree_child ( tree, tree.root, L"cameras" );
-
-	for ( int32_t c = 0; cameras >= 0 && c < tree.items [ static_cast < size_t > ( cameras ) ].children.count ( ); c++ ) {
-
-		int32_t item = tree.items [ static_cast < size_t > ( cameras ) ].children [ static_cast < size_t > ( c ) ];
-		scene_camera& made = model_cameras.emplace ( );
-		const wchar_t* name = assets::tree_string ( tree, item, L"name" );
-
-		made.name = base::text ( name ? name : L"" );
-		read_project_vector ( tree, item, L"eye", made.eye, 3 );
-		read_project_vector ( tree, item, L"target", made.target, 3 );
-		made.field = static_cast < float > ( assets::tree_number ( tree, item, L"field", 30.0 ) );
-		read_project_links ( tree, item, made.links );
-
-	}
-
-	int32_t lights = assets::tree_child ( tree, tree.root, L"lights" );
-
-	for ( int32_t l = 0; lights >= 0 && l < tree.items [ static_cast < size_t > ( lights ) ].children.count ( ); l++ ) {
-
-		int32_t item = tree.items [ static_cast < size_t > ( lights ) ].children [ static_cast < size_t > ( l ) ];
-		scene_light& made = model_lights.emplace ( );
-		const wchar_t* name = assets::tree_string ( tree, item, L"name" );
-
-		made.name = base::text ( name ? name : L"" );
-		read_project_vector ( tree, item, L"position", made.position, 3 );
-		read_project_vector ( tree, item, L"target", made.target, 3 );
-		read_project_vector ( tree, item, L"color", made.color, 3 );
-		made.power = static_cast < float > ( assets::tree_number ( tree, item, L"power", 3.0 ) );
-		made.size = static_cast < float > ( assets::tree_number ( tree, item, L"size", 10.0 ) );
-		made.kind = static_cast < int32_t > ( assets::tree_number ( tree, item, L"kind", 0.0 ) );
-		made.cone = static_cast < float > ( assets::tree_number ( tree, item, L"cone", 45.0 ) );
-		made.blend = static_cast < float > ( assets::tree_number ( tree, item, L"blend", 0.2 ) );
-		read_project_links ( tree, item, made.links );
-
-	}
-
-	int32_t objects = assets::tree_child ( tree, tree.root, L"objects" );
-
-	for ( int32_t o = 0; objects >= 0 && o < tree.items [ static_cast < size_t > ( objects ) ].children.count ( ); o++ ) {
-
-		int32_t item = tree.items [ static_cast < size_t > ( objects ) ].children [ static_cast < size_t > ( o ) ];
-		scene_object& made = model_objects.emplace ( );
-		const wchar_t* name = assets::tree_string ( tree, item, L"name" );
-		const wchar_t* source = assets::tree_string ( tree, item, L"path" );
-
-		made.name = base::text ( name ? name : L"" );
-		made.path = base::text ( source ? source : L"" );
-		read_project_vector ( tree, item, L"position", made.position, 3 );
-		read_project_vector ( tree, item, L"turn", made.turn, 3 );
-		made.scale = static_cast < float > ( assets::tree_number ( tree, item, L"scale", 1.0 ) );
-		read_project_vector ( tree, item, L"color", made.color, 3 );
-		made.roughness = static_cast < float > ( assets::tree_number ( tree, item, L"roughness", 0.6 ) );
-		read_project_floats ( tree, item, L"positions", made.positions );
-		read_project_floats ( tree, item, L"normals", made.normals );
-		read_project_floats ( tree, item, L"uvs", made.uvs );
-		read_project_indices ( tree, item, L"triangles", made.triangles );
-
-		const wchar_t* shared = assets::tree_string ( tree, item, L"source" );
-
-		made.source = base::text ( shared ? shared : L"" );
-		read_project_links ( tree, item, made.links );
-
-		int32_t stack = assets::tree_child ( tree, item, L"modifiers" );
-
-		for ( int32_t m = 0; stack >= 0 && m < tree.items [ static_cast < size_t > ( stack ) ].children.count ( ); m++ ) {
-
-			int32_t entry = tree.items [ static_cast < size_t > ( stack ) ].children [ static_cast < size_t > ( m ) ];
-			int32_t kind = assets::find_modifier_kind ( assets::tree_string ( tree, entry, L"kind" ) );
-			const wchar_t* aimed = assets::tree_string ( tree, entry, L"target" );
-
-			if ( kind < 0 )
-				continue;
-
-			assets::modifier_spec& spec = made.modifiers.emplace ( );
-
-			spec.kind = static_cast < assets::modifier_kind > ( kind );
-			spec.enabled = assets::tree_number ( tree, entry, L"enabled", 1.0 ) != 0.0;
-			read_project_vector ( tree, entry, L"values", spec.values, assets::modifier_value_count );
-			spec.target = base::text ( aimed ? aimed : L"" );
-
-		}
-
-		int32_t simulated = assets::find_sim_kind ( assets::tree_string ( tree, item, L"simulation" ) );
-
-		if ( simulated > 0 ) {
-
-			made.sim.kind = static_cast < assets::sim_kind > ( simulated );
-
-			for ( int32_t k = 0; k < assets::sim_value_count; k++ )
-				made.sim.values [ k ] = assets::sim_infos [ simulated ].defaults [ k ];
-
-			read_project_vector ( tree, item, L"simulation_values", made.sim.values, assets::sim_value_count );
-
-		}
-
-		int32_t generated = static_cast < int32_t > ( assets::tree_number ( tree, item, L"generator", 0.0 ) );
-
-		if ( generated > 0 && generated < generator_kind_count ) {
-
-			const wchar_t* generator_source = assets::tree_string ( tree, item, L"generator_source" );
-
-			made.generator.kind = static_cast < generator_kind > ( generated );
-			made.generator.source = base::text ( generator_source ? generator_source : L"" );
-			read_project_vector ( tree, item, L"generator_values", made.generator.values, generator_value_count );
-			read_project_floats ( tree, item, L"generator_points", made.generator.points );
-
-		}
-
-		int32_t shapes = assets::tree_child ( tree, item, L"shapes" );
-
-		for ( int32_t s = 0; shapes >= 0 && s < tree.items [ static_cast < size_t > ( shapes ) ].children.count ( ); s++ ) {
-
-			int32_t entry = tree.items [ static_cast < size_t > ( shapes ) ].children [ static_cast < size_t > ( s ) ];
-			scene_shape& shape = made.shapes.emplace ( );
-			const wchar_t* shape_name = assets::tree_string ( tree, entry, L"name" );
-
-			shape.name = base::text ( shape_name ? shape_name : L"" );
-			shape.weight = static_cast < float > ( assets::tree_number ( tree, entry, L"weight", 0.0 ) );
-			read_project_floats ( tree, entry, L"positions", shape.positions );
-
-		}
-
-	}
-
-	int32_t empties = assets::tree_child ( tree, tree.root, L"empties" );
-
-	for ( int32_t e = 0; empties >= 0 && e < tree.items [ static_cast < size_t > ( empties ) ].children.count ( ); e++ ) {
-
-		int32_t item = tree.items [ static_cast < size_t > ( empties ) ].children [ static_cast < size_t > ( e ) ];
-		scene_empty& made = model_empties.emplace ( );
-		const wchar_t* name = assets::tree_string ( tree, item, L"name" );
-
-		made.name = base::text ( name ? name : L"" );
-		read_project_vector ( tree, item, L"position", made.position, 3 );
-		read_project_vector ( tree, item, L"turn", made.turn, 3 );
-		made.scale = static_cast < float > ( assets::tree_number ( tree, item, L"scale", 1.0 ) );
-		read_project_links ( tree, item, made.links );
-
-		int32_t field = assets::find_field_kind ( assets::tree_string ( tree, item, L"field" ) );
-
-		if ( field > 0 ) {
-
-			made.field.kind = static_cast < assets::field_kind > ( field );
-			made.field.strength = static_cast < float > ( assets::tree_number ( tree, item, L"field_strength", 300.0 ) );
-			made.field.falloff = static_cast < float > ( assets::tree_number ( tree, item, L"field_falloff", 0.0 ) );
-
-		}
-
-	}
+	resolve_linked ( note );
 
 	int32_t animation = assets::tree_child ( tree, tree.root, L"animation" );
 

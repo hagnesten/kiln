@@ -1,0 +1,272 @@
+#include "editor/tools/project_items/project_items.h"
+#include "editor/tools/project/project.h"
+#include "editor/shared/disk/disk.h"
+#include "assets/kv3/kv3.h"
+#include "assets/kv3_writer/kv3_writer.h"
+#include "assets/modifiers/stack/stack.h"
+#include "assets/simulate/sim_table/sim_table.h"
+#include "base/strings/strings.h"
+
+void models::read_project_material ( const assets::kv3_tree& tree, int32_t item, pbr_material& made ) {
+
+	const wchar_t* match = assets::tree_string ( tree, item, L"match" );
+
+	made.match = base::text ( match ? match : L"" );
+	read_project_vector ( tree, item, L"color", made.color, 3 );
+	made.roughness = static_cast < float > ( assets::tree_number ( tree, item, L"roughness", 0.55 ) );
+	made.metallic = static_cast < float > ( assets::tree_number ( tree, item, L"metallic", 0.0 ) );
+	made.sheen = static_cast < float > ( assets::tree_number ( tree, item, L"sheen", 0.0 ) );
+	read_project_vector ( tree, item, L"emission", made.emission, 3 );
+	made.transmission = static_cast < float > ( assets::tree_number ( tree, item, L"transmission", 0.0 ) );
+	made.ior = static_cast < float > ( assets::tree_number ( tree, item, L"ior", 1.45 ) );
+	made.clearcoat = static_cast < float > ( assets::tree_number ( tree, item, L"clearcoat", 0.0 ) );
+	made.clearcoat_roughness = static_cast < float > ( assets::tree_number ( tree, item, L"clearcoat_roughness", 0.05 ) );
+	made.anisotropy = static_cast < float > ( assets::tree_number ( tree, item, L"anisotropy", 0.0 ) );
+	made.subsurface = static_cast < float > ( assets::tree_number ( tree, item, L"subsurface", 0.0 ) );
+	read_project_vector ( tree, item, L"subsurface_color", made.subsurface_color, 3 );
+
+}
+
+void models::read_project_camera ( const assets::kv3_tree& tree, int32_t item, scene_camera& made ) {
+
+	const wchar_t* name = assets::tree_string ( tree, item, L"name" );
+
+	made.name = base::text ( name ? name : L"" );
+	read_project_vector ( tree, item, L"eye", made.eye, 3 );
+	read_project_vector ( tree, item, L"target", made.target, 3 );
+	made.field = static_cast < float > ( assets::tree_number ( tree, item, L"field", 30.0 ) );
+	read_project_links ( tree, item, made.links );
+
+}
+
+void models::read_project_light ( const assets::kv3_tree& tree, int32_t item, scene_light& made ) {
+
+	const wchar_t* name = assets::tree_string ( tree, item, L"name" );
+
+	made.name = base::text ( name ? name : L"" );
+	read_project_vector ( tree, item, L"position", made.position, 3 );
+	read_project_vector ( tree, item, L"target", made.target, 3 );
+	read_project_vector ( tree, item, L"color", made.color, 3 );
+	made.power = static_cast < float > ( assets::tree_number ( tree, item, L"power", 3.0 ) );
+	made.size = static_cast < float > ( assets::tree_number ( tree, item, L"size", 10.0 ) );
+	made.kind = static_cast < int32_t > ( assets::tree_number ( tree, item, L"kind", 0.0 ) );
+	made.cone = static_cast < float > ( assets::tree_number ( tree, item, L"cone", 45.0 ) );
+	made.blend = static_cast < float > ( assets::tree_number ( tree, item, L"blend", 0.2 ) );
+	read_project_links ( tree, item, made.links );
+
+}
+
+void models::read_project_object ( const assets::kv3_tree& tree, int32_t item, scene_object& made ) {
+
+	const wchar_t* name = assets::tree_string ( tree, item, L"name" );
+	const wchar_t* source = assets::tree_string ( tree, item, L"path" );
+	const wchar_t* shared = assets::tree_string ( tree, item, L"source" );
+	const wchar_t* library = assets::tree_string ( tree, item, L"library" );
+	const wchar_t* library_name = assets::tree_string ( tree, item, L"library_name" );
+
+	made.name = base::text ( name ? name : L"" );
+	made.path = base::text ( source ? source : L"" );
+	read_project_vector ( tree, item, L"position", made.position, 3 );
+	read_project_vector ( tree, item, L"turn", made.turn, 3 );
+	made.scale = static_cast < float > ( assets::tree_number ( tree, item, L"scale", 1.0 ) );
+	read_project_vector ( tree, item, L"color", made.color, 3 );
+	made.roughness = static_cast < float > ( assets::tree_number ( tree, item, L"roughness", 0.6 ) );
+	read_project_floats ( tree, item, L"positions", made.positions );
+	read_project_floats ( tree, item, L"normals", made.normals );
+	read_project_floats ( tree, item, L"uvs", made.uvs );
+	read_project_indices ( tree, item, L"triangles", made.triangles );
+	made.source = base::text ( shared ? shared : L"" );
+	made.library = base::text ( library ? library : L"" );
+	made.library_name = base::text ( library_name ? library_name : L"" );
+	read_project_links ( tree, item, made.links );
+
+	int32_t stack = assets::tree_child ( tree, item, L"modifiers" );
+
+	for ( int32_t m = 0; stack >= 0 && m < tree.items [ static_cast < size_t > ( stack ) ].children.count ( ); m++ ) {
+
+		int32_t entry = tree.items [ static_cast < size_t > ( stack ) ].children [ static_cast < size_t > ( m ) ];
+		int32_t kind = assets::find_modifier_kind ( assets::tree_string ( tree, entry, L"kind" ) );
+		const wchar_t* aimed = assets::tree_string ( tree, entry, L"target" );
+
+		if ( kind < 0 )
+			continue;
+
+		assets::modifier_spec& spec = made.modifiers.emplace ( );
+
+		spec.kind = static_cast < assets::modifier_kind > ( kind );
+		spec.enabled = assets::tree_number ( tree, entry, L"enabled", 1.0 ) != 0.0;
+		read_project_vector ( tree, entry, L"values", spec.values, assets::modifier_value_count );
+		spec.target = base::text ( aimed ? aimed : L"" );
+
+	}
+
+	int32_t simulated = assets::find_sim_kind ( assets::tree_string ( tree, item, L"simulation" ) );
+
+	if ( simulated > 0 ) {
+
+		made.sim.kind = static_cast < assets::sim_kind > ( simulated );
+
+		for ( int32_t k = 0; k < assets::sim_value_count; k++ )
+			made.sim.values [ k ] = assets::sim_infos [ simulated ].defaults [ k ];
+
+		read_project_vector ( tree, item, L"simulation_values", made.sim.values, assets::sim_value_count );
+
+	}
+
+	int32_t generated = static_cast < int32_t > ( assets::tree_number ( tree, item, L"generator", 0.0 ) );
+
+	if ( generated > 0 && generated < generator_kind_count ) {
+
+		const wchar_t* generator_source = assets::tree_string ( tree, item, L"generator_source" );
+
+		made.generator.kind = static_cast < generator_kind > ( generated );
+		made.generator.source = base::text ( generator_source ? generator_source : L"" );
+		read_project_vector ( tree, item, L"generator_values", made.generator.values, generator_value_count );
+		read_project_floats ( tree, item, L"generator_points", made.generator.points );
+
+	}
+
+	int32_t shapes = assets::tree_child ( tree, item, L"shapes" );
+
+	for ( int32_t s = 0; shapes >= 0 && s < tree.items [ static_cast < size_t > ( shapes ) ].children.count ( ); s++ ) {
+
+		int32_t entry = tree.items [ static_cast < size_t > ( shapes ) ].children [ static_cast < size_t > ( s ) ];
+		scene_shape& shape = made.shapes.emplace ( );
+		const wchar_t* shape_name = assets::tree_string ( tree, entry, L"name" );
+
+		shape.name = base::text ( shape_name ? shape_name : L"" );
+		shape.weight = static_cast < float > ( assets::tree_number ( tree, entry, L"weight", 0.0 ) );
+		read_project_floats ( tree, entry, L"positions", shape.positions );
+
+	}
+
+}
+
+void models::read_project_empty ( const assets::kv3_tree& tree, int32_t item, scene_empty& made ) {
+
+	const wchar_t* name = assets::tree_string ( tree, item, L"name" );
+
+	made.name = base::text ( name ? name : L"" );
+	read_project_vector ( tree, item, L"position", made.position, 3 );
+	read_project_vector ( tree, item, L"turn", made.turn, 3 );
+	made.scale = static_cast < float > ( assets::tree_number ( tree, item, L"scale", 1.0 ) );
+	read_project_links ( tree, item, made.links );
+
+	int32_t field = assets::find_field_kind ( assets::tree_string ( tree, item, L"field" ) );
+
+	if ( field > 0 ) {
+
+		made.field.kind = static_cast < assets::field_kind > ( field );
+		made.field.strength = static_cast < float > ( assets::tree_number ( tree, item, L"field_strength", 300.0 ) );
+		made.field.falloff = static_cast < float > ( assets::tree_number ( tree, item, L"field_falloff", 0.0 ) );
+
+	}
+
+}
+
+void models::write_project_object ( assets::kv3_tree& out, int32_t objects, const scene_object& object ) {
+
+	int32_t item = project_add ( out, objects, assets::kv3_kind::OBJECT, nullptr );
+	bool linked = !object.library.empty ( );
+
+	project_text ( out, item, L"name", object.name.get ( ) );
+	project_text ( out, item, L"path", object.path.get ( ) );
+	project_vector ( out, item, L"position", object.position, 3 );
+	project_vector ( out, item, L"turn", object.turn, 3 );
+	project_number ( out, item, L"scale", object.scale );
+	project_links ( out, item, object.links );
+
+	if ( linked ) {
+
+		project_text ( out, item, L"library", object.library.get ( ) );
+		project_text ( out, item, L"library_name", object.library_name.get ( ) ? object.library_name.get ( ) : L"" );
+
+		return;
+
+	}
+
+	project_vector ( out, item, L"color", object.color, 3 );
+	project_number ( out, item, L"roughness", object.roughness );
+	project_floats ( out, item, L"positions", object.positions );
+	project_floats ( out, item, L"normals", object.normals );
+	project_floats ( out, item, L"uvs", object.uvs );
+	project_indices ( out, item, L"triangles", object.triangles );
+	project_text ( out, item, L"source", object.source.get ( ) );
+
+	int32_t stack = project_add ( out, item, assets::kv3_kind::ARRAY, L"modifiers" );
+
+	for ( const assets::modifier_spec& spec : object.modifiers ) {
+
+		int32_t entry = project_add ( out, stack, assets::kv3_kind::OBJECT, nullptr );
+
+		project_text ( out, entry, L"kind", assets::modifier_infos [ static_cast < int32_t > ( spec.kind ) ].name );
+		project_number ( out, entry, L"enabled", spec.enabled ? 1.0 : 0.0 );
+		project_vector ( out, entry, L"values", spec.values, assets::modifier_value_count );
+		project_text ( out, entry, L"target", spec.target.get ( ) );
+
+	}
+
+	if ( object.generator.kind != generator_kind::NONE ) {
+
+		project_number ( out, item, L"generator", static_cast < double > ( object.generator.kind ) );
+		project_text ( out, item, L"generator_source", object.generator.source.get ( ) ? object.generator.source.get ( ) : L"" );
+		project_vector ( out, item, L"generator_values", object.generator.values, generator_value_count );
+		project_floats ( out, item, L"generator_points", object.generator.points );
+
+	}
+
+	if ( !object.shapes.empty ( ) ) {
+
+		int32_t shapes = project_add ( out, item, assets::kv3_kind::ARRAY, L"shapes" );
+
+		for ( const scene_shape& shape : object.shapes ) {
+
+			int32_t entry = project_add ( out, shapes, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, entry, L"name", shape.name.get ( ) );
+			project_number ( out, entry, L"weight", shape.weight );
+			project_floats ( out, entry, L"positions", shape.positions );
+
+		}
+
+	}
+
+	if ( object.sim.kind != assets::sim_kind::NONE ) {
+
+		project_text ( out, item, L"simulation", assets::sim_infos [ static_cast < int32_t > ( object.sim.kind ) ].name );
+		project_vector ( out, item, L"simulation_values", object.sim.values, assets::sim_value_count );
+
+	}
+
+}
+
+bool models::read_project_file ( const wchar_t* path, assets::kv3_tree& tree ) {
+
+	base::list < uint8_t > bytes;
+	assets::kv3_document document;
+	base::writer native;
+
+	if ( !path || !*path )
+		return false;
+
+	disk::native_path ( path, native );
+
+	return disk::read_bytes_from_disk ( native.text ( ), bytes ) && assets::parse_kv3 ( bytes.data ( ), static_cast < uint64_t > ( bytes.count ( ) ), document ) && assets::tree_from_document ( document, tree ) && assets::tree_number ( tree, tree.root, L"kiln_project", 0.0 ) >= 1.0;
+
+}
+
+int32_t models::project_list_count ( const assets::kv3_tree& tree, const wchar_t* key ) {
+
+	int32_t list = assets::tree_child ( tree, tree.root, key );
+
+	return list >= 0 ? tree.items [ static_cast < size_t > ( list ) ].children.count ( ) : 0;
+
+}
+
+int32_t models::project_list_item ( const assets::kv3_tree& tree, const wchar_t* key, int32_t index ) {
+
+	int32_t list = assets::tree_child ( tree, tree.root, key );
+
+	return tree.items [ static_cast < size_t > ( list ) ].children [ static_cast < size_t > ( index ) ];
+
+}
