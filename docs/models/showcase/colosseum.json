@@ -1,0 +1,11 @@
+[
+	{ "tool": "model_new_empty", "args": { "shape": "box", "size": 8, "path": "models/kiln/showcase/colosseum.vmdl" } },
+	{ "tool": "model_body", "args": { "spec": "docs/models/showcase/colosseum_body.txt", "only": "true", "margin": 0.01 } },
+	{ "tool": "model_stats", "args": { } },
+	{ "tool": "model_paint", "args": { "spec": "docs/models/showcase/colosseum_paint.txt", "size": 2048, "fresh": "true" } },
+	{ "tool": "model_save", "args": { "folder": "build/showcase" } },
+	{ "tool": "model_render", "args": { "path": "docs/media/showcase/colosseum-dark.png", "width": 1920, "height": 1080, "samples": 256, "yaw": 25, "pitch": 30, "field": 26, "zoom": 1.0, "exposure": 1.15 } },
+	{ "tool": "model_render", "args": { "path": "docs/media/showcase/colosseum-light.png", "width": 1920, "height": 1080, "samples": 256, "yaw": 25, "pitch": 30, "field": 26, "zoom": 1.0, "exposure": 1.1, "theme": "light" } },
+	{ "tool": "model_render", "args": { "path": "docs/media/showcase/colosseum-street.png", "width": 1920, "height": 1080, "samples": 256, "yaw": 200, "pitch": 6, "field": 22, "zoom": 0.78, "exposure": 1.2, "focus": 0.45 } },
+	{ "tool": "model_render", "args": { "path": "docs/media/showcase/colosseum-turntable.mp4", "frames": 96, "turn": 360, "width": 1280, "height": 720, "samples": 32, "yaw": 25, "pitch": 30, "field": 26, "zoom": 1.0, "exposure": 1.15 } }
+]

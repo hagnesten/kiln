@@ -37,6 +37,10 @@ The stills come from Kiln's path tracer, and the videos are encoded by Kiln's ow
 ![Ember, dark studio](docs/media/showcase/ember-dark.png)
 
 ![Ember, light studio](docs/media/showcase/ember-light.png)
+
+The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an amphitheatre from about 1,400 shapes on one bone: three tiers of 80 arches with pilasters, attic windows, cornices, seven terraced seating rings and a broken section on one side. The result is 1.7 million triangles, painted and path-traced.
+
+![Colosseum built in Kiln](docs/media/showcase/colosseum-dark.png)
 ## Modeling
 
 | Tool | What it does |
