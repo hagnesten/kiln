@@ -128,6 +128,7 @@
     <ClCompile Include="src\assets\sculpt_session\sculpt_session.cpp" />
     <ClCompile Include="src\assets\select_modes\select_modes.cpp" />
     <ClCompile Include="src\assets\select_tools\select_tools.cpp" />
+    <ClCompile Include="src\assets\shader_nodes\shader_nodes.cpp" />
     <ClCompile Include="src\assets\shrinkwrap\shrinkwrap.cpp" />
     <ClCompile Include="src\assets\simulate\deform\deform.cpp" />
     <ClCompile Include="src\assets\simulate\display\display.cpp" />
@@ -273,6 +274,7 @@
     <ClCompile Include="src\editor\tools\gltf_io\gltf_io.cpp" />
     <ClCompile Include="src\editor\tools\graph\graph.cpp" />
     <ClCompile Include="src\editor\tools\graph_edit\graph_edit.cpp" />
+    <ClCompile Include="src\editor\tools\graph_ops\graph_ops.cpp" />
     <ClCompile Include="src\editor\tools\hitbox\hitbox.cpp" />
     <ClCompile Include="src\editor\tools\hulls\hulls.cpp" />
     <ClCompile Include="src\editor\tools\ik\ik.cpp" />
@@ -313,6 +315,7 @@
     <ClCompile Include="src\editor\tools\sculpt\sculpt.cpp" />
     <ClCompile Include="src\editor\tools\sculpt_layers\sculpt_layers.cpp" />
     <ClCompile Include="src\editor\tools\selection\selection.cpp" />
+    <ClCompile Include="src\editor\tools\shader_ops\shader_ops.cpp" />
     <ClCompile Include="src\editor\tools\simulate\simulate.cpp" />
     <ClCompile Include="src\editor\tools\skeleton\skeleton.cpp" />
     <ClCompile Include="src\editor\tools\skin\skin.cpp" />
@@ -531,6 +534,7 @@
     <ClInclude Include="src\assets\sculpt_session\sculpt_session.h" />
     <ClInclude Include="src\assets\select_modes\select_modes.h" />
     <ClInclude Include="src\assets\select_tools\select_tools.h" />
+    <ClInclude Include="src\assets\shader_nodes\shader_nodes.h" />
     <ClInclude Include="src\assets\shrinkwrap\shrinkwrap.h" />
     <ClInclude Include="src\assets\simulate\deform\deform.h" />
     <ClInclude Include="src\assets\simulate\display\display.h" />
@@ -687,6 +691,7 @@
     <ClInclude Include="src\editor\tools\gltf_io\gltf_io.h" />
     <ClInclude Include="src\editor\tools\graph\graph.h" />
     <ClInclude Include="src\editor\tools\graph_edit\graph_edit.h" />
+    <ClInclude Include="src\editor\tools\graph_ops\graph_ops.h" />
     <ClInclude Include="src\editor\tools\hitbox\hitbox.h" />
     <ClInclude Include="src\editor\tools\hulls\hulls.h" />
     <ClInclude Include="src\editor\tools\ik\ik.h" />
@@ -727,6 +732,7 @@
     <ClInclude Include="src\editor\tools\sculpt\sculpt.h" />
     <ClInclude Include="src\editor\tools\sculpt_layers\sculpt_layers.h" />
     <ClInclude Include="src\editor\tools\selection\selection.h" />
+    <ClInclude Include="src\editor\tools\shader_ops\shader_ops.h" />
     <ClInclude Include="src\editor\tools\simulate\simulate.h" />
     <ClInclude Include="src\editor\tools\skeleton\skeleton.h" />
     <ClInclude Include="src\editor\tools\skin\skin.h" />

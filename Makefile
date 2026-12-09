@@ -119,6 +119,7 @@ SOURCES = \
 	src/assets/sculpt_session/sculpt_session.cpp \
 	src/assets/select_modes/select_modes.cpp \
 	src/assets/select_tools/select_tools.cpp \
+	src/assets/shader_nodes/shader_nodes.cpp \
 	src/assets/shrinkwrap/shrinkwrap.cpp \
 	src/assets/simulate/deform/deform.cpp \
 	src/assets/simulate/display/display.cpp \
@@ -264,6 +265,7 @@ SOURCES = \
 	src/editor/tools/gltf_io/gltf_io.cpp \
 	src/editor/tools/graph/graph.cpp \
 	src/editor/tools/graph_edit/graph_edit.cpp \
+	src/editor/tools/graph_ops/graph_ops.cpp \
 	src/editor/tools/hitbox/hitbox.cpp \
 	src/editor/tools/hulls/hulls.cpp \
 	src/editor/tools/ik/ik.cpp \
@@ -304,6 +306,7 @@ SOURCES = \
 	src/editor/tools/sculpt/sculpt.cpp \
 	src/editor/tools/sculpt_layers/sculpt_layers.cpp \
 	src/editor/tools/selection/selection.cpp \
+	src/editor/tools/shader_ops/shader_ops.cpp \
 	src/editor/tools/simulate/simulate.cpp \
 	src/editor/tools/skeleton/skeleton.cpp \
 	src/editor/tools/skin/skin.cpp \
@@ -522,6 +525,7 @@ HEADERS = \
 	src/assets/sculpt_session/sculpt_session.h \
 	src/assets/select_modes/select_modes.h \
 	src/assets/select_tools/select_tools.h \
+	src/assets/shader_nodes/shader_nodes.h \
 	src/assets/shrinkwrap/shrinkwrap.h \
 	src/assets/simulate/deform/deform.h \
 	src/assets/simulate/display/display.h \
@@ -678,6 +682,7 @@ HEADERS = \
 	src/editor/tools/gltf_io/gltf_io.h \
 	src/editor/tools/graph/graph.h \
 	src/editor/tools/graph_edit/graph_edit.h \
+	src/editor/tools/graph_ops/graph_ops.h \
 	src/editor/tools/hitbox/hitbox.h \
 	src/editor/tools/hulls/hulls.h \
 	src/editor/tools/ik/ik.h \
@@ -718,6 +723,7 @@ HEADERS = \
 	src/editor/tools/sculpt/sculpt.h \
 	src/editor/tools/sculpt_layers/sculpt_layers.h \
 	src/editor/tools/selection/selection.h \
+	src/editor/tools/shader_ops/shader_ops.h \
 	src/editor/tools/simulate/simulate.h \
 	src/editor/tools/skeleton/skeleton.h \
 	src/editor/tools/skin/skin.h \
