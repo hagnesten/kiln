@@ -26,6 +26,8 @@
 #include "assets/anim_curve/anim_curve.h"
 #include "assets/generators/curve_mesh/curve_mesh.h"
 #include "assets/thumbnail/thumbnail.h"
+#include "assets/edge_marks/edge_marks.h"
+#include "editor/tools/edge_weights/edge_weights.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
@@ -1031,6 +1033,49 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 			at++;
 
 		model_cursor ( op, at, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"edgeweights" ) ) {
+
+		wchar_t op [ 32 ] = { };
+		const wchar_t* at = rest ? rest : L"";
+		int32_t n = 0;
+		base::list < base::text > keys;
+		base::list < base::text > found;
+		base::writer note;
+
+		while ( *at == L' ' )
+			at++;
+
+		while ( *at && *at != L' ' && n < 31 )
+			op [ n++ ] = *at++;
+
+		shell::console_split_args ( at, keys, found );
+
+		auto field = [ & ] ( const wchar_t* key ) -> const wchar_t* {
+
+			for ( int32_t k = 0; k < keys.count ( ); k++ )
+				if ( base::same_text ( keys [ static_cast < size_t > ( k ) ].get ( ), key ) )
+					return found [ static_cast < size_t > ( k ) ].get ( );
+
+			return nullptr;
+
+		};
+
+		double value = 1.0;
+		double angle = 30.0;
+
+		if ( field ( L"value" ) )
+			base::parse_real ( field ( L"value" ), value );
+
+		if ( field ( L"angle" ) )
+			base::parse_real ( field ( L"angle" ), angle );
+
+		model_edge_marks ( op, field ( L"name" ), field ( L"kind" ), value, angle, field ( L"edges" ), note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -3452,7 +3497,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		assets::mod_mesh trial = box;
 		base::text why;
 		float shift [ 3 ] = { 3.0f, 0.0f, 0.0f };
-		bool built_shapes = assets::bevel_mesh ( trial, 0.2f, 30.0f ) && trial.triangles.count ( ) / 3 == 12 + 12 * 2 + 8 && closed ( trial );
+		bool built_shapes = assets::bevel_mesh ( trial, 0.2f, 30.0f, false ) && trial.triangles.count ( ) / 3 == 12 + 12 * 2 + 8 && closed ( trial );
 
 		trial = box;
 		assets::array_mesh ( trial, 3, shift );
@@ -3482,6 +3527,74 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		built_shapes = built_shapes && sheet.triangles.count ( ) / 3 == 4 + 8 && closed ( sheet );
 
 		verify ( built_shapes, L"bevel, array, mirror, subdivision, wireframe, weld and solidify build the expected closed meshes" );
+
+		base::list < float > sharp_ends;
+		base::list < float > every_end;
+
+		mesh_edges_over ( box, 30.0f, false, sharp_ends );
+		mesh_edges_over ( box, 30.0f, true, every_end );
+
+		auto reach = [ ] ( const assets::mod_mesh& mesh ) {
+
+			float most = 0.0f;
+
+			for ( float value : mesh.positions )
+				most = base::max ( most, math::abs ( value ) );
+
+			return most;
+
+		};
+
+		bool weighted = sharp_ends.count ( ) == 12 * 6 && every_end.count ( ) == 18 * 6;
+		assets::mod_mesh creased = box;
+
+		for ( int32_t e = 0; e + 5 < sharp_ends.count ( ); e += 6 )
+			assets::set_edge_mark ( creased.edge_marks, sharp_ends.data ( ) + e, sharp_ends.data ( ) + e + 3, assets::edge_mark_crease, 1.0f );
+
+		assets::mod_mesh half = creased;
+
+		for ( int32_t m = 0; m + assets::edge_mark_stride <= half.edge_marks.count ( ); m += assets::edge_mark_stride )
+			half.edge_marks [ static_cast < size_t > ( m + assets::edge_mark_crease ) ] = 0.5f;
+
+		trial = box;
+		weighted = weighted && assets::count_edge_marks ( creased.edge_marks, assets::edge_mark_crease ) == 12 && assets::subdivide_mesh ( trial, 2, why ) && assets::subdivide_mesh ( creased, 2, why ) && assets::subdivide_mesh ( half, 2, why );
+		weighted = weighted && math::abs ( reach ( creased ) - 1.0f ) < 1e-4f && reach ( trial ) < 0.95f && reach ( half ) > reach ( trial ) + 0.02f && reach ( half ) < 0.999f && assets::count_edge_marks ( creased.edge_marks, assets::edge_mark_crease ) == 48;
+
+		assets::mod_mesh one_edge = box;
+		assets::mod_mesh no_edges = box;
+
+		for ( int32_t e = 0; e + 5 < sharp_ends.count ( ); e += 6 )
+			if ( sharp_ends [ static_cast < size_t > ( e + 2 ) ] > 0.5f && sharp_ends [ static_cast < size_t > ( e + 5 ) ] > 0.5f )
+				assets::set_edge_mark ( one_edge.edge_marks, sharp_ends.data ( ) + e, sharp_ends.data ( ) + e + 3, assets::edge_mark_bevel, 0.5f );
+
+		weighted = weighted && assets::count_edge_marks ( one_edge.edge_marks, assets::edge_mark_bevel ) == 4 && assets::bevel_mesh ( one_edge, 0.2f, 30.0f, true ) && one_edge.triangles.count ( ) / 3 == 20 && closed ( one_edge ) && assets::bevel_mesh ( no_edges, 0.2f, 30.0f, true ) && no_edges.triangles.count ( ) / 3 == 12;
+
+		scene_object edge_box;
+		base::writer edge_note;
+
+		edge_box.name = base::text ( L"edge_box" );
+		edge_box.path = base::text ( L"generated" );
+
+		for ( float value : box.positions )
+			edge_box.positions.push ( value * 10.0f );
+
+		edge_box.triangles = box.triangles;
+
+		assets::modifier_spec smoothing;
+
+		smoothing.kind = assets::modifier_kind::SUBDIVISION;
+		smoothing.values [ 0 ] = 2.0f;
+		edge_box.modifiers.push ( smoothing );
+		model_objects.push ( edge_box );
+
+		int32_t edge_at = scene_find ( L"edge_box" ).index;
+
+		weighted = weighted && model_edge_marks ( L"sharp", L"edge_box", L"crease", 1.0, 30.0, nullptr, edge_note ) && assets::count_edge_marks ( model_objects [ static_cast < size_t > ( edge_at ) ].edge_marks, assets::edge_mark_crease ) == 12 && math::abs ( reach ( scene_mesh ( edge_at ) ) - 10.0f ) < 1e-3f;
+		weighted = weighted && model_edge_marks ( L"clear", L"edge_box", L"crease", 1.0, 30.0, nullptr, edge_note ) && model_objects [ static_cast < size_t > ( edge_at ) ].edge_marks.empty ( ) && reach ( scene_mesh ( edge_at ) ) < 9.5f;
+		weighted = weighted && model_edge_marks ( L"edges", L"edge_box", L"bevel", 0.5, 0.0, L"-10 -10 -10 10 -10 -10", edge_note ) && assets::count_edge_marks ( model_objects [ static_cast < size_t > ( edge_at ) ].edge_marks, assets::edge_mark_bevel ) == 1 && !model_edge_marks ( L"edges", L"edge_box", L"bevel", 0.5, 0.0, L"1 2 3", edge_note ) && !model_edge_marks ( L"sharp", L"edge_box", L"wobble", 1.0, 30.0, nullptr, edge_note );
+		model_scene_node ( L"remove", L"edge_box", nullptr, edge_note );
+
+		verify ( weighted, L"crease weights keep subdivided edges sharp (half weights halfway), carry down every level, bevel weights chamfer only marked edges, and scene objects mark their sharp edges" );
 
 		scene_object stacked;
 		base::writer stack_note;
