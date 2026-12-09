@@ -331,6 +331,7 @@
     <ClCompile Include="src\runtime\rounding\rounding.cpp" />
     <ClCompile Include="src\runtime\startup\startup.cpp" />
     <ClCompile Include="src\shell\actions\actions.cpp" />
+    <ClCompile Include="src\shell\adjust\adjust.cpp" />
     <ClCompile Include="src\shell\app\app.cpp" />
     <ClCompile Include="src\shell\bridge\bridge.cpp" />
     <ClCompile Include="src\shell\capture\capture.cpp" />
@@ -667,6 +668,7 @@
     <ClInclude Include="src\runtime\rounding\rounding.h" />
     <ClInclude Include="src\runtime\startup\startup.h" />
     <ClInclude Include="src\shell\actions\actions.h" />
+    <ClInclude Include="src\shell\adjust\adjust.h" />
     <ClInclude Include="src\shell\api\api.h" />
     <ClInclude Include="src\shell\app\app.h" />
     <ClInclude Include="src\shell\bridge\bridge.h" />

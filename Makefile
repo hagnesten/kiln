@@ -322,6 +322,7 @@ SOURCES = \
 	src/runtime/rounding/rounding.cpp \
 	src/runtime/startup/startup.cpp \
 	src/shell/actions/actions.cpp \
+	src/shell/adjust/adjust.cpp \
 	src/shell/app/app.cpp \
 	src/shell/bridge/bridge.cpp \
 	src/shell/capture/capture.cpp \
@@ -658,6 +659,7 @@ HEADERS = \
 	src/runtime/rounding/rounding.h \
 	src/runtime/startup/startup.h \
 	src/shell/actions/actions.h \
+	src/shell/adjust/adjust.h \
 	src/shell/api/api.h \
 	src/shell/app/app.h \
 	src/shell/bridge/bridge.h \

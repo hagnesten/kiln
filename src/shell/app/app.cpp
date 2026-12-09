@@ -115,6 +115,7 @@ void shell::app::frame ( double seconds ) {
 
 		draw_chrome ( );
 		draw_menu_bar ( menu_area );
+		draw_adjust ( );
 		draw_tour ( );
 		draw_menu_drop ( );
 

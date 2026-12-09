@@ -93,8 +93,12 @@ bool shell::app::call_tool ( int32_t entry, const plugin::mcp_argument* args, in
 	buffer.resize ( plugin::mcp_reply_room );
 	buffer [ 0 ] = 0;
 
-	bool ok = tool->mcp_call ( finder.entries [ static_cast < size_t > ( entry ) ].index, args, count, buffer.data ( ), buffer.count ( ) );
 	models::editor* editor = static_cast < models::editor* > ( tool );
+	int32_t before = editor->model_steps.at;
+	bool ok = tool->mcp_call ( finder.entries [ static_cast < size_t > ( entry ) ].index, args, count, buffer.data ( ), buffer.count ( ) );
+
+	if ( ok )
+		adjust_record ( entry, before, args, count );
 
 	if ( editor->model_workspace_request >= 0 ) {
 

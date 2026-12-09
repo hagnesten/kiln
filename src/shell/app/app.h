@@ -160,6 +160,12 @@ namespace shell {
 
 		void draw_tour ( );
 
+		void adjust_record ( int32_t entry, int32_t before, const plugin::mcp_argument* args, int32_t count );
+
+		bool adjust_apply ( );
+
+		void draw_adjust ( );
+
 		void finish_tour ( );
 
 		void load_bindings ( );
@@ -401,6 +407,10 @@ namespace shell {
 		plugin::scroller shortcuts_scroll;
 		base::text shortcuts_note;
 		bool tour_checked = false;
+		int32_t adjust_entry = -1;
+		int32_t adjust_at = -1;
+		bool adjust_folded = false;
+		plugin::field adjust_values [ finder_input_room ];
 
 	};
 
