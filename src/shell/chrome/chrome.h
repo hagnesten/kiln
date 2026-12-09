@@ -10,6 +10,10 @@ namespace shell {
 
 	constexpr float tab_pad = 12.0f;
 
+	constexpr float window_button_width = 46.0f;
+
+	constexpr uint32_t close_hover = 0xD9483B;
+
 	constexpr float logo_gap = 0.9f;
 
 	constexpr uint32_t logo_top = 0xFFC07A;

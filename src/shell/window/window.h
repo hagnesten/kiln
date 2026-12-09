@@ -32,6 +32,12 @@ namespace shell {
 
 	void apply_dark_frame ( );
 
+	void apply_custom_frame ( );
+
+	int32_t frame_thickness ( );
+
+	long long hit_test ( long long extra );
+
 	void set_fullscreen ( bool wanted );
 
 	void pick_file ( bool archive_only );

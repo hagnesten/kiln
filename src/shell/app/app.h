@@ -21,6 +21,8 @@ namespace shell {
 		FULLSCREEN,
 		WINDOWED,
 		CLOSE,
+		MINIMIZE,
+		MAXIMIZE,
 
 	};
 
@@ -86,6 +88,10 @@ namespace shell {
 		uint64_t make_id ( const char* name, int64_t index = 0 ) const;
 
 		void draw_chrome ( );
+
+		float draw_window_buttons ( math::rect head );
+
+		bool caption_at ( float pixel_x, float pixel_y ) const;
 
 		void draw_logo ( math::rect tile );
 
@@ -251,6 +257,7 @@ namespace shell {
 		bool light = false;
 		bool fixed_step = false;
 		bool fullscreen = false;
+		bool zoomed = false;
 		int32_t pending = 2;
 		double clock = 0.0;
 		double last = -1.0;

@@ -90,6 +90,62 @@ void shell::app::draw_logo ( math::rect tile ) {
 
 }
 
+float shell::app::draw_window_buttons ( math::rect head ) {
+
+	if ( fullscreen )
+		return head.right ( );
+
+	const uint32_t glyphs [ 3 ] = { icons::MINIMIZE, zoomed ? icons::RESTORE : icons::MAXIMIZE, icons::CLOSE };
+	const wchar_t* tips [ 3 ] = { L"Minimize", zoomed ? L"Restore down" : L"Maximize", L"Close" };
+	float x = head.right ( ) - window_button_width * 3.0f;
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		math::rect cell ( x + window_button_width * static_cast < float > ( k ), head.y, window_button_width, head.h );
+		uint64_t id = make_id ( "chrome_window", k );
+		plugin::widget& item = state ( id );
+		bool pressed = active_id == id && mouse_down;
+
+		if ( interact ( id, cell, item ) )
+			pending_request = k == 0 ? request::MINIMIZE : ( k == 1 ? request::MAXIMIZE : request::CLOSE );
+
+		render::color glyph = ink ( plugin::tone::INK_SOFT );
+
+		if ( k == 2 && ( item.hover > 0.5f || pressed ) ) {
+
+			canvas.fill ( cell, 0.0f, render::rgb ( close_hover ).fade ( pressed ? 0.8f : 1.0f ) );
+			glyph = render::rgb ( 0xFFFFFF );
+
+		} else if ( item.hover > 0.5f || pressed ) {
+
+			canvas.fill ( cell, 0.0f, ink ( pressed ? plugin::tone::RAISED : plugin::tone::HOVER ) );
+			glyph = ink ( plugin::tone::INK );
+
+		}
+
+		canvas.icon ( glyphs [ k ], cell.center ( ), 10.0f, glyph );
+
+	}
+
+	return x - 4.0f;
+
+}
+
+bool shell::app::caption_at ( float pixel_x, float pixel_y ) const {
+
+	math::vec2 point ( pixel_x / dpi, pixel_y / dpi );
+
+	if ( fullscreen || !title_area.contains ( point ) )
+		return false;
+
+	for ( const hit_rect& entry : hits )
+		if ( entry.area.contains ( point ) )
+			return false;
+
+	return true;
+
+}
+
 void shell::app::draw_chrome ( ) {
 
 	math::rect head = title_area;
@@ -126,7 +182,7 @@ void shell::app::draw_chrome ( ) {
 
 	}
 
-	float right = head.right ( ) - header_button * 0.5f - 8.0f;
+	float right = draw_window_buttons ( head ) - header_button * 0.5f - 8.0f;
 
 	if ( icon_button ( make_id ( "chrome_full" ), math::vec2 ( right, middle ), header_button, fullscreen ? icons::BACK_TO_WINDOW : icons::FULL_SCREEN, 14.0f, fullscreen ? L"Leave full screen (F11)" : L"Full screen (F11)" ) ) {
 

@@ -44,6 +44,77 @@ void shell::apply_dark_frame ( ) {
 
 }
 
+void shell::apply_custom_frame ( ) {
+
+	MARGINS margins = { 0, 0, 1, 0 };
+	int32_t corners = 2;
+
+	DwmExtendFrameIntoClientArea ( main_window, &margins );
+	DwmSetWindowAttribute ( main_window, 33, &corners, sizeof ( corners ) );
+	SetWindowPos ( main_window, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE );
+
+}
+
+int32_t shell::frame_thickness ( ) {
+
+	UINT dpi = GetDpiForWindow ( main_window );
+
+	return GetSystemMetricsForDpi ( SM_CXFRAME, dpi ) + GetSystemMetricsForDpi ( SM_CXPADDEDBORDER, dpi );
+
+}
+
+long long shell::hit_test ( long long extra ) {
+
+	POINT point = { static_cast < int16_t > ( LOWORD ( extra ) ), static_cast < int16_t > ( HIWORD ( extra ) ) };
+	RECT client = { };
+
+	ScreenToClient ( main_window, &point );
+	GetClientRect ( main_window, &client );
+
+	if ( is_fullscreen )
+		return HTCLIENT;
+
+	if ( !IsZoomed ( main_window ) ) {
+
+		int32_t edge = frame_thickness ( );
+		bool left = point.x < edge;
+		bool right = point.x >= client.right - edge;
+		bool top = point.y < edge;
+		bool bottom = point.y >= client.bottom - edge;
+
+		if ( top && left )
+			return HTTOPLEFT;
+
+		if ( top && right )
+			return HTTOPRIGHT;
+
+		if ( bottom && left )
+			return HTBOTTOMLEFT;
+
+		if ( bottom && right )
+			return HTBOTTOMRIGHT;
+
+		if ( left )
+			return HTLEFT;
+
+		if ( right )
+			return HTRIGHT;
+
+		if ( bottom )
+			return HTBOTTOM;
+
+		if ( top && !program->caption_at ( static_cast < float > ( point.x ), static_cast < float > ( point.y ) ) )
+			return HTCLIENT;
+
+		if ( top )
+			return HTTOP;
+
+	}
+
+	return program->caption_at ( static_cast < float > ( point.x ), static_cast < float > ( point.y ) ) ? HTCAPTION : HTCLIENT;
+
+}
+
 void shell::sync_size ( ) {
 
 	RECT client = { };
@@ -95,12 +166,8 @@ bool shell::start_window ( const wchar_t* open_path ) {
 
 	int32_t client_w = base::min ( static_cast < int32_t > ( 1600.0f * scale ), static_cast < int32_t > ( work.right - work.left ) - 40 );
 	int32_t client_h = base::min ( static_cast < int32_t > ( 960.0f * scale ), static_cast < int32_t > ( work.bottom - work.top ) - 40 );
-	RECT outer = { 0, 0, client_w, client_h };
-
-	AdjustWindowRectExForDpi ( &outer, WS_OVERLAPPEDWINDOW, FALSE, WS_EX_APPWINDOW, GetDpiForSystem ( ) );
-
-	int32_t outer_w = outer.right - outer.left;
-	int32_t outer_h = outer.bottom - outer.top;
+	int32_t outer_w = client_w;
+	int32_t outer_h = client_h;
 
 	main_window = CreateWindowExW ( WS_EX_NOREDIRECTIONBITMAP | WS_EX_APPWINDOW | WS_EX_ACCEPTFILES, L"kiln", product_name, WS_OVERLAPPEDWINDOW, work.left + ( work.right - work.left - outer_w ) / 2, work.top + ( work.bottom - work.top - outer_h ) / 2, outer_w, outer_h, nullptr, nullptr, instance, nullptr );
 
@@ -118,6 +185,7 @@ bool shell::start_window ( const wchar_t* open_path ) {
 	}
 
 	apply_dark_frame ( );
+	apply_custom_frame ( );
 
 	RECT client = { };
 
@@ -213,6 +281,14 @@ void shell::render_main ( ) {
 
 		case request::CLOSE:
 			PostMessageW ( main_window, WM_CLOSE, 0, 0 );
+			break;
+
+		case request::MINIMIZE:
+			ShowWindow ( main_window, SW_MINIMIZE );
+			break;
+
+		case request::MAXIMIZE:
+			ShowWindow ( main_window, IsZoomed ( main_window ) ? SW_RESTORE : SW_MAXIMIZE );
 			break;
 
 		default:
@@ -317,6 +393,39 @@ long long __stdcall shell::procedure ( HWND window, unsigned int message, unsign
 
 	switch ( message ) {
 
+		case WM_NCCALCSIZE:
+
+			if ( !wide || is_fullscreen )
+				break;
+
+			if ( IsZoomed ( window ) ) {
+
+				NCCALCSIZE_PARAMS* sizes = reinterpret_cast < NCCALCSIZE_PARAMS* > ( extra );
+				int32_t edge = frame_thickness ( );
+
+				sizes->rgrc [ 0 ].left += edge;
+				sizes->rgrc [ 0 ].top += edge;
+				sizes->rgrc [ 0 ].right -= edge;
+				sizes->rgrc [ 0 ].bottom -= edge;
+
+			}
+
+			return 0;
+
+		case WM_NCHITTEST:
+			return hit_test ( extra );
+
+		case WM_NCMOUSEMOVE:
+
+			if ( tracking ) {
+
+				tracking = false;
+				program->mouse_leave ( );
+
+			}
+
+			break;
+
 		case WM_MOUSEMOVE:
 
 			if ( !tracking ) {
@@ -410,6 +519,7 @@ long long __stdcall shell::procedure ( HWND window, unsigned int message, unsign
 			if ( wide == SIZE_MINIMIZED )
 				return 0;
 
+			program->zoomed = wide == SIZE_MAXIMIZED;
 			sync_size ( );
 			render_main ( );
 
