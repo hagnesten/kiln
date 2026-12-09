@@ -572,7 +572,7 @@ bool models::editor::model_scene_animate ( const wchar_t* op, const wchar_t* nam
 
 	}
 
-	if ( base::same_text ( verb, L"interpolate" ) || base::same_text ( verb, L"extend" ) || base::same_text ( verb, L"noise" ) || base::same_text ( verb, L"driver" ) || base::same_text ( verb, L"mute" ) || base::same_text ( verb, L"unmute" ) ) {
+	if ( base::same_text ( verb, L"interpolate" ) || base::same_text ( verb, L"extend" ) || base::same_text ( verb, L"noise" ) || base::same_text ( verb, L"driver" ) || base::same_text ( verb, L"mute" ) || base::same_text ( verb, L"unmute" ) || base::same_text ( verb, L"handles" ) ) {
 
 		int32_t done = 0;
 
@@ -612,6 +612,52 @@ bool models::editor::model_scene_animate ( const wchar_t* op, const wchar_t* nam
 				}
 
 				channel->curve.extend = static_cast < assets::curve_extend > ( extend );
+
+			} else if ( base::same_text ( verb, L"handles" ) ) {
+
+				bool reset = values && base::contains_folded ( values, L"auto" );
+				float read [ 2 ] = { 0.0f, 0.0f };
+				int32_t given = reset ? 0 : scene_read_numbers ( values, read, 2 );
+				int32_t touched = 0;
+
+				if ( !reset && given < 1 ) {
+
+					note.add ( L"Give the in and out slopes in units per frame, like 0.5 0.5, or auto to let the curve set them." );
+
+					return false;
+
+				}
+
+				if ( given == 1 )
+					read [ 1 ] = read [ 0 ];
+
+				for ( assets::curve_key& key : channel->curve.keys ) {
+
+					if ( number >= 0.0 && math::abs ( key.frame - static_cast < float > ( number ) ) >= 1e-3f )
+						continue;
+
+					key.free_handles = !reset;
+
+					if ( !reset ) {
+
+						key.in_slope = read [ 0 ];
+						key.out_slope = read [ 1 ];
+
+					}
+
+					touched++;
+
+				}
+
+				assets::curve_slopes ( channel->curve );
+
+				if ( !touched ) {
+
+					note.add ( L"No key at that frame." );
+
+					return false;
+
+				}
 
 			} else if ( base::same_text ( verb, L"noise" ) ) {
 
@@ -654,7 +700,7 @@ bool models::editor::model_scene_animate ( const wchar_t* op, const wchar_t* nam
 
 	}
 
-	note.add ( L"Scene animation ops: list, key, unkey, interpolate, extend, noise, driver, mute, unmute, constrain, unconstrain, shape_add, action, strip, unstrip, marker, unmarker, frame, range, play, stop, clear." );
+	note.add ( L"Scene animation ops: list, key, unkey, interpolate, handles, extend, noise, driver, mute, unmute, constrain, unconstrain, shape_add, action, strip, unstrip, marker, unmarker, frame, range, play, stop, clear." );
 
 	return false;
 
