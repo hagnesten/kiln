@@ -249,6 +249,7 @@ SOURCES = \
 	src/editor/tools/retopo/retopo.cpp \
 	src/editor/tools/save/save.cpp \
 	src/editor/tools/scene/scene.cpp \
+	src/editor/tools/scene_nodes/scene_nodes.cpp \
 	src/editor/tools/sculpt/sculpt.cpp \
 	src/editor/tools/selection/selection.cpp \
 	src/editor/tools/skeleton/skeleton.cpp \
@@ -584,6 +585,7 @@ HEADERS = \
 	src/editor/tools/retopo/retopo.h \
 	src/editor/tools/save/save.h \
 	src/editor/tools/scene/scene.h \
+	src/editor/tools/scene_nodes/scene_nodes.h \
 	src/editor/tools/sculpt/sculpt.h \
 	src/editor/tools/selection/selection.h \
 	src/editor/tools/skeleton/skeleton.h \

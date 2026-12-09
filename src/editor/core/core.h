@@ -641,6 +641,10 @@ namespace models {
 
 		base::list < scene_object > model_objects;
 
+		base::list < scene_empty > model_empties;
+
+		scene_ref model_scene_pick;
+
 		base::text model_project_path;
 
 		bool model_material_set ( const wchar_t* op, const pbr_material& value, base::writer& note );
@@ -650,6 +654,22 @@ namespace models {
 		bool model_scene_light ( const wchar_t* op, const scene_light& value, base::writer& note );
 
 		bool model_scene_object ( const wchar_t* op, const scene_object& value, base::writer& note );
+
+		scene_ref scene_find ( const wchar_t* name );
+
+		scene_links* scene_links_of ( scene_ref ref );
+
+		const wchar_t* scene_name_of ( scene_ref ref );
+
+		void scene_world ( scene_ref ref, scene_matrix& out );
+
+		const scene_object* scene_geometry ( const scene_object& object );
+
+		bool model_scene_node ( const wchar_t* op, const wchar_t* name, const wchar_t* value, base::writer& note );
+
+		bool model_scene_join ( const wchar_t* name, int32_t mesh, int32_t call, base::writer& note );
+
+		bool model_scene_separate ( const wchar_t* name, base::writer& note );
 
 		bool model_project_save ( const wchar_t* path, base::writer& note );
 

@@ -1,4 +1,5 @@
 #include "editor/tools/scene/scene.h"
+#include "editor/tools/scene_nodes/scene_nodes.h"
 #include "editor/tools/importer/importer.h"
 #include "editor/tools/studio/studio.h"
 #include "render/trace/bvh/bvh.h"
@@ -45,7 +46,7 @@ void models::place_scene_point ( const scene_object& object, const float* in, fl
 
 }
 
-void models::append_scene_object ( assets::model_mesh& display, const scene_object& object, const wchar_t* material ) {
+void models::append_scene_object ( assets::model_mesh& display, const scene_object& object, const scene_matrix& world, const wchar_t* material ) {
 
 	uint32_t first_vertex = static_cast < uint32_t > ( display.vertices.count ( ) );
 	uint32_t first_index = static_cast < uint32_t > ( display.indices.count ( ) );
@@ -59,8 +60,8 @@ void models::append_scene_object ( assets::model_mesh& display, const scene_obje
 		float placed [ 3 ] = { };
 		float turned [ 3 ] = { };
 
-		place_scene_point ( object, object.positions.data ( ) + v * 3, placed );
-		turn_scene_point ( object.turn, normal, turned );
+		matrix_point ( world, object.positions.data ( ) + v * 3, placed );
+		matrix_vector ( world, normal, turned );
 
 		float length = math::sqrt ( turned [ 0 ] * turned [ 0 ] + turned [ 1 ] * turned [ 1 ] + turned [ 2 ] * turned [ 2 ] );
 		float unit [ 3 ] = { 0.0f, 0.0f, 1.0f };
@@ -219,10 +220,25 @@ bool models::editor::model_scene_camera ( const wchar_t* op, const scene_camera&
 
 	}
 
-	if ( found >= 0 )
+	if ( found >= 0 && model_cameras [ static_cast < size_t > ( found ) ].links.locked ) {
+
+		note.add ( L"Camera " ).add ( value.name.get ( ) ).add ( L" is locked." );
+
+		return false;
+
+	}
+
+	if ( found >= 0 ) {
+
+		scene_links kept = model_cameras [ static_cast < size_t > ( found ) ].links;
+
 		model_cameras [ static_cast < size_t > ( found ) ] = value;
-	else
+		model_cameras [ static_cast < size_t > ( found ) ].links = kept;
+
+	} else
 		model_cameras.push ( value );
+
+	model_overlay_pick = -2;
 
 	note.add ( L"Camera " ).add ( value.name.get ( ) ).add ( found >= 0 ? L" moved" : L" added" );
 
@@ -283,10 +299,25 @@ bool models::editor::model_scene_light ( const wchar_t* op, const scene_light& v
 
 	}
 
-	if ( found >= 0 )
+	if ( found >= 0 && model_lights [ static_cast < size_t > ( found ) ].links.locked ) {
+
+		note.add ( L"Light " ).add ( value.name.get ( ) ).add ( L" is locked." );
+
+		return false;
+
+	}
+
+	if ( found >= 0 ) {
+
+		scene_links kept = model_lights [ static_cast < size_t > ( found ) ].links;
+
 		model_lights [ static_cast < size_t > ( found ) ] = value;
-	else
+		model_lights [ static_cast < size_t > ( found ) ].links = kept;
+
+	} else
 		model_lights.push ( value );
+
+	model_overlay_pick = -2;
 
 	note.add ( L"Light " ).add ( value.name.get ( ) ).add ( found >= 0 ? L" moved" : L" added" );
 
@@ -335,6 +366,14 @@ bool models::editor::model_scene_object ( const wchar_t* op, const scene_object&
 
 		}
 
+		if ( model_objects [ static_cast < size_t > ( found ) ].links.locked ) {
+
+			note.add ( L"Object " ).add ( value.name.get ( ) ).add ( L" is locked." );
+
+			return false;
+
+		}
+
 		model_objects.remove_at ( static_cast < size_t > ( found ) );
 		model_scene_revision++;
 		note.add ( L"Object removed" );
@@ -355,6 +394,14 @@ bool models::editor::model_scene_object ( const wchar_t* op, const scene_object&
 		}
 
 		scene_object& item = model_objects [ static_cast < size_t > ( found ) ];
+
+		if ( item.links.locked ) {
+
+			note.add ( L"Object " ).add ( value.name.get ( ) ).add ( L" is locked." );
+
+			return false;
+
+		}
 
 		for ( int32_t k = 0; k < 3; k++ ) {
 
@@ -429,9 +476,12 @@ bool models::editor::model_scene_object ( const wchar_t* op, const scene_object&
 
 	}
 
-	if ( found >= 0 )
+	if ( found >= 0 ) {
+
+		made.links = model_objects [ static_cast < size_t > ( found ) ].links;
 		model_objects [ static_cast < size_t > ( found ) ] = static_cast < scene_object&& > ( made );
-	else
+
+	} else
 		model_objects.push ( static_cast < scene_object&& > ( made ) );
 
 	model_scene_revision++;
@@ -446,21 +496,33 @@ void models::editor::model_trace_objects ( render::trace_scene& scene ) {
 
 	for ( int32_t o = 0; o < model_objects.count ( ) && model_object_material_base >= 0; o++ ) {
 
-		const scene_object& object = model_objects [ static_cast < size_t > ( o ) ];
+		if ( model_objects [ static_cast < size_t > ( o ) ].links.hidden )
+			continue;
+
+		const scene_object& object = *scene_geometry ( model_objects [ static_cast < size_t > ( o ) ] );
 		uint32_t first = static_cast < uint32_t > ( scene.positions.count ( ) / 3 );
 		int32_t count = object.positions.count ( ) / 3;
 		bool textured = object.uvs.count ( ) == count * 2;
+		bool shaded = object.normals.count ( ) == count * 3;
+		scene_matrix world;
+
+		scene_world ( scene_ref { scene_kind::OBJECT, o }, world );
 
 		for ( int32_t v = 0; v < count; v++ ) {
 
 			float placed [ 3 ];
 			float turned [ 3 ];
-			const float* normal = object.normals.data ( ) + static_cast < size_t > ( v ) * 3;
-			float length = math::sqrt ( normal [ 0 ] * normal [ 0 ] + normal [ 1 ] * normal [ 1 ] + normal [ 2 ] * normal [ 2 ] );
-			float unit [ 3 ] = { length > 1e-12f ? normal [ 0 ] / length : 0.0f, length > 1e-12f ? normal [ 1 ] / length : 0.0f, length > 1e-12f ? normal [ 2 ] / length : 1.0f };
+			float raw [ 3 ] = { 0.0f, 0.0f, 1.0f };
 
-			place_scene_point ( object, object.positions.data ( ) + static_cast < size_t > ( v ) * 3, placed );
-			turn_scene_point ( object.turn, unit, turned );
+			if ( shaded )
+				matrix_vector ( world, object.normals.data ( ) + static_cast < size_t > ( v ) * 3, raw );
+
+			float length = math::sqrt ( raw [ 0 ] * raw [ 0 ] + raw [ 1 ] * raw [ 1 ] + raw [ 2 ] * raw [ 2 ] );
+
+			for ( int32_t k = 0; k < 3; k++ )
+				turned [ k ] = length > 1e-12f ? raw [ k ] / length : ( k == 2 ? 1.0f : 0.0f );
+
+			matrix_point ( world, object.positions.data ( ) + static_cast < size_t > ( v ) * 3, placed );
 
 			for ( int32_t k = 0; k < 3; k++ ) {
 
@@ -540,9 +602,23 @@ bool models::editor::model_camera_at ( const studio_request& request, int32_t fr
 	float along = t * static_cast < float > ( stops.count ( ) - 1 );
 	int32_t segment = base::clamp ( static_cast < int32_t > ( math::floor ( along ) ), 0, base::max ( stops.count ( ) - 2, 0 ) );
 	float local = stops.count ( ) > 1 ? along - static_cast < float > ( segment ) : 0.0f;
+	base::list < scene_camera > placed;
+
+	for ( int32_t found : stops ) {
+
+		scene_camera& made = placed.emplace ( );
+		scene_matrix world;
+
+		made = model_cameras [ static_cast < size_t > ( found ) ];
+		scene_world ( scene_ref { scene_kind::CAMERA, found }, world );
+		matrix_point ( world, made.eye, made.eye );
+		matrix_point ( world, made.target, made.target );
+
+	}
+
 	auto stop = [ & ] ( int32_t index ) -> const scene_camera& {
 
-		return model_cameras [ static_cast < size_t > ( stops [ static_cast < size_t > ( base::clamp ( index, 0, stops.count ( ) - 1 ) ) ] ) ];
+		return placed [ static_cast < size_t > ( base::clamp ( index, 0, placed.count ( ) - 1 ) ) ];
 
 	};
 
@@ -571,7 +647,21 @@ void models::editor::model_scene_lights ( const studio_request& request, render:
 	if ( request.lights == 1 )
 		scene.lights.clear ( );
 
-	for ( const scene_light& light : model_lights )
-		studio_light ( scene, light.target, light.position, light.size, light.size, light.color, light.power );
+	for ( int32_t l = 0; l < model_lights.count ( ); l++ ) {
+
+		const scene_light& light = model_lights [ static_cast < size_t > ( l ) ];
+		scene_matrix world;
+		float position [ 3 ];
+		float target [ 3 ];
+
+		if ( light.links.hidden )
+			continue;
+
+		scene_world ( scene_ref { scene_kind::LIGHT, l }, world );
+		matrix_point ( world, light.position, position );
+		matrix_point ( world, light.target, target );
+		studio_light ( scene, target, position, light.size, light.size, light.color, light.power );
+
+	}
 
 }

@@ -504,12 +504,18 @@ void models::editor::model_refresh_display ( ) {
 
 	build_display_mesh ( model_mesh, model_companions, model_display );
 
-	for ( const scene_object& object : model_objects ) {
+	for ( int32_t o = 0; o < model_objects.count ( ); o++ ) {
 
+		const scene_object& object = model_objects [ static_cast < size_t > ( o ) ];
 		base::writer material;
+		scene_matrix world;
 
+		if ( object.links.hidden )
+			continue;
+
+		scene_world ( scene_ref { scene_kind::OBJECT, o }, world );
 		material.add ( scene_part_prefix ).add ( object.name.get ( ) );
-		append_scene_object ( model_display, object, material.text ( ) );
+		append_scene_object ( model_display, *scene_geometry ( object ), world, material.text ( ) );
 
 	}
 

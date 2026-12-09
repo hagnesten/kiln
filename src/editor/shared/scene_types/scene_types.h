@@ -8,6 +8,50 @@ namespace models {
 
 	constexpr int32_t scene_item_limit = 64;
 
+	constexpr int32_t scene_depth_limit = 32;
+
+	enum class scene_kind : int32_t {
+
+		NONE,
+		OBJECT,
+		CAMERA,
+		LIGHT,
+		EMPTY
+
+	};
+
+	struct scene_ref {
+
+		scene_kind kind = scene_kind::NONE;
+		int32_t index = -1;
+
+	};
+
+	struct scene_matrix {
+
+		float m [ 12 ] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+
+	};
+
+	struct scene_links {
+
+		base::text parent;
+		base::text collection;
+		bool hidden = false;
+		bool locked = false;
+
+	};
+
+	struct scene_empty {
+
+		base::text name;
+		float position [ 3 ] = { };
+		float turn [ 3 ] = { };
+		float scale = 1.0f;
+		scene_links links;
+
+	};
+
 	struct pbr_material {
 
 		base::text match;
@@ -25,6 +69,7 @@ namespace models {
 		float eye [ 3 ] = { };
 		float target [ 3 ] = { };
 		float field = 30.0f;
+		scene_links links;
 
 	};
 
@@ -36,6 +81,7 @@ namespace models {
 		float color [ 3 ] = { 1.0f, 1.0f, 1.0f };
 		float power = 3.0f;
 		float size = 10.0f;
+		scene_links links;
 
 	};
 
@@ -52,6 +98,8 @@ namespace models {
 		base::list < float > normals;
 		base::list < float > uvs;
 		base::list < uint32_t > triangles;
+		base::text source;
+		scene_links links;
 
 	};
 

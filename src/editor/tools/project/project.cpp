@@ -128,6 +128,27 @@ void models::read_project_indices ( const assets::kv3_tree& tree, int32_t parent
 
 }
 
+void models::project_links ( assets::kv3_tree& tree, int32_t parent, const scene_links& links ) {
+
+	project_text ( tree, parent, L"parent", links.parent.get ( ) );
+	project_text ( tree, parent, L"collection", links.collection.get ( ) );
+	project_number ( tree, parent, L"hidden", links.hidden ? 1.0 : 0.0 );
+	project_number ( tree, parent, L"locked", links.locked ? 1.0 : 0.0 );
+
+}
+
+void models::read_project_links ( const assets::kv3_tree& tree, int32_t parent, scene_links& links ) {
+
+	const wchar_t* above = assets::tree_string ( tree, parent, L"parent" );
+	const wchar_t* group = assets::tree_string ( tree, parent, L"collection" );
+
+	links.parent = base::text ( above ? above : L"" );
+	links.collection = base::text ( group ? group : L"" );
+	links.hidden = assets::tree_number ( tree, parent, L"hidden", 0.0 ) != 0.0;
+	links.locked = assets::tree_number ( tree, parent, L"locked", 0.0 ) != 0.0;
+
+}
+
 bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::text& problem ) {
 
 	base::writer empty;
@@ -193,6 +214,7 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 		project_vector ( out, item, L"eye", camera.eye, 3 );
 		project_vector ( out, item, L"target", camera.target, 3 );
 		project_number ( out, item, L"field", camera.field );
+		project_links ( out, item, camera.links );
 
 	}
 
@@ -208,6 +230,7 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 		project_vector ( out, item, L"color", light.color, 3 );
 		project_number ( out, item, L"power", light.power );
 		project_number ( out, item, L"size", light.size );
+		project_links ( out, item, light.links );
 
 	}
 
@@ -228,6 +251,22 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 		project_floats ( out, item, L"normals", object.normals );
 		project_floats ( out, item, L"uvs", object.uvs );
 		project_indices ( out, item, L"triangles", object.triangles );
+		project_text ( out, item, L"source", object.source.get ( ) );
+		project_links ( out, item, object.links );
+
+	}
+
+	int32_t empties = project_add ( out, root, assets::kv3_kind::ARRAY, L"empties" );
+
+	for ( const scene_empty& empty : owner.model_empties ) {
+
+		int32_t item = project_add ( out, empties, assets::kv3_kind::OBJECT, nullptr );
+
+		project_text ( out, item, L"name", empty.name.get ( ) );
+		project_vector ( out, item, L"position", empty.position, 3 );
+		project_vector ( out, item, L"turn", empty.turn, 3 );
+		project_number ( out, item, L"scale", empty.scale );
+		project_links ( out, item, empty.links );
 
 	}
 
@@ -331,6 +370,8 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 	model_cameras.clear ( );
 	model_lights.clear ( );
 	model_objects.clear ( );
+	model_empties.clear ( );
+	model_scene_pick = scene_ref ( );
 	model_scene_revision++;
 
 	int32_t canvases = assets::tree_child ( tree, tree.root, L"canvases" );
@@ -404,6 +445,7 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 		read_project_vector ( tree, item, L"eye", made.eye, 3 );
 		read_project_vector ( tree, item, L"target", made.target, 3 );
 		made.field = static_cast < float > ( assets::tree_number ( tree, item, L"field", 30.0 ) );
+		read_project_links ( tree, item, made.links );
 
 	}
 
@@ -421,6 +463,7 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 		read_project_vector ( tree, item, L"color", made.color, 3 );
 		made.power = static_cast < float > ( assets::tree_number ( tree, item, L"power", 3.0 ) );
 		made.size = static_cast < float > ( assets::tree_number ( tree, item, L"size", 10.0 ) );
+		read_project_links ( tree, item, made.links );
 
 	}
 
@@ -444,6 +487,27 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 		read_project_floats ( tree, item, L"normals", made.normals );
 		read_project_floats ( tree, item, L"uvs", made.uvs );
 		read_project_indices ( tree, item, L"triangles", made.triangles );
+
+		const wchar_t* shared = assets::tree_string ( tree, item, L"source" );
+
+		made.source = base::text ( shared ? shared : L"" );
+		read_project_links ( tree, item, made.links );
+
+	}
+
+	int32_t empties = assets::tree_child ( tree, tree.root, L"empties" );
+
+	for ( int32_t e = 0; empties >= 0 && e < tree.items [ static_cast < size_t > ( empties ) ].children.count ( ); e++ ) {
+
+		int32_t item = tree.items [ static_cast < size_t > ( empties ) ].children [ static_cast < size_t > ( e ) ];
+		scene_empty& made = model_empties.emplace ( );
+		const wchar_t* name = assets::tree_string ( tree, item, L"name" );
+
+		made.name = base::text ( name ? name : L"" );
+		read_project_vector ( tree, item, L"position", made.position, 3 );
+		read_project_vector ( tree, item, L"turn", made.turn, 3 );
+		made.scale = static_cast < float > ( assets::tree_number ( tree, item, L"scale", 1.0 ) );
+		read_project_links ( tree, item, made.links );
 
 	}
 

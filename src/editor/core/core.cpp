@@ -8,6 +8,7 @@
 #include "shell/menus/menus.h"
 #include "shell/shortcuts/shortcuts.h"
 #include "shell/form/form.h"
+#include "editor/tools/scene_nodes/scene_nodes.h"
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
@@ -817,6 +818,28 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 		}
 
 		model_remesh ( static_cast < int32_t > ( values [ 0 ] ), static_cast < int32_t > ( values [ 1 ] ), static_cast < int32_t > ( values [ 2 ] ), static_cast < int32_t > ( values [ 3 ] ), values [ 4 ] != 0, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"scenenode" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t name [ 128 ] = { };
+		const wchar_t* value = nullptr;
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( name, 128 );
+		value = line.cursor;
+
+		while ( value && *value == L' ' )
+			value++;
+
+		model_scene_node ( op, name, value, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -2913,6 +2936,42 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 				unique = unique && !base::same_text ( model_mcp_tools [ a ].name, model_mcp_tools [ b ].name );
 
 		verify ( unique, L"every MCP tool has its own name" );
+
+		base::writer node_note;
+		bool nodes = model_new_starter ( L"scene", nullptr, node_note ) && model_scene_node ( L"empty", L"rig", L"10 0 0", node_note ) && model_scene_node ( L"parent", L"key", L"rig", node_note ) && !model_scene_node ( L"parent", L"rig", L"key", node_note ) && model_scene_node ( L"place", L"rig", L"10 0 0 0 0 90 2", node_note );
+
+		scene_matrix key_world;
+		float key_at [ 3 ] = { 1.0f, 0.0f, 0.0f };
+
+		scene_world ( scene_find ( L"key" ), key_world );
+		matrix_point ( key_world, key_at, key_at );
+		nodes = nodes && math::abs ( key_at [ 0 ] - 10.0f ) < 1e-3f && math::abs ( key_at [ 1 ] - 2.0f ) < 1e-3f;
+
+		scene_object cube;
+
+		cube.name = base::text ( L"cube" );
+		cube.path = base::text ( L"made" );
+		cube.positions.push ( 0.0f ); cube.positions.push ( 0.0f ); cube.positions.push ( 0.0f );
+		cube.positions.push ( 1.0f ); cube.positions.push ( 0.0f ); cube.positions.push ( 0.0f );
+		cube.positions.push ( 0.0f ); cube.positions.push ( 1.0f ); cube.positions.push ( 0.0f );
+		cube.triangles.push ( 0 ); cube.triangles.push ( 1 ); cube.triangles.push ( 2 );
+		model_objects.push ( cube );
+		model_scene_revision++;
+		nodes = nodes && model_scene_node ( L"instance", L"cube", L"cube_twin", node_note ) && model_scene_node ( L"hide", L"cube", nullptr, node_note ) && model_scene_node ( L"lock", L"cube_twin", nullptr, node_note ) && !model_scene_node ( L"remove", L"cube_twin", nullptr, node_note ) && scene_geometry ( model_objects [ static_cast < size_t > ( scene_find ( L"cube_twin" ).index ) ] )->triangles.count ( ) == 3;
+
+		model_refresh_display ( );
+
+		int32_t twin_parts = 0;
+
+		for ( const assets::model_part& part : model_display.parts )
+			twin_parts += part.material.get ( ) && base::same_text ( part.material.get ( ), L"scene/cube_twin" ) ? 1 : 0;
+
+		for ( const assets::model_part& part : model_display.parts )
+			nodes = nodes && !( part.material.get ( ) && base::same_text ( part.material.get ( ), L"scene/cube" ) );
+
+		nodes = nodes && twin_parts == 1 && model_scene_node ( L"unlock", L"cube_twin", nullptr, node_note ) && model_scene_node ( L"remove", L"cube", nullptr, node_note ) && scene_find ( L"cube_twin" ).kind == scene_kind::OBJECT && model_objects [ static_cast < size_t > ( scene_find ( L"cube_twin" ).index ) ].triangles.count ( ) == 3;
+
+		verify ( nodes, L"scene items parent, transform through their parents, refuse loops, instance shared geometry, hide and lock" );
 
 		shell::finder_entry found;
 		base::list < shell::finder_input > inputs;

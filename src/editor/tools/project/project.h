@@ -31,6 +31,10 @@ namespace models {
 
 	void read_project_indices ( const assets::kv3_tree& tree, int32_t parent, const wchar_t* key, base::list < uint32_t >& out );
 
+	void project_links ( assets::kv3_tree& tree, int32_t parent, const scene_links& links );
+
+	void read_project_links ( const assets::kv3_tree& tree, int32_t parent, scene_links& links );
+
 	bool build_project_tree ( editor& owner, assets::kv3_tree& out, base::text& problem );
 
 }
