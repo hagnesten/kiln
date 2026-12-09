@@ -3,20 +3,215 @@
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 
-const wchar_t* const assets::sculpt_brush_names [ sculpt_brush_count ] = { L"draw", L"clay", L"inflate", L"smooth", L"flatten", L"pinch", L"crease", L"grab", L"scrape", L"layer", L"blob" };
+const wchar_t* const assets::sculpt_brush_names [ sculpt_brush_count ] = { L"draw", L"clay", L"inflate", L"smooth", L"flatten", L"pinch", L"crease", L"grab", L"scrape", L"layer", L"blob", L"snake_hook", L"thumb", L"rotate", L"elastic", L"pose", L"boundary", L"cloth", L"multiplane", L"fill", L"mask", L"face_set" };
+
+const wchar_t* const assets::sculpt_brush_abouts [ sculpt_brush_count ] = {
+	L"Raises the surface under the brush; Shift digs in",
+	L"Builds up flat layers like adding clay",
+	L"Swells the surface outward along its own normals",
+	L"Evens out bumps by averaging each point with its neighbours",
+	L"Presses the surface onto its average plane",
+	L"Pulls the surface toward the brush centre to sharpen ridges",
+	L"Cuts a sharp groove that also pinches inward",
+	L"Drags the surface with the pointer",
+	L"Shaves off what stands above the average plane",
+	L"Raises a flat layer that never goes higher than the strength",
+	L"Pushes out a rounded blob",
+	L"Pulls a long tendril out of the surface, following the stroke",
+	L"Slides the surface sideways along itself without lifting it",
+	L"Twists the surface around the brush centre",
+	L"Grabs with a soft, rubbery falloff",
+	L"Bends the area like a joint, toward the drag",
+	L"Moves only the open edges of the mesh",
+	L"Drags the surface like cloth, smoothing as it goes",
+	L"Carves a crisp edge where two planes meet",
+	L"Fills hollows up to the average plane",
+	L"Paints a mask that protects the surface from other brushes; Shift erases it",
+	L"Paints a face set; with face set only on, brushes stay inside the set under the pointer"
+};
+
+const wchar_t* const assets::sculpt_alpha_names [ sculpt_alpha_count ] = { L"none", L"noise", L"square", L"ring", L"stripes", L"dots" };
+
+const wchar_t* const assets::sculpt_method_names [ sculpt_method_count ] = { L"space", L"dots", L"airbrush", L"line", L"anchored" };
 
 bool assets::parse_sculpt_brush ( const wchar_t* name, sculpt_brush& out ) {
 
-	for ( int32_t k = 0; name && k < sculpt_brush_count; k++ )
-		if ( base::same_text ( name, sculpt_brush_names [ k ] ) ) {
+	int32_t found = parse_sculpt_name ( name, sculpt_brush_names, sculpt_brush_count );
 
-			out = static_cast < sculpt_brush > ( k );
+	if ( found < 0 )
+		return false;
 
-			return true;
+	out = static_cast < sculpt_brush > ( found );
+
+	return true;
+
+}
+
+int32_t assets::parse_sculpt_name ( const wchar_t* name, const wchar_t* const* names, int32_t count ) {
+
+	for ( int32_t k = 0; name && k < count; k++ )
+		if ( base::same_text ( name, names [ k ] ) )
+			return k;
+
+	return -1;
+
+}
+
+int32_t assets::sculpt_symmetry ( const sculpt_settings& settings ) {
+
+	int32_t axes = settings.symmetry & 7;
+
+	if ( settings.mirror >= 0 && settings.mirror < 3 )
+		axes |= 1 << settings.mirror;
+
+	return axes;
+
+}
+
+void assets::sculpt_mirror_copy ( const sculpt_settings& settings, int32_t axes, const float* center, sculpt_settings& out, float* moved_center ) {
+
+	out = settings;
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		bool flip = ( axes >> k ) & 1;
+
+		moved_center [ k ] = flip ? -center [ k ] : center [ k ];
+		out.delta [ k ] = flip ? -settings.delta [ k ] : settings.delta [ k ];
+
+	}
+
+}
+
+float assets::sculpt_alpha_value ( sculpt_alpha alpha, float u, float v ) {
+
+	float r = math::sqrt ( u * u + v * v );
+
+	switch ( alpha ) {
+
+		case sculpt_alpha::noise: {
+
+			float x = u * 3.0f + 7.0f;
+			float y = v * 3.0f + 3.0f;
+			int32_t ix = static_cast < int32_t > ( math::floor ( x ) );
+			int32_t iy = static_cast < int32_t > ( math::floor ( y ) );
+			float fx = x - static_cast < float > ( ix );
+			float fy = y - static_cast < float > ( iy );
+
+			auto hash = [ ] ( int32_t a, int32_t b ) {
+
+				uint32_t h = static_cast < uint32_t > ( a ) * 374761393u + static_cast < uint32_t > ( b ) * 668265263u;
+
+				h = ( h ^ ( h >> 13 ) ) * 1274126177u;
+
+				return static_cast < float > ( ( h ^ ( h >> 16 ) ) & 0xFFFFu ) / 65535.0f;
+
+			};
+
+			float sx = fx * fx * ( 3.0f - 2.0f * fx );
+			float sy = fy * fy * ( 3.0f - 2.0f * fy );
+			float top = hash ( ix, iy ) + ( hash ( ix + 1, iy ) - hash ( ix, iy ) ) * sx;
+			float bottom = hash ( ix, iy + 1 ) + ( hash ( ix + 1, iy + 1 ) - hash ( ix, iy + 1 ) ) * sx;
+
+			return top + ( bottom - top ) * sy;
 
 		}
 
-	return false;
+		case sculpt_alpha::square:
+			return base::max ( math::abs ( u ), math::abs ( v ) ) < 0.7f ? 1.0f : base::clamp ( ( 1.0f - base::max ( math::abs ( u ), math::abs ( v ) ) ) / 0.3f, 0.0f, 1.0f );
+
+		case sculpt_alpha::ring:
+			return base::clamp ( 1.0f - math::abs ( r - 0.6f ) * 4.0f, 0.0f, 1.0f );
+
+		case sculpt_alpha::stripes:
+			return 0.5f + 0.5f * math::sin ( u * 12.0f );
+
+		case sculpt_alpha::dots: {
+
+			float cu = u * 3.0f - math::floor ( u * 3.0f ) - 0.5f;
+			float cv = v * 3.0f - math::floor ( v * 3.0f ) - 0.5f;
+
+			return base::clamp ( 1.0f - math::sqrt ( cu * cu + cv * cv ) * 3.0f, 0.0f, 1.0f );
+
+		}
+
+		default:
+			return 1.0f;
+
+	}
+
+}
+
+void assets::sculpt_stroke_dabs ( const base::list < float >& points, const sculpt_settings& settings, base::list < float >& dabs, base::list < float >& radii ) {
+
+	dabs.clear ( );
+	radii.clear ( );
+
+	int32_t count = points.count ( ) / 3;
+
+	if ( !count )
+		return;
+
+	auto push = [ & ] ( const float* p, float radius ) {
+
+		if ( dabs.count ( ) / 3 >= sculpt_dab_limit )
+			return;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			dabs.push ( p [ k ] );
+
+		radii.push ( radius );
+
+	};
+
+	const float* first = points.data ( );
+	const float* last = points.data ( ) + ( count - 1 ) * 3;
+
+	if ( settings.method == sculpt_method::anchored ) {
+
+		float d [ 3 ] = { last [ 0 ] - first [ 0 ], last [ 1 ] - first [ 1 ], last [ 2 ] - first [ 2 ] };
+		float reach = math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
+
+		push ( first, count > 1 && reach > 1e-4f ? reach : settings.radius );
+
+		return;
+
+	}
+
+	if ( settings.method == sculpt_method::dots || settings.method == sculpt_method::airbrush ) {
+
+		int32_t repeat = settings.method == sculpt_method::airbrush ? 3 : 1;
+
+		for ( int32_t i = 0; i < count; i++ )
+			for ( int32_t r = 0; r < repeat; r++ )
+				push ( points.data ( ) + i * 3, settings.radius );
+
+		return;
+
+	}
+
+	float step = base::max ( settings.radius * base::max ( settings.spacing, 0.01f ), 1e-4f );
+	int32_t stops = settings.method == sculpt_method::line ? 2 : count;
+
+	push ( first, settings.radius );
+
+	for ( int32_t i = 1; i < stops; i++ ) {
+
+		const float* a = settings.method == sculpt_method::line ? first : points.data ( ) + ( i - 1 ) * 3;
+		const float* b = settings.method == sculpt_method::line ? last : points.data ( ) + i * 3;
+		float span = math::sqrt ( ( b [ 0 ] - a [ 0 ] ) * ( b [ 0 ] - a [ 0 ] ) + ( b [ 1 ] - a [ 1 ] ) * ( b [ 1 ] - a [ 1 ] ) + ( b [ 2 ] - a [ 2 ] ) * ( b [ 2 ] - a [ 2 ] ) );
+		int32_t pieces = base::max ( 1, static_cast < int32_t > ( math::ceil ( span / step ) ) );
+
+		for ( int32_t s = 1; s <= pieces; s++ ) {
+
+			float t = static_cast < float > ( s ) / static_cast < float > ( pieces );
+			float p [ 3 ] = { a [ 0 ] + ( b [ 0 ] - a [ 0 ] ) * t, a [ 1 ] + ( b [ 1 ] - a [ 1 ] ) * t, a [ 2 ] + ( b [ 2 ] - a [ 2 ] ) * t };
+
+			push ( p, settings.radius );
+
+		}
+
+	}
 
 }
 
@@ -123,6 +318,40 @@ bool assets::build_sculpt_surface ( const topology_mesh& mesh, sculpt_surface& o
 	for ( int32_t w = 0; w < out.welds; w++ )
 		out.neighbor_start [ static_cast < size_t > ( w ) + 1 ] += out.neighbor_start [ static_cast < size_t > ( w ) ];
 
+	base::list < uint64_t > undirected;
+
+	for ( uint64_t edge : edges ) {
+
+		uint64_t a = edge >> 32;
+		uint64_t b = edge & 0xFFFFFFFFull;
+
+		if ( a < b )
+			undirected.push ( edge );
+
+	}
+
+	out.mask.fill ( static_cast < size_t > ( out.welds ), 0.0f );
+	out.face_set.fill ( static_cast < size_t > ( out.welds ), 0 );
+	out.boundary.fill ( static_cast < size_t > ( out.welds ), 0 );
+
+	for ( int32_t i = 0; i < undirected.count ( ); ) {
+
+		int32_t j = i;
+
+		while ( j < undirected.count ( ) && undirected [ static_cast < size_t > ( j ) ] == undirected [ static_cast < size_t > ( i ) ] )
+			j++;
+
+		if ( j - i == 1 ) {
+
+			out.boundary [ static_cast < size_t > ( undirected [ static_cast < size_t > ( i ) ] >> 32 ) ] = 1;
+			out.boundary [ static_cast < size_t > ( undirected [ static_cast < size_t > ( i ) ] & 0xFFFFFFFFull ) ] = 1;
+
+		}
+
+		i = j;
+
+	}
+
 	sculpt_normals ( mesh, out );
 
 	return true;
@@ -199,6 +428,31 @@ void assets::sculpt_dab ( sculpt_surface& surface, const base::list < float >& s
 
 	front = front && ( facing [ 0 ] != 0.0f || facing [ 1 ] != 0.0f || facing [ 2 ] != 0.0f );
 
+	int32_t wanted_set = -1;
+	bool masked = surface.mask.count ( ) == surface.welds;
+	bool sets = surface.face_set.count ( ) == surface.welds;
+
+	if ( settings.face_set_only && sets && settings.brush != sculpt_brush::face_set ) {
+
+		float closest = 1e30f;
+
+		for ( int32_t c = 0; c < scan; c++ ) {
+
+			int32_t w = candidates ? ( *candidates ) [ static_cast < size_t > ( c ) ] : c;
+			const float* p = surface.positions.data ( ) + static_cast < size_t > ( w ) * 3;
+			float d2 = ( p [ 0 ] - center [ 0 ] ) * ( p [ 0 ] - center [ 0 ] ) + ( p [ 1 ] - center [ 1 ] ) * ( p [ 1 ] - center [ 1 ] ) + ( p [ 2 ] - center [ 2 ] ) * ( p [ 2 ] - center [ 2 ] );
+
+			if ( d2 < closest ) {
+
+				closest = d2;
+				wanted_set = surface.face_set [ static_cast < size_t > ( w ) ];
+
+			}
+
+		}
+
+	}
+
 	for ( int32_t c = 0; c < scan; c++ ) {
 
 		int32_t w = candidates ? ( *candidates ) [ static_cast < size_t > ( c ) ] : c;
@@ -211,12 +465,32 @@ void assets::sculpt_dab ( sculpt_surface& surface, const base::list < float >& s
 		if ( d2 >= 1.0f )
 			continue;
 
+		if ( wanted_set >= 0 && surface.face_set [ static_cast < size_t > ( w ) ] != wanted_set )
+			continue;
+
+		if ( settings.brush == sculpt_brush::boundary && ( surface.boundary.count ( ) != surface.welds || !surface.boundary [ static_cast < size_t > ( w ) ] ) )
+			continue;
+
 		const float* own = surface.normals.data ( ) + static_cast < size_t > ( w ) * 3;
 
 		if ( front && own [ 0 ] * facing [ 0 ] + own [ 1 ] * facing [ 1 ] + own [ 2 ] * facing [ 2 ] <= 0.0f )
 			continue;
 
 		float f = ( 1.0f - d2 ) * ( 1.0f - d2 );
+
+		if ( settings.brush == sculpt_brush::elastic ) {
+
+			float soft = 1.0f + 3.0f * d2;
+
+			f = ( 1.0f / ( soft * math::sqrt ( soft ) ) - 0.125f ) / 0.875f;
+
+		}
+
+		if ( masked && settings.brush != sculpt_brush::mask && settings.brush != sculpt_brush::face_set )
+			f *= 1.0f - base::clamp ( surface.mask [ static_cast < size_t > ( w ) ], 0.0f, 1.0f );
+
+		if ( f <= 0.0f && settings.brush != sculpt_brush::mask )
+			continue;
 
 		inside.push ( w );
 		falloff.push ( f );
@@ -245,14 +519,49 @@ void assets::sculpt_dab ( sculpt_surface& surface, const base::list < float >& s
 
 	float lift = radius * 0.15f * settings.strength;
 	base::list < float > moves;
+	float helper [ 3 ] = { math::abs ( area_normal [ 2 ] ) < 0.9f ? 0.0f : 1.0f, 0.0f, math::abs ( area_normal [ 2 ] ) < 0.9f ? 1.0f : 0.0f };
+	float tangent [ 3 ] = { helper [ 1 ] * area_normal [ 2 ] - helper [ 2 ] * area_normal [ 1 ], helper [ 2 ] * area_normal [ 0 ] - helper [ 0 ] * area_normal [ 2 ], helper [ 0 ] * area_normal [ 1 ] - helper [ 1 ] * area_normal [ 0 ] };
+	float tangent_length = math::sqrt ( tangent [ 0 ] * tangent [ 0 ] + tangent [ 1 ] * tangent [ 1 ] + tangent [ 2 ] * tangent [ 2 ] );
+
+	for ( int32_t k = 0; k < 3; k++ )
+		tangent [ k ] /= base::max ( tangent_length, 1e-9f );
+
+	float bitangent [ 3 ] = { area_normal [ 1 ] * tangent [ 2 ] - area_normal [ 2 ] * tangent [ 1 ], area_normal [ 2 ] * tangent [ 0 ] - area_normal [ 0 ] * tangent [ 2 ], area_normal [ 0 ] * tangent [ 1 ] - area_normal [ 1 ] * tangent [ 0 ] };
+	float delta_length = math::sqrt ( settings.delta [ 0 ] * settings.delta [ 0 ] + settings.delta [ 1 ] * settings.delta [ 1 ] + settings.delta [ 2 ] * settings.delta [ 2 ] );
+	float hinge [ 3 ] = { area_normal [ 1 ] * settings.delta [ 2 ] - area_normal [ 2 ] * settings.delta [ 1 ], area_normal [ 2 ] * settings.delta [ 0 ] - area_normal [ 0 ] * settings.delta [ 2 ], area_normal [ 0 ] * settings.delta [ 1 ] - area_normal [ 1 ] * settings.delta [ 0 ] };
+	float hinge_length = math::sqrt ( hinge [ 0 ] * hinge [ 0 ] + hinge [ 1 ] * hinge [ 1 ] + hinge [ 2 ] * hinge [ 2 ] );
+	float scale = base::max ( settings.alpha_scale, 0.05f );
 
 	moves.fill ( static_cast < size_t > ( inside.count ( ) ) * 3, 0.0f );
+
+	auto turn_about = [ ] ( const float* point, const float* pivot, const float* axis, float angle, float* out ) {
+
+		float r [ 3 ] = { point [ 0 ] - pivot [ 0 ], point [ 1 ] - pivot [ 1 ], point [ 2 ] - pivot [ 2 ] };
+		float c = math::cos ( angle );
+		float s = math::sin ( angle );
+		float along = r [ 0 ] * axis [ 0 ] + r [ 1 ] * axis [ 1 ] + r [ 2 ] * axis [ 2 ];
+		float cross [ 3 ] = { axis [ 1 ] * r [ 2 ] - axis [ 2 ] * r [ 1 ], axis [ 2 ] * r [ 0 ] - axis [ 0 ] * r [ 2 ], axis [ 0 ] * r [ 1 ] - axis [ 1 ] * r [ 0 ] };
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out [ k ] = pivot [ k ] + r [ k ] * c + cross [ k ] * s + axis [ k ] * along * ( 1.0f - c );
+
+	};
 
 	for ( int32_t i = 0; i < inside.count ( ); i++ ) {
 
 		int32_t w = inside [ static_cast < size_t > ( i ) ];
 		float f = falloff [ static_cast < size_t > ( i ) ];
 		const float* p = surface.positions.data ( ) + static_cast < size_t > ( w ) * 3;
+
+		if ( settings.alpha != sculpt_alpha::none ) {
+
+			float r [ 3 ] = { p [ 0 ] - center [ 0 ], p [ 1 ] - center [ 1 ], p [ 2 ] - center [ 2 ] };
+			float u = ( r [ 0 ] * tangent [ 0 ] + r [ 1 ] * tangent [ 1 ] + r [ 2 ] * tangent [ 2 ] ) / radius / scale;
+			float v = ( r [ 0 ] * bitangent [ 0 ] + r [ 1 ] * bitangent [ 1 ] + r [ 2 ] * bitangent [ 2 ] ) / radius / scale;
+
+			f *= sculpt_alpha_value ( settings.alpha, u, v );
+
+		}
 		const float* n = surface.normals.data ( ) + static_cast < size_t > ( w ) * 3;
 		float* d = moves.data ( ) + static_cast < size_t > ( i ) * 3;
 		float height = ( p [ 0 ] - area_center [ 0 ] ) * area_normal [ 0 ] + ( p [ 1 ] - area_center [ 1 ] ) * area_normal [ 1 ] + ( p [ 2 ] - area_center [ 2 ] ) * area_normal [ 2 ];
@@ -375,6 +684,139 @@ void assets::sculpt_dab ( sculpt_surface& surface, const base::list < float >& s
 
 			}
 
+			case sculpt_brush::snake_hook:
+
+				for ( int32_t k = 0; k < 3; k++ )
+					d [ k ] = settings.delta [ k ] * f + toward [ k ] * base::min ( settings.strength, 1.0f ) * 0.2f * f;
+
+				break;
+
+			case sculpt_brush::thumb: {
+
+				float up = settings.delta [ 0 ] * area_normal [ 0 ] + settings.delta [ 1 ] * area_normal [ 1 ] + settings.delta [ 2 ] * area_normal [ 2 ];
+
+				for ( int32_t k = 0; k < 3; k++ )
+					d [ k ] = ( settings.delta [ k ] - area_normal [ k ] * up ) * f;
+
+				break;
+
+			}
+
+			case sculpt_brush::rotate: {
+
+				float turned [ 3 ];
+
+				turn_about ( p, center, area_normal, settings.strength * 0.6f * f * sign, turned );
+
+				for ( int32_t k = 0; k < 3; k++ )
+					d [ k ] = turned [ k ] - p [ k ];
+
+				break;
+
+			}
+
+			case sculpt_brush::elastic:
+			case sculpt_brush::boundary:
+
+				for ( int32_t k = 0; k < 3; k++ )
+					d [ k ] = delta_length > 0.0f ? settings.delta [ k ] * f : area_normal [ k ] * lift * f * sign;
+
+				break;
+
+			case sculpt_brush::pose: {
+
+				if ( hinge_length < 1e-9f || delta_length < 1e-9f )
+					break;
+
+				float axis [ 3 ] = { hinge [ 0 ] / hinge_length, hinge [ 1 ] / hinge_length, hinge [ 2 ] / hinge_length };
+				float pivot [ 3 ] = { center [ 0 ] - area_normal [ 0 ] * radius * 0.5f, center [ 1 ] - area_normal [ 1 ] * radius * 0.5f, center [ 2 ] - area_normal [ 2 ] * radius * 0.5f };
+				float turned [ 3 ];
+
+				turn_about ( p, pivot, axis, delta_length / radius * f, turned );
+
+				for ( int32_t k = 0; k < 3; k++ )
+					d [ k ] = turned [ k ] - p [ k ];
+
+				break;
+
+			}
+
+			case sculpt_brush::cloth: {
+
+				int32_t from = surface.neighbor_start [ static_cast < size_t > ( w ) ];
+				int32_t to = surface.neighbor_start [ static_cast < size_t > ( w ) + 1 ];
+				float average [ 3 ] = { p [ 0 ], p [ 1 ], p [ 2 ] };
+
+				if ( to > from ) {
+
+					average [ 0 ] = average [ 1 ] = average [ 2 ] = 0.0f;
+
+					for ( int32_t j = from; j < to; j++ )
+						for ( int32_t k = 0; k < 3; k++ )
+							average [ k ] += surface.positions [ static_cast < size_t > ( surface.neighbors [ static_cast < size_t > ( j ) ] ) * 3 + k ] / static_cast < float > ( to - from );
+
+				}
+
+				for ( int32_t k = 0; k < 3; k++ )
+					d [ k ] = settings.delta [ k ] * f + ( average [ k ] - p [ k ] ) * 0.3f * f;
+
+				break;
+
+			}
+
+			case sculpt_brush::multiplane: {
+
+				float side = ( p [ 0 ] - area_center [ 0 ] ) * tangent [ 0 ] + ( p [ 1 ] - area_center [ 1 ] ) * tangent [ 1 ] + ( p [ 2 ] - area_center [ 2 ] ) * tangent [ 2 ];
+				float slope = side >= 0.0f ? -0.5f : 0.5f;
+				float plane [ 3 ] = { area_normal [ 0 ] + tangent [ 0 ] * slope * sign, area_normal [ 1 ] + tangent [ 1 ] * slope * sign, area_normal [ 2 ] + tangent [ 2 ] * slope * sign };
+				float plane_length = math::sqrt ( plane [ 0 ] * plane [ 0 ] + plane [ 1 ] * plane [ 1 ] + plane [ 2 ] * plane [ 2 ] );
+				float ridge [ 3 ] = { area_center [ 0 ] + area_normal [ 0 ] * lift * sign, area_center [ 1 ] + area_normal [ 1 ] * lift * sign, area_center [ 2 ] + area_normal [ 2 ] * lift * sign };
+				float off = 0.0f;
+
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					plane [ k ] /= base::max ( plane_length, 1e-9f );
+					off += ( p [ k ] - ridge [ k ] ) * plane [ k ];
+
+				}
+
+				for ( int32_t k = 0; k < 3; k++ )
+					d [ k ] = -plane [ k ] * off * base::min ( settings.strength, 1.0f ) * f;
+
+				break;
+
+			}
+
+			case sculpt_brush::fill: {
+
+				if ( height * sign >= 0.0f )
+					break;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					d [ k ] = -area_normal [ k ] * height * base::min ( settings.strength, 1.0f ) * f;
+
+				break;
+
+			}
+
+			case sculpt_brush::mask: {
+
+				if ( surface.mask.count ( ) == surface.welds )
+					surface.mask [ static_cast < size_t > ( w ) ] = base::clamp ( surface.mask [ static_cast < size_t > ( w ) ] + settings.strength * f * sign, 0.0f, 1.0f );
+
+				break;
+
+			}
+
+			case sculpt_brush::face_set: {
+
+				if ( surface.face_set.count ( ) == surface.welds && f > 0.25f )
+					surface.face_set [ static_cast < size_t > ( w ) ] = settings.face_set_value;
+
+				break;
+
+			}
+
 		}
 
 	}
@@ -397,7 +839,7 @@ void assets::sculpt_dab ( sculpt_surface& surface, const base::list < float >& s
 
 }
 
-bool assets::sculpt_stroke ( const topology_mesh& mesh, const base::list < float >& points, const sculpt_settings& settings, base::list < float >& moved, base::list < uint8_t >& touched, sculpt_report& report ) {
+bool assets::sculpt_stroke ( const topology_mesh& mesh, const base::list < float >& points, const sculpt_settings& settings, base::list < float >& moved, base::list < uint8_t >& touched, sculpt_report& report, base::list < float >* mask, base::list < int32_t >* sets ) {
 
 	report = sculpt_report ( );
 
@@ -436,49 +878,63 @@ bool assets::sculpt_stroke ( const topology_mesh& mesh, const base::list < float
 			q [ k ] = surface.positions [ static_cast < size_t > ( nearest ) * 3 + k ];
 
 	}
-	float step = base::max ( settings.radius * base::max ( settings.spacing, 0.01f ), 1e-4f );
+	base::list < float > radii;
+	int32_t axes = sculpt_symmetry ( settings );
 
 	weld_touched.fill ( static_cast < size_t > ( surface.welds ), 0 );
+	sculpt_stroke_dabs ( snapped, settings, dabs, radii );
 
-	for ( int32_t k = 0; k < 3; k++ )
-		dabs.push ( snapped [ static_cast < size_t > ( k ) ] );
+	for ( int32_t v = 0; v < mesh.vertex_count; v++ ) {
 
-	for ( int32_t i = 3; i + 2 < snapped.count ( ) && dabs.count ( ) / 3 < sculpt_dab_limit; i += 3 ) {
+		int32_t w = surface.weld [ static_cast < size_t > ( v ) ];
 
-		const float* a = snapped.data ( ) + static_cast < size_t > ( i - 3 );
-		const float* b = snapped.data ( ) + static_cast < size_t > ( i );
-		float span = math::sqrt ( ( b [ 0 ] - a [ 0 ] ) * ( b [ 0 ] - a [ 0 ] ) + ( b [ 1 ] - a [ 1 ] ) * ( b [ 1 ] - a [ 1 ] ) + ( b [ 2 ] - a [ 2 ] ) * ( b [ 2 ] - a [ 2 ] ) );
-		int32_t pieces = base::max ( 1, static_cast < int32_t > ( math::ceil ( span / step ) ) );
+		if ( w < 0 )
+			continue;
 
-		for ( int32_t s = 1; s <= pieces && dabs.count ( ) / 3 < sculpt_dab_limit; s++ )
-			for ( int32_t k = 0; k < 3; k++ )
-				dabs.push ( a [ k ] + ( b [ k ] - a [ k ] ) * static_cast < float > ( s ) / static_cast < float > ( pieces ) );
+		if ( mask && v < mask->count ( ) )
+			surface.mask [ static_cast < size_t > ( w ) ] = base::max ( surface.mask [ static_cast < size_t > ( w ) ], ( *mask ) [ static_cast < size_t > ( v ) ] );
+
+		if ( sets && v < sets->count ( ) )
+			surface.face_set [ static_cast < size_t > ( w ) ] = ( *sets ) [ static_cast < size_t > ( v ) ];
 
 	}
 
-	sculpt_settings mirrored = settings;
-
-	if ( settings.mirror >= 0 && settings.mirror < 3 )
-		mirrored.delta [ settings.mirror ] = -settings.delta [ settings.mirror ];
-
 	for ( int32_t i = 0; i + 2 < dabs.count ( ); i += 3 ) {
 
-		const float* center = dabs.data ( ) + static_cast < size_t > ( i );
+		sculpt_settings here = settings;
 
-		sculpt_dab ( surface, start, settings, center, weld_touched );
-		report.dabs++;
+		here.radius = radii [ static_cast < size_t > ( i / 3 ) ];
 
-		if ( settings.mirror >= 0 && settings.mirror < 3 ) {
+		for ( int32_t copy = 0; copy < 8; copy++ ) {
 
-			float other [ 3 ] = { center [ 0 ], center [ 1 ], center [ 2 ] };
+			if ( copy & ~axes )
+				continue;
 
-			other [ settings.mirror ] = -other [ settings.mirror ];
-			sculpt_dab ( surface, start, mirrored, other, weld_touched );
+			sculpt_settings mirrored;
+			float center [ 3 ];
+
+			sculpt_mirror_copy ( here, copy, dabs.data ( ) + static_cast < size_t > ( i ), mirrored, center );
+			sculpt_dab ( surface, start, mirrored, center, weld_touched );
 			report.dabs++;
 
 		}
 
 		sculpt_normals ( mesh, surface );
+
+	}
+
+	for ( int32_t v = 0; v < mesh.vertex_count; v++ ) {
+
+		int32_t w = surface.weld [ static_cast < size_t > ( v ) ];
+
+		if ( w < 0 )
+			continue;
+
+		if ( mask && v < mask->count ( ) )
+			( *mask ) [ static_cast < size_t > ( v ) ] = surface.mask [ static_cast < size_t > ( w ) ];
+
+		if ( sets && v < sets->count ( ) )
+			( *sets ) [ static_cast < size_t > ( v ) ] = surface.face_set [ static_cast < size_t > ( w ) ];
 
 	}
 

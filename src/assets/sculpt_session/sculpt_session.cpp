@@ -151,29 +151,28 @@ int32_t assets::sculpt_session_dab ( sculpt_session& session, const sculpt_setti
 	base::list < int32_t > candidates;
 	base::list < float > before;
 	base::list < int32_t > moved;
-	float centers [ 2 ] [ 3 ] = { { center [ 0 ], center [ 1 ], center [ 2 ] }, { center [ 0 ], center [ 1 ], center [ 2 ] } };
-	sculpt_settings mirrored = settings;
-	int32_t passes = settings.mirror >= 0 && settings.mirror < 3 ? 2 : 1;
-
-	if ( passes == 2 ) {
-
-		centers [ 1 ] [ settings.mirror ] = -centers [ 1 ] [ settings.mirror ];
-		mirrored.delta [ settings.mirror ] = -settings.delta [ settings.mirror ];
-
-	}
-
+	int32_t axes = sculpt_symmetry ( settings );
+	int32_t passes = 0;
 	float search = settings.radius;
 
-	for ( int32_t pass = 0; pass < passes; pass++ ) {
+	for ( int32_t copy = 0; copy < 8; copy++ ) {
 
-		sculpt_session_query ( session, centers [ pass ], search, candidates );
+		if ( copy & ~axes )
+			continue;
+
+		sculpt_settings mirrored;
+		float moved_center [ 3 ];
+
+		sculpt_mirror_copy ( settings, copy, center, mirrored, moved_center );
+		passes++;
+		sculpt_session_query ( session, moved_center, search, candidates );
 		before.resize ( static_cast < size_t > ( candidates.count ( ) ) * 3 );
 
 		for ( int32_t i = 0; i < candidates.count ( ); i++ )
 			for ( int32_t k = 0; k < 3; k++ )
 				before [ static_cast < size_t > ( i ) * 3 + static_cast < size_t > ( k ) ] = surface.positions [ static_cast < size_t > ( candidates [ static_cast < size_t > ( i ) ] ) * 3 + static_cast < size_t > ( k ) ];
 
-		sculpt_dab ( surface, session.start, pass ? mirrored : settings, centers [ pass ], session.touched, &candidates );
+		sculpt_dab ( surface, session.start, mirrored, moved_center, session.touched, &candidates );
 
 		for ( int32_t i = 0; i < candidates.count ( ); i++ ) {
 
