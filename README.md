@@ -83,7 +83,9 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Tool | What it does |
 | --- | --- |
 | Subdivision | Loop subdivision, one to three levels. Open and non-manifold edges stay sharp, UV seams stay closed, and UVs and skin weights are interpolated. |
-| Sculpting | Draw, clay, inflate, blob, smooth, flatten, scrape, pinch, crease, grab and layer. Vertices are welded by position so seams never open, and each stroke is one undo step. |
+| Sculpting | Twenty-two brushes: draw, clay, inflate, blob, smooth, flatten, scrape, fill, pinch, crease, grab, layer, snake hook, thumb, rotate, elastic, pose, boundary, cloth, multiplane, mask and face set. Masks protect the surface from every other brush (clear, fill, invert, or from the selection), and face sets with "face set only" keep a stroke inside one part. Symmetry works on any mix of x, y and z, up to eight copies of each dab. Alphas (noise, square, ring, stripes, dots) shape each dab, and strokes can space dabs evenly, place one per pointer move, airbrush while held, draw a straight line or make one anchored dab. Dyntopo splits the touched edges longer than a detail size after each stroke; the same split is the Refine edit. Vertices are welded by position so seams never open, and each stroke is one undo step. Every option is in the sculpt panel with a tip, and in `model_sculpt_options`. |
+
+![The sculpt panel with a noise alpha, x and y symmetry and a mask on the top half](docs/media/kiln-sculpt-panel.png)
 | Voxel remesh | Rebuilds a draw call as one closed, even surface. Inside is decided by six ray-crossing votes per grid corner, the surface is meshed with surface nets, every vertex is projected onto the nearest original triangle, and UVs and skin weights carry over by barycentric interpolation. |
 | Booleans | Union, subtract and intersect between two draw calls or a call and a sphere or box, on the same distance fields as the remesher: closed results, cuts that follow the shapes exactly, attributes carried over. |
 | Body builder | Builds a skinned body around a skeleton from capsules, spheres, boxes, ellipsoids and rings that blend smoothly, then unwraps it. |
@@ -200,7 +202,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 107 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 108 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
