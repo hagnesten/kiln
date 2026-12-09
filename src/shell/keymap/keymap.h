@@ -35,11 +35,12 @@ namespace shell {
 		FULLSCREEN,
 		SHORTCUTS,
 		TOUR,
-		CONSOLE
+		CONSOLE,
+		ASSETS
 
 	};
 
-	constexpr int32_t key_action_count = 138;
+	constexpr int32_t key_action_count = 139;
 
 	extern const key_action key_actions [ key_action_count ];
 

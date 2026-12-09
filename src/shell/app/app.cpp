@@ -110,6 +110,8 @@ void shell::app::frame ( double seconds ) {
 			draw_console ( work_area );
 		else if ( shortcuts_open )
 			draw_shortcuts ( work_area );
+		else if ( assets_open )
+			draw_asset_browser ( work_area );
 		else if ( editor && !editor->model_open && !editor->model_browsing )
 			draw_start ( work_area );
 		else if ( tool )
@@ -494,6 +496,14 @@ void shell::app::handle_keys ( ) {
 
 		}
 
+		if ( assets_open && !shortcuts_open && !finder.open && menu_open < 0 && !focused_field && code == keys::ESCAPE ) {
+
+			assets_open = false;
+
+			continue;
+
+		}
+
 		if ( menu_open >= 0 && code == keys::ESCAPE ) {
 
 			menu_open = -1;
@@ -556,6 +566,23 @@ bool shell::app::text_command ( const wchar_t* word, const wchar_t* rest ) {
 	if ( base::same_text ( word, L"shortcuts" ) ) {
 
 		shortcuts_open = !shortcuts_open;
+		console.open = false;
+		pending = base::max ( pending, 3 );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"assetbrowser" ) ) {
+
+		while ( rest && *rest == L' ' )
+			rest++;
+
+		if ( rest && base::same_text ( rest, L"close" ) )
+			assets_open = false;
+		else
+			open_asset_browser ( rest && *rest ? rest : nullptr );
+
 		console.open = false;
 		pending = base::max ( pending, 3 );
 

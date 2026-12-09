@@ -60,6 +60,15 @@ void shell::app::context_hint ( base::writer& out ) {
 
 	}
 
+	if ( assets_open ) {
+
+		out.add ( assets_pick >= 0 ? L"Append or link the picked asset into the scene" : L"Pick an asset to bring it into the scene" );
+		key_hint ( out, L"asset_browser", L"close" );
+
+		return;
+
+	}
+
 	if ( !editor || !editor->model_open ) {
 
 		out.add ( L"Start from a shape or template, or open a file" );
@@ -127,7 +136,7 @@ void shell::app::draw_tour ( ) {
 
 	}
 
-	if ( tour_step < 0 || tour_step >= tour_step_count || finder.open || shortcuts_open || console.open )
+	if ( tour_step < 0 || tour_step >= tour_step_count || finder.open || shortcuts_open || assets_open || console.open )
 		return;
 
 	float strip_w = math::floor ( base::min ( tour_width, work_area.w - 32.0f ) );

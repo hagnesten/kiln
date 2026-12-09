@@ -173,6 +173,13 @@ void shell::app::run_action ( int32_t action ) {
 				console_toggle ( );
 				break;
 
+			case app_action::ASSETS:
+				if ( assets_open )
+					assets_open = false;
+				else
+					open_asset_browser ( nullptr );
+				break;
+
 			default:
 				break;
 
@@ -274,7 +281,7 @@ bool shell::app::keymap_key ( uint32_t code ) {
 	if ( action < 0 )
 		return false;
 
-	if ( ( ( shortcuts_open || console.open ) && key_actions [ action ].tool ) || ( focused_field && ( key_actions [ action ].tool || ( !key_control && !key_alt && !( code >= keys_function_first && code <= keys_function_last ) ) ) ) )
+	if ( ( ( shortcuts_open || console.open || assets_open ) && key_actions [ action ].tool ) || ( focused_field && ( key_actions [ action ].tool || ( !key_control && !key_alt && !( code >= keys_function_first && code <= keys_function_last ) ) ) ) )
 		return false;
 
 	run_action ( action );

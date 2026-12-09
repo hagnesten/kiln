@@ -8,6 +8,7 @@
 #include "render/gpu/gpu.h"
 #include "render/canvas/canvas.h"
 #include "editor/shared/local_archive/local_archive.h"
+#include "editor/shared/asset_entry/asset_entry.h"
 #include "base/list/list.h"
 #include "base/text/text.h"
 
@@ -178,6 +179,12 @@ namespace shell {
 		bool shortcut_capture_key ( uint32_t code );
 
 		void draw_shortcuts ( math::rect area );
+
+		void draw_asset_browser ( math::rect area );
+
+		void open_asset_browser ( const wchar_t* folder );
+
+		void scan_asset_folder ( );
 
 		void draw_console ( math::rect area );
 
@@ -427,6 +434,14 @@ namespace shell {
 		int32_t shortcut_slot = 0;
 		plugin::scroller shortcuts_scroll;
 		base::text shortcuts_note;
+		bool assets_open = false;
+		plugin::field assets_folder;
+		plugin::field assets_query;
+		plugin::scroller assets_scroll;
+		int32_t assets_kind = -1;
+		int32_t assets_pick = -1;
+		base::list < models::asset_entry > asset_items;
+		base::text assets_note;
 		bool tour_checked = false;
 		int32_t adjust_entry = -1;
 		int32_t adjust_at = -1;
