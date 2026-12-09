@@ -284,6 +284,7 @@ SOURCES = \
 	src/editor/tools/material_slots/material_slots.cpp \
 	src/editor/tools/mcp/mcp.cpp \
 	src/editor/tools/mesh/mesh.cpp \
+	src/editor/tools/model_modifiers/model_modifiers.cpp \
 	src/editor/tools/modifiers/modifiers.cpp \
 	src/editor/tools/motion/motion.cpp \
 	src/editor/tools/multires/multires.cpp \
@@ -344,6 +345,7 @@ SOURCES = \
 	src/editor/views/grid/grid.cpp \
 	src/editor/views/inspector/inspector.cpp \
 	src/editor/views/library_panel/library_panel.cpp \
+	src/editor/views/model_modifier_panel/model_modifier_panel.cpp \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
 	src/editor/views/node_view/node_view.cpp \
 	src/editor/views/object_edit_bar/object_edit_bar.cpp \
@@ -716,6 +718,7 @@ HEADERS = \
 	src/editor/tools/material_slots/material_slots.h \
 	src/editor/tools/mcp/mcp.h \
 	src/editor/tools/mesh/mesh.h \
+	src/editor/tools/model_modifiers/model_modifiers.h \
 	src/editor/tools/modifiers/modifiers.h \
 	src/editor/tools/motion/motion.h \
 	src/editor/tools/multires/multires.h \
@@ -776,6 +779,7 @@ HEADERS = \
 	src/editor/views/grid/grid.h \
 	src/editor/views/inspector/inspector.h \
 	src/editor/views/library_panel/library_panel.h \
+	src/editor/views/model_modifier_panel/model_modifier_panel.h \
 	src/editor/views/modifier_panel/modifier_panel.h \
 	src/editor/views/node_view/node_view.h \
 	src/editor/views/object_edit_bar/object_edit_bar.h \

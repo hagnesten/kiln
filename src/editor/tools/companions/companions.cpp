@@ -1,4 +1,5 @@
 #include "editor/tools/companions/companions.h"
+#include "editor/tools/model_modifiers/model_modifiers.h"
 #include "editor/tools/game_clips/game_clips.h"
 #include "editor/shared/model_scene/model_scene.h"
 #include "editor/shared/disk/disk.h"
@@ -496,13 +497,17 @@ bool models::editor::model_viewmodel_pair ( const wchar_t* weapon, const wchar_t
 
 void models::editor::model_refresh_display ( ) {
 
-	if ( model_display_mesh_revision == model_mesh_revision && model_display_companions == model_companion_revision && model_display_scene == model_scene_revision )
+	if ( model_display_mesh_revision == model_mesh_revision && model_display_companions == model_companion_revision && model_display_scene == model_scene_revision && model_display_modifiers == model_modifiers_revision )
 		return;
 
 	for ( model_companion& companion : model_companions )
 		companion.matched = companion_bone_map ( model_mesh, companion.mesh, companion.attach.get ( ), companion.bones );
 
 	build_display_mesh ( model_mesh, model_companions, model_display );
+	model_modifier_problem = base::text ( );
+
+	if ( !model_modifiers.empty ( ) )
+		apply_model_modifiers ( model_modifiers, model_display, model_mesh.parts.count ( ), model_modifier_problem );
 
 	for ( int32_t o = 0; o < model_objects.count ( ); o++ ) {
 
@@ -522,6 +527,7 @@ void models::editor::model_refresh_display ( ) {
 	model_display_mesh_revision = model_mesh_revision;
 	model_display_companions = model_companion_revision;
 	model_display_scene = model_scene_revision;
+	model_display_modifiers = model_modifiers_revision;
 	model_display_revision++;
 
 }

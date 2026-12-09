@@ -1313,6 +1313,20 @@ namespace models {
 
 		int32_t model_display_mesh_revision = -1;
 
+		base::list < assets::modifier_spec > model_modifiers;
+
+		int32_t model_modifiers_revision = 0;
+
+		int32_t model_display_modifiers = -1;
+
+		base::text model_modifier_problem;
+
+		plugin::field model_modifier_field;
+
+		bool model_mesh_modifiers ( const wchar_t* op, const wchar_t* kind, int32_t index, const wchar_t* values, base::writer& note );
+
+		float draw_model_modifier_panel ( float y, float left, float right );
+
 		int32_t model_display_companions = -1;
 
 		int32_t model_companion_revision = 0;

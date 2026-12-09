@@ -293,6 +293,7 @@
     <ClCompile Include="src\editor\tools\material_slots\material_slots.cpp" />
     <ClCompile Include="src\editor\tools\mcp\mcp.cpp" />
     <ClCompile Include="src\editor\tools\mesh\mesh.cpp" />
+    <ClCompile Include="src\editor\tools\model_modifiers\model_modifiers.cpp" />
     <ClCompile Include="src\editor\tools\modifiers\modifiers.cpp" />
     <ClCompile Include="src\editor\tools\motion\motion.cpp" />
     <ClCompile Include="src\editor\tools\multires\multires.cpp" />
@@ -353,6 +354,7 @@
     <ClCompile Include="src\editor\views\grid\grid.cpp" />
     <ClCompile Include="src\editor\views\inspector\inspector.cpp" />
     <ClCompile Include="src\editor\views\library_panel\library_panel.cpp" />
+    <ClCompile Include="src\editor\views\model_modifier_panel\model_modifier_panel.cpp" />
     <ClCompile Include="src\editor\views\modifier_panel\modifier_panel.cpp" />
     <ClCompile Include="src\editor\views\node_view\node_view.cpp" />
     <ClCompile Include="src\editor\views\object_edit_bar\object_edit_bar.cpp" />
@@ -725,6 +727,7 @@
     <ClInclude Include="src\editor\tools\material_slots\material_slots.h" />
     <ClInclude Include="src\editor\tools\mcp\mcp.h" />
     <ClInclude Include="src\editor\tools\mesh\mesh.h" />
+    <ClInclude Include="src\editor\tools\model_modifiers\model_modifiers.h" />
     <ClInclude Include="src\editor\tools\modifiers\modifiers.h" />
     <ClInclude Include="src\editor\tools\motion\motion.h" />
     <ClInclude Include="src\editor\tools\multires\multires.h" />
@@ -785,6 +788,7 @@
     <ClInclude Include="src\editor\views\grid\grid.h" />
     <ClInclude Include="src\editor\views\inspector\inspector.h" />
     <ClInclude Include="src\editor\views\library_panel\library_panel.h" />
+    <ClInclude Include="src\editor\views\model_modifier_panel\model_modifier_panel.h" />
     <ClInclude Include="src\editor\views\modifier_panel\modifier_panel.h" />
     <ClInclude Include="src\editor\views\node_view\node_view.h" />
     <ClInclude Include="src\editor\views\object_edit_bar\object_edit_bar.h" />

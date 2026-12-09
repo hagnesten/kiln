@@ -41,6 +41,8 @@ bool models::editor::open_model_bytes ( const uint8_t* data, uint64_t size, cons
 	model_scene_undo.clear ( );
 	model_scene_redo.clear ( );
 	model_scene_ref_ready = false;
+	model_modifiers.clear ( );
+	model_modifiers_revision++;
 	model_ab = assets::editable_doc ( );
 	model_ab_steps.clear ( );
 	model_ab_set = false;
