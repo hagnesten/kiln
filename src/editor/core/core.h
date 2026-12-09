@@ -673,6 +673,26 @@ namespace models {
 
 		int32_t model_set_select_mode ( int32_t mode );
 
+		bool model_bake_scene ( const render::trace_scene& scene, int32_t mesh, int32_t call, int32_t size, int32_t samples, const wchar_t* folder, const wchar_t* material, base::writer& note, bool nearest );
+
+		bool model_multires_add ( int32_t mesh, int32_t call, int32_t levels, base::writer& note );
+
+		bool model_multires_level ( int32_t level, base::writer& note );
+
+		bool model_multires_bake ( int32_t size, int32_t samples, const wchar_t* folder, const wchar_t* material, base::writer& note );
+
+		void model_multires_clear ( );
+
+		base::list < assets::editable_doc > model_levels;
+
+		int32_t model_level = -1;
+
+		int32_t model_level_mesh = -1;
+
+		int32_t model_level_call = -1;
+
+		bool model_bake ( const wchar_t* high, int32_t mesh, int32_t call, int32_t size, int32_t samples, const wchar_t* folder, const wchar_t* material, base::writer& note, bool nearest = false );
+
 		bool model_selection_center ( float* out ) const;
 
 		bool model_gizmo_axes ( math::rect view, math::vec2& origin, math::vec2* tips, float& reach ) const;

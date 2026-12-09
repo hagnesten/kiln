@@ -64,6 +64,7 @@
     <ClCompile Include="src\assets\kv3_text\kv3_text.cpp" />
     <ClCompile Include="src\assets\kv3_writer\kv3_writer.cpp" />
     <ClCompile Include="src\assets\material_params\material_params.cpp" />
+    <ClCompile Include="src\assets\material_slot\material_slot.cpp" />
     <ClCompile Include="src\assets\mesh_edit\mesh_edit.cpp" />
     <ClCompile Include="src\assets\mesh_import\mesh_import.cpp" />
     <ClCompile Include="src\assets\mesh_ops\mesh_ops.cpp" />
@@ -139,6 +140,7 @@
     <ClCompile Include="src\editor\harness\aim_all\aim_all.cpp" />
     <ClCompile Include="src\editor\harness\anim_import_all\anim_import_all.cpp" />
     <ClCompile Include="src\editor\harness\anim_roundtrip\anim_roundtrip.cpp" />
+    <ClCompile Include="src\editor\harness\bake_all\bake_all.cpp" />
     <ClCompile Include="src\editor\harness\blend_all\blend_all.cpp" />
     <ClCompile Include="src\editor\harness\boolean_all\boolean_all.cpp" />
     <ClCompile Include="src\editor\harness\brush_all\brush_all.cpp" />
@@ -163,6 +165,7 @@
     <ClCompile Include="src\editor\harness\mesh_all\mesh_all.cpp" />
     <ClCompile Include="src\editor\harness\meshopt_all\meshopt_all.cpp" />
     <ClCompile Include="src\editor\harness\modeling_all\modeling_all.cpp" />
+    <ClCompile Include="src\editor\harness\multires_all\multires_all.cpp" />
     <ClCompile Include="src\editor\harness\normals_all\normals_all.cpp" />
     <ClCompile Include="src\editor\harness\phys_mesh_all\phys_mesh_all.cpp" />
     <ClCompile Include="src\editor\harness\physics_all\physics_all.cpp" />
@@ -193,6 +196,7 @@
     <ClCompile Include="src\editor\shared\stage\stage.cpp" />
     <ClCompile Include="src\editor\tools\animation\animation.cpp" />
     <ClCompile Include="src\editor\tools\autosave\autosave.cpp" />
+    <ClCompile Include="src\editor\tools\bake\bake.cpp" />
     <ClCompile Include="src\editor\tools\blend\blend.cpp" />
     <ClCompile Include="src\editor\tools\body\body.cpp" />
     <ClCompile Include="src\editor\tools\boolean\boolean.cpp" />
@@ -223,6 +227,7 @@
     <ClCompile Include="src\editor\tools\mcp\mcp.cpp" />
     <ClCompile Include="src\editor\tools\mesh\mesh.cpp" />
     <ClCompile Include="src\editor\tools\motion\motion.cpp" />
+    <ClCompile Include="src\editor\tools\multires\multires.cpp" />
     <ClCompile Include="src\editor\tools\new_model\new_model.cpp" />
     <ClCompile Include="src\editor\tools\onion\onion.cpp" />
     <ClCompile Include="src\editor\tools\paint\paint.cpp" />
@@ -347,6 +352,7 @@
     <ClInclude Include="src\assets\kv3_text\kv3_text.h" />
     <ClInclude Include="src\assets\kv3_writer\kv3_writer.h" />
     <ClInclude Include="src\assets\material_params\material_params.h" />
+    <ClInclude Include="src\assets\material_slot\material_slot.h" />
     <ClInclude Include="src\assets\mesh_edit\mesh_edit.h" />
     <ClInclude Include="src\assets\mesh_import\mesh_import.h" />
     <ClInclude Include="src\assets\mesh_ops\mesh_ops.h" />
@@ -429,6 +435,7 @@
     <ClInclude Include="src\editor\harness\aim_all\aim_all.h" />
     <ClInclude Include="src\editor\harness\anim_import_all\anim_import_all.h" />
     <ClInclude Include="src\editor\harness\anim_roundtrip\anim_roundtrip.h" />
+    <ClInclude Include="src\editor\harness\bake_all\bake_all.h" />
     <ClInclude Include="src\editor\harness\blend_all\blend_all.h" />
     <ClInclude Include="src\editor\harness\boolean_all\boolean_all.h" />
     <ClInclude Include="src\editor\harness\brush_all\brush_all.h" />
@@ -453,6 +460,7 @@
     <ClInclude Include="src\editor\harness\mesh_all\mesh_all.h" />
     <ClInclude Include="src\editor\harness\meshopt_all\meshopt_all.h" />
     <ClInclude Include="src\editor\harness\modeling_all\modeling_all.h" />
+    <ClInclude Include="src\editor\harness\multires_all\multires_all.h" />
     <ClInclude Include="src\editor\harness\normals_all\normals_all.h" />
     <ClInclude Include="src\editor\harness\phys_mesh_all\phys_mesh_all.h" />
     <ClInclude Include="src\editor\harness\physics_all\physics_all.h" />
@@ -484,6 +492,7 @@
     <ClInclude Include="src\editor\shared\stage\stage.h" />
     <ClInclude Include="src\editor\tools\animation\animation.h" />
     <ClInclude Include="src\editor\tools\autosave\autosave.h" />
+    <ClInclude Include="src\editor\tools\bake\bake.h" />
     <ClInclude Include="src\editor\tools\blend\blend.h" />
     <ClInclude Include="src\editor\tools\body\body.h" />
     <ClInclude Include="src\editor\tools\boolean\boolean.h" />
@@ -514,6 +523,7 @@
     <ClInclude Include="src\editor\tools\mcp\mcp.h" />
     <ClInclude Include="src\editor\tools\mesh\mesh.h" />
     <ClInclude Include="src\editor\tools\motion\motion.h" />
+    <ClInclude Include="src\editor\tools\multires\multires.h" />
     <ClInclude Include="src\editor\tools\new_model\new_model.h" />
     <ClInclude Include="src\editor\tools\onion\onion.h" />
     <ClInclude Include="src\editor\tools\paint\paint.h" />
