@@ -1141,6 +1141,24 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 		if ( base::same_text ( op, L"marker" ) && base::parse_real ( values, number ) )
 			values = L"";
 
+		if ( base::same_text ( op, L"handles" ) ) {
+
+			wchar_t frame [ 32 ] = { };
+			plugin::words rest_words = { values };
+
+			rest_words.next ( frame, 32 );
+
+			if ( base::parse_real ( frame, number ) ) {
+
+				values = rest_words.cursor ? rest_words.cursor : L"";
+
+				while ( *values == L' ' )
+					values++;
+
+			}
+
+		}
+
 		model_scene_animate ( op, name, property, values, number, note );
 		model_save_note = base::text ( note.text ( ) );
 
@@ -4070,6 +4088,31 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		animating = animating && base::same_text ( models::model_mcp_tools [ 106 ].name, "model_script" ) && base::same_text ( models::model_mcp_tools [ 107 ].name, "model_sculpt_options" ) && base::same_text ( models::model_mcp_tools [ 108 ].name, "model_scene_animate" );
 		verify ( animating, L"curves interpolate and cycle, expressions evaluate, keys, drivers, track_to, follow_path, NLA strips and shape keys animate the scene, and the newest tools sit at their dispatch numbers" );
+
+		base::writer handle_note;
+		bool handled = model_scene_node ( L"empty", L"handle_probe", L"0 0 0", handle_note ) && model_scene_animate ( L"key", L"handle_probe", L"z", L"0 0 smooth", -1.0, handle_note ) && model_scene_animate ( L"key", L"handle_probe", L"z", L"30 10 smooth", -1.0, handle_note );
+		scene_channel* probe = nullptr;
+
+		for ( scene_channel& channel : model_channels )
+			if ( base::same_text ( channel.owner.get ( ), L"handle_probe" ) )
+				probe = &channel;
+
+		handled = handled && probe && probe->curve.keys.count ( ) == 2;
+
+		float automatic = handled ? assets::curve_value ( probe->curve, 5.0f ) : 0.0f;
+
+		handled = handled && model_scene_animate ( L"handles", L"handle_probe", L"z", L"2 2", 0.0, handle_note ) && probe->curve.keys [ 0 ].free_handles && probe->curve.keys [ 0 ].out_slope == 2.0f && assets::curve_value ( probe->curve, 5.0f ) > automatic + 1.0f;
+		assets::curve_slopes ( probe->curve );
+		handled = handled && probe->curve.keys [ 0 ].out_slope == 2.0f && model_scene_animate ( L"handles", L"handle_probe", L"z", L"auto", 0.0, handle_note ) && !probe->curve.keys [ 0 ].free_handles && math::abs ( assets::curve_value ( probe->curve, 5.0f ) - automatic ) < 1e-4f;
+		handled = handled && !model_scene_animate ( L"handles", L"handle_probe", L"z", L"2 2", 12.0, handle_note ) && !model_scene_animate ( L"handles", L"handle_probe", L"z", L"", 0.0, handle_note );
+		model_scene_node ( L"remove", L"handle_probe", nullptr, handle_note );
+
+		const char* newest [ 5 ] = { "model_generate", "model_library", "model_assets", "model_cursor", "model_edge_weights" };
+
+		for ( int32_t t = 0; t < 5; t++ )
+			handled = handled && base::same_text ( models::model_mcp_tools [ 109 + t ].name, newest [ t ] );
+
+		verify ( handled, L"graph handles take exact slopes that auto slopes leave alone, auto gives them back to the curve, and the newest tools sit at their dispatch numbers" );
 
 		base::writer sim_note;
 		scene_object sim_item;
