@@ -1,0 +1,296 @@
+#include "editor/views/node_view/node_view.h"
+#include "editor/views/skeleton/skeleton.h"
+#include "assets/compositor/compositor.h"
+#include "base/writer/writer.h"
+#include "base/strings/strings.h"
+#include "base/math/math.h"
+
+void models::editor::draw_node_view ( math::rect area ) {
+
+	ensure_compositor ( );
+
+	plugin::painter& c = paint ( );
+	assets::node_graph& graph = model_compositor;
+	base::writer note;
+	float left = area.x + 10.0f;
+
+	c.fill ( area, 0.0f, ink ( tone::PANEL ) );
+	c.fill ( math::rect ( area.x, area.y, area.w, 1.0f ), 0.0f, ink ( tone::LINE ) );
+	c.push_clip ( area );
+	c.text ( L"COMPOSITOR", render::font::TINY, math::vec2 ( left, area.y + node_view_header * 0.5f ), ink ( tone::INK_FAINT ) );
+
+	float x = left + 86.0f;
+	float row_y = area.y + 6.0f;
+	float limit = area.right ( ) - 40.0f;
+
+	for ( int32_t k = 0; k < assets::comp_kind_count; k++ ) {
+
+		if ( k == static_cast < int32_t > ( assets::comp_kind::OUTPUT ) )
+			continue;
+
+		const wchar_t* name = assets::comp_kinds [ k ].name;
+		float chip_w = math::ceil ( chip_width ( name ) );
+
+		if ( x + chip_w > limit ) {
+
+			x = left + 86.0f;
+			row_y += node_view_header - 8.0f;
+
+		}
+
+		uint64_t id = make_id ( "node_add", k );
+		math::rect box ( x, row_y, chip_w, node_view_header - 12.0f );
+
+		c.outline ( box, metric::radius, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
+
+		if ( gauge_chip ( id, box, name, false, true ) )
+			model_compositor_op ( L"add", name, -1, -1, 0, nullptr, 40.0 - model_node_pan [ 0 ] + static_cast < double > ( graph.nodes.count ( ) % 5 ) * 24.0, 40.0 - model_node_pan [ 1 ] + static_cast < double > ( graph.nodes.count ( ) % 5 ) * 18.0, note );
+
+		tip ( id, base::writer ( ).add ( L"Add a " ).add ( name ).add ( L" node: " ).add ( assets::comp_kinds [ k ].about ).text ( ), box );
+		x += chip_w + 4.0f;
+
+	}
+
+	uint64_t close_id = make_id ( "node_view_close" );
+
+	if ( icon_button ( close_id, math::vec2 ( area.right ( ) - 18.0f, area.y + node_view_header * 0.5f ), 22.0f, icons::CLOSE, 10.0f, L"Close the compositor" ) )
+		model_node_view_open = false;
+
+	float header = row_y - area.y + node_view_header - 6.0f;
+	float side_width = base::min ( node_view_side, area.w * 0.4f );
+	math::rect canvas ( area.x, area.y + header, area.w - side_width, area.h - header );
+	math::rect side ( canvas.right ( ), canvas.y, side_width, canvas.h );
+
+	c.fill ( canvas, 0.0f, ink ( tone::SUNKEN ) );
+
+	float shift_x = model_node_pan [ 0 ] - math::floor ( model_node_pan [ 0 ] / 24.0f ) * 24.0f;
+	float shift_y = model_node_pan [ 1 ] - math::floor ( model_node_pan [ 1 ] / 24.0f ) * 24.0f;
+
+	for ( float gx = canvas.x + math::floor ( shift_x ); gx < canvas.right ( ); gx += 24.0f )
+		c.fill ( math::rect ( gx, canvas.y, 1.0f, canvas.h ), 0.0f, ink ( tone::LINE ).fade ( 0.35f ) );
+
+	for ( float gy = canvas.y + math::floor ( shift_y ); gy < canvas.bottom ( ); gy += 24.0f )
+		c.fill ( math::rect ( canvas.x, gy, canvas.w, 1.0f ), 0.0f, ink ( tone::LINE ).fade ( 0.35f ) );
+
+	auto box_of = [ & ] ( int32_t n ) {
+
+		const assets::graph_node& item = graph.nodes [ static_cast < size_t > ( n ) ];
+		const assets::node_kind_info& info = assets::comp_kinds [ item.kind ];
+		float height = node_title_height + static_cast < float > ( base::max ( info.inputs, 1 ) ) * node_socket_step + 8.0f;
+
+		return math::rect ( math::round ( canvas.x + model_node_pan [ 0 ] + item.x ), math::round ( canvas.y + model_node_pan [ 1 ] + item.y ), node_box_width, height );
+
+	};
+
+	auto input_at = [ & ] ( int32_t n, int32_t s ) {
+
+		math::rect box = box_of ( n );
+
+		return math::vec2 ( box.x, box.y + node_title_height + static_cast < float > ( s ) * node_socket_step + node_socket_step * 0.5f );
+
+	};
+
+	auto output_at = [ & ] ( int32_t n ) {
+
+		math::rect box = box_of ( n );
+
+		return math::vec2 ( box.right ( ), box.y + node_title_height + node_socket_step * 0.5f );
+
+	};
+
+	auto curve = [ & ] ( math::vec2 a, math::vec2 b, render::color tint ) {
+
+		float reach = base::max ( math::abs ( b.x - a.x ) * 0.5f, 30.0f );
+		math::vec2 previous = a;
+
+		for ( int32_t step = 1; step <= 16; step++ ) {
+
+			float t = static_cast < float > ( step ) / 16.0f;
+			float u = 1.0f - t;
+			math::vec2 p ( u * u * u * a.x + 3.0f * u * u * t * ( a.x + reach ) + 3.0f * u * t * t * ( b.x - reach ) + t * t * t * b.x, u * u * u * a.y + 3.0f * u * u * t * a.y + 3.0f * u * t * t * b.y + t * t * t * b.y );
+
+			c.line ( previous, p, 2.0f, tint );
+			previous = p;
+
+		}
+
+	};
+
+	c.push_clip ( canvas );
+
+	for ( const assets::graph_link& link : graph.links )
+		if ( link.from >= 0 && link.to >= 0 && link.from < graph.nodes.count ( ) && link.to < graph.nodes.count ( ) )
+			curve ( output_at ( link.from ), input_at ( link.to, link.socket ), ink ( tone::INK_SOFT ) );
+
+	bool pressing = press_event && over ( canvas );
+	int32_t hit_node = -1;
+	int32_t hit_output = -1;
+	int32_t hit_input_node = -1;
+	int32_t hit_input = -1;
+	bool hit_title = false;
+
+	for ( int32_t n = 0; n < graph.nodes.count ( ); n++ ) {
+
+		const assets::graph_node& item = graph.nodes [ static_cast < size_t > ( n ) ];
+		const assets::node_kind_info& info = assets::comp_kinds [ item.kind ];
+		math::rect box = box_of ( n );
+		bool picked = model_node_pick == n;
+
+		c.outline ( box, metric::radius, ink ( tone::PANEL ), picked ? 2.0f : 1.0f, picked ? ink ( tone::ACCENT ) : ink ( tone::LINE_STRONG ) );
+		c.fill ( math::rect ( box.x + 1.0f, box.y + 1.0f, box.w - 2.0f, node_title_height - 1.0f ), metric::radius, item.kind == static_cast < int32_t > ( assets::comp_kind::OUTPUT ) ? ink ( tone::ACCENT_SOFT ) : ink ( tone::RAISED ) );
+		c.text ( info.name, render::font::SMALL_STRONG, math::vec2 ( box.x + 8.0f, box.y + node_title_height * 0.5f ), ink ( tone::INK ), render::align::LEFT, box.w - 16.0f );
+
+		for ( int32_t s = 0; s < info.inputs; s++ ) {
+
+			math::vec2 at = input_at ( n, s );
+
+			c.circle ( at, 5.0f, assets::graph_source ( graph, n, s ) >= 0 ? ink ( tone::ACCENT ) : ink ( tone::INK_FAINT ) );
+			c.text ( info.inputs > 1 ? ( s ? L"second" : L"first" ) : L"image", render::font::TINY, math::vec2 ( at.x + 10.0f, at.y ), ink ( tone::INK_SOFT ) );
+
+			if ( math::abs ( mouse.x - at.x ) < node_socket_grab && math::abs ( mouse.y - at.y ) < node_socket_grab ) {
+
+				hit_input_node = n;
+				hit_input = s;
+
+			}
+
+		}
+
+		if ( info.output ) {
+
+			math::vec2 at = output_at ( n );
+
+			c.circle ( at, 5.0f, ink ( tone::ACCENT ) );
+
+			if ( math::abs ( mouse.x - at.x ) < node_socket_grab && math::abs ( mouse.y - at.y ) < node_socket_grab )
+				hit_output = n;
+
+		}
+
+		if ( box.contains ( mouse ) ) {
+
+			hit_node = n;
+			hit_title = mouse.y < box.y + node_title_height;
+
+		}
+
+	}
+
+	if ( model_link_from >= 0 && model_link_from < graph.nodes.count ( ) )
+		curve ( output_at ( model_link_from ), mouse, ink ( tone::ACCENT ) );
+
+	c.pop_clip ( );
+
+	if ( pressing ) {
+
+		if ( hit_output >= 0 )
+			model_link_from = hit_output;
+		else if ( hit_input_node >= 0 && assets::graph_source ( graph, hit_input_node, hit_input ) >= 0 )
+			model_compositor_op ( L"unlink", nullptr, -1, hit_input_node, hit_input, nullptr, 0.0, 0.0, note );
+		else if ( hit_node >= 0 ) {
+
+			model_node_pick = hit_node;
+
+			if ( hit_title ) {
+
+				model_node_drag = hit_node;
+				model_node_grab = math::vec2 ( mouse.x - box_of ( hit_node ).x, mouse.y - box_of ( hit_node ).y );
+
+			}
+
+		} else {
+
+			model_node_drag = -2;
+			model_node_grab = mouse;
+
+		}
+
+	} else if ( mouse_down ) {
+
+		if ( model_node_drag >= 0 && model_node_drag < graph.nodes.count ( ) ) {
+
+			assets::graph_node& item = graph.nodes [ static_cast < size_t > ( model_node_drag ) ];
+
+			item.x = mouse.x - model_node_grab.x - canvas.x - model_node_pan [ 0 ];
+			item.y = mouse.y - model_node_grab.y - canvas.y - model_node_pan [ 1 ];
+			redraw ( 2 );
+
+		} else if ( model_node_drag == -2 ) {
+
+			model_node_pan [ 0 ] += mouse.x - model_node_grab.x;
+			model_node_pan [ 1 ] += mouse.y - model_node_grab.y;
+			model_node_grab = mouse;
+			redraw ( 2 );
+
+		} else if ( model_link_from >= 0 )
+			redraw ( 2 );
+
+	} else {
+
+		if ( model_link_from >= 0 && hit_input_node >= 0 )
+			model_compositor_op ( L"link", nullptr, model_link_from, hit_input_node, hit_input, nullptr, 0.0, 0.0, note );
+
+		model_link_from = -1;
+		model_node_drag = -1;
+
+	}
+
+	c.fill ( side, 0.0f, ink ( tone::PANEL ) );
+	c.fill ( math::rect ( side.x, side.y, 1.0f, side.h ), 0.0f, ink ( tone::LINE ) );
+
+	float sx = side.x + 12.0f;
+	float sy = side.y + 10.0f;
+	float sw = side.w - 24.0f;
+
+	if ( model_node_pick < 0 || model_node_pick >= graph.nodes.count ( ) ) {
+
+		c.paragraph ( L"Drag from a node's right dot to another node's left dot to link them. Click a linked left dot to unlink. Drag a title to move a node, drag the grid to pan. Pick a node to set its values here.", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) );
+
+	} else {
+
+		assets::graph_node& item = graph.nodes [ static_cast < size_t > ( model_node_pick ) ];
+		const assets::node_kind_info& info = assets::comp_kinds [ item.kind ];
+
+		if ( model_node_fields_for != model_node_pick ) {
+
+			for ( int32_t f = 0; f < assets::node_value_count; f++ )
+				set_field_text ( model_node_fields [ f ], base::writer ( ).fixed ( item.values [ f ], 2 ).text ( ) );
+
+			model_node_fields_for = model_node_pick;
+
+		}
+
+		c.text ( info.name, render::font::UI_STRONG, math::vec2 ( sx, sy + 8.0f ), ink ( tone::INK ) );
+		sy += 20.0f;
+		sy += c.paragraph ( info.about, render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) ) + 8.0f;
+
+		for ( int32_t f = 0; f < assets::node_value_count && info.fields [ f ]; f++ ) {
+
+			c.text ( info.fields [ f ], render::font::SMALL, math::vec2 ( sx, sy + 12.0f ), ink ( tone::INK_SOFT ) );
+
+			if ( text_field ( make_id ( "node_field", f ), model_node_fields [ f ], math::rect ( sx + 80.0f, sy, sw - 80.0f, 24.0f ), L"0", 0, render::font::SMALL ) ) {
+
+				double parsed = 0.0;
+
+				if ( base::parse_real ( model_node_fields [ f ].text, parsed ) )
+					item.values [ f ] = static_cast < float > ( parsed );
+
+				redraw ( 2 );
+
+			}
+
+			sy += 30.0f;
+
+		}
+
+		if ( item.kind != static_cast < int32_t > ( assets::comp_kind::OUTPUT ) && button ( make_id ( "node_remove" ), math::rect ( sx, sy + 4.0f, sw, 26.0f ), L"Remove node", icons::REMOVE, false ) )
+			model_compositor_op ( L"remove", nullptr, model_node_pick, -1, 0, nullptr, 0.0, 0.0, note );
+
+	}
+
+	c.pop_clip ( );
+
+	if ( note.size ( ) )
+		model_save_note = base::text ( note.text ( ) );
+
+}

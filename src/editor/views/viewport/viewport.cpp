@@ -10,6 +10,7 @@
 #include "editor/views/transform_gizmo/transform_gizmo.h"
 #include "assets/sculpt/sculpt.h"
 #include "editor/views/scene_timeline/scene_timeline.h"
+#include "editor/views/node_view/node_view.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 
@@ -115,6 +116,13 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 			view.h -= curve_pane_height;
 
 		}
+
+	}
+
+	if ( model_node_view_open && view.h > node_view_height * 2.0f ) {
+
+		draw_node_view ( math::rect ( view.x, view.bottom ( ) - node_view_height, view.w, node_view_height ) );
+		view.h -= node_view_height;
 
 	}
 
