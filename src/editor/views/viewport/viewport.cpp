@@ -155,7 +155,22 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	bool gizmo_busy = !model_sculpt_stroke && !model_brush_stroke && !model_box_selecting && model_gizmo_input ( view, id );
 
-	if ( !gizmo_busy && model_sculpt_on && active_id ( ) == id && press_event && !key_control && view.contains ( mouse ) ) {
+	if ( !gizmo_busy && key_alt && active_id ( ) == id && press_event && !key_control && view.contains ( mouse ) ) {
+
+		float placed [ 3 ];
+
+		if ( cursor_from_screen ( mouse, view, placed ) ) {
+
+			base::writer note;
+			base::writer values;
+
+			values.fixed ( placed [ 0 ], 3 ).add ( L" " ).fixed ( placed [ 1 ], 3 ).add ( L" " ).fixed ( placed [ 2 ], 3 );
+			model_cursor ( L"set", values.text ( ), note );
+			model_save_note = base::text ( note.text ( ) );
+
+		}
+
+	} else if ( !gizmo_busy && model_sculpt_on && active_id ( ) == id && press_event && !key_control && view.contains ( mouse ) ) {
 
 		model_sculpt_last = mouse;
 		model_sculpt_dab ( mouse, view, key_shift );
@@ -306,6 +321,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	draw_model_markers ( view );
 	draw_weight_marks ( view );
 	draw_selection_marks ( view );
+	draw_cursor_mark ( view );
 	draw_transform_gizmo ( view );
 
 	if ( model_sculpt_on && model_sculpt_mask.count ( ) == model_mesh.vertices.count ( ) ) {

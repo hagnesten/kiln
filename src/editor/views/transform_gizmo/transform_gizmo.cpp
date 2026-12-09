@@ -13,7 +13,7 @@ const wchar_t* const models::gizmo_mode_tips [ 3 ] = { L"Move gizmo: drag an axi
 
 const wchar_t* const models::gizmo_space_names [ 2 ] = { L"Global", L"Local" };
 
-const wchar_t* const models::gizmo_pivot_names [ 3 ] = { L"Median", L"Bounds", L"Origin" };
+const wchar_t* const models::gizmo_pivot_names [ gizmo_pivot_count ] = { L"Median", L"Bounds", L"Origin", L"Cursor" };
 
 void models::editor::model_gizmo_frame ( float* axes ) {
 
@@ -89,6 +89,15 @@ void models::editor::model_gizmo_frame ( float* axes ) {
 }
 
 bool models::editor::model_gizmo_pivot_point ( float* source ) {
+
+	if ( model_gizmo_pivot == 3 ) {
+
+		for ( int32_t k = 0; k < 3; k++ )
+			source [ k ] = model_cursor_point [ k ];
+
+		return true;
+
+	}
 
 	if ( model_selection.empty ( ) || model_gizmo_pivot == 0 )
 		return false;
@@ -231,7 +240,7 @@ bool models::editor::model_gizmo_options ( const wchar_t* space, const wchar_t* 
 
 		int32_t found = -1;
 
-		for ( int32_t k = 0; k < 3; k++ )
+		for ( int32_t k = 0; k < gizmo_pivot_count; k++ )
 			if ( same ( pivot, gizmo_pivot_names [ k ] ) )
 				found = k;
 
@@ -248,7 +257,7 @@ bool models::editor::model_gizmo_options ( const wchar_t* space, const wchar_t* 
 	note.add ( L"Gizmo axes " ).add ( gizmo_space_names [ model_gizmo_space ] ).add ( L", pivot " ).add ( gizmo_pivot_names [ model_gizmo_pivot ] ).add ( L", Shift snaps moves to " ).fixed ( model_gizmo_step, 2 ).add ( L" units" );
 
 	if ( !ok )
-		note.add ( L". Axes are global or local; pivots are median, bounds or origin." );
+		note.add ( L". Axes are global or local; pivots are median, bounds, origin or cursor." );
 
 	redraw ( 2 );
 
@@ -616,7 +625,7 @@ void models::editor::draw_gizmo_options ( math::rect area ) {
 	float x = area.x;
 	base::writer note;
 	const wchar_t* space_tips [ 2 ] = { L"Handles follow the world axes", L"Handles follow the selection's normal, or the picked object's own turn" };
-	const wchar_t* pivot_tips [ 3 ] = { L"Turn and scale about the average of the selected vertices", L"Turn and scale about the middle of the selection's bounding box", L"Turn and scale about the model's origin" };
+	const wchar_t* pivot_tips [ gizmo_pivot_count ] = { L"Turn and scale about the average of the selected vertices", L"Turn and scale about the middle of the selection's bounding box", L"Turn and scale about the model's origin", L"Turn and scale about the 3D cursor; Alt+click in the viewport places it" };
 	const wchar_t* steps [ 3 ] = { L"0.1", L"1", L"10" };
 	const float step_values [ 3 ] = { 0.1f, 1.0f, 10.0f };
 
@@ -643,7 +652,7 @@ void models::editor::draw_gizmo_options ( math::rect area ) {
 
 	x += 8.0f;
 
-	for ( int32_t k = 0; k < 3; k++ )
+	for ( int32_t k = 0; k < gizmo_pivot_count; k++ )
 		if ( chip_at ( "kiln_gizmo_pivot", k, gizmo_pivot_names [ k ], model_gizmo_pivot == k, pivot_tips [ k ] ) )
 			model_gizmo_options ( nullptr, gizmo_pivot_names [ k ], 0.0, note );
 

@@ -18,7 +18,9 @@ namespace models {
 
 	extern const wchar_t* const gizmo_space_names [ 2 ];
 
-	extern const wchar_t* const gizmo_pivot_names [ 3 ];
+	constexpr int32_t gizmo_pivot_count = 4;
+
+	extern const wchar_t* const gizmo_pivot_names [ gizmo_pivot_count ];
 
 	constexpr float gizmo_option_chip = 22.0f;
 

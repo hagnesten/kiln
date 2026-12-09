@@ -220,6 +220,38 @@ bool models::editor::scene_gizmo_apply ( const float* offset, const float* rotat
 		float* turn = ref.kind == scene_kind::OBJECT ? model_objects [ static_cast < size_t > ( ref.index ) ].turn : model_empties [ static_cast < size_t > ( ref.index ) ].turn;
 		float* size = ref.kind == scene_kind::OBJECT ? &model_objects [ static_cast < size_t > ( ref.index ) ].scale : &model_empties [ static_cast < size_t > ( ref.index ) ].scale;
 
+		if ( model_gizmo_pivot == 3 && links->parent.empty ( ) ) {
+
+			float relative [ 3 ];
+
+			for ( int32_t k = 0; k < 3; k++ )
+				relative [ k ] = ( position [ k ] - model_cursor_point [ k ] ) * scale;
+
+			for ( int32_t axis = 0; axis < 3; axis++ ) {
+
+				if ( rotate [ axis ] == 0.0f )
+					continue;
+
+				float sine = 0.0f;
+				float cosine = 1.0f;
+				int32_t a = ( axis + 1 ) % 3;
+				int32_t b = ( axis + 2 ) % 3;
+
+				math::sin_cos ( math::radians ( rotate [ axis ] ), sine, cosine );
+
+				float first = relative [ a ] * cosine - relative [ b ] * sine;
+				float second = relative [ a ] * sine + relative [ b ] * cosine;
+
+				relative [ a ] = first;
+				relative [ b ] = second;
+
+			}
+
+			for ( int32_t k = 0; k < 3; k++ )
+				position [ k ] = model_cursor_point [ k ] + relative [ k ];
+
+		}
+
 		for ( int32_t k = 0; k < 3; k++ ) {
 
 			position [ k ] += offset [ k ];
