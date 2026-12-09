@@ -307,9 +307,15 @@ float models::editor::draw_scene_inspector ( math::rect area, float y ) {
 
 	if ( model_scene_pick.kind == scene_kind::OBJECT && model_scene_pick.index >= 0 && model_scene_pick.index < model_objects.count ( ) ) {
 
-		y = draw_generator_panel ( area, y, model_scene_pick.index );
-		y = draw_modifier_panel ( area, y, model_scene_pick.index );
-		y = draw_sim_panel ( area, y, model_scene_pick );
+		y = draw_library_panel ( area, y, model_scene_pick.index );
+
+		if ( model_objects [ static_cast < size_t > ( model_scene_pick.index ) ].library.empty ( ) ) {
+
+			y = draw_generator_panel ( area, y, model_scene_pick.index );
+			y = draw_modifier_panel ( area, y, model_scene_pick.index );
+			y = draw_sim_panel ( area, y, model_scene_pick );
+
+		}
 
 	} else if ( model_scene_pick.kind == scene_kind::EMPTY && model_scene_pick.index >= 0 && model_scene_pick.index < model_empties.count ( ) )
 		y = draw_sim_panel ( area, y, model_scene_pick );
