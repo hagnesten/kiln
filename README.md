@@ -164,6 +164,23 @@ A modifier that cannot run, such as a boolean with no target, is skipped, and th
 
 ![An object with array, bevel and displace modifiers](docs/media/kiln-modifiers.png)
 
+### Scene animation
+
+Objects, empties, cameras and lights animate over a scene timeline. Key the picked item's location (Ctrl+Shift+I), rotation or scale from the Object or Animation menu, or key any property with `model_scene_animate`: position, turn, scale, colour, roughness, a camera's target and field of view, a light's power, size and cone, or `shape:<name>` for shape keys. Shift+Space plays.
+
+- **Curves:** each key has an interpolation (constant, linear, smooth, ease in, ease out, bounce). A curve can hold, cycle, cycle with offset or continue linearly past its ends, and noise adds wobble.
+- **Drivers:** a property can follow an expression such as `sin(frame/8)*2+3` or `Cube.z*2`, with `frame`, `time`, any `Item.property`, and sin, cos, abs, min, max, clamp, lerp, noise, pow, sqrt, floor and round.
+- **Constraints:** copy location, rotation or scale; track to and damped track (cameras and lights aim their target); follow path along a comma list of empties, optionally turning along it; limit location; floor.
+- **Shape keys:** made from another object with the same vertices, or by inflate, squash or twist, and animated through their weight.
+- **NLA:** `action` groups an item's channels, and `strip` places an action on the timeline with a start, speed, repeat count and influence, replacing or adding.
+- **Markers** name frames on the ruler.
+
+When the scene has animation, a dope sheet sits under the viewport. Click the ruler to scrub, drag a key to retime it, and X removes the picked key. Graph shows the picked channel as a curve, with its smooth handles, and keys drag up and down too. Video renders step through the animation one frame at a time, and all of it is saved in the `.kiln` project.
+
+![The dope sheet with a driver, a marker and keys on a light and a camera](docs/media/kiln-dope-sheet.png)
+
+![The graph editor showing smooth, bounce and cycling segments](docs/media/kiln-graph-editor.png)
+
 ### Simulation
 
 Any scene object can be simulated. Pick it, choose a kind in the inspector's Simulation section or the Simulate menu, then Bake (Ctrl+Shift+B). Every simulation bakes together, so they bump into each other. Play (Ctrl+Shift+P) loops the result in the viewport, and video renders step through it one frame at a time. Gravity is 386 units/s² (inches), and the ground is the floor at height 0.
@@ -202,7 +219,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 108 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 109 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }

@@ -20,7 +20,7 @@ Kiln covers mesh editing, sculpting, retopology, baking, UVs, rigging, weights, 
 - **Simulation:** rigid bodies, cloth, soft bodies, particles, hair, fluid, smoke and fire, and four force fields are in. Still missing: exact collision shapes (bodies collide as boxes on the ground and as spheres with each other, and passive objects are spheres or a raised ground), cloth self-collision, a fluid surface mesh, smoke shadows on surfaces, and keyframed emitters.
 - **Sculpting:** 22 brushes, masks, face sets, alphas, stroke methods, symmetry and dyntopo splitting are in. Still missing: dyntopo collapsing short edges, live splitting during a stroke (it runs after the stroke ends), image alphas, and a mask that survives an edit that changes the vertex count.
 - **Painting:** texture painting is script-driven (fills, masks, decals, grime). There are no interactive paint brushes on the canvas.
-- **Animation:** keys, curves, layers and retargeting, but no constraints beyond IK, no drivers, no NLA strips and no shape-key editor.
+- **Animation:** scene items have keys with six interpolations, cycling curves, noise, drivers, eight constraints, follow path, shape keys, NLA strips, markers, a dope sheet and a graph editor. Still missing for the model's own skeleton: bone constraints beyond IK, a pose library, heat-diffusion weights, and shape keys on the model's draw calls; the graph editor has no hand-set handles yet.
 - **Other:** no grease pencil, compositor or video sequencer. An in-app console runs every tool and script command with values, loops and script files, but there is no full programming language (no conditions or functions) and no add-on system yet.
 
 ## Open from the model editor
