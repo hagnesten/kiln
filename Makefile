@@ -253,6 +253,7 @@ SOURCES = \
 	src/editor/tools/selection/selection.cpp \
 	src/editor/tools/skeleton/skeleton.cpp \
 	src/editor/tools/skin/skin.cpp \
+	src/editor/tools/starters/starters.cpp \
 	src/editor/tools/studio/studio.cpp \
 	src/editor/tools/subdivide/subdivide.cpp \
 	src/editor/tools/templates/templates.cpp \
@@ -577,6 +578,7 @@ HEADERS = \
 	src/editor/tools/selection/selection.h \
 	src/editor/tools/skeleton/skeleton.h \
 	src/editor/tools/skin/skin.h \
+	src/editor/tools/starters/starters.h \
 	src/editor/tools/studio/studio.h \
 	src/editor/tools/subdivide/subdivide.h \
 	src/editor/tools/templates/templates.h \

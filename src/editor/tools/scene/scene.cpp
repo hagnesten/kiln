@@ -118,6 +118,15 @@ bool models::editor::model_scene_camera ( const wchar_t* op, const scene_camera&
 
 	int32_t found = find_scene_name ( value.name.get ( ), model_cameras );
 
+	if ( op && base::same_text ( op, L"clear" ) ) {
+
+		model_cameras.clear ( );
+		note.add ( L"Cameras cleared" );
+
+		return true;
+
+	}
+
 	if ( op && base::same_text ( op, L"list" ) ) {
 
 		note.add ( L"Cameras " ).number ( model_cameras.count ( ) );
@@ -173,6 +182,15 @@ bool models::editor::model_scene_light ( const wchar_t* op, const scene_light& v
 		if ( base::same_text ( model_lights [ static_cast < size_t > ( i ) ].name.get ( ), value.name.get ( ) ) )
 			found = i;
 
+	if ( op && base::same_text ( op, L"clear" ) ) {
+
+		model_lights.clear ( );
+		note.add ( L"Lights cleared" );
+
+		return true;
+
+	}
+
 	if ( op && base::same_text ( op, L"list" ) ) {
 
 		note.add ( L"Lights " ).number ( model_lights.count ( ) );
@@ -227,6 +245,17 @@ bool models::editor::model_scene_object ( const wchar_t* op, const scene_object&
 	for ( int32_t i = 0; i < model_objects.count ( ); i++ )
 		if ( base::same_text ( model_objects [ static_cast < size_t > ( i ) ].name.get ( ), value.name.get ( ) ) )
 			found = i;
+
+	if ( op && base::same_text ( op, L"clear" ) ) {
+
+		model_objects.clear ( );
+		model_object_material_base = 0;
+		note.add ( L"Objects cleared" );
+		redraw ( 2 );
+
+		return true;
+
+	}
 
 	if ( op && base::same_text ( op, L"list" ) ) {
 

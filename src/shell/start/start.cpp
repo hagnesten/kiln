@@ -19,6 +19,12 @@ const wchar_t* const shell::start_shape_titles [ start_shape_count ] = { L"Box",
 
 const uint32_t shell::start_shape_glyphs [ start_shape_count ] = { icons::PACKAGE, icons::STAR, icons::LAYERS, icons::GRID, icons::ARROW_UP, icons::REFRESH };
 
+const wchar_t* const shell::starter_keys [ starter_count ] = { L"biped", L"quadruped", L"scene" };
+
+const wchar_t* const shell::starter_titles [ starter_count ] = { L"Biped character", L"Four-legged animal", L"Lit scene" };
+
+const uint32_t shell::starter_glyphs [ starter_count ] = { icons::PERSON, icons::STAR, icons::LAYERS };
+
 void shell::app::draw_start ( math::rect area ) {
 
 	canvas.fill ( area, 0.0f, ink ( plugin::tone::SUNKEN ) );
@@ -68,6 +74,29 @@ void shell::app::draw_start ( math::rect area ) {
 			base::writer note;
 
 			editor->model_new_empty ( assets::build_shape_names [ i ], 32.0f, nullptr, nullptr, note );
+			editor->model_save_note = base::text ( note.text ( ) );
+			pending = base::max ( pending, 3 );
+
+		}
+
+	}
+
+	y += 54.0f;
+
+	canvas.text ( L"START FROM A TEMPLATE", render::font::TINY, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ) );
+	y += 14.0f;
+
+	float starter_w = math::floor ( ( column - 12.0f * static_cast < float > ( starter_count - 1 ) ) / static_cast < float > ( starter_count ) );
+
+	for ( int32_t i = 0; i < starter_count; i++ ) {
+
+		math::rect cell ( left + ( starter_w + 12.0f ) * static_cast < float > ( i ), y, starter_w, 34.0f );
+
+		if ( button ( make_id ( "start_starter", i ), cell, starter_titles [ i ], starter_glyphs [ i ], false ) && editor ) {
+
+			base::writer note;
+
+			editor->model_new_starter ( starter_keys [ i ], nullptr, note );
 			editor->model_save_note = base::text ( note.text ( ) );
 			pending = base::max ( pending, 3 );
 
@@ -131,6 +160,6 @@ void shell::app::draw_start ( math::rect area ) {
 
 	}
 
-	canvas.text ( L"Opens and saves glTF, OBJ, SMD and DMX, and Source 2 .vmdl_c, .vmdl and VPK. Renders stills and MP4 with its own path tracer. Ctrl+O opens a file.", render::font::SMALL, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, column );
+	canvas.text ( L"Opens .kiln projects, FBX, glTF, OBJ, SMD, DMX and Source 2 models. Ctrl+O opens a file.", render::font::SMALL, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, column );
 
 }

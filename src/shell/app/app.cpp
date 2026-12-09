@@ -613,6 +613,18 @@ bool shell::app::open_path ( const wchar_t* path ) {
 	if ( tool && tool->claims ( path ) )
 		return tool->open ( path );
 
+	if ( base::ends_with_folded ( path, L".kiln" ) && tool ) {
+
+		models::editor* editor = static_cast < models::editor* > ( tool );
+		base::writer note;
+		bool done = editor->model_project_open ( path, note );
+
+		log ( done ? plugin::note::GOOD : plugin::note::FAIL, note.text ( ) );
+
+		return done;
+
+	}
+
 	const wchar_t* meshes [ 6 ] = { L".glb", L".gltf", L".fbx", L".obj", L".smd", L".dmx" };
 
 	for ( const wchar_t* ending : meshes )

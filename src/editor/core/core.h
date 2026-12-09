@@ -751,6 +751,8 @@ namespace models {
 
 		bool model_new_from_template ( const wchar_t* kind, const wchar_t* game_path, base::writer& note );
 
+		bool model_new_starter ( const wchar_t* kind, const wchar_t* path, base::writer& note );
+
 		bool model_preset ( const wchar_t* op, const wchar_t* path, base::writer& note );
 
 		bool model_decimate ( int32_t mesh, float keep, base::writer& note );

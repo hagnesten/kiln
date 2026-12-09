@@ -113,9 +113,10 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_workspace", "Switch the workspace: Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship. Each workspace keeps its own panel layout, camera, selection mode, gizmo and shading: leaving one stores them, coming back restores them, and a workspace you have not visited starts from its own default panels.", "name!:Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship" },
 	{ "model_project", "Save or open a .kiln project: the model with every edit, its painted canvases with their baked normal detail, PBR materials, scene cameras, lights and objects, and the playing clip with Kiln's own skeleton. A saved project opens to the same state and saves again to the same bytes. Open works with no model open.", "op!:save or open|path!:Path ending in .kiln" },
 	{ "model_material", "Set plain PBR values for every material whose name contains match: base colour, roughness, metallic, sheen and emission. model_render uses them over the material's own values; a painted canvas or texture still gives the colour detail.", "op:set (default), list or clear|match:Part of the material name, like body or graygrid|color:r g b from 0 to 1|roughness#:0 to 1|metallic#:0 to 1|sheen#:0 to 1|emission:r g b light the surface gives off, 0 for none" },
-	{ "model_scene_camera", "Add, move, remove or list named scene cameras in model units (x forward, y left, z up). model_render renders from one with camera, or flies through several with cameras, on a smooth path that passes every camera.", "op:add (default), remove or list|name:Camera name|eye:x y z of the camera|target:x y z it looks at|field#:Vertical field of view in degrees, default 30" },
-	{ "model_scene_light", "Add, move, remove or list square area lights in model units. model_render uses them with lights = scene (instead of the studio lights) or both.", "op:add (default), remove or list|name:Light name|position:x y z of the light|target:x y z it faces|color:r g b, default 1 1 1|power#:Light at the target, default 3|size#:Edge length in units, default 10" },
-	{ "model_scene_object", "Place other models in the scene: a .glb, .gltf, .fbx, .obj, .smd or .dmx file read with Kiln's importers, moved, turned (degrees about x, y, z) and scaled in model units, with its own colour and roughness. Objects render with the model and are saved in the .kiln project with their geometry.", "op:add (default), move, remove or list|name:Object name|path:Mesh file for add|position:x y z|turn:Degrees about x y z|scale#:Default 1|color:r g b, default 0.7 0.7 0.7|roughness#:Default 0.6" }
+	{ "model_scene_camera", "Add, move, remove or list named scene cameras in model units (x forward, y left, z up). model_render renders from one with camera, or flies through several with cameras, on a smooth path that passes every camera.", "op:add (default), remove, list or clear|name:Camera name|eye:x y z of the camera|target:x y z it looks at|field#:Vertical field of view in degrees, default 30" },
+	{ "model_scene_light", "Add, move, remove or list square area lights in model units. model_render uses them with lights = scene (instead of the studio lights) or both.", "op:add (default), remove, list or clear|name:Light name|position:x y z of the light|target:x y z it faces|color:r g b, default 1 1 1|power#:Light at the target, default 3|size#:Edge length in units, default 10" },
+	{ "model_scene_object", "Place other models in the scene: a .glb, .gltf, .fbx, .obj, .smd or .dmx file read with Kiln's importers, moved, turned (degrees about x, y, z) and scaled in model units, with its own colour and roughness. Objects render with the model and are saved in the .kiln project with their geometry.", "op:add (default), move, remove, list or clear|name:Object name|path:Mesh file for add|position:x y z|turn:Degrees about x y z|scale#:Default 1|color:r g b, default 0.7 0.7 0.7|roughness#:Default 0.6" },
+	{ "model_starter", "Start a model from a starter that needs no game files: biped (a human-proportioned character with a skeleton and a skinned body), quadruped (a four-legged animal with a tail) or scene (a gold torus with PBR material, lights and two cameras). Each sets up a material, scene cameras and a key light so model_render works at once. Works with no model open.", "kind!:biped, quadruped or scene|path:Game path ending in .vmdl, default models/kiln/<kind>.vmdl" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -298,7 +299,7 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 
 	};
 
-	if ( index >= 3 && index != 10 && index != 60 && index != 85 && index != 86 && index != 95 && !model_open ) {
+	if ( index >= 3 && index != 10 && index != 60 && index != 85 && index != 86 && index != 95 && index != 100 && !model_open ) {
 
 		fail ( L"No model is open. Call model_open first." );
 		base::copy_text ( text.text ( ), out, room );
@@ -2172,6 +2173,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				ok = model_quad_remesh ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"resolution", 64.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"relax", 30.0 ) ), note );
 			else
 				ok = model_shrinkwrap ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), mcp_args::mcp_text ( args, count, L"target" ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"offset", 0.0 ) ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 100: {
+
+			base::writer note;
+
+			ok = model_new_starter ( mcp_args::mcp_text ( args, count, L"kind" ), mcp_args::mcp_text ( args, count, L"path" ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

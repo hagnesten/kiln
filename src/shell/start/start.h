@@ -24,4 +24,12 @@ namespace shell {
 
 	extern const uint32_t start_shape_glyphs [ start_shape_count ];
 
+	constexpr int32_t starter_count = 3;
+
+	extern const wchar_t* const starter_keys [ starter_count ];
+
+	extern const wchar_t* const starter_titles [ starter_count ];
+
+	extern const uint32_t starter_glyphs [ starter_count ];
+
 }

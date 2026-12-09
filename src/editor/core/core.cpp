@@ -827,6 +827,22 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"modelstarter" ) && rest ) {
+
+		plugin::words line = { rest };
+		wchar_t kind [ 64 ] = { };
+		wchar_t path [ 260 ] = { };
+		base::writer note;
+
+		line.next ( kind, 64 );
+		line.next ( path, 260 );
+		model_new_starter ( kind, path, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"modelnew" ) || base::same_text ( word, L"modelpreset" ) ) {
 
 		wchar_t kind [ 64 ] = { };
@@ -1155,8 +1171,8 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 		};
 
-		const wchar_t* op = base::same_text ( fields [ 0 ], L"remove" ) || base::same_text ( fields [ 0 ], L"list" ) || base::same_text ( fields [ 0 ], L"clear" ) || base::same_text ( fields [ 0 ], L"move" ) ? fields [ 0 ] : L"add";
-		int32_t at = base::same_text ( op, L"add" ) ? 0 : 1;
+		const wchar_t* op = base::same_text ( fields [ 0 ], L"remove" ) || base::same_text ( fields [ 0 ], L"list" ) || base::same_text ( fields [ 0 ], L"clear" ) || base::same_text ( fields [ 0 ], L"move" ) || base::same_text ( fields [ 0 ], L"set" ) || base::same_text ( fields [ 0 ], L"add" ) ? fields [ 0 ] : L"add";
+		int32_t at = op == fields [ 0 ] ? 1 : 0;
 
 		if ( base::same_text ( word, L"modelmaterial" ) ) {
 
@@ -1206,6 +1222,10 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 			value.power = has ( at + 7 ) ? numbers [ at + 7 ] : 3.0f;
 			value.size = has ( at + 8 ) ? numbers [ at + 8 ] : 10.0f;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				if ( has ( at + 9 + k ) )
+					value.color [ k ] = numbers [ at + 9 + k ];
 			model_scene_light ( op, value, note );
 
 		} else {
@@ -2848,6 +2868,13 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		platform::remove_file ( project_a.text ( ) );
 		platform::remove_file ( project_b.text ( ) );
 		platform::remove_file ( mesh_file.text ( ) );
+
+		base::writer started;
+		bool biped = model_new_starter ( L"biped", nullptr, started ) && model_mesh.bones.count ( ) >= 17 && model_cameras.count ( ) == 2 && model_lights.count ( ) == 1 && model_pbr.count ( ) == 1 && model_objects.count ( ) == 0;
+		bool animal = model_new_starter ( L"quadruped", nullptr, started ) && model_mesh.bones.count ( ) >= 23 && model_cameras.count ( ) == 2 && model_lights.count ( ) == 1;
+		bool lit = model_new_starter ( L"scene", nullptr, started ) && model_cameras.count ( ) == 2 && model_lights.count ( ) == 2 && model_pbr.count ( ) == 1 && model_pbr [ 0 ].metallic == 1.0f;
+
+		verify ( biped && animal && lit, L"the biped, quadruped and scene starters build their skeletons, bodies, materials, cameras and lights without game files" );
 
 	}
 
