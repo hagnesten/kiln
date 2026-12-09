@@ -13,7 +13,7 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Layout | Outline, viewport, inspector and history |
 | Model | Selection, mesh edits, subdivision, voxel remesh and decimation, in clay shading |
 | Sculpt | Eleven brushes with mirror, stroke spacing and front-face masking |
-| Weights | Painting skin weights on the picked bone |
+| Weights | Painting skin weights on the picked bone, and heat weights (Weights > Heat weights for the selected vertices): each bone's influence spreads over the surface like heat from the bone, so joints bend smoothly and nearby limbs do not grab each other the way straight-line distance does. `model_weights op=heat`. |
 | Rig | Bones, attachments and hitboxes in the viewport, and a pose library: pick a bone, name the current pose and save it, then apply any saved pose, mixed with the current one by a blend amount, or go back to rest. Poses match bones by name and are saved with the project (`model_pose_library`, `poselibrary` in the console). |
 | Animate | Clips, the animation graph, curves, keys and onion skins |
 | Physics | Collision hulls, spheres, capsules, triangle meshes and ragdoll joints |
@@ -22,6 +22,8 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 ![Sculpt workspace with the brush panel](docs/media/kiln-sculpt.png)
 
 ![The pose library under a picked bone, with three saved poses](docs/media/kiln-pose-library.png)
+
+![Heat weights on the biped template: the left upper arm's influence covers the shoulder and arm only](docs/media/kiln-heat-weights.png)
 
 ## Finding commands
 

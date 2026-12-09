@@ -115,7 +115,7 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_joint` | `op`, `index`, `body1`, `body2`, `swing`, `twist_min`, `twist_max` | `limits`, `add` or `remove` a physics joint; angles in degrees. |
 | `model_ragdoll` | `seconds` (2) | Simulates the joints as a ragdoll and poses the skinned mesh with the result. |
 | `model_hull` | `row`, `from` (`part`) | Rebuilds a physics part's hulls with Kiln's quickhull, or replaces its first hull with the hull of the selected vertices (`from` = `selection`). |
-| `model_weights` | `op`, `bone`, `amount` (0.25), `mesh` (0) | Edits the selected vertices' weights: `add`, `subtract`, `set`, `smooth`, `normalize`, `mirror`, `auto` or `transfer`. |
+| `model_weights` | `op`, `bone`, `amount` (0.25), `mesh` (0) | Edits the selected vertices' weights: `add`, `subtract`, `set`, `smooth`, `normalize`, `mirror`, `auto`, `transfer` or `heat` (bone heat diffusion over the surface). |
 
 
 ### Modeling tools added in Kiln
