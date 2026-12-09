@@ -104,6 +104,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Live modifiers on the model | Pick the mesh in the outline and the inspector shows the model's own modifier stack: mirror, array, solidify, bevel, subdivision, decimate, remesh, displace, smooth, weld, screw, skin, wireframe and triangulate run live on its first level of detail in the viewport and in renders, while the mesh you edit stays as it is. Each can be turned off or removed; Mesh menu entries add the common ones. Saved with the project and undoable; `model_mesh_modifiers`. |
 | Control point handles | Picking a curve, NURBS surface or metaball shows its control points as handles in the viewport, joined in order; drag one and the shape follows, moving in the plane facing you. Each drag is one undo step. `model_generate` op point moves a point to exact coordinates. |
 | Geometry nodes | A picked scene object's Geometry nodes button (or Add > Geometry nodes) opens a node graph that builds its mesh before its modifiers: object, grid, cube and sphere sources; transform, join, subdivide, smooth, solidify, wireframe, noise and merge; scatter for random points on a surface and instance for a shape on every point, standing along its normal. Scatter, rocky and beads examples load from the side column, and Apply to the mesh bakes the result. Saved with the project; `model_geometry_nodes`. |
+| HDRI environment | The render panel's environment row (or Render > Light renders with an .hdr environment, `model_environment`) loads an equirectangular Radiance .hdr: it lights the model from every direction, shows behind it where rays miss, tints the floor, and turns, brightens, hides behind the model or keeps the studio lights on request. Background renders keep their own copy, and the project remembers it. |
 | PBR viewport | The Lit view shades with the same physically based model as renders (GGX highlights, Fresnel, image-based ambient light and a soft shadow from the key light), and the colour, roughness and metal set for a material in the Material panel or `model_material` show in it straight away; clearing the material brings back the material's own textures. |
 | Volumes inside objects | A material's volume density and volume colour (`model_material` volume and volume_color, in the finder's Material form) fill a clear object with a medium that light scatters through, picking up the colour at each scatter: milk, juice, wax, marble or smoke under glass. Alongside the scene's fog and simulated smoke and fire, this covers Kiln's volumetrics. |
 | Shader nodes | Pick a material in the outline and press Shader nodes (or Render > Shader nodes) to edit its node graph under the viewport. The path tracer runs it at every point it hits: coordinates (position, UV or normal), value, colour, checker, noise, wave, gradient, voronoi, ramp, mix, math, facing (rims), mapping (offset and scale) and bump (dents from any height, into the normal) feed the output's colour, roughness, metallic, emission and normal; an open output input keeps the material's own value. Marble, checker, rust, rim and hammered examples load from the side column. Saved with the project; `model_shader`. |
@@ -162,6 +163,8 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 ![The video sequencer: a title colour, a rendered turntable sequence fading in, an orange multiply strip and a sound strip, with the preview at frame 27](docs/media/kiln-sequencer.png)
 
 ![The compositor: render through glare, vignette and depth fog into the output](docs/media/kiln-compositor.png)
+
+![The gold torus lit by a sunset .hdr: the sky behind and the sun's highlight on the metal](docs/media/kiln-hdri-render.png)
 
 ![The Lit view showing a gold metal material set from the Material panel](docs/media/kiln-viewport-pbr.png)
 
@@ -295,7 +298,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 128 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 129 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
