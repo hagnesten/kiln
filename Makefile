@@ -121,6 +121,7 @@ SOURCES = \
 	src/assets/sculpt_session/sculpt_session.cpp \
 	src/assets/select_modes/select_modes.cpp \
 	src/assets/select_tools/select_tools.cpp \
+	src/assets/sequencer/sequencer.cpp \
 	src/assets/shader_nodes/shader_nodes.cpp \
 	src/assets/shrinkwrap/shrinkwrap.cpp \
 	src/assets/simulate/deform/deform.cpp \
@@ -313,6 +314,7 @@ SOURCES = \
 	src/editor/tools/sculpt/sculpt.cpp \
 	src/editor/tools/sculpt_layers/sculpt_layers.cpp \
 	src/editor/tools/selection/selection.cpp \
+	src/editor/tools/sequencer_ops/sequencer_ops.cpp \
 	src/editor/tools/shader_ops/shader_ops.cpp \
 	src/editor/tools/simulate/simulate.cpp \
 	src/editor/tools/skeleton/skeleton.cpp \
@@ -355,6 +357,7 @@ SOURCES = \
 	src/editor/views/scene_timeline/scene_timeline.cpp \
 	src/editor/views/sculpt_tools/sculpt_tools.cpp \
 	src/editor/views/selection/selection.cpp \
+	src/editor/views/sequencer_view/sequencer_view.cpp \
 	src/editor/views/shape_panel/shape_panel.cpp \
 	src/editor/views/sim_panel/sim_panel.cpp \
 	src/editor/views/skeleton/skeleton.cpp \
@@ -537,6 +540,7 @@ HEADERS = \
 	src/assets/sculpt_session/sculpt_session.h \
 	src/assets/select_modes/select_modes.h \
 	src/assets/select_tools/select_tools.h \
+	src/assets/sequencer/sequencer.h \
 	src/assets/shader_nodes/shader_nodes.h \
 	src/assets/shrinkwrap/shrinkwrap.h \
 	src/assets/simulate/deform/deform.h \
@@ -665,6 +669,7 @@ HEADERS = \
 	src/editor/shared/model_scene/model_scene.h \
 	src/editor/shared/scene_state/scene_state.h \
 	src/editor/shared/scene_types/scene_types.h \
+	src/editor/shared/seq_cache/seq_cache.h \
 	src/editor/shared/services/services.h \
 	src/editor/shared/stage/stage.h \
 	src/editor/tools/addons/addons.h \
@@ -740,6 +745,7 @@ HEADERS = \
 	src/editor/tools/sculpt/sculpt.h \
 	src/editor/tools/sculpt_layers/sculpt_layers.h \
 	src/editor/tools/selection/selection.h \
+	src/editor/tools/sequencer_ops/sequencer_ops.h \
 	src/editor/tools/shader_ops/shader_ops.h \
 	src/editor/tools/simulate/simulate.h \
 	src/editor/tools/skeleton/skeleton.h \
@@ -782,6 +788,7 @@ HEADERS = \
 	src/editor/views/scene_timeline/scene_timeline.h \
 	src/editor/views/sculpt_tools/sculpt_tools.h \
 	src/editor/views/selection/selection.h \
+	src/editor/views/sequencer_view/sequencer_view.h \
 	src/editor/views/shape_panel/shape_panel.h \
 	src/editor/views/sim_panel/sim_panel.h \
 	src/editor/views/skeleton/skeleton.h \

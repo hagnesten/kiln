@@ -130,6 +130,7 @@
     <ClCompile Include="src\assets\sculpt_session\sculpt_session.cpp" />
     <ClCompile Include="src\assets\select_modes\select_modes.cpp" />
     <ClCompile Include="src\assets\select_tools\select_tools.cpp" />
+    <ClCompile Include="src\assets\sequencer\sequencer.cpp" />
     <ClCompile Include="src\assets\shader_nodes\shader_nodes.cpp" />
     <ClCompile Include="src\assets\shrinkwrap\shrinkwrap.cpp" />
     <ClCompile Include="src\assets\simulate\deform\deform.cpp" />
@@ -322,6 +323,7 @@
     <ClCompile Include="src\editor\tools\sculpt\sculpt.cpp" />
     <ClCompile Include="src\editor\tools\sculpt_layers\sculpt_layers.cpp" />
     <ClCompile Include="src\editor\tools\selection\selection.cpp" />
+    <ClCompile Include="src\editor\tools\sequencer_ops\sequencer_ops.cpp" />
     <ClCompile Include="src\editor\tools\shader_ops\shader_ops.cpp" />
     <ClCompile Include="src\editor\tools\simulate\simulate.cpp" />
     <ClCompile Include="src\editor\tools\skeleton\skeleton.cpp" />
@@ -364,6 +366,7 @@
     <ClCompile Include="src\editor\views\scene_timeline\scene_timeline.cpp" />
     <ClCompile Include="src\editor\views\sculpt_tools\sculpt_tools.cpp" />
     <ClCompile Include="src\editor\views\selection\selection.cpp" />
+    <ClCompile Include="src\editor\views\sequencer_view\sequencer_view.cpp" />
     <ClCompile Include="src\editor\views\shape_panel\shape_panel.cpp" />
     <ClCompile Include="src\editor\views\sim_panel\sim_panel.cpp" />
     <ClCompile Include="src\editor\views\skeleton\skeleton.cpp" />
@@ -546,6 +549,7 @@
     <ClInclude Include="src\assets\sculpt_session\sculpt_session.h" />
     <ClInclude Include="src\assets\select_modes\select_modes.h" />
     <ClInclude Include="src\assets\select_tools\select_tools.h" />
+    <ClInclude Include="src\assets\sequencer\sequencer.h" />
     <ClInclude Include="src\assets\shader_nodes\shader_nodes.h" />
     <ClInclude Include="src\assets\shrinkwrap\shrinkwrap.h" />
     <ClInclude Include="src\assets\simulate\deform\deform.h" />
@@ -674,6 +678,7 @@
     <ClInclude Include="src\editor\shared\model_scene\model_scene.h" />
     <ClInclude Include="src\editor\shared\scene_state\scene_state.h" />
     <ClInclude Include="src\editor\shared\scene_types\scene_types.h" />
+    <ClInclude Include="src\editor\shared\seq_cache\seq_cache.h" />
     <ClInclude Include="src\editor\shared\services\services.h" />
     <ClInclude Include="src\editor\shared\stage\stage.h" />
     <ClInclude Include="src\editor\tools\addons\addons.h" />
@@ -749,6 +754,7 @@
     <ClInclude Include="src\editor\tools\sculpt\sculpt.h" />
     <ClInclude Include="src\editor\tools\sculpt_layers\sculpt_layers.h" />
     <ClInclude Include="src\editor\tools\selection\selection.h" />
+    <ClInclude Include="src\editor\tools\sequencer_ops\sequencer_ops.h" />
     <ClInclude Include="src\editor\tools\shader_ops\shader_ops.h" />
     <ClInclude Include="src\editor\tools\simulate\simulate.h" />
     <ClInclude Include="src\editor\tools\skeleton\skeleton.h" />
@@ -791,6 +797,7 @@
     <ClInclude Include="src\editor\views\scene_timeline\scene_timeline.h" />
     <ClInclude Include="src\editor\views\sculpt_tools\sculpt_tools.h" />
     <ClInclude Include="src\editor\views\selection\selection.h" />
+    <ClInclude Include="src\editor\views\sequencer_view\sequencer_view.h" />
     <ClInclude Include="src\editor\views\shape_panel\shape_panel.h" />
     <ClInclude Include="src\editor\views\sim_panel\sim_panel.h" />
     <ClInclude Include="src\editor\views\skeleton\skeleton.h" />

@@ -1,0 +1,75 @@
+#pragma once
+
+#include "base/types/types.h"
+#include "base/list/list.h"
+#include "base/text/text.h"
+
+namespace assets {
+
+	enum class strip_kind : int32_t {
+
+		IMAGE,
+		SEQUENCE,
+		COLOR
+
+	};
+
+	constexpr int32_t strip_kind_count = 3;
+
+	constexpr int32_t strip_limit = 256;
+
+	constexpr int32_t seq_channel_count = 8;
+
+	extern const wchar_t* const strip_kind_names [ strip_kind_count ];
+
+	extern const wchar_t* const strip_blend_names [ 3 ];
+
+	struct seq_strip {
+
+		strip_kind kind = strip_kind::COLOR;
+		base::text path;
+		int32_t channel = 0;
+		int32_t start = 0;
+		int32_t length = 30;
+		int32_t offset = 0;
+		float color [ 3 ] = { 0.1f, 0.1f, 0.12f };
+		float opacity = 1.0f;
+		int32_t fade_in = 0;
+		int32_t fade_out = 0;
+		int32_t blend = 0;
+		bool muted = false;
+
+	};
+
+	struct seq_image {
+
+		int32_t width = 0;
+		int32_t height = 0;
+		const uint8_t* bgra = nullptr;
+
+	};
+
+	typedef bool ( *seq_fetch ) ( void* context, const wchar_t* path, seq_image& out );
+
+	struct seq_project {
+
+		int32_t width = 1280;
+		int32_t height = 720;
+		int32_t fps = 30;
+		base::list < seq_strip > strips;
+
+	};
+
+	int32_t seq_find_kind ( const wchar_t* name );
+
+	int32_t seq_length ( const seq_project& project );
+
+	float seq_strip_weight ( const seq_strip& strip, int32_t frame );
+
+	void seq_frame_path ( const wchar_t* pattern, int32_t number, base::text& out );
+
+	void seq_frame ( const seq_project& project, int32_t frame, seq_fetch fetch, void* context, base::list < float >& rgb );
+
+	void seq_to_bgra ( const base::list < float >& rgb, base::list < uint8_t >& bgra );
+
+}
