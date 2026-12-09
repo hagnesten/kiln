@@ -4,7 +4,7 @@
 
 bool models::editor::model_posed ( ) const {
 
-	return ( model_animating ( ) || model_ik_active ) && model_pose_world.count ( ) == model_mesh.bones.count ( ) * 16;
+	return ( model_animating ( ) || model_ik_active || model_constrained ) && model_pose_world.count ( ) == model_mesh.bones.count ( ) * 16;
 
 }
 

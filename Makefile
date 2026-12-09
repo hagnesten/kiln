@@ -239,6 +239,7 @@ SOURCES = \
 	src/editor/tools/bake/bake.cpp \
 	src/editor/tools/blend/blend.cpp \
 	src/editor/tools/body/body.cpp \
+	src/editor/tools/bone_constraints/bone_constraints.cpp \
 	src/editor/tools/boolean/boolean.cpp \
 	src/editor/tools/brush/brush.cpp \
 	src/editor/tools/checks/checks.cpp \
@@ -312,6 +313,7 @@ SOURCES = \
 	src/editor/tools/weights/weights.cpp \
 	src/editor/tools/workspace_state/workspace_state.cpp \
 	src/editor/views/browser/browser.cpp \
+	src/editor/views/constraint_panel/constraint_panel.cpp \
 	src/editor/views/cursor_mark/cursor_mark.cpp \
 	src/editor/views/edge_panel/edge_panel.cpp \
 	src/editor/views/editor/editor.cpp \
@@ -640,6 +642,7 @@ HEADERS = \
 	src/editor/tools/bake/bake.h \
 	src/editor/tools/blend/blend.h \
 	src/editor/tools/body/body.h \
+	src/editor/tools/bone_constraints/bone_constraints.h \
 	src/editor/tools/boolean/boolean.h \
 	src/editor/tools/brush/brush.h \
 	src/editor/tools/checks/checks.h \
@@ -713,6 +716,7 @@ HEADERS = \
 	src/editor/tools/weights/weights.h \
 	src/editor/tools/workspace_state/workspace_state.h \
 	src/editor/views/browser/browser.h \
+	src/editor/views/constraint_panel/constraint_panel.h \
 	src/editor/views/cursor_mark/cursor_mark.h \
 	src/editor/views/edge_panel/edge_panel.h \
 	src/editor/views/editor/editor.h \

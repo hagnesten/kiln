@@ -83,6 +83,33 @@ namespace models {
 
 	};
 
+	enum class bone_constraint_kind : int32_t {
+
+		COPY_LOCATION,
+		COPY_ROTATION,
+		TRACK_TO,
+		STRETCH_TO,
+		LIMIT_LOCATION,
+		CHILD_OF,
+		IK
+
+	};
+
+	constexpr int32_t bone_constraint_kind_count = 7;
+
+	struct bone_constraint {
+
+		base::text bone;
+		bone_constraint_kind kind = bone_constraint_kind::COPY_LOCATION;
+		base::text target;
+		base::text pole;
+		float influence = 1.0f;
+		float values [ 6 ] = { };
+		float offset [ 16 ] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+		bool enabled = true;
+
+	};
+
 	struct pose_entry {
 
 		base::text name;

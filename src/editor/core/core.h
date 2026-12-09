@@ -462,6 +462,30 @@ namespace models {
 
 		base::list < pose_entry > model_poses;
 
+		base::list < bone_constraint > model_bone_constraints;
+
+		int32_t model_constraint_revision = 0;
+
+		uint64_t model_constraint_key = 0;
+
+		bool model_constrained = false;
+
+		int32_t model_constraint_kind_pick = 0;
+
+		plugin::field model_constraint_target_field;
+
+		plugin::field model_constraint_pole_field;
+
+		bool constraint_target_world ( const wchar_t* name, const base::list < float >& done, int32_t limit, float* out );
+
+		void apply_bone_constraints ( base::list < float >& world );
+
+		void update_bone_constraints ( );
+
+		bool model_bone_constraint ( const wchar_t* op, const wchar_t* bone, const wchar_t* kind, const wchar_t* target, const wchar_t* pole, double influence, const wchar_t* values, int32_t index, base::writer& note );
+
+		float draw_bone_constraints ( float y, float left, float right );
+
 		bool model_pose_library ( const wchar_t* op, const wchar_t* name, double blend, base::writer& note );
 
 		float draw_pose_library ( float y, float left, float right );
