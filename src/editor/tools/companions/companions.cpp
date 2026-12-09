@@ -4,6 +4,7 @@
 #include "editor/shared/disk/disk.h"
 #include "editor/shared/effect_load/effect_load.h"
 #include "editor/tools/hitbox/hitbox.h"
+#include "editor/tools/scene/scene.h"
 #include "assets/resource/resource.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -495,15 +496,26 @@ bool models::editor::model_viewmodel_pair ( const wchar_t* weapon, const wchar_t
 
 void models::editor::model_refresh_display ( ) {
 
-	if ( model_display_mesh_revision == model_mesh_revision && model_display_companions == model_companion_revision )
+	if ( model_display_mesh_revision == model_mesh_revision && model_display_companions == model_companion_revision && model_display_scene == model_scene_revision )
 		return;
 
 	for ( model_companion& companion : model_companions )
 		companion.matched = companion_bone_map ( model_mesh, companion.mesh, companion.attach.get ( ), companion.bones );
 
 	build_display_mesh ( model_mesh, model_companions, model_display );
+
+	for ( const scene_object& object : model_objects ) {
+
+		base::writer material;
+
+		material.add ( scene_part_prefix ).add ( object.name.get ( ) );
+		append_scene_object ( model_display, object, material.text ( ) );
+
+	}
+
 	model_display_mesh_revision = model_mesh_revision;
 	model_display_companions = model_companion_revision;
+	model_display_scene = model_scene_revision;
 	model_display_revision++;
 
 }

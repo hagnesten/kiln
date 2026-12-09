@@ -2865,6 +2865,12 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		verify ( flown, L"a camera path starts on its first scene camera and ends on its last" );
 
+		model_refresh_display ( );
+
+		const assets::model_part* shown = model_display.parts.empty ( ) ? nullptr : &model_display.parts [ model_display.parts.count ( ) - 1 ];
+
+		verify ( shown && round_trip && base::same_text ( shown->material.get ( ), L"scene/copy" ) && shown->index_count == static_cast < uint32_t > ( model_objects [ 0 ].triangles.count ( ) ), L"placed scene objects are drawn in the viewport" );
+
 		platform::remove_file ( project_a.text ( ) );
 		platform::remove_file ( project_b.text ( ) );
 		platform::remove_file ( mesh_file.text ( ) );

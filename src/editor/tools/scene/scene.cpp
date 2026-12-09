@@ -45,6 +45,62 @@ void models::place_scene_point ( const scene_object& object, const float* in, fl
 
 }
 
+void models::append_scene_object ( assets::model_mesh& display, const scene_object& object, const wchar_t* material ) {
+
+	uint32_t first_vertex = static_cast < uint32_t > ( display.vertices.count ( ) );
+	uint32_t first_index = static_cast < uint32_t > ( display.indices.count ( ) );
+	int32_t count = object.positions.count ( ) / 3;
+	float no_turn [ 3 ] = { };
+
+	for ( int32_t v = 0; v < count; v++ ) {
+
+		assets::model_vertex made;
+		const float* normal = object.normals.count ( ) == count * 3 ? object.normals.data ( ) + v * 3 : no_turn;
+		float placed [ 3 ] = { };
+		float turned [ 3 ] = { };
+
+		place_scene_point ( object, object.positions.data ( ) + v * 3, placed );
+		turn_scene_point ( object.turn, normal, turned );
+
+		float length = math::sqrt ( turned [ 0 ] * turned [ 0 ] + turned [ 1 ] * turned [ 1 ] + turned [ 2 ] * turned [ 2 ] );
+		float unit [ 3 ] = { 0.0f, 0.0f, 1.0f };
+
+		for ( int32_t k = 0; length > 1e-12f && k < 3; k++ )
+			unit [ k ] = turned [ k ] / length;
+
+		made.position [ 0 ] = placed [ 0 ];
+		made.position [ 1 ] = placed [ 2 ];
+		made.position [ 2 ] = -placed [ 1 ];
+		made.normal [ 0 ] = unit [ 0 ];
+		made.normal [ 1 ] = unit [ 2 ];
+		made.normal [ 2 ] = -unit [ 1 ];
+
+		if ( object.uvs.count ( ) == count * 2 ) {
+
+			made.uv [ 0 ] = object.uvs [ static_cast < size_t > ( v * 2 ) ];
+			made.uv [ 1 ] = object.uvs [ static_cast < size_t > ( v * 2 + 1 ) ];
+
+		}
+
+		made.weights [ 0 ] = 1.0f;
+		display.vertices.push ( made );
+
+	}
+
+	for ( uint32_t index : object.triangles )
+		if ( index < static_cast < uint32_t > ( count ) )
+			display.indices.push ( index + first_vertex );
+
+	assets::model_part& part = display.parts.emplace ( );
+
+	part.first_index = first_index;
+	part.index_count = static_cast < uint32_t > ( display.indices.count ( ) ) - first_index;
+	part.material = base::text ( material );
+	part.lod_mask = ~0u;
+	part.group_mask = ~0ull;
+
+}
+
 void models::catmull_rom ( const float* a, const float* b, const float* c, const float* d, float t, int32_t count, float* out ) {
 
 	float t2 = t * t;
@@ -249,7 +305,8 @@ bool models::editor::model_scene_object ( const wchar_t* op, const scene_object&
 	if ( op && base::same_text ( op, L"clear" ) ) {
 
 		model_objects.clear ( );
-		model_object_material_base = 0;
+		model_object_material_base = -1;
+		model_scene_revision++;
 		note.add ( L"Objects cleared" );
 		redraw ( 2 );
 
@@ -279,6 +336,7 @@ bool models::editor::model_scene_object ( const wchar_t* op, const scene_object&
 		}
 
 		model_objects.remove_at ( static_cast < size_t > ( found ) );
+		model_scene_revision++;
 		note.add ( L"Object removed" );
 		redraw ( 2 );
 
@@ -308,6 +366,7 @@ bool models::editor::model_scene_object ( const wchar_t* op, const scene_object&
 
 		item.scale = value.scale;
 		item.roughness = value.roughness;
+		model_scene_revision++;
 		note.add ( L"Object " ).add ( value.name.get ( ) ).add ( L" moved" );
 		redraw ( 2 );
 
@@ -375,6 +434,7 @@ bool models::editor::model_scene_object ( const wchar_t* op, const scene_object&
 	else
 		model_objects.push ( static_cast < scene_object&& > ( made ) );
 
+	model_scene_revision++;
 	note.add ( L"Object " ).add ( value.name.get ( ) ).add ( L" placed: " ).number ( count ).add ( L" vertices, " ).number ( source.triangles.count ( ) / 3 ).add ( L" triangles" );
 	redraw ( 2 );
 

@@ -681,6 +681,10 @@ namespace models {
 
 		int32_t model_companion_revision = 0;
 
+		int32_t model_display_scene = -1;
+
+		int32_t model_scene_revision = 0;
+
 		bool model_brush_dab ( math::vec2 at, math::rect view, bool subtract );
 
 		int32_t model_brush_finish ( base::writer& note );

@@ -1,5 +1,6 @@
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/animation/animation.h"
+#include "editor/tools/scene/scene.h"
 #include "editor/shared/disk/disk.h"
 #include "assets/vmat/vmat.h"
 #include "assets/texture/texture.h"
@@ -252,7 +253,7 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 
 	for ( const assets::model_part& part : model_display.parts ) {
 
-		if ( !( part.lod_mask & 1u ) || !( part.group_mask & model_mesh.default_groups ) || !part.index_count ) {
+		if ( !( part.lod_mask & 1u ) || !( part.group_mask & model_mesh.default_groups ) || !part.index_count || ( part.material.get ( ) && base::starts_with ( part.material.get ( ), part.material.size ( ), scene_part_prefix ) ) ) {
 
 			slots.push ( -1 );
 

@@ -331,6 +331,7 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 	model_cameras.clear ( );
 	model_lights.clear ( );
 	model_objects.clear ( );
+	model_scene_revision++;
 
 	int32_t canvases = assets::tree_child ( tree, tree.root, L"canvases" );
 
