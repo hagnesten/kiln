@@ -82,6 +82,10 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Booleans | Union, subtract and intersect between two draw calls or a call and a sphere or box, on the same distance fields as the remesher: closed results, cuts that follow the shapes exactly, attributes carried over. |
 | Body builder | Builds a skinned body around a skeleton from capsules, spheres, boxes, ellipsoids and rings that blend smoothly, then unwraps it. |
 | Mesh edits | Vertex, edge and face selection, edge loops and rings, a move/turn/scale gizmo with proportional falloff, extrude, inset, rounded bevels, loop cut, knife, bridge, fill, grid fill, split, merge, mirror and flip, with normals and tangents recomputed. |
+| More edits | Poke (a centre vertex in each face), collapse (Alt+M, each connected group to its centre), dissolve (Ctrl+X, remove vertices and fill the hole), connect (J, a new edge across a quad), spin (sweep faces around the vertical axis; 360 degrees closes the ring), rip (V, tear along a line of vertices), slide (Shift+V, along the edges by a fraction) and mark sharp (a hard shading edge along a line). New vertices take blended UVs, and each edit is one undo step. |
+| Selection | Linked (Ctrl+L), more (Ctrl+=) and less (Ctrl+-), shortest path between two vertices, and similar (faces facing within an angle of a selected face). All of them treat vertices split at UV seams as one. |
+
+![The Mesh menu with every edit and its shortcut, after poking a box](docs/media/kiln-edit-tools.png)
 | Baking | High-to-low tangent-space normal and ambient occlusion maps through the path tracer's tree, on every core, with PNG and material output. |
 | Multiresolution | Kept subdivision levels: sculpt on the top level, switch levels with exact undo, bake down to the level you ship. |
 | Retopology | Quad remeshing that follows a smoothed curvature field with every vertex on the original surface, and shrinkwrap onto another surface. |
