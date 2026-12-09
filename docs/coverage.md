@@ -91,7 +91,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Item | State | Where |
 |---|---|---|
 | Depth of field, camera motion blur, fog | Done | Render panel, `model_render` |
-| Object motion blur | Missing | |
+| Object motion blur | Partial: scene objects, not the skeleton within a frame | Render panel shutter |
 | Volumetrics | Done | Fog, smoke and fire, media inside objects |
 | Point, spot, sun, area and disk lights | Done | `model_scene_light` |
 | Passes and AOVs | Done | Render panel passes |
