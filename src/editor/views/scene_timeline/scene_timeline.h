@@ -14,4 +14,6 @@ namespace models {
 
 	constexpr float scene_timeline_header = 30.0f;
 
+	constexpr float graph_handle_reach = 30.0f;
+
 }

@@ -26,7 +26,7 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 	c.text ( frame_text.text ( ), render::font::SMALL_STRONG, math::vec2 ( left + 30.0f, y + scene_timeline_header * 0.5f ), ink ( tone::INK ) );
 
 	const wchar_t* modes [ 2 ] = { L"Dope sheet", L"Graph" };
-	const wchar_t* mode_tips [ 2 ] = { L"Every channel as a row of keys; drag a key sideways to retime it", L"The picked channel as a curve; drag keys up, down and sideways" };
+	const wchar_t* mode_tips [ 2 ] = { L"Every channel as a row of keys; drag a key sideways to retime it", L"The picked channel as a curve; drag keys up, down and sideways, and drag a smooth key's square handles to shape the curve (Shift moves one side only); X removes the picked key" };
 	float x = left + 170.0f;
 
 	for ( int32_t k = 0; k < 2; k++ ) {
@@ -45,7 +45,10 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 	}
 
-	c.text ( L"Click the ruler to scrub, drag keys to move them, X removes the picked key", render::font::SMALL, math::vec2 ( x + 10.0f, y + scene_timeline_header * 0.5f ), ink ( tone::INK_FAINT ), render::align::LEFT, right - x - 10.0f );
+	const wchar_t* hint = model_timeline_mode == 1 ? L"Drag keys or handles, Shift breaks handles" : L"Click the ruler to scrub, drag keys to move them, X removes the picked key";
+
+	if ( c.measure ( hint, render::font::SMALL ) <= right - x - 10.0f )
+		c.text ( hint, render::font::SMALL, math::vec2 ( x + 10.0f, y + scene_timeline_header * 0.5f ), ink ( tone::INK_FAINT ) );
 	y += scene_timeline_header;
 
 	math::rect names ( area.x, y, scene_timeline_names, area.bottom ( ) - y );
@@ -110,6 +113,7 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 	bool pressing = press_event && over ( track ) && !model_timeline_dragging;
 	int32_t hit_channel = -1;
 	int32_t hit_key = -1;
+	int32_t hit_handle = -1;
 
 	if ( model_timeline_mode == 0 ) {
 
@@ -184,6 +188,18 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 		low -= pad;
 		high += pad;
 
+		if ( model_timeline_dragging ) {
+
+			low = model_graph_range [ 0 ];
+			high = model_graph_range [ 1 ];
+
+		} else {
+
+			model_graph_range [ 0 ] = low;
+			model_graph_range [ 1 ] = high;
+
+		}
+
 		auto value_y = [ & ] ( float v ) { return plot.bottom ( ) - ( v - low ) / ( high - low ) * plot.h; };
 
 		base::writer label;
@@ -216,10 +232,26 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 			if ( picked && key.shape == assets::curve_shape::smooth ) {
 
-				float reach = 30.0f;
-				float frames = reach / track.w * span;
+				float frames = graph_handle_reach / track.w * span;
+				math::vec2 ends [ 2 ] = { math::vec2 ( at.x - graph_handle_reach, value_y ( key.value - key.in_slope * frames ) ), math::vec2 ( at.x + graph_handle_reach, value_y ( key.value + key.out_slope * frames ) ) };
 
-				c.line ( math::vec2 ( at.x - reach, value_y ( key.value - key.in_slope * frames ) ), math::vec2 ( at.x + reach, value_y ( key.value + key.out_slope * frames ) ), 1.0f, ink ( tone::INK_SOFT ) );
+				c.line ( ends [ 0 ], at, 1.0f, ink ( tone::INK_SOFT ) );
+				c.line ( at, ends [ 1 ], 1.0f, ink ( tone::INK_SOFT ) );
+
+				for ( int32_t side = 0; side < 2; side++ ) {
+
+					math::rect grip ( ends [ side ].x - 4.0f, ends [ side ].y - 4.0f, 8.0f, 8.0f );
+					bool live = model_timeline_handle == side;
+
+					if ( key.free_handles || live )
+						c.fill ( grip, 1.0f, live ? ink ( tone::ACCENT ) : ink ( tone::INK_SOFT ) );
+					else
+						c.outline ( grip, 1.0f, ink ( tone::PANEL ), 1.5f, ink ( tone::INK_SOFT ) );
+
+					if ( pressing && math::abs ( mouse.x - ends [ side ].x ) < 7.0f && math::abs ( mouse.y - ends [ side ].y ) < 7.0f )
+						hit_handle = side;
+
+				}
 
 			}
 
@@ -237,19 +269,50 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 		if ( model_timeline_dragging && mouse_down && model_timeline_key >= 0 && model_timeline_key < channel.curve.keys.count ( ) ) {
 
 			scene_channel& editable = model_channels [ static_cast < size_t > ( model_timeline_pick ) ];
+			assets::curve_key& key = editable.curve.keys [ static_cast < size_t > ( model_timeline_key ) ];
 			float value = low + ( plot.bottom ( ) - mouse.y ) / plot.h * ( high - low );
 
-			editable.curve.keys [ static_cast < size_t > ( model_timeline_key ) ].value = value;
+			if ( model_timeline_handle >= 0 ) {
+
+				float along = x_frame ( mouse.x ) - key.frame;
+				float frames = graph_handle_reach / track.w * span * 0.25f;
+
+				if ( model_timeline_handle == 0 )
+					along = base::min ( along, -frames );
+				else
+					along = base::max ( along, frames );
+
+				float slope = ( value - key.value ) / along;
+
+				key.free_handles = true;
+
+				if ( model_timeline_handle == 0 || !key_shift )
+					key.in_slope = slope;
+
+				if ( model_timeline_handle == 1 || !key_shift )
+					key.out_slope = slope;
+
+				assets::curve_slopes ( editable.curve );
+				redraw ( 2 );
+
+			} else
+				key.value = value;
 
 		}
 
 	} else
 		c.text ( L"Pick a channel in the dope sheet to see its curve.", render::font::SMALL, math::vec2 ( track.x + 10.0f, rows_top + 12.0f ), ink ( tone::INK_FAINT ) );
 
-	if ( hit_key >= 0 ) {
+	if ( hit_handle >= 0 ) {
+
+		model_timeline_handle = hit_handle;
+		model_timeline_dragging = true;
+
+	} else if ( hit_key >= 0 ) {
 
 		model_timeline_pick = hit_channel;
 		model_timeline_key = hit_key;
+		model_timeline_handle = -1;
 		model_timeline_dragging = true;
 
 	} else if ( pressing ) {
@@ -264,7 +327,7 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 		scene_channel& channel = model_channels [ static_cast < size_t > ( model_timeline_pick ) ];
 
-		if ( model_timeline_key >= 0 && model_timeline_key < channel.curve.keys.count ( ) && mouse_down ) {
+		if ( model_timeline_handle < 0 && model_timeline_key >= 0 && model_timeline_key < channel.curve.keys.count ( ) && mouse_down ) {
 
 			float frame = math::round ( x_frame ( mouse.x ) );
 			float before = model_timeline_key > 0 ? channel.curve.keys [ static_cast < size_t > ( model_timeline_key - 1 ) ].frame + 1.0f : -1e30f;
@@ -279,6 +342,7 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 		if ( !mouse_down ) {
 
 			model_timeline_dragging = false;
+			model_timeline_handle = -1;
 			scene_evaluate ( model_scene_time );
 
 		}

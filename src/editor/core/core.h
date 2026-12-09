@@ -719,6 +719,10 @@ namespace models {
 
 		int32_t model_timeline_key = -1;
 
+		int32_t model_timeline_handle = -1;
+
+		float model_graph_range [ 2 ] = { 0.0f, 1.0f };
+
 		bool model_timeline_dragging = false;
 
 		float draw_render_queue ( math::rect area, float y );
