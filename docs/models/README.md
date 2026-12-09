@@ -557,9 +557,7 @@ Standalone CS2 clips (`.vnmclip_c`, the animation-graph format) also play. `mode
 | `modelshrinkwrap <mesh> <call> <offset> <target>` | Moves the draw call's vertices onto another surface. |
 | `modelselectmode <vertex\|edge\|face>` | Sets the selection mode and filters the current selection. |
 | `modelgizmo <off\|move\|rotate\|scale>` | Shows the transform gizmo on the selection. |
-| `workspace <name>` | Switches the workspace, storing the current one's panels, camera, selection mode, gizmo and shading and restoring the target's. |
-| `about [open\|close]` | Opens or closes the About view. |
-| `modeltransform <x> <y> <z> <rx> <ry> <rz> <scale> [<radius>] [<snap>]` | Moves, turns and scales the selection, with proportional falloff and grid snapping. |
+| `workspace <name>` | Switches the workspace, storing the current one's panels, camera, selection mode, gizmo and shading and restoring the target's. || `modeltransform <x> <y> <z> <rx> <ry> <rz> <scale> [<radius>] [<snap>]` | Moves, turns and scales the selection, with proportional falloff and grid snapping. |
 | `modelimportmesh <path> [<mesh>] [<call>] [noskeleton]` | Imports new geometry from a `.glb`, `.obj`, `.smd` or `.dmx` into a draw call. |
 | `modelphysmesh <row> [rebuild or selection]` | Rebuilds a physics mesh's tree, or builds the mesh from the selected faces. |
 | `modelcompanion add <path> [<bone>]`, `list`, `clear` | Shows other models with the open one, following its bones or riding on one bone. |

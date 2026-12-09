@@ -198,14 +198,6 @@ void shell::app::draw_chrome ( ) {
 
 	right -= header_button + 2.0f;
 
-	if ( about_open )
-		canvas.fill ( math::rect ( right - header_button * 0.5f, middle - header_button * 0.5f, header_button, header_button ), theme::radius, ink ( plugin::tone::SELECT ) );
-
-	if ( icon_button ( make_id ( "chrome_about" ), math::vec2 ( right, middle ), header_button, icons::INFO, 14.0f, about_open ? L"Close About (Esc)" : L"About Kiln" ) )
-		about_open = !about_open;
-
-	right -= header_button + 2.0f;
-
 	if ( icon_button ( make_id ( "chrome_open" ), math::vec2 ( right, middle ), header_button, icons::FOLDER_OPEN, 14.0f, L"Open a model or mesh file (Ctrl+O)" ) )
 		pending_request = request::OPEN_FILE;
 

@@ -13,7 +13,6 @@
 #include "base/writer/writer.h"
 #include "assets/kv3_text/kv3_text.h"
 #include "assets/select_modes/select_modes.h"
-#include "shell/about/about.h"
 
 const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_archive", "Open a Source 2 game archive (for Counter-Strike 2: game\\csgo\\pak01_dir.vpk) so models and their materials can be read from it. Game files are never changed.", "path!:Full path to the archive" },
@@ -110,8 +109,7 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_multires", "Multiresolution on one draw call. add keeps the game level as level 0 and subdivides one level at a time up to levels (1 to 4), keeping each level, and leaves you on the top one to sculpt. level switches to another kept level; the level you leave keeps its sculpting, and the switch is one undo step. bake traces the top level down onto level 0's UVs as normal and occlusion maps (as model_bake, nearest-surface mode), ends on level 0, and with a folder writes the PNGs and .vmat and points the draw call at it. clear forgets the levels.", "op!:add, level, bake or clear|mesh#:Mesh for add, default 0|call#:Draw call for add, default 0|levels#:Levels for add, default 2|level#:Level for level|size#:Map size for bake, default 1024|samples#:Occlusion rays for bake, default 48|folder:Folder for bake output|material:Material game path for bake" },
 	{ "model_quad_remesh", "Retopologize one draw call into quads that follow the surface's curvature, as one undo step. The call is voxel-remeshed into a closed quad surface; a four-way cross field is built from the principal curvature direction at every vertex and smoothed over the surface; the vertices are then relaxed so quad edges line up with the field and keep an even length, each step projected exactly back onto the original surface. UVs and skin weights carry over from the nearest original triangle. Reports how well edges follow the field before and after relaxing.", "mesh#:Mesh, default 0|call#:Draw call, default 0|resolution#:Voxel cells across the longest side, default 64|relax#:Relaxation rounds, default 30" },
 	{ "model_shrinkwrap", "Move every vertex of a draw call onto the nearest point of another surface (another draw call of this model or a mesh file), optionally pushed out along that surface's normal, as one undo step; normals are recomputed. Used to fit a low-poly cage or retopology onto a sculpted high-res mesh.", "target!:call <mesh> <call>, or a .fbx, .glb, .obj, .smd or .dmx file|mesh#:Mesh to move, default 0|call#:Draw call to move, default 0|offset#:Distance out along the target's normal, default 0" },
-	{ "model_workspace", "Switch the workspace: Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship. Each workspace keeps its own panel layout, camera, selection mode, gizmo and shading: leaving one stores them, coming back restores them, and a workspace you have not visited starts from its own default panels.", "name!:Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship" },
-	{ "model_about", "Report Kiln's version, build date, author and MCP tool count. With show open or close, the About view in the window opens or closes.", "show:open or close" }
+	{ "model_workspace", "Switch the workspace: Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship. Each workspace keeps its own panel layout, camera, selection mode, gizmo and shading: leaving one stores them, coming back restores them, and a workspace you have not visited starts from its own default panels.", "name!:Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -294,7 +292,7 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 
 	};
 
-	if ( index >= 3 && index != 10 && index != 95 && !model_open ) {
+	if ( index >= 3 && index != 10 && !model_open ) {
 
 		fail ( L"No model is open. Call model_open first." );
 		base::copy_text ( text.text ( ), out, room );
@@ -2162,23 +2160,6 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				fail ( note.text ( ) );
 			else
 				text.add ( note.text ( ) );
-
-			break;
-
-		}
-
-		case 95: {
-
-			const wchar_t* show = mcp_args::mcp_text ( args, count, L"show" );
-
-			if ( show && ( base::same_text ( show, L"open" ) || base::same_text ( show, L"close" ) ) )
-				model_about_request = base::same_text ( show, L"open" ) ? 1 : 0;
-
-			base::writer line;
-
-			line.add ( L"Kiln " ).add ( shell::product_version ).add ( L", built " );
-			shell::build_date ( line ).add ( L". Made by " ).add ( shell::product_author ).add ( L". " ).grouped ( static_cast < uint64_t > ( model_mcp_count ) ).add ( L" MCP tools." );
-			text.add ( line.text ( ) );
 
 			break;
 

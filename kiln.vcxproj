@@ -317,7 +317,6 @@
     <ClCompile Include="src\runtime\memory\memory.cpp" />
     <ClCompile Include="src\runtime\rounding\rounding.cpp" />
     <ClCompile Include="src\runtime\startup\startup.cpp" />
-    <ClCompile Include="src\shell\about\about.cpp" />
     <ClCompile Include="src\shell\app\app.cpp" />
     <ClCompile Include="src\shell\bridge\bridge.cpp" />
     <ClCompile Include="src\shell\capture\capture.cpp" />
@@ -384,6 +383,7 @@
     <ClInclude Include="src\assets\model_outline\model_outline.h" />
     <ClInclude Include="src\assets\nm_anim\nm_anim.h" />
     <ClInclude Include="src\assets\nm_blend\nm_blend.h" />
+    <ClInclude Include="src\assets\nm_build\nm_build.h" />
     <ClInclude Include="src\assets\nm_graph\nm_graph.h" />
     <ClInclude Include="src\assets\nm_graph_edit\nm_graph_edit.h" />
     <ClInclude Include="src\assets\nm_layout\nm_layout.h" />
@@ -633,7 +633,6 @@
     <ClInclude Include="src\runtime\memory\memory.h" />
     <ClInclude Include="src\runtime\rounding\rounding.h" />
     <ClInclude Include="src\runtime\startup\startup.h" />
-    <ClInclude Include="src\shell\about\about.h" />
     <ClInclude Include="src\shell\api\api.h" />
     <ClInclude Include="src\shell\app\app.h" />
     <ClInclude Include="src\shell\bridge\bridge.h" />

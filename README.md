@@ -20,11 +20,6 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Ship | Model checks, then `.vmdl_c`, VPK, ModelDoc `.vmdl` or glTF output |
 
 ![Sculpt workspace with the brush panel](docs/media/kiln-sculpt.png)
-
-The info button in the top bar opens the About view: version, build date, what each area does, formats and the MCP tool count. Esc or Back closes it.
-
-![About view](docs/media/kiln-about.png)
-
 ## Modeling
 
 | Tool | What it does |
@@ -56,7 +51,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 96 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 95 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }

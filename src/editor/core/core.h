@@ -583,8 +583,6 @@ namespace models {
 		int32_t model_workspace = 0;
 
 		int32_t model_workspace_request = -1;
-		int32_t model_about_request = -1;
-
 		bool model_export_vmdl ( const wchar_t* folder, base::writer& note );
 
 		bool model_save_vpk ( const wchar_t* path, base::writer& note );

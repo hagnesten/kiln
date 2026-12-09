@@ -153,14 +153,6 @@ bool shell::mcp_call ( app& owner, const char* name, const json::value* args, ba
 			editor->model_workspace_request = -1;
 
 		}
-
-		if ( editor->model_about_request >= 0 ) {
-
-			owner.about_open = editor->model_about_request == 1;
-			editor->model_about_request = -1;
-
-		}
-
 		out.clear ( );
 
 		for ( int32_t c = 0; c < buffer.count ( ) && buffer [ static_cast < size_t > ( c ) ]; c++ )
