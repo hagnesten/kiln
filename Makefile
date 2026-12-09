@@ -152,6 +152,7 @@ SOURCES = \
 	src/assets/vmdl/vmdl.cpp \
 	src/assets/vpk/vpk.cpp \
 	src/assets/vtex_write/vtex_write.cpp \
+	src/assets/wav/wav.cpp \
 	src/assets/weights/weights.cpp \
 	src/assets/writers/writers.cpp \
 	src/base/bytes/bytes.cpp \
@@ -572,6 +573,7 @@ HEADERS = \
 	src/assets/vmdl/vmdl.h \
 	src/assets/vpk/vpk.h \
 	src/assets/vtex_write/vtex_write.h \
+	src/assets/wav/wav.h \
 	src/assets/weights/weights.h \
 	src/assets/writers/writers.h \
 	src/base/bytes/bytes.h \
