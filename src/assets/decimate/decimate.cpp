@@ -1,5 +1,8 @@
 #include "assets/decimate/decimate.h"
+#include "platform/parallel/parallel.h"
 #include "base/math/math.h"
+#include "base/sort/sort.h"
+#include "base/utility/utility.h"
 
 void assets::quadric_add_plane ( double* quadric, const float* a, const float* b, const float* c ) {
 
@@ -250,18 +253,7 @@ bool assets::decimate_indices ( const float* positions, int32_t vertex_count, ba
 
 	int32_t edge_total = edges.count ( );
 
-	for ( int32_t gap = edge_total / 2; gap > 0; gap /= 2 )
-		for ( int32_t i = gap; i < edge_total; i++ ) {
-
-			uint64_t value = edges [ static_cast < size_t > ( i ) ];
-			int32_t j = i;
-
-			for ( ; j >= gap && edges [ static_cast < size_t > ( j - gap ) ] > value; j -= gap )
-				edges [ static_cast < size_t > ( j ) ] = edges [ static_cast < size_t > ( j - gap ) ];
-
-			edges [ static_cast < size_t > ( j ) ] = value;
-
-		}
+	base::sort ( edges.data ( ), edge_total, [ ] ( uint64_t a, uint64_t b ) { return a < b; } );
 
 	for ( int32_t i = 0; i < edge_total; ) {
 
@@ -325,9 +317,65 @@ bool assets::decimate_indices ( const float* positions, int32_t vertex_count, ba
 
 	};
 
-	for ( int32_t v = 0; v < vertex_count; v++ )
-		if ( first [ static_cast < size_t > ( v ) ] >= 0 )
-			offer ( v );
+	int32_t chunk_count = ( vertex_count + decimate_offer_chunk - 1 ) / decimate_offer_chunk;
+	base::list < base::list < decimate_entry > > chunk_entries;
+
+	chunk_entries.resize ( static_cast < size_t > ( chunk_count ) );
+
+	auto gather = [ & ] ( int32_t begin, int32_t end ) {
+
+		for ( int32_t c = begin; c < end; c++ ) {
+
+			base::list < decimate_entry >& bucket = chunk_entries [ static_cast < size_t > ( c ) ];
+
+			for ( int32_t from = c * decimate_offer_chunk; from < base::min ( ( c + 1 ) * decimate_offer_chunk, vertex_count ); from++ ) {
+
+				if ( first [ static_cast < size_t > ( from ) ] < 0 || locked [ static_cast < size_t > ( from ) ] )
+					continue;
+
+				for ( int32_t at = first [ static_cast < size_t > ( from ) ]; at >= 0; at = next [ static_cast < size_t > ( at ) ] ) {
+
+					int32_t t = owner [ static_cast < size_t > ( at ) ];
+
+					if ( !alive [ static_cast < size_t > ( t ) ] )
+						continue;
+
+					for ( int32_t k = 0; k < 3; k++ ) {
+
+						int32_t to = static_cast < int32_t > ( indices [ static_cast < size_t > ( t * 3 + k ) ] );
+
+						if ( to == from )
+							continue;
+
+						double sum [ 10 ] = { };
+
+						for ( int32_t q = 0; q < 10; q++ )
+							sum [ q ] = quadrics [ static_cast < size_t > ( from * 10 + q ) ] + quadrics [ static_cast < size_t > ( to * 10 + q ) ];
+
+						decimate_entry entry;
+
+						entry.cost = quadric_cost ( sum, positions + to * 3 );
+						entry.cost = entry.cost < 0.0 ? 0.0 : entry.cost;
+						entry.from = from;
+						entry.to = to;
+						entry.stamp = stamps [ static_cast < size_t > ( from ) ];
+						bucket.push ( entry );
+
+					}
+
+				}
+
+			}
+
+		}
+
+	};
+
+	platform::parallel_for ( chunk_count, 1, gather );
+
+	for ( const base::list < decimate_entry >& bucket : chunk_entries )
+		for ( const decimate_entry& entry : bucket )
+			heap_push ( heap, entry );
 
 	int32_t target = static_cast < int32_t > ( static_cast < float > ( out.triangles_before ) * keep );
 	int32_t live = out.triangles_before;

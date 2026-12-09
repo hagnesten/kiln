@@ -5,6 +5,8 @@
 
 namespace assets {
 
+	constexpr int32_t decimate_offer_chunk = 4096;
+
 	struct decimate_entry {
 
 		double cost = 0.0;
