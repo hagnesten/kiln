@@ -958,6 +958,18 @@ namespace models {
 
 		int32_t model_canvas_ref_revision = -1;
 
+		base::list < base::list < float > > model_mask_ref;
+
+		layer_state model_layer_ref;
+
+		int32_t model_layer_revision = 0;
+
+		int32_t model_layer_ref_revision = -1;
+
+		void model_layer_capture ( layer_state& out );
+
+		void model_layer_restore ( const layer_state& state );
+
 		int32_t model_scene_seen_at = 0;
 
 		int32_t model_scene_seen_count = 0;

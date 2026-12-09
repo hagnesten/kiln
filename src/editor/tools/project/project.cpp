@@ -198,6 +198,30 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	}
 
+	if ( !owner.model_layers.empty ( ) && owner.model_layer_canvas >= 0 ) {
+
+		int32_t stack = project_add ( out, root, assets::kv3_kind::OBJECT, L"paint_layers" );
+		int32_t layers = 0;
+
+		project_number ( out, stack, L"canvas", owner.model_layer_canvas );
+		project_number ( out, stack, L"active", owner.model_layer_active );
+		project_floats ( out, stack, L"bottom", owner.model_layer_bottom );
+		layers = project_add ( out, stack, assets::kv3_kind::ARRAY, L"layers" );
+
+		for ( const assets::paint_layer& layer : owner.model_layers ) {
+
+			int32_t item = project_add ( out, layers, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, item, L"name", layer.name.get ( ) );
+			project_number ( out, item, L"opacity", layer.opacity );
+			project_number ( out, item, L"visible", layer.visible ? 1 : 0 );
+			project_floats ( out, item, L"rgb", layer.rgb );
+			project_floats ( out, item, L"alpha", layer.alpha );
+
+		}
+
+	}
+
 	int32_t materials = project_add ( out, root, assets::kv3_kind::ARRAY, L"materials" );
 
 	for ( const pbr_material& material : owner.model_pbr ) {
@@ -629,6 +653,48 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 
 		model_canvases.push ( static_cast < assets::paint_canvas&& > ( made ) );
 		model_show_canvas ( model_canvases [ static_cast < size_t > ( model_canvases.count ( ) - 1 ) ] );
+
+	}
+
+	model_layers.clear ( );
+	model_layer_bottom.clear ( );
+	model_layer_active = -1;
+	model_layer_canvas = -1;
+
+	int32_t stack = assets::tree_child ( tree, tree.root, L"paint_layers" );
+
+	if ( stack >= 0 ) {
+
+		int32_t layer_canvas = static_cast < int32_t > ( assets::tree_number ( tree, stack, L"canvas", -1.0 ) );
+		int32_t layers = assets::tree_child ( tree, stack, L"layers" );
+
+		read_project_floats ( tree, stack, L"bottom", model_layer_bottom );
+
+		for ( int32_t l = 0; layers >= 0 && l < tree.items [ static_cast < size_t > ( layers ) ].children.count ( ) && l < assets::paint_layer_limit; l++ ) {
+
+			int32_t item = tree.items [ static_cast < size_t > ( layers ) ].children [ static_cast < size_t > ( l ) ];
+			const wchar_t* name = assets::tree_string ( tree, item, L"name" );
+			assets::paint_layer& layer = model_layers.emplace ( );
+
+			layer.name = base::text ( name ? name : L"Layer" );
+			layer.opacity = static_cast < float > ( assets::tree_number ( tree, item, L"opacity", 1.0 ) );
+			layer.visible = assets::tree_number ( tree, item, L"visible", 1.0 ) != 0.0;
+			read_project_floats ( tree, item, L"rgb", layer.rgb );
+			read_project_floats ( tree, item, L"alpha", layer.alpha );
+
+		}
+
+		if ( layer_canvas >= 0 && layer_canvas < model_canvases.count ( ) && !model_layers.empty ( ) && model_layer_bottom.size ( ) == model_canvases [ static_cast < size_t > ( layer_canvas ) ].color.size ( ) ) {
+
+			model_layer_canvas = layer_canvas;
+			model_layer_active = base::min ( static_cast < int32_t > ( assets::tree_number ( tree, stack, L"active", -1.0 ) ), model_layers.count ( ) - 1 );
+
+		} else {
+
+			model_layers.clear ( );
+			model_layer_bottom.clear ( );
+
+		}
 
 	}
 

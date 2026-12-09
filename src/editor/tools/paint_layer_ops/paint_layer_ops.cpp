@@ -4,10 +4,10 @@
 
 void models::editor::layers_composite ( ) {
 
-	if ( model_tex_canvas < 0 || model_tex_canvas >= model_canvases.count ( ) )
+	if ( model_layer_canvas < 0 || model_layer_canvas >= model_canvases.count ( ) )
 		return;
 
-	assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
+	assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( model_layer_canvas ) ];
 
 	if ( !model_layers.empty ( ) && model_layer_bottom.size ( ) == canvas.color.size ( ) )
 		assets::composite_layers ( model_layer_bottom, model_layers, canvas.color );
@@ -45,8 +45,12 @@ int32_t models::editor::tex_dab ( const assets::brush_stamp& stamp ) {
 	} else
 		touched = assets::paint_dab ( canvas, model_tex_brush, stamp, &model_layer_bottom, nullptr );
 
-	if ( touched > 0 )
+	if ( touched > 0 ) {
+
 		layers_composite ( );
+		model_layer_revision++;
+
+	}
 
 	return touched;
 
@@ -56,7 +60,10 @@ bool models::editor::model_paint_layers ( const wchar_t* op, const wchar_t* name
 
 	const wchar_t* verb = op && *op ? op : L"list";
 
-	if ( model_tex_canvas < 0 || model_tex_canvas >= model_canvases.count ( ) ) {
+	if ( model_layers.empty ( ) )
+		model_layer_canvas = model_tex_canvas;
+
+	if ( model_layer_canvas < 0 || model_layer_canvas >= model_canvases.count ( ) ) {
 
 		note.add ( L"Turn texture painting on first (UV > Texture paint): layers stack on the texture being painted." );
 
@@ -64,23 +71,14 @@ bool models::editor::model_paint_layers ( const wchar_t* op, const wchar_t* name
 
 	}
 
-	assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
+	assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( model_layer_canvas ) ];
 	size_t texels = static_cast < size_t > ( canvas.size ) * static_cast < size_t > ( canvas.size );
-
-	if ( model_layer_canvas != model_tex_canvas ) {
-
-		model_layers.clear ( );
-		model_layer_bottom.clear ( );
-		model_layer_active = -1;
-		model_layer_canvas = model_tex_canvas;
-
-	}
 
 	auto changed = [ & ] ( ) {
 
 		layers_composite ( );
-		model_canvas_ref_revision = -1;
-		model_scene_resync ( );
+		model_layer_revision++;
+		model_scene_watch ( note.text ( ) );
 		redraw ( 2 );
 
 		return true;
