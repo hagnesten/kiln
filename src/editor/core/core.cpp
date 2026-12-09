@@ -5497,6 +5497,31 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_scene_node ( L"remove", L"blur_probe", nullptr, blur_note );
 			verify ( blurred, L"a render with the shutter open while scene objects move traces extra moments across the shutter and blends them into object motion blur" );
 
+			base::writer stencil_note;
+			base::writer stencil_path;
+			wchar_t stencil_temp [ 512 ] = { };
+			uint8_t stencil_pixels [ 16 ] = { 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255 };
+
+			if ( platform::environment ( L"TEMP", stencil_temp, 480 ) <= 0 )
+				base::copy_text ( L"/tmp", stencil_temp, 512 );
+
+			stencil_path.add ( stencil_temp ).add ( L"/kiln_stencil_test.png" );
+
+			bool stenciled = render::write_png ( stencil_path.text ( ), stencil_pixels, 2, 2 ) && model_paint_brush ( L"on", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, stencil_note ) && model_paint_brush ( L"stencil_image", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, stencil_path.text ( ), stencil_note );
+
+			if ( stenciled ) {
+
+				const assets::paint_canvas& stencil_canvas = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
+				size_t row = static_cast < size_t > ( stencil_canvas.size / 2 ) * static_cast < size_t > ( stencil_canvas.size );
+
+				stenciled = stencil_canvas.mask [ row + 1 ] > 0.99f && stencil_canvas.mask [ row + static_cast < size_t > ( stencil_canvas.size - 2 ) ] < 0.01f;
+
+			}
+
+			stenciled = stenciled && !model_paint_brush ( L"stencil_image", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, L"missing.png", stencil_note ) && model_paint_brush ( L"stencil_clear", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, stencil_note );
+			model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, stencil_note );
+			verify ( stenciled, L"a picture becomes the paint stencil, white open and black protected, and a missing picture is refused" );
+
 			base::writer uv_note;
 			int32_t uv_steps = model_steps.at;
 			bool uv_edited = model_select_rule ( L"mesh", 0.0, false ) > 0 && model_uv_edit ( L"align_u", uv_note ) && model_steps.at == uv_steps + 1;

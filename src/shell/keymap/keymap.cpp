@@ -145,6 +145,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"brush_stencil", "model_paint_brush", L"op=set mode=stencil", L"Paint brush: stencil", { }, { } },
 	{ L"stencil_clear", "model_paint_brush", L"op=stencil_clear", L"Clear the paint stencil", { }, { } },
 	{ L"stencil_invert", "model_paint_brush", L"op=stencil_invert", L"Invert the paint stencil", { }, { } },
+	{ L"stencil_image", "model_paint_brush", L"op=stencil_image", L"Paint stencil from an image", { }, { } },
 	{ L"history_list", "model_scene_history", L"op=list", L"Undo history", { }, { } },
 	{ L"dyntopo_on", "model_sculpt_options", L"dyntopo=on", L"Dyntopo on: strokes add detail where they pass", { }, { } },
 	{ L"dyntopo_off", "model_sculpt_options", L"dyntopo=off", L"Dyntopo off", { }, { } },
