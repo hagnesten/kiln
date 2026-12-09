@@ -11,8 +11,8 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"Edit", L"undo,redo,@model_history,-,@model_set,@model_autosave,@model_ab,@model_diff" },
 	{ L"View", L"view_lit,view_clay,view_wire,view_albedo,view_normals,view_uv,-,grid,bones,hitboxes,physics,-,@model_camera,@model_onion,-,theme,fullscreen" },
 	{ L"Add", L"scene_object,scene_light,scene_camera,add_empty,material,-,@model_import_mesh,@model_companion" },
-	{ L"Select", L"select_vertex,select_edge,select_face,-,select_clear,select_grow,select_loop,select_ring,@model_select" },
-	{ L"Mesh", L"gizmo_move,gizmo_rotate,gizmo_scale,gizmo_off,@model_transform_selection,-,extrude,inset,bevel,loopcut,knife,bridge,fill,split,merge,-,flip,normals,delete,-,subdivide,remesh,decimate,boolean,@model_quad_remesh,@model_shrinkwrap,@model_transform_mesh" },
+	{ L"Select", L"select_vertex,select_edge,select_face,-,select_clear,select_grow,select_less,select_linked,select_loop,select_ring,select_similar,select_path,@model_select" },
+	{ L"Mesh", L"gizmo_move,gizmo_rotate,gizmo_scale,gizmo_off,@model_transform_selection,-,extrude,inset,bevel,loopcut,knife,bridge,fill,split,merge,-,poke,collapse,dissolve,connect,spin,rip,slide,-,flip,normals,delete,-,subdivide,remesh,decimate,boolean,@model_quad_remesh,@model_shrinkwrap,@model_transform_mesh" },
 	{ L"UV", L"unwrap,bake,@model_paint" },
 	{ L"Sculpt", L"@model_sculpt,multires,remesh,subdivide,bake" },
 	{ L"Weights", L"@model_weights,@model_bone_weights,@model_bind_vertices,@model_brush" },
@@ -164,17 +164,11 @@ void shell::app::draw_menu_drop ( ) {
 	wchar_t shortcuts [ menu_item_room ] [ 32 ] = { };
 	const wchar_t* tips [ menu_item_room ] = { };
 	float width = 240.0f;
-	float height = 8.0f;
 
 	for ( int32_t i = 0; i < count; i++ ) {
 
-		if ( items [ i ] [ 0 ] == L'-' ) {
-
-			height += menu_gap;
-
+		if ( items [ i ] [ 0 ] == L'-' )
 			continue;
-
-		}
 
 		if ( items [ i ] [ 0 ] == L'@' ) {
 
@@ -201,7 +195,6 @@ void shell::app::draw_menu_drop ( ) {
 		}
 
 		width = base::max ( width, math::ceil ( canvas.measure ( labels [ i ], render::font::UI ) + canvas.measure ( shortcuts [ i ], render::font::SMALL ) ) + 64.0f );
-		height += menu_row;
 
 	}
 
@@ -216,27 +209,67 @@ void shell::app::draw_menu_drop ( ) {
 
 	}
 
-	math::rect drop ( base::min ( menu_anchor.x, w - width - 8.0f ), menu_anchor.bottom ( ) + 3.0f, width, base::min ( height, h - menu_anchor.bottom ( ) - 12.0f ) );
+	float room = base::max ( h - menu_anchor.bottom ( ) - 12.0f, menu_row * 4.0f );
+	float tops [ menu_item_room ] = { };
+	int32_t columns [ menu_item_room ] = { };
+	int32_t column_count = 1;
+	float tallest = 8.0f;
+	float cursor = 4.0f;
+
+	for ( int32_t i = 0; i < count; i++ ) {
+
+		float step = items [ i ] [ 0 ] == L'-' ? menu_gap : menu_row;
+
+		if ( cursor + step + 4.0f > room && cursor > 4.0f ) {
+
+			column_count++;
+			cursor = 4.0f;
+
+			if ( items [ i ] [ 0 ] == L'-' ) {
+
+				columns [ i ] = -1;
+
+				continue;
+
+			}
+
+		}
+
+		columns [ i ] = column_count - 1;
+		tops [ i ] = cursor;
+		cursor += step;
+		tallest = base::max ( tallest, cursor + 4.0f );
+
+	}
+
+	float total = width * static_cast < float > ( column_count );
+	math::rect drop ( base::max ( base::min ( menu_anchor.x, w - total - 8.0f ), 8.0f ), menu_anchor.bottom ( ) + 3.0f, total, base::min ( tallest, room ) );
 	uint64_t drop_id = make_id ( "menu_drop" );
 
 	interact ( drop_id, drop, state ( drop_id ) );
 	canvas.outline ( drop, 6.0f, ink ( plugin::tone::PANEL ), 1.0f, ink ( plugin::tone::LINE_STRONG ) );
 	canvas.push_clip ( drop );
 
-	float y = drop.y + 4.0f;
+	for ( int32_t c = 1; c < column_count; c++ )
+		canvas.fill ( math::rect ( drop.x + width * static_cast < float > ( c ), drop.y + 8.0f, 1.0f, drop.h - 16.0f ), 0.0f, ink ( plugin::tone::LINE ) );
 
 	for ( int32_t i = 0; i < count; i++ ) {
 
+		if ( columns [ i ] < 0 )
+			continue;
+
+		float left = drop.x + width * static_cast < float > ( columns [ i ] );
+		float y = drop.y + tops [ i ];
+
 		if ( items [ i ] [ 0 ] == L'-' ) {
 
-			canvas.fill ( math::rect ( drop.x + 10.0f, y + menu_gap * 0.5f, drop.w - 20.0f, 1.0f ), 0.0f, ink ( plugin::tone::LINE ) );
-			y += menu_gap;
+			canvas.fill ( math::rect ( left + 10.0f, y + menu_gap * 0.5f, width - 20.0f, 1.0f ), 0.0f, ink ( plugin::tone::LINE ) );
 
 			continue;
 
 		}
 
-		math::rect row ( drop.x + 4.0f, y, drop.w - 8.0f, menu_row );
+		math::rect row ( left + 4.0f, y, width - 8.0f, menu_row );
 		uint64_t id = make_id ( "menu_item", menu_open * menu_item_room + i );
 		plugin::widget& item = state ( id );
 		bool clicked = interact ( id, row, item );
@@ -253,8 +286,6 @@ void shell::app::draw_menu_drop ( ) {
 
 		if ( tips [ i ] )
 			tip ( id, tips [ i ], row );
-
-		y += menu_row;
 
 		if ( clicked ) {
 
