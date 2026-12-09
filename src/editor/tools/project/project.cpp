@@ -217,6 +217,8 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 		project_number ( out, item, L"anisotropy", material.anisotropy );
 		project_number ( out, item, L"subsurface", material.subsurface );
 		project_vector ( out, item, L"subsurface_color", material.subsurface_color, 3 );
+		project_number ( out, item, L"volume_density", material.volume_density );
+		project_vector ( out, item, L"volume_color", material.volume_color, 3 );
 
 		if ( material.shader.nodes.count ( ) > 1 )
 			write_project_graph ( out, item, L"shader_nodes", L"shader_links", material.shader, assets::shader_kinds );

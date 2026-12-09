@@ -263,6 +263,8 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 		h.number ( item.anisotropy );
 		h.number ( item.subsurface );
 		h.floats ( item.subsurface_color, 3 );
+		h.number ( item.volume_density );
+		h.floats ( item.volume_color, 3 );
 		graph ( item.shader );
 
 	}

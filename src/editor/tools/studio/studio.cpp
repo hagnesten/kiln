@@ -324,6 +324,10 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 			}
 
 			material.shader = model_shader_program ( item, scene );
+			material.volume_density = item.volume_density;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				material.volume_color [ k ] = item.volume_color [ k ];
 
 		}
 
@@ -437,6 +441,10 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 				}
 
 				material.shader = model_shader_program ( item, scene );
+				material.volume_density = item.volume_density;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					material.volume_color [ k ] = item.volume_color [ k ];
 
 			}
 
