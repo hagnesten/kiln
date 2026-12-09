@@ -1024,6 +1024,46 @@ namespace models {
 
 		base::list < int32_t > model_object_material_first;
 
+		base::list < pencil_stroke > model_strokes;
+
+		bool model_pencil_on = false;
+
+		bool model_pencil_drawing = false;
+
+		bool model_pencil_keyed = false;
+
+		pencil_stroke model_pencil_live;
+
+		float model_pencil_color [ 3 ] = { 0.1f, 0.1f, 0.12f };
+
+		float model_pencil_thickness = 0.4f;
+
+		base::text model_pencil_layer = base::text ( L"Lines" );
+
+		math::vec2 model_pencil_last;
+
+		plugin::field model_pencil_layer_field;
+
+		plugin::field model_pencil_color_field;
+
+		plugin::field model_pencil_thickness_field;
+
+		bool screen_ray ( math::vec2 at, math::rect view, float* origin, float* direction );
+
+		bool pencil_point_from_screen ( math::vec2 at, math::rect view, float* source );
+
+		bool pencil_shown ( int32_t stroke ) const;
+
+		bool model_pencil ( const wchar_t* op, const wchar_t* points, const wchar_t* layer, const wchar_t* color, double thickness, int32_t index, base::writer& note );
+
+		bool pencil_input ( math::rect view, uint64_t viewport_id );
+
+		void draw_pencil ( math::rect view );
+
+		float draw_pencil_panel ( math::rect area, float y );
+
+		void model_trace_strokes ( render::trace_scene& scene );
+
 		base::text model_editing_object;
 
 		base::list < uint8_t > model_editing_saved;

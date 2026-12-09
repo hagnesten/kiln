@@ -277,6 +277,24 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	}
 
+	if ( !owner.model_strokes.empty ( ) ) {
+
+		int32_t strokes = project_add ( out, root, assets::kv3_kind::ARRAY, L"strokes" );
+
+		for ( const pencil_stroke& stroke : owner.model_strokes ) {
+
+			int32_t entry = project_add ( out, strokes, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, entry, L"layer", stroke.layer.get ( ) ? stroke.layer.get ( ) : L"" );
+			project_vector ( out, entry, L"color", stroke.color, 3 );
+			project_number ( out, entry, L"thickness", stroke.thickness );
+			project_number ( out, entry, L"frame", stroke.frame );
+			project_floats ( out, entry, L"points", stroke.points );
+
+		}
+
+	}
+
 	if ( !owner.model_bone_constraints.empty ( ) ) {
 
 		int32_t constraints = project_add ( out, root, assets::kv3_kind::ARRAY, L"bone_constraints" );
@@ -573,6 +591,22 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 		read_project_empty ( tree, project_list_item ( tree, L"empties", e ), model_empties.emplace ( ) );
 
 	resolve_linked ( note );
+	model_strokes.clear ( );
+
+	for ( int32_t s = 0; s < project_list_count ( tree, L"strokes" ); s++ ) {
+
+		int32_t item = project_list_item ( tree, L"strokes", s );
+		pencil_stroke& stroke = model_strokes.emplace ( );
+		const wchar_t* layer = assets::tree_string ( tree, item, L"layer" );
+
+		stroke.layer = base::text ( layer ? layer : L"" );
+		read_project_vector ( tree, item, L"color", stroke.color, 3 );
+		stroke.thickness = static_cast < float > ( assets::tree_number ( tree, item, L"thickness", 0.4 ) );
+		stroke.frame = static_cast < int32_t > ( assets::tree_number ( tree, item, L"frame", -1.0 ) );
+		read_project_floats ( tree, item, L"points", stroke.points );
+
+	}
+
 	model_bone_constraints.clear ( );
 	model_constrained = false;
 	model_constraint_revision++;

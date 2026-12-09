@@ -290,6 +290,7 @@
     <ClCompile Include="src\editor\tools\onion\onion.cpp" />
     <ClCompile Include="src\editor\tools\paint\paint.cpp" />
     <ClCompile Include="src\editor\tools\panes\panes.cpp" />
+    <ClCompile Include="src\editor\tools\pencil\pencil.cpp" />
     <ClCompile Include="src\editor\tools\physmesh\physmesh.cpp" />
     <ClCompile Include="src\editor\tools\pose_library\pose_library.cpp" />
     <ClCompile Include="src\editor\tools\presets\presets.cpp" />
@@ -339,6 +340,7 @@
     <ClCompile Include="src\editor\views\object_edit_bar\object_edit_bar.cpp" />
     <ClCompile Include="src\editor\views\outliner\outliner.cpp" />
     <ClCompile Include="src\editor\views\overlays\overlays.cpp" />
+    <ClCompile Include="src\editor\views\pencil_view\pencil_view.cpp" />
     <ClCompile Include="src\editor\views\pose_panel\pose_panel.cpp" />
     <ClCompile Include="src\editor\views\render_panel\render_panel.cpp" />
     <ClCompile Include="src\editor\views\render_strip\render_strip.cpp" />
@@ -698,6 +700,7 @@
     <ClInclude Include="src\editor\tools\onion\onion.h" />
     <ClInclude Include="src\editor\tools\paint\paint.h" />
     <ClInclude Include="src\editor\tools\panes\panes.h" />
+    <ClInclude Include="src\editor\tools\pencil\pencil.h" />
     <ClInclude Include="src\editor\tools\physmesh\physmesh.h" />
     <ClInclude Include="src\editor\tools\pose_library\pose_library.h" />
     <ClInclude Include="src\editor\tools\presets\presets.h" />
@@ -747,6 +750,7 @@
     <ClInclude Include="src\editor\views\object_edit_bar\object_edit_bar.h" />
     <ClInclude Include="src\editor\views\outliner\outliner.h" />
     <ClInclude Include="src\editor\views\overlays\overlays.h" />
+    <ClInclude Include="src\editor\views\pencil_view\pencil_view.h" />
     <ClInclude Include="src\editor\views\pose_panel\pose_panel.h" />
     <ClInclude Include="src\editor\views\render_panel\render_panel.h" />
     <ClInclude Include="src\editor\views\render_strip\render_strip.h" />

@@ -498,6 +498,7 @@ void models::editor::model_trace_geometry ( const base::list < float >* posed, c
 	}
 
 	model_trace_objects ( scene );
+	model_trace_strokes ( scene );
 	render::build_trace_bvh ( scene );
 
 }

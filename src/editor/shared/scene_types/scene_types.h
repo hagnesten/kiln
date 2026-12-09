@@ -174,6 +174,16 @@ namespace models {
 
 	};
 
+	struct pencil_stroke {
+
+		base::text layer;
+		base::list < float > points;
+		float color [ 3 ] = { 0.1f, 0.1f, 0.12f };
+		float thickness = 0.4f;
+		int32_t frame = -1;
+
+	};
+
 	struct object_slot {
 
 		base::text name;
