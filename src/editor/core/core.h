@@ -21,6 +21,7 @@
 #include "assets/paint/paint.h"
 #include "assets/sculpt_session/sculpt_session.h"
 #include "assets/texture/texture.h"
+#include "editor/shared/scene_types/scene_types.h"
 #include "base/writer/writer.h"
 
 namespace models {
@@ -75,6 +76,9 @@ namespace models {
 		bool animate = false;
 		bool denoise = true;
 		base::text finishes;
+		base::text camera;
+		base::text camera_path;
+		int32_t lights = 0;
 
 	};
 
@@ -618,6 +622,36 @@ namespace models {
 		void model_show_canvas ( const assets::paint_canvas& canvas );
 
 		base::list < assets::paint_canvas > model_canvases;
+
+		base::list < pbr_material > model_pbr;
+
+		base::list < scene_camera > model_cameras;
+
+		base::list < scene_light > model_lights;
+
+		base::list < scene_object > model_objects;
+
+		base::text model_project_path;
+
+		bool model_material_set ( const wchar_t* op, const pbr_material& value, base::writer& note );
+
+		bool model_scene_camera ( const wchar_t* op, const scene_camera& value, base::writer& note );
+
+		bool model_scene_light ( const wchar_t* op, const scene_light& value, base::writer& note );
+
+		bool model_scene_object ( const wchar_t* op, const scene_object& value, base::writer& note );
+
+		bool model_project_save ( const wchar_t* path, base::writer& note );
+
+		bool model_project_open ( const wchar_t* path, base::writer& note );
+
+		void model_trace_objects ( render::trace_scene& scene );
+
+		int32_t model_object_material_base = -1;
+
+		bool model_camera_at ( const studio_request& request, int32_t frame, int32_t frames, render::trace_camera& camera );
+
+		void model_scene_lights ( const studio_request& request, render::trace_scene& scene );
 
 		bool model_physics_mesh ( int32_t row, bool from_selection, base::writer& note );
 

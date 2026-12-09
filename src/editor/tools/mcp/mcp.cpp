@@ -13,6 +13,7 @@
 #include "base/writer/writer.h"
 #include "assets/kv3_text/kv3_text.h"
 #include "assets/select_modes/select_modes.h"
+#include "editor/views/skeleton/skeleton.h"
 
 const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_archive", "Open a Source 2 game archive (for Counter-Strike 2: game\\csgo\\pak01_dir.vpk) so models and their materials can be read from it. Game files are never changed.", "path!:Full path to the archive" },
@@ -92,7 +93,7 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_curve", "Curve editor for a bone of the playing game clip: report lists its rotation curves (x, y, z in degrees, Euler ZYX) by frame; set keys one channel to a value at a frame, keeping the other two, which bakes the clip like model_key; show opens the curve pane in the viewport and off closes it.", "bone!:Bone name|op:report, set, show or off, default report|frame#:Frame for set|channel#:0 x, 1 y, 2 z|degrees#:New value for set" },
 	{ "model_graph_edit", "Edit the open animation graph and save it: fields lists a node's number, bool and string fields (one level into sub-objects, like m_transitionDuration.m_flValue); text prints the whole node as KV3 with its arrays, such as a state machine's states and transitions, or with no node the graph's parameters, referenced graph slots and resources; set changes one; resource replaces a clip the graph plays (index into m_resources) with another clip path; save writes .vnmgraph_c under a folder at its game path and checks it reloads identically. add appends a copy of node (value names its path) for you to rewire with set; remove deletes an unused node and renumbers every node index after it across the graph (control parameters and nodes still in use are refused); link adds a transition to a state machine node from state to target when the condition node is true, blended by the blend (transition) node; unlink removes transition number transition from state. The graph pane updates at once.", "op!:fields, text, set, resource, add, remove, link, unlink or save|node#:Node number for fields, text, set, add, remove, and the state machine for link and unlink|field:Field key for set|value:New value for set, clip path for resource, or node path for add|index#:Resource number for resource|state#:State for link and unlink|target#:Target state for link|condition#:Condition node for link|blend#:Transition node for link|transition#:Transition number for unlink|folder:Folder for save" },
 	{ "model_uv", "UV editor for one draw call: show opens a UV pane with the call's triangles in texture space; unwrap makes new UVs as one undoable step: faces are grouped into charts by their dominant axis, vertices shared by two charts are split so each chart has its own seam, every chart is projected along its axis at one shared scale and the charts are shelf-packed into the unit square with a margin. With method angle, each chart is flattened by angle-based flattening instead: the chart's 3D angles are corrected so every triangle sums to 180 degrees and every inner vertex to 360 with the least weighted change, and the UVs are rebuilt from those angles by least-squares conformal mapping, then scaled to the chart's area. move shifts, scales and turns the UVs of the selected vertices about their UV centre as one undo step. off closes the pane.", "op!:show, unwrap, move or off|mesh#:Mesh number, default 0|call#:Draw call in that mesh, default 0|margin#:Gap between charts as a share of the largest chart, default 0.02|method:box (default) or angle|du#:UV shift for move|dv#:UV shift for move|scale#:UV scale for move, default 1|turn#:UV rotation in degrees for move" },
-	{ "model_render", "Render the open model offline with Kiln's own path tracer: a studio with a key, fill and rim area light and a seamless floor, game textures, soft shadows, a few bounces of indirect light, an edge-aware denoiser and filmic tone mapping. A .png path writes one still; a .mp4 path or a folder with frames above 1 writes a turntable (turn degrees over the frames) or, with animate, the playing clip frame by frame through Kiln's own H.264 writer. Finishes set roughness, metalness, sheen, tint, an optional PNG texture and an optional tangent-space normal map PNG per material whose path contains the match.", "path!:Output .png, .mp4 or folder|width#:Pixels, default 1920|height#:Pixels, default 1080|samples#:Samples per pixel, default 128|bounces#:Light bounces, default 4|frames#:Frame count, default 1|first#:First clip frame, default 0|step#:Clip frames per rendered frame, default 1|yaw#:Camera angle around the model in degrees, default 35|pitch#:Camera height angle in degrees, default 8|zoom#:Distance multiple, default 1|turn#:Degrees the camera turns over all frames, default 0|field#:Vertical field of view in degrees, default 30|exposure#:Exposure multiple, default 1|focus#:Height to aim at as a share of the model's height (0 feet, 1 top), default the middle|theme:dark or light studio, default dark|animate:true renders the playing clip|denoise:false skips the denoiser|finishes:match|roughness|metalness|sheen|rrggbb|texture.png|normal.png entries separated by ;" },
+	{ "model_render", "Render the open model offline with Kiln's own path tracer: a studio with a key, fill and rim area light and a seamless floor, game textures, soft shadows, a few bounces of indirect light, an edge-aware denoiser and filmic tone mapping. A .png path writes one still; a .mp4 path or a folder with frames above 1 writes a turntable (turn degrees over the frames) or, with animate, the playing clip frame by frame through Kiln's own H.264 writer. Finishes set roughness, metalness, sheen, tint, an optional PNG texture and an optional tangent-space normal map PNG per material whose path contains the match.", "path!:Output .png, .mp4 or folder|width#:Pixels, default 1920|height#:Pixels, default 1080|samples#:Samples per pixel, default 128|bounces#:Light bounces, default 4|frames#:Frame count, default 1|first#:First clip frame, default 0|step#:Clip frames per rendered frame, default 1|yaw#:Camera angle around the model in degrees, default 35|pitch#:Camera height angle in degrees, default 8|zoom#:Distance multiple, default 1|turn#:Degrees the camera turns over all frames, default 0|field#:Vertical field of view in degrees, default 30|exposure#:Exposure multiple, default 1|focus#:Height to aim at as a share of the model's height (0 feet, 1 top), default the middle|theme:dark or light studio, default dark|animate:true renders the playing clip|denoise:false skips the denoiser|finishes:match|roughness|metalness|sheen|rrggbb|texture.png|normal.png entries separated by ;|camera:Name of a scene camera to render from|cameras:Scene cameras the view flies through over the frames, separated by commas|lights:studio (default), scene or both" },
 	{ "model_clip_file", "Move the playing game clip through SMD, glTF or DMX animation files, picked by the path's extension: export writes every frame of every bone in Source axes (.smd as local positions and Euler angles, .glb as a skeleton of nodes with one translation, rotation and scale channel per bone, .dmx as keyvalues2 with a DmeModel skeleton and a DmeChannelsClip of position and orientation logs); import reads an .smd, .glb or .dmx (keyvalues2 or binary) animation (from Blender or any DCC; glTF LINEAR, STEP and CUBICSPLINE channels and DMX logs are resampled at the clip's frame rate), matches its bones to the clip's skeleton by name, keeps the reference pose on unmatched bones, encodes it with the clip's compression layout and writes <clip>_import.vnmclip_c under a folder.", "op!:export or import|path!:.smd, .glb or .dmx file|folder:Folder for import" },
 	{ "model_body", "Build a new body mesh around the open model's skeleton and import it into a draw call as one undo step, then unwrap its UVs. The description lists shapes on bones, offsets in model units (x forward, y left, z up) from the bone's bind position: auto [scale] fits a capsule to every bone from the current skin; capsule bone x y z bone x y z r0 r1; sphere bone x y z r; box bone x y z hx hy hz round [blend] [frame ux uy uz vx vy vz]; ellipsoid bone x y z rx ry rz [round] [blend] [frame ux uy uz vx vy vz] (frame turns the shape so its own x and y axes point along u and v); ring bone x y z major minor ax ay az stretch; a leading cut subtracts the shape; scale bone factor and drop bone adjust auto shapes; mirror copies later _l/_r shapes to the other side; cell, blend, falloff and smooth tune the mesh. Shapes blend smoothly, the surface is meshed with surface nets and projected onto it, and each vertex is weighted to the bones of its nearest shapes.", "spec!:Path to a .txt description, or lines separated by ;|mesh#:Mesh number, default 0|call#:Draw call, default 0|only:true empties every other draw call first|margin#:UV chart gap, default 0.02" },
 	{ "model_paint", "Paint the texture of one draw call in 3D: every texel of the call's UV layout knows its point on the model, its normal and its bone, so operations work in model units (x forward, y left, z up) from bone bind positions. Lines: fill rrggbb [opacity]; bone rrggbb name... (name* matches a prefix, name+ includes children); sphere rrggbb bone x y z r [soft] [opacity]; box rrggbb bone x y z hx hy hz [soft]; capsule rrggbb bone x y z bone x y z r [soft]; band rrggbb x|y|z low high [soft]; plane rrggbb bone x y z nx ny nz [soft]; pattern stripes|diagonal|hex|dots|chevron|carbon|camo|noise rrggbb scale width [opacity]; grime rrggbb strength scale [rays] [reach]; occlusion strength [rays] [reach] bakes ray-traced ambient occlusion; mask <shape> | mask add|cut|and <shape> | mask invert | mask none limits later operations; mirror on|off repeats shapes on the other side; base [opacity] copies the material's own texture in; tint rrggbb [contrast] [opacity] recolours it and keeps its detail; relief raise depth | relief groove depth | relief noise scale depth | relief pattern kind scale width depth build a height map inside the mask, which becomes the canvas's normal map; size n sets the canvas; save path.png writes the image. The canvas shows in the viewport and in model_render.", "spec!:Path to a .txt description, or lines separated by ;|mesh#:Mesh number, default 0|call#:Draw call, default 0|size#:Canvas size in texels, default 2048|fresh:true starts a new canvas" },
@@ -109,7 +110,12 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_multires", "Multiresolution on one draw call. add keeps the game level as level 0 and subdivides one level at a time up to levels (1 to 4), keeping each level, and leaves you on the top one to sculpt. level switches to another kept level; the level you leave keeps its sculpting, and the switch is one undo step. bake traces the top level down onto level 0's UVs as normal and occlusion maps (as model_bake, nearest-surface mode), ends on level 0, and with a folder writes the PNGs and .vmat and points the draw call at it. clear forgets the levels.", "op!:add, level, bake or clear|mesh#:Mesh for add, default 0|call#:Draw call for add, default 0|levels#:Levels for add, default 2|level#:Level for level|size#:Map size for bake, default 1024|samples#:Occlusion rays for bake, default 48|folder:Folder for bake output|material:Material game path for bake" },
 	{ "model_quad_remesh", "Retopologize one draw call into quads that follow the surface's curvature, as one undo step. The call is voxel-remeshed into a closed quad surface; a four-way cross field is built from the principal curvature direction at every vertex and smoothed over the surface; the vertices are then relaxed so quad edges line up with the field and keep an even length, each step projected exactly back onto the original surface. UVs and skin weights carry over from the nearest original triangle. Reports how well edges follow the field before and after relaxing.", "mesh#:Mesh, default 0|call#:Draw call, default 0|resolution#:Voxel cells across the longest side, default 64|relax#:Relaxation rounds, default 30" },
 	{ "model_shrinkwrap", "Move every vertex of a draw call onto the nearest point of another surface (another draw call of this model or a mesh file), optionally pushed out along that surface's normal, as one undo step; normals are recomputed. Used to fit a low-poly cage or retopology onto a sculpted high-res mesh.", "target!:call <mesh> <call>, or a .fbx, .glb, .obj, .smd or .dmx file|mesh#:Mesh to move, default 0|call#:Draw call to move, default 0|offset#:Distance out along the target's normal, default 0" },
-	{ "model_workspace", "Switch the workspace: Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship. Each workspace keeps its own panel layout, camera, selection mode, gizmo and shading: leaving one stores them, coming back restores them, and a workspace you have not visited starts from its own default panels.", "name!:Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship" }
+	{ "model_workspace", "Switch the workspace: Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship. Each workspace keeps its own panel layout, camera, selection mode, gizmo and shading: leaving one stores them, coming back restores them, and a workspace you have not visited starts from its own default panels.", "name!:Layout, Model, Sculpt, Weights, Rig, Animate, Physics or Ship" },
+	{ "model_project", "Save or open a .kiln project: the model with every edit, its painted canvases with their baked normal detail, PBR materials, scene cameras, lights and objects, and the playing clip with Kiln's own skeleton. A saved project opens to the same state and saves again to the same bytes. Open works with no model open.", "op!:save or open|path!:Path ending in .kiln" },
+	{ "model_material", "Set plain PBR values for every material whose name contains match: base colour, roughness, metallic, sheen and emission. model_render uses them over the material's own values; a painted canvas or texture still gives the colour detail.", "op:set (default), list or clear|match:Part of the material name, like body or graygrid|color:r g b from 0 to 1|roughness#:0 to 1|metallic#:0 to 1|sheen#:0 to 1|emission:r g b light the surface gives off, 0 for none" },
+	{ "model_scene_camera", "Add, move, remove or list named scene cameras in model units (x forward, y left, z up). model_render renders from one with camera, or flies through several with cameras, on a smooth path that passes every camera.", "op:add (default), remove or list|name:Camera name|eye:x y z of the camera|target:x y z it looks at|field#:Vertical field of view in degrees, default 30" },
+	{ "model_scene_light", "Add, move, remove or list square area lights in model units. model_render uses them with lights = scene (instead of the studio lights) or both.", "op:add (default), remove or list|name:Light name|position:x y z of the light|target:x y z it faces|color:r g b, default 1 1 1|power#:Light at the target, default 3|size#:Edge length in units, default 10" },
+	{ "model_scene_object", "Place other models in the scene: a .glb, .gltf, .fbx, .obj, .smd or .dmx file read with Kiln's importers, moved, turned (degrees about x, y, z) and scaled in model units, with its own colour and roughness. Objects render with the model and are saved in the .kiln project with their geometry.", "op:add (default), move, remove or list|name:Object name|path:Mesh file for add|position:x y z|turn:Degrees about x y z|scale#:Default 1|color:r g b, default 0.7 0.7 0.7|roughness#:Default 0.6" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -292,7 +298,7 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 
 	};
 
-	if ( index >= 3 && index != 10 && index != 60 && index != 85 && index != 86 && !model_open ) {
+	if ( index >= 3 && index != 10 && index != 60 && index != 85 && index != 86 && index != 95 && !model_open ) {
 
 		fail ( L"No model is open. Call model_open first." );
 		base::copy_text ( text.text ( ), out, room );
@@ -1550,6 +1556,17 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 			if ( finishes )
 				request.finishes = base::text ( finishes );
 
+			const wchar_t* camera = mcp_args::mcp_text ( args, count, L"camera" );
+			const wchar_t* cameras = mcp_args::mcp_text ( args, count, L"cameras" );
+			const wchar_t* lights = mcp_args::mcp_text ( args, count, L"lights" );
+
+			if ( camera )
+				request.camera = base::text ( camera );
+
+			if ( cameras )
+				request.camera_path = base::text ( cameras );
+
+			request.lights = lights && base::same_text ( lights, L"scene" ) ? 1 : ( lights && base::same_text ( lights, L"both" ) ? 2 : 0 );
 			ok = model_render ( mcp_args::mcp_text ( args, count, L"path" ), request, note );
 
 			if ( !ok )
@@ -2155,6 +2172,104 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				ok = model_quad_remesh ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"resolution", 64.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"relax", 30.0 ) ), note );
 			else
 				ok = model_shrinkwrap ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), mcp_args::mcp_text ( args, count, L"target" ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"offset", 0.0 ) ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 95:
+		case 96:
+		case 97:
+		case 98:
+		case 99: {
+
+			base::writer note;
+			const wchar_t* op = mcp_args::mcp_text ( args, count, L"op" );
+			auto vector = [ & ] ( const wchar_t* key, float* out, int32_t room ) {
+
+				const wchar_t* value = mcp_args::mcp_text ( args, count, key );
+
+				if ( value )
+					parse_floats ( value, out, room );
+
+			};
+			auto name_of = [ & ] ( const wchar_t* key ) {
+
+				const wchar_t* value = mcp_args::mcp_text ( args, count, key );
+
+				return base::text ( value ? value : L"" );
+
+			};
+
+			if ( index == 95 )
+				ok = op && base::same_text ( op, L"open" ) ? model_project_open ( mcp_args::mcp_text ( args, count, L"path" ), note ) : model_project_save ( mcp_args::mcp_text ( args, count, L"path" ), note );
+			else if ( index == 96 ) {
+
+				pbr_material value;
+
+				value.match = name_of ( L"match" );
+				vector ( L"color", value.color, 3 );
+				vector ( L"emission", value.emission, 3 );
+				value.roughness = static_cast < float > ( mcp_args::mcp_number ( args, count, L"roughness", 0.55 ) );
+				value.metallic = static_cast < float > ( mcp_args::mcp_number ( args, count, L"metallic", 0.0 ) );
+				value.sheen = static_cast < float > ( mcp_args::mcp_number ( args, count, L"sheen", 0.0 ) );
+				ok = model_material_set ( op, value, note );
+
+			} else if ( index == 97 ) {
+
+				scene_camera value;
+
+				value.name = name_of ( L"name" );
+				vector ( L"eye", value.eye, 3 );
+				vector ( L"target", value.target, 3 );
+				value.field = static_cast < float > ( mcp_args::mcp_number ( args, count, L"field", 30.0 ) );
+				ok = model_scene_camera ( op, value, note );
+
+			} else if ( index == 98 ) {
+
+				scene_light value;
+
+				value.name = name_of ( L"name" );
+				vector ( L"position", value.position, 3 );
+				vector ( L"target", value.target, 3 );
+				vector ( L"color", value.color, 3 );
+				value.power = static_cast < float > ( mcp_args::mcp_number ( args, count, L"power", 3.0 ) );
+				value.size = static_cast < float > ( mcp_args::mcp_number ( args, count, L"size", 10.0 ) );
+				ok = model_scene_light ( op, value, note );
+
+			} else {
+
+				scene_object value;
+
+				value.name = name_of ( L"name" );
+				value.path = name_of ( L"path" );
+				vector ( L"position", value.position, 3 );
+				vector ( L"turn", value.turn, 3 );
+				vector ( L"color", value.color, 3 );
+				value.scale = static_cast < float > ( mcp_args::mcp_number ( args, count, L"scale", 1.0 ) );
+				value.roughness = static_cast < float > ( mcp_args::mcp_number ( args, count, L"roughness", 0.6 ) );
+
+				if ( op && base::same_text ( op, L"move" ) )
+					for ( const scene_object& item : model_objects )
+						if ( base::same_text ( item.name.get ( ), value.name.get ( ) ) ) {
+
+							if ( !mcp_args::mcp_text ( args, count, L"color" ) )
+								for ( int32_t k = 0; k < 3; k++ )
+									value.color [ k ] = item.color [ k ];
+
+							if ( !mcp_args::mcp_text ( args, count, L"roughness" ) )
+								value.roughness = item.roughness;
+
+						}
+
+				ok = model_scene_object ( op, value, note );
+
+			}
 
 			if ( !ok )
 				fail ( note.text ( ) );

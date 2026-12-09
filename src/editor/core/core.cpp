@@ -87,6 +87,8 @@
 #include "assets/kv3_text/kv3_text.h"
 #include "assets/kv3_writer/kv3_writer.h"
 #include "assets/tests/tests.h"
+#include "editor/shared/disk/disk.h"
+#include "platform/files/files.h"
 
 const plugin::about models::plugin_about = { L"models", L"Model Editor", L"Build and edit Source 2 models, characters, weapons and animations: meshes, materials, skeletons, weights, hitboxes, physics and animation graphs, saved as .vmdl and .vmdl_c.", L"1.0", L"", icons::PERSON };
 
@@ -1088,10 +1090,156 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 				request.denoise = !( base::same_text ( split, L"false" ) || base::same_text ( split, L"0" ) );
 			else if ( base::same_text ( part, L"finishes" ) )
 				request.finishes = base::text ( split );
+			else if ( base::same_text ( part, L"camera" ) )
+				request.camera = base::text ( split );
+			else if ( base::same_text ( part, L"cameras" ) )
+				request.camera_path = base::text ( split );
+			else if ( base::same_text ( part, L"lights" ) )
+				request.lights = base::same_text ( split, L"scene" ) ? 1 : ( base::same_text ( split, L"both" ) ? 2 : 0 );
 
 		}
 
 		model_render ( path, request, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"modelproject" ) && rest ) {
+
+		plugin::words line = { rest };
+		wchar_t op [ 16 ] = { };
+		base::writer note;
+
+		line.next ( op, 16 );
+
+		const wchar_t* target = line.cursor;
+
+		while ( target && *target == L' ' )
+			target++;
+
+		if ( base::same_text ( op, L"open" ) )
+			model_project_open ( target, note );
+		else
+			model_project_save ( target, note );
+
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( ( base::same_text ( word, L"modelmaterial" ) || base::same_text ( word, L"scenecamera" ) || base::same_text ( word, L"scenelight" ) || base::same_text ( word, L"sceneobject" ) ) && rest ) {
+
+		plugin::words line = { rest };
+		wchar_t fields [ 16 ] [ 260 ] = { };
+		float numbers [ 16 ] = { };
+		int32_t given = 0;
+		base::writer note;
+
+		while ( given < 16 && line.next ( fields [ given ], 260 ) ) {
+
+			double value = 0.0;
+
+			if ( base::parse_real ( fields [ given ], value ) )
+				numbers [ given ] = static_cast < float > ( value );
+
+			given++;
+
+		}
+
+		auto has = [ & ] ( int32_t index ) {
+
+			return index < given;
+
+		};
+
+		const wchar_t* op = base::same_text ( fields [ 0 ], L"remove" ) || base::same_text ( fields [ 0 ], L"list" ) || base::same_text ( fields [ 0 ], L"clear" ) || base::same_text ( fields [ 0 ], L"move" ) ? fields [ 0 ] : L"add";
+		int32_t at = base::same_text ( op, L"add" ) ? 0 : 1;
+
+		if ( base::same_text ( word, L"modelmaterial" ) ) {
+
+			pbr_material value;
+
+			value.match = base::text ( fields [ at ] );
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				value.color [ k ] = has ( at + 1 + k ) ? numbers [ at + 1 + k ] : 1.0f;
+				value.emission [ k ] = has ( at + 6 + k ) ? numbers [ at + 6 + k ] : 0.0f;
+
+			}
+
+			value.roughness = has ( at + 4 ) ? numbers [ at + 4 ] : 0.55f;
+			value.metallic = has ( at + 5 ) ? numbers [ at + 5 ] : 0.0f;
+			model_material_set ( base::same_text ( op, L"add" ) ? L"set" : op, value, note );
+
+		} else if ( base::same_text ( word, L"scenecamera" ) ) {
+
+			scene_camera value;
+
+			value.name = base::text ( fields [ at ] );
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				value.eye [ k ] = numbers [ at + 1 + k ];
+				value.target [ k ] = numbers [ at + 4 + k ];
+
+			}
+
+			value.field = has ( at + 7 ) ? numbers [ at + 7 ] : 30.0f;
+			model_scene_camera ( op, value, note );
+
+		} else if ( base::same_text ( word, L"scenelight" ) ) {
+
+			scene_light value;
+
+			value.name = base::text ( fields [ at ] );
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				value.position [ k ] = numbers [ at + 1 + k ];
+				value.target [ k ] = numbers [ at + 4 + k ];
+
+			}
+
+			value.power = has ( at + 7 ) ? numbers [ at + 7 ] : 3.0f;
+			value.size = has ( at + 8 ) ? numbers [ at + 8 ] : 10.0f;
+			model_scene_light ( op, value, note );
+
+		} else {
+
+			scene_object value;
+			bool adding = base::same_text ( op, L"add" );
+			int32_t first = adding ? at + 2 : at + 1;
+
+			value.name = base::text ( fields [ at ] );
+			value.path = base::text ( adding ? fields [ at + 1 ] : L"" );
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				value.position [ k ] = numbers [ first + k ];
+				value.turn [ k ] = numbers [ first + 3 + k ];
+
+			}
+
+			value.scale = has ( first + 6 ) ? numbers [ first + 6 ] : 1.0f;
+
+			for ( const scene_object& item : model_objects )
+				if ( !adding && base::same_text ( item.name.get ( ), value.name.get ( ) ) ) {
+
+					for ( int32_t k = 0; k < 3; k++ )
+						value.color [ k ] = item.color [ k ];
+
+					value.roughness = item.roughness;
+
+				}
+
+			model_scene_object ( op, value, note );
+
+		}
+
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -2632,6 +2780,74 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		verify ( empty_ok, L"model_new_empty starts a model over MCP when no model is open" );
 		model_open = model_open || was_open;
+
+	}
+
+	{
+
+		wchar_t temp [ 400 ] = { };
+		int32_t temp_length = platform::environment ( L"TEMP", temp, 360 );
+
+		if ( temp_length <= 0 )
+			base::copy_text ( L"/tmp", temp, 400 );
+
+		base::writer project_a;
+		base::writer project_b;
+		base::writer mesh_file;
+		base::writer note;
+
+		project_a.add ( temp ).add ( L"/kiln_self_test_a.kiln" );
+		project_b.add ( temp ).add ( L"/kiln_self_test_b.kiln" );
+		mesh_file.add ( temp ).add ( L"/kiln_self_test_object.obj" );
+
+		bool built = model_new_empty ( L"box", 16.0f, L"models/kiln/self_test_scene.vmdl", nullptr, note ) && model_paint ( L"size 64;fill e07b39;sphere ffffff model 0 0 8 4", 0, 0, 64, true, note ) && model_export_file ( mesh_file.text ( ), note );
+		pbr_material metal;
+		scene_camera front;
+		scene_camera side;
+		scene_light lamp;
+		scene_object copy;
+
+		metal.match = base::text ( L"graygrid" );
+		metal.metallic = 1.0f;
+		metal.roughness = 0.2f;
+		front.name = base::text ( L"front" );
+		front.eye [ 0 ] = 60.0f;
+		front.target [ 2 ] = 8.0f;
+		side.name = base::text ( L"side" );
+		side.eye [ 1 ] = 60.0f;
+		side.eye [ 2 ] = 20.0f;
+		side.field = 40.0f;
+		lamp.name = base::text ( L"key" );
+		lamp.position [ 0 ] = 40.0f;
+		lamp.position [ 2 ] = 40.0f;
+		copy.name = base::text ( L"copy" );
+		copy.path = base::text ( mesh_file.text ( ) );
+		copy.position [ 0 ] = 30.0f;
+		copy.turn [ 2 ] = 45.0f;
+
+		bool placed = built && model_material_set ( L"set", metal, note ) && model_scene_camera ( L"add", front, note ) && model_scene_camera ( L"add", side, note ) && model_scene_light ( L"add", lamp, note ) && model_scene_object ( L"add", copy, note ) && model_objects.count ( ) == 1 && model_objects [ 0 ].triangles.count ( ) >= 36;
+		base::list < uint8_t > first_bytes;
+		base::list < uint8_t > second_bytes;
+		bool round_trip = placed && model_project_save ( project_a.text ( ), note ) && model_project_open ( project_a.text ( ), note ) && model_project_save ( project_b.text ( ), note ) && disk::read_bytes_from_disk ( project_a.text ( ), first_bytes ) && disk::read_bytes_from_disk ( project_b.text ( ), second_bytes ) && first_bytes.count ( ) == second_bytes.count ( ) && model_canvases.count ( ) == 1 && model_pbr.count ( ) == 1 && model_cameras.count ( ) == 2 && model_lights.count ( ) == 1 && model_objects.count ( ) == 1;
+
+		for ( int32_t i = 0; round_trip && i < first_bytes.count ( ); i++ )
+			round_trip = first_bytes [ static_cast < size_t > ( i ) ] == second_bytes [ static_cast < size_t > ( i ) ];
+
+		verify ( round_trip, L"a .kiln project with a painted canvas, a PBR material, cameras, a light and a placed object saves, opens and saves again to the same bytes" );
+
+		studio_request request;
+		render::trace_camera start;
+		render::trace_camera finish;
+
+		request.camera_path = base::text ( L"front,side" );
+
+		bool flown = model_camera_at ( request, 0, 10, start ) && model_camera_at ( request, 9, 10, finish ) && math::abs ( start.eye [ 0 ] - 60.0f ) < 1e-3f && math::abs ( finish.eye [ 1 ] - 60.0f ) < 1e-3f && math::abs ( finish.field - math::radians ( 40.0f ) ) < 1e-4f;
+
+		verify ( flown, L"a camera path starts on its first scene camera and ends on its last" );
+
+		platform::remove_file ( project_a.text ( ) );
+		platform::remove_file ( project_b.text ( ) );
+		platform::remove_file ( mesh_file.text ( ) );
 
 	}
 

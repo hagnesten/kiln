@@ -109,6 +109,7 @@ SOURCES = \
 	src/assets/unity/unity.cpp \
 	src/assets/uv_angle/uv_angle.cpp \
 	src/assets/uv_unwrap/uv_unwrap.cpp \
+	src/assets/vertex_compact/vertex_compact.cpp \
 	src/assets/vmat/vmat.cpp \
 	src/assets/vmdl/vmdl.cpp \
 	src/assets/vpk/vpk.cpp \
@@ -242,10 +243,12 @@ SOURCES = \
 	src/editor/tools/panes/panes.cpp \
 	src/editor/tools/physmesh/physmesh.cpp \
 	src/editor/tools/presets/presets.cpp \
+	src/editor/tools/project/project.cpp \
 	src/editor/tools/remesh/remesh.cpp \
 	src/editor/tools/retarget/retarget.cpp \
 	src/editor/tools/retopo/retopo.cpp \
 	src/editor/tools/save/save.cpp \
+	src/editor/tools/scene/scene.cpp \
 	src/editor/tools/sculpt/sculpt.cpp \
 	src/editor/tools/selection/selection.cpp \
 	src/editor/tools/skeleton/skeleton.cpp \
@@ -421,6 +424,7 @@ HEADERS = \
 	src/assets/unity/unity.h \
 	src/assets/uv_angle/uv_angle.h \
 	src/assets/uv_unwrap/uv_unwrap.h \
+	src/assets/vertex_compact/vertex_compact.h \
 	src/assets/vmat/vmat.h \
 	src/assets/vmdl/vmdl.h \
 	src/assets/vpk/vpk.h \
@@ -519,6 +523,7 @@ HEADERS = \
 	src/editor/shared/local_archive/local_archive.h \
 	src/editor/shared/mcp_args/mcp_args.h \
 	src/editor/shared/model_scene/model_scene.h \
+	src/editor/shared/scene_types/scene_types.h \
 	src/editor/shared/services/services.h \
 	src/editor/shared/stage/stage.h \
 	src/editor/tools/animation/animation.h \
@@ -562,10 +567,12 @@ HEADERS = \
 	src/editor/tools/panes/panes.h \
 	src/editor/tools/physmesh/physmesh.h \
 	src/editor/tools/presets/presets.h \
+	src/editor/tools/project/project.h \
 	src/editor/tools/remesh/remesh.h \
 	src/editor/tools/retarget/retarget.h \
 	src/editor/tools/retopo/retopo.h \
 	src/editor/tools/save/save.h \
+	src/editor/tools/scene/scene.h \
 	src/editor/tools/sculpt/sculpt.h \
 	src/editor/tools/selection/selection.h \
 	src/editor/tools/skeleton/skeleton.h \

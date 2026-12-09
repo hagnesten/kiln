@@ -118,6 +118,7 @@
     <ClCompile Include="src\assets\unity\unity.cpp" />
     <ClCompile Include="src\assets\uv_angle\uv_angle.cpp" />
     <ClCompile Include="src\assets\uv_unwrap\uv_unwrap.cpp" />
+    <ClCompile Include="src\assets\vertex_compact\vertex_compact.cpp" />
     <ClCompile Include="src\assets\vmat\vmat.cpp" />
     <ClCompile Include="src\assets\vmdl\vmdl.cpp" />
     <ClCompile Include="src\assets\vpk\vpk.cpp" />
@@ -251,10 +252,12 @@
     <ClCompile Include="src\editor\tools\panes\panes.cpp" />
     <ClCompile Include="src\editor\tools\physmesh\physmesh.cpp" />
     <ClCompile Include="src\editor\tools\presets\presets.cpp" />
+    <ClCompile Include="src\editor\tools\project\project.cpp" />
     <ClCompile Include="src\editor\tools\remesh\remesh.cpp" />
     <ClCompile Include="src\editor\tools\retarget\retarget.cpp" />
     <ClCompile Include="src\editor\tools\retopo\retopo.cpp" />
     <ClCompile Include="src\editor\tools\save\save.cpp" />
+    <ClCompile Include="src\editor\tools\scene\scene.cpp" />
     <ClCompile Include="src\editor\tools\sculpt\sculpt.cpp" />
     <ClCompile Include="src\editor\tools\selection\selection.cpp" />
     <ClCompile Include="src\editor\tools\skeleton\skeleton.cpp" />
@@ -430,6 +433,7 @@
     <ClInclude Include="src\assets\unity\unity.h" />
     <ClInclude Include="src\assets\uv_angle\uv_angle.h" />
     <ClInclude Include="src\assets\uv_unwrap\uv_unwrap.h" />
+    <ClInclude Include="src\assets\vertex_compact\vertex_compact.h" />
     <ClInclude Include="src\assets\vmat\vmat.h" />
     <ClInclude Include="src\assets\vmdl\vmdl.h" />
     <ClInclude Include="src\assets\vpk\vpk.h" />
@@ -528,6 +532,7 @@
     <ClInclude Include="src\editor\shared\local_archive\local_archive.h" />
     <ClInclude Include="src\editor\shared\mcp_args\mcp_args.h" />
     <ClInclude Include="src\editor\shared\model_scene\model_scene.h" />
+    <ClInclude Include="src\editor\shared\scene_types\scene_types.h" />
     <ClInclude Include="src\editor\shared\services\services.h" />
     <ClInclude Include="src\editor\shared\stage\stage.h" />
     <ClInclude Include="src\editor\tools\animation\animation.h" />
@@ -571,10 +576,12 @@
     <ClInclude Include="src\editor\tools\panes\panes.h" />
     <ClInclude Include="src\editor\tools\physmesh\physmesh.h" />
     <ClInclude Include="src\editor\tools\presets\presets.h" />
+    <ClInclude Include="src\editor\tools\project\project.h" />
     <ClInclude Include="src\editor\tools\remesh\remesh.h" />
     <ClInclude Include="src\editor\tools\retarget\retarget.h" />
     <ClInclude Include="src\editor\tools\retopo\retopo.h" />
     <ClInclude Include="src\editor\tools\save\save.h" />
+    <ClInclude Include="src\editor\tools\scene\scene.h" />
     <ClInclude Include="src\editor\tools\sculpt\sculpt.h" />
     <ClInclude Include="src\editor\tools\selection\selection.h" />
     <ClInclude Include="src\editor\tools\skeleton\skeleton.h" />

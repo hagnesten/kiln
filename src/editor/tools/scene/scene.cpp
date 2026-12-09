@@ -1,0 +1,488 @@
+#include "editor/tools/scene/scene.h"
+#include "editor/tools/importer/importer.h"
+#include "editor/tools/studio/studio.h"
+#include "render/trace/bvh/bvh.h"
+#include "base/math/math.h"
+#include "base/strings/strings.h"
+
+void models::turn_scene_point ( const float* turn, const float* in, float* out ) {
+
+	float p [ 3 ] = { in [ 0 ], in [ 1 ], in [ 2 ] };
+
+	for ( int32_t axis = 0; axis < 3; axis++ ) {
+
+		if ( turn [ axis ] == 0.0f )
+			continue;
+
+		float sine = 0.0f;
+		float cosine = 1.0f;
+
+		math::sin_cos ( math::radians ( turn [ axis ] ), sine, cosine );
+
+		int32_t a = ( axis + 1 ) % 3;
+		int32_t b = ( axis + 2 ) % 3;
+		float pa = p [ a ] * cosine - p [ b ] * sine;
+		float pb = p [ a ] * sine + p [ b ] * cosine;
+
+		p [ a ] = pa;
+		p [ b ] = pb;
+
+	}
+
+	for ( int32_t k = 0; k < 3; k++ )
+		out [ k ] = p [ k ];
+
+}
+
+void models::place_scene_point ( const scene_object& object, const float* in, float* out ) {
+
+	float scaled [ 3 ] = { in [ 0 ] * object.scale, in [ 1 ] * object.scale, in [ 2 ] * object.scale };
+
+	turn_scene_point ( object.turn, scaled, out );
+
+	for ( int32_t k = 0; k < 3; k++ )
+		out [ k ] += object.position [ k ];
+
+}
+
+void models::catmull_rom ( const float* a, const float* b, const float* c, const float* d, float t, int32_t count, float* out ) {
+
+	float t2 = t * t;
+	float t3 = t2 * t;
+
+	for ( int32_t k = 0; k < count; k++ )
+		out [ k ] = 0.5f * ( 2.0f * b [ k ] + ( -a [ k ] + c [ k ] ) * t + ( 2.0f * a [ k ] - 5.0f * b [ k ] + 4.0f * c [ k ] - d [ k ] ) * t2 + ( -a [ k ] + 3.0f * b [ k ] - 3.0f * c [ k ] + d [ k ] ) * t3 );
+
+}
+
+int32_t models::find_scene_name ( const wchar_t* name, const base::list < scene_camera >& cameras ) {
+
+	for ( int32_t i = 0; name && i < cameras.count ( ); i++ )
+		if ( base::same_text ( cameras [ static_cast < size_t > ( i ) ].name.get ( ), name ) )
+			return i;
+
+	return -1;
+
+}
+
+bool models::editor::model_material_set ( const wchar_t* op, const pbr_material& value, base::writer& note ) {
+
+	if ( op && base::same_text ( op, L"clear" ) ) {
+
+		model_pbr.clear ( );
+		note.add ( L"Materials cleared" );
+
+		return true;
+
+	}
+
+	if ( op && base::same_text ( op, L"list" ) ) {
+
+		note.add ( L"Materials " ).number ( model_pbr.count ( ) );
+
+		for ( const pbr_material& item : model_pbr )
+			note.add ( L"\n" ).add ( item.match.get ( ) ).add ( L" colour " ).fixed ( item.color [ 0 ], 3 ).add ( L" " ).fixed ( item.color [ 1 ], 3 ).add ( L" " ).fixed ( item.color [ 2 ], 3 ).add ( L" roughness " ).fixed ( item.roughness, 2 ).add ( L" metallic " ).fixed ( item.metallic, 2 ).add ( L" emission " ).fixed ( item.emission [ 0 ], 2 ).add ( L" " ).fixed ( item.emission [ 1 ], 2 ).add ( L" " ).fixed ( item.emission [ 2 ], 2 );
+
+		return true;
+
+	}
+
+	if ( value.match.empty ( ) || model_pbr.count ( ) >= scene_item_limit ) {
+
+		note.add ( L"Give the part of a material name to match." );
+
+		return false;
+
+	}
+
+	for ( pbr_material& item : model_pbr )
+		if ( base::same_text ( item.match.get ( ), value.match.get ( ) ) ) {
+
+			item = value;
+			note.add ( L"Material " ).add ( value.match.get ( ) ).add ( L" updated" );
+			redraw ( 2 );
+
+			return true;
+
+		}
+
+	model_pbr.push ( value );
+	note.add ( L"Material " ).add ( value.match.get ( ) ).add ( L" set: roughness " ).fixed ( value.roughness, 2 ).add ( L", metallic " ).fixed ( value.metallic, 2 );
+	redraw ( 2 );
+
+	return true;
+
+}
+
+bool models::editor::model_scene_camera ( const wchar_t* op, const scene_camera& value, base::writer& note ) {
+
+	int32_t found = find_scene_name ( value.name.get ( ), model_cameras );
+
+	if ( op && base::same_text ( op, L"list" ) ) {
+
+		note.add ( L"Cameras " ).number ( model_cameras.count ( ) );
+
+		for ( const scene_camera& item : model_cameras )
+			note.add ( L"\n" ).add ( item.name.get ( ) ).add ( L" eye " ).fixed ( item.eye [ 0 ], 2 ).add ( L" " ).fixed ( item.eye [ 1 ], 2 ).add ( L" " ).fixed ( item.eye [ 2 ], 2 ).add ( L" target " ).fixed ( item.target [ 0 ], 2 ).add ( L" " ).fixed ( item.target [ 1 ], 2 ).add ( L" " ).fixed ( item.target [ 2 ], 2 ).add ( L" field " ).fixed ( item.field, 1 );
+
+		return true;
+
+	}
+
+	if ( op && base::same_text ( op, L"remove" ) ) {
+
+		if ( found < 0 ) {
+
+			note.add ( L"No camera named " ).add ( value.name.get ( ) );
+
+			return false;
+
+		}
+
+		model_cameras.remove_at ( static_cast < size_t > ( found ) );
+		note.add ( L"Camera removed" );
+
+		return true;
+
+	}
+
+	if ( value.name.empty ( ) || ( found < 0 && model_cameras.count ( ) >= scene_item_limit ) || !( value.field > 1.0f && value.field < 170.0f ) ) {
+
+		note.add ( L"A camera needs a name, an eye and a target in model units, and a field of view in degrees." );
+
+		return false;
+
+	}
+
+	if ( found >= 0 )
+		model_cameras [ static_cast < size_t > ( found ) ] = value;
+	else
+		model_cameras.push ( value );
+
+	note.add ( L"Camera " ).add ( value.name.get ( ) ).add ( found >= 0 ? L" moved" : L" added" );
+
+	return true;
+
+}
+
+bool models::editor::model_scene_light ( const wchar_t* op, const scene_light& value, base::writer& note ) {
+
+	int32_t found = -1;
+
+	for ( int32_t i = 0; i < model_lights.count ( ); i++ )
+		if ( base::same_text ( model_lights [ static_cast < size_t > ( i ) ].name.get ( ), value.name.get ( ) ) )
+			found = i;
+
+	if ( op && base::same_text ( op, L"list" ) ) {
+
+		note.add ( L"Lights " ).number ( model_lights.count ( ) );
+
+		for ( const scene_light& item : model_lights )
+			note.add ( L"\n" ).add ( item.name.get ( ) ).add ( L" at " ).fixed ( item.position [ 0 ], 2 ).add ( L" " ).fixed ( item.position [ 1 ], 2 ).add ( L" " ).fixed ( item.position [ 2 ], 2 ).add ( L" power " ).fixed ( item.power, 2 ).add ( L" size " ).fixed ( item.size, 2 );
+
+		return true;
+
+	}
+
+	if ( op && base::same_text ( op, L"remove" ) ) {
+
+		if ( found < 0 ) {
+
+			note.add ( L"No light named " ).add ( value.name.get ( ) );
+
+			return false;
+
+		}
+
+		model_lights.remove_at ( static_cast < size_t > ( found ) );
+		note.add ( L"Light removed" );
+
+		return true;
+
+	}
+
+	if ( value.name.empty ( ) || ( found < 0 && model_lights.count ( ) >= scene_item_limit ) || !( value.power > 0.0f ) || !( value.size > 0.0f ) ) {
+
+		note.add ( L"A light needs a name, a position and target in model units, a power above 0 and a size above 0." );
+
+		return false;
+
+	}
+
+	if ( found >= 0 )
+		model_lights [ static_cast < size_t > ( found ) ] = value;
+	else
+		model_lights.push ( value );
+
+	note.add ( L"Light " ).add ( value.name.get ( ) ).add ( found >= 0 ? L" moved" : L" added" );
+
+	return true;
+
+}
+
+bool models::editor::model_scene_object ( const wchar_t* op, const scene_object& value, base::writer& note ) {
+
+	int32_t found = -1;
+
+	for ( int32_t i = 0; i < model_objects.count ( ); i++ )
+		if ( base::same_text ( model_objects [ static_cast < size_t > ( i ) ].name.get ( ), value.name.get ( ) ) )
+			found = i;
+
+	if ( op && base::same_text ( op, L"list" ) ) {
+
+		note.add ( L"Objects " ).number ( model_objects.count ( ) );
+
+		for ( const scene_object& item : model_objects )
+			note.add ( L"\n" ).add ( item.name.get ( ) ).add ( L" from " ).add ( item.path.get ( ) ).add ( L", " ).number ( item.triangles.count ( ) / 3 ).add ( L" triangles at " ).fixed ( item.position [ 0 ], 2 ).add ( L" " ).fixed ( item.position [ 1 ], 2 ).add ( L" " ).fixed ( item.position [ 2 ], 2 );
+
+		return true;
+
+	}
+
+	if ( op && base::same_text ( op, L"remove" ) ) {
+
+		if ( found < 0 ) {
+
+			note.add ( L"No object named " ).add ( value.name.get ( ) );
+
+			return false;
+
+		}
+
+		model_objects.remove_at ( static_cast < size_t > ( found ) );
+		note.add ( L"Object removed" );
+		redraw ( 2 );
+
+		return true;
+
+	}
+
+	if ( op && base::same_text ( op, L"move" ) ) {
+
+		if ( found < 0 ) {
+
+			note.add ( L"No object named " ).add ( value.name.get ( ) );
+
+			return false;
+
+		}
+
+		scene_object& item = model_objects [ static_cast < size_t > ( found ) ];
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			item.position [ k ] = value.position [ k ];
+			item.turn [ k ] = value.turn [ k ];
+			item.color [ k ] = value.color [ k ];
+
+		}
+
+		item.scale = value.scale;
+		item.roughness = value.roughness;
+		note.add ( L"Object " ).add ( value.name.get ( ) ).add ( L" moved" );
+		redraw ( 2 );
+
+		return true;
+
+	}
+
+	if ( value.name.empty ( ) || value.path.empty ( ) || ( found < 0 && model_objects.count ( ) >= scene_item_limit ) || !( value.scale > 0.0f ) ) {
+
+		note.add ( L"An object needs a name, a .glb, .gltf, .fbx, .obj, .smd or .dmx path and a scale above 0." );
+
+		return false;
+
+	}
+
+	assets::import_mesh source;
+	base::text problem;
+
+	if ( !read_import_file ( value.path.get ( ), source, problem ) ) {
+
+		note.add ( L"The object could not be read: " ).add ( problem.get ( ) ? problem.get ( ) : L"unknown file" );
+
+		return false;
+
+	}
+
+	scene_object made = value;
+	int32_t count = source.positions.count ( ) / 3;
+
+	made.positions = source.positions;
+	made.triangles = source.triangles;
+	made.uvs = source.uvs.count ( ) == count * 2 ? source.uvs : base::list < float > ( );
+	made.normals = source.normals.count ( ) == count * 3 ? source.normals : base::list < float > ( );
+
+	if ( made.normals.empty ( ) ) {
+
+		made.normals.fill ( static_cast < size_t > ( count ) * 3, 0.0f );
+
+		for ( int32_t t = 0; t + 2 < made.triangles.count ( ); t += 3 ) {
+
+			uint32_t index [ 3 ] = { made.triangles [ static_cast < size_t > ( t ) ], made.triangles [ static_cast < size_t > ( t + 1 ) ], made.triangles [ static_cast < size_t > ( t + 2 ) ] };
+
+			if ( index [ 0 ] >= static_cast < uint32_t > ( count ) || index [ 1 ] >= static_cast < uint32_t > ( count ) || index [ 2 ] >= static_cast < uint32_t > ( count ) )
+				continue;
+
+			const float* a = made.positions.data ( ) + index [ 0 ] * 3;
+			const float* b = made.positions.data ( ) + index [ 1 ] * 3;
+			const float* c = made.positions.data ( ) + index [ 2 ] * 3;
+			math::vec3 face = math::cross ( math::vec3 ( b [ 0 ] - a [ 0 ], b [ 1 ] - a [ 1 ], b [ 2 ] - a [ 2 ] ), math::vec3 ( c [ 0 ] - a [ 0 ], c [ 1 ] - a [ 1 ], c [ 2 ] - a [ 2 ] ) );
+
+			for ( uint32_t corner : index ) {
+
+				made.normals [ corner * 3 ] += face.x;
+				made.normals [ corner * 3 + 1 ] += face.y;
+				made.normals [ corner * 3 + 2 ] += face.z;
+
+			}
+
+		}
+
+	}
+
+	if ( found >= 0 )
+		model_objects [ static_cast < size_t > ( found ) ] = static_cast < scene_object&& > ( made );
+	else
+		model_objects.push ( static_cast < scene_object&& > ( made ) );
+
+	note.add ( L"Object " ).add ( value.name.get ( ) ).add ( L" placed: " ).number ( count ).add ( L" vertices, " ).number ( source.triangles.count ( ) / 3 ).add ( L" triangles" );
+	redraw ( 2 );
+
+	return true;
+
+}
+
+void models::editor::model_trace_objects ( render::trace_scene& scene ) {
+
+	for ( int32_t o = 0; o < model_objects.count ( ) && model_object_material_base >= 0; o++ ) {
+
+		const scene_object& object = model_objects [ static_cast < size_t > ( o ) ];
+		uint32_t first = static_cast < uint32_t > ( scene.positions.count ( ) / 3 );
+		int32_t count = object.positions.count ( ) / 3;
+		bool textured = object.uvs.count ( ) == count * 2;
+
+		for ( int32_t v = 0; v < count; v++ ) {
+
+			float placed [ 3 ];
+			float turned [ 3 ];
+			const float* normal = object.normals.data ( ) + static_cast < size_t > ( v ) * 3;
+			float length = math::sqrt ( normal [ 0 ] * normal [ 0 ] + normal [ 1 ] * normal [ 1 ] + normal [ 2 ] * normal [ 2 ] );
+			float unit [ 3 ] = { length > 1e-12f ? normal [ 0 ] / length : 0.0f, length > 1e-12f ? normal [ 1 ] / length : 0.0f, length > 1e-12f ? normal [ 2 ] / length : 1.0f };
+
+			place_scene_point ( object, object.positions.data ( ) + static_cast < size_t > ( v ) * 3, placed );
+			turn_scene_point ( object.turn, unit, turned );
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				scene.positions.push ( placed [ k ] );
+				scene.normals.push ( turned [ k ] );
+
+			}
+
+			scene.uvs.push ( textured ? object.uvs [ static_cast < size_t > ( v ) * 2 ] : 0.0f );
+			scene.uvs.push ( textured ? object.uvs [ static_cast < size_t > ( v ) * 2 + 1 ] : 0.0f );
+
+		}
+
+		for ( int32_t t = 0; t + 2 < object.triangles.count ( ); t += 3 ) {
+
+			uint32_t a = object.triangles [ static_cast < size_t > ( t ) ];
+			uint32_t b = object.triangles [ static_cast < size_t > ( t + 1 ) ];
+			uint32_t c = object.triangles [ static_cast < size_t > ( t + 2 ) ];
+
+			if ( a >= static_cast < uint32_t > ( count ) || b >= static_cast < uint32_t > ( count ) || c >= static_cast < uint32_t > ( count ) || a == b || b == c || a == c )
+				continue;
+
+			scene.indices.push ( first + a );
+			scene.indices.push ( first + b );
+			scene.indices.push ( first + c );
+			scene.triangle_materials.push ( model_object_material_base + o );
+
+		}
+
+	}
+
+}
+
+bool models::editor::model_camera_at ( const studio_request& request, int32_t frame, int32_t frames, render::trace_camera& camera ) {
+
+	base::list < int32_t > stops;
+
+	if ( !request.camera_path.empty ( ) ) {
+
+		base::writer word;
+
+		for ( const wchar_t* at = request.camera_path.get ( ); ; at++ ) {
+
+			if ( !*at || *at == L',' || *at == L' ' || *at == L';' ) {
+
+				int32_t found = word.size ( ) ? find_scene_name ( word.text ( ), model_cameras ) : -1;
+
+				if ( found >= 0 )
+					stops.push ( found );
+
+				word.clear ( );
+
+				if ( !*at )
+					break;
+
+				continue;
+
+			}
+
+			word.add ( *at );
+
+		}
+
+	} else if ( !request.camera.empty ( ) ) {
+
+		int32_t found = find_scene_name ( request.camera.get ( ), model_cameras );
+
+		if ( found >= 0 )
+			stops.push ( found );
+
+	}
+
+	if ( stops.empty ( ) )
+		return false;
+
+	float t = frames > 1 ? static_cast < float > ( frame ) / static_cast < float > ( frames - 1 ) : 0.0f;
+	float along = t * static_cast < float > ( stops.count ( ) - 1 );
+	int32_t segment = base::clamp ( static_cast < int32_t > ( math::floor ( along ) ), 0, base::max ( stops.count ( ) - 2, 0 ) );
+	float local = stops.count ( ) > 1 ? along - static_cast < float > ( segment ) : 0.0f;
+	auto stop = [ & ] ( int32_t index ) -> const scene_camera& {
+
+		return model_cameras [ static_cast < size_t > ( stops [ static_cast < size_t > ( base::clamp ( index, 0, stops.count ( ) - 1 ) ) ] ) ];
+
+	};
+
+	const scene_camera& a = stop ( segment - 1 );
+	const scene_camera& b = stop ( segment );
+	const scene_camera& c = stop ( segment + 1 );
+	const scene_camera& d = stop ( segment + 2 );
+	float fields [ 4 ] = { a.field, b.field, c.field, d.field };
+	float field = 0.0f;
+
+	camera = render::trace_camera ( );
+	catmull_rom ( a.eye, b.eye, c.eye, d.eye, local, 3, camera.eye );
+	catmull_rom ( a.target, b.target, c.target, d.target, local, 3, camera.target );
+	catmull_rom ( fields, fields + 1, fields + 2, fields + 3, local, 1, &field );
+	camera.field = math::radians ( base::clamp ( field, 5.0f, 120.0f ) );
+
+	return true;
+
+}
+
+void models::editor::model_scene_lights ( const studio_request& request, render::trace_scene& scene ) {
+
+	if ( request.lights <= 0 || model_lights.empty ( ) )
+		return;
+
+	if ( request.lights == 1 )
+		scene.lights.clear ( );
+
+	for ( const scene_light& light : model_lights )
+		studio_light ( scene, light.target, light.position, light.size, light.size, light.color, light.power );
+
+}

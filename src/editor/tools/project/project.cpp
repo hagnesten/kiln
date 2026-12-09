@@ -1,0 +1,494 @@
+#include "editor/tools/project/project.h"
+#include "editor/tools/paint/paint.h"
+#include "editor/tools/game_clips/game_clips.h"
+#include "editor/shared/disk/disk.h"
+#include "assets/kv3/kv3.h"
+#include "assets/kv3_writer/kv3_writer.h"
+#include "assets/kv3_text/kv3_text.h"
+#include "assets/nm_build/nm_build.h"
+#include "base/strings/strings.h"
+
+int32_t models::project_add ( assets::kv3_tree& tree, int32_t parent, assets::kv3_kind kind, const wchar_t* key ) {
+
+	return assets::tree_add ( tree, parent, -1, kind, key );
+
+}
+
+void models::project_number ( assets::kv3_tree& tree, int32_t parent, const wchar_t* key, double value ) {
+
+	assets::tree_set_number ( tree, project_add ( tree, parent, assets::kv3_kind::REAL, key ), value );
+
+}
+
+void models::project_text ( assets::kv3_tree& tree, int32_t parent, const wchar_t* key, const wchar_t* value ) {
+
+	assets::tree_set_string ( tree, project_add ( tree, parent, assets::kv3_kind::STRING, key ), value ? value : L"" );
+
+}
+
+void models::project_vector ( assets::kv3_tree& tree, int32_t parent, const wchar_t* key, const float* values, int32_t count ) {
+
+	int32_t list = project_add ( tree, parent, assets::kv3_kind::ARRAY, key );
+
+	for ( int32_t k = 0; k < count; k++ )
+		assets::tree_set_number ( tree, project_add ( tree, list, assets::kv3_kind::REAL, nullptr ), static_cast < double > ( values [ k ] ) );
+
+}
+
+void models::project_floats ( assets::kv3_tree& tree, int32_t parent, const wchar_t* key, const base::list < float >& values ) {
+
+	base::list < uint8_t >& blob = tree.items [ static_cast < size_t > ( project_add ( tree, parent, assets::kv3_kind::BLOB, key ) ) ].blob;
+
+	blob.resize ( values.size ( ) * 4 );
+
+	for ( size_t i = 0; i < values.size ( ); i++ )
+		for ( int32_t b = 0; b < 4; b++ )
+			blob [ i * 4 + static_cast < size_t > ( b ) ] = reinterpret_cast < const uint8_t* > ( &values [ i ] ) [ b ];
+
+}
+
+void models::project_bytes ( assets::kv3_tree& tree, int32_t parent, const wchar_t* key, const base::list < uint8_t >& values ) {
+
+	tree.items [ static_cast < size_t > ( project_add ( tree, parent, assets::kv3_kind::BLOB, key ) ) ].blob = values;
+
+}
+
+void models::project_indices ( assets::kv3_tree& tree, int32_t parent, const wchar_t* key, const base::list < uint32_t >& values ) {
+
+	base::list < uint8_t >& blob = tree.items [ static_cast < size_t > ( project_add ( tree, parent, assets::kv3_kind::BLOB, key ) ) ].blob;
+
+	blob.resize ( values.size ( ) * 4 );
+
+	for ( size_t i = 0; i < values.size ( ); i++ )
+		for ( int32_t b = 0; b < 4; b++ )
+			blob [ i * 4 + static_cast < size_t > ( b ) ] = static_cast < uint8_t > ( values [ i ] >> ( b * 8 ) );
+
+}
+
+void models::read_project_vector ( const assets::kv3_tree& tree, int32_t parent, const wchar_t* key, float* out, int32_t count ) {
+
+	int32_t list = assets::tree_child ( tree, parent, key );
+
+	for ( int32_t k = 0; list >= 0 && k < count && k < tree.items [ static_cast < size_t > ( list ) ].children.count ( ); k++ ) {
+
+		const assets::kv3_item& item = tree.items [ static_cast < size_t > ( tree.items [ static_cast < size_t > ( list ) ].children [ static_cast < size_t > ( k ) ] ) ];
+
+		out [ k ] = static_cast < float > ( item.kind == assets::kv3_kind::REAL ? item.real : static_cast < double > ( item.integer ) );
+
+	}
+
+}
+
+const base::list < uint8_t >* models::read_project_bytes ( const assets::kv3_tree& tree, int32_t parent, const wchar_t* key ) {
+
+	int32_t item = assets::tree_child ( tree, parent, key );
+
+	return item >= 0 && tree.items [ static_cast < size_t > ( item ) ].kind == assets::kv3_kind::BLOB ? &tree.items [ static_cast < size_t > ( item ) ].blob : nullptr;
+
+}
+
+void models::read_project_floats ( const assets::kv3_tree& tree, int32_t parent, const wchar_t* key, base::list < float >& out ) {
+
+	out.clear ( );
+
+	const base::list < uint8_t >* blob = read_project_bytes ( tree, parent, key );
+
+	if ( !blob )
+		return;
+
+	out.resize ( blob->size ( ) / 4 );
+
+	for ( size_t i = 0; i < out.size ( ); i++ )
+		for ( int32_t b = 0; b < 4; b++ )
+			reinterpret_cast < uint8_t* > ( &out [ i ] ) [ b ] = ( *blob ) [ i * 4 + static_cast < size_t > ( b ) ];
+
+}
+
+void models::read_project_indices ( const assets::kv3_tree& tree, int32_t parent, const wchar_t* key, base::list < uint32_t >& out ) {
+
+	out.clear ( );
+
+	const base::list < uint8_t >* blob = read_project_bytes ( tree, parent, key );
+
+	if ( !blob )
+		return;
+
+	out.resize ( blob->size ( ) / 4 );
+
+	for ( size_t i = 0; i < out.size ( ); i++ ) {
+
+		uint32_t value = 0;
+
+		for ( int32_t b = 0; b < 4; b++ )
+			value |= static_cast < uint32_t > ( ( *blob ) [ i * 4 + static_cast < size_t > ( b ) ] ) << ( b * 8 );
+
+		out [ i ] = value;
+
+	}
+
+}
+
+bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::text& problem ) {
+
+	base::writer empty;
+
+	empty.add ( assets::kv3_text_header ).add ( L"\n{\n}\n" );
+
+	if ( !assets::parse_kv3_writer ( empty, out, problem ) )
+		return false;
+
+	int32_t root = out.root;
+	base::list < uint8_t > model_bytes;
+
+	if ( !assets::save_editable_doc ( owner.model, model_bytes ) ) {
+
+		problem = base::text ( L"the model could not be written" );
+
+		return false;
+
+	}
+
+	project_number ( out, root, L"kiln_project", project_version );
+	project_text ( out, root, L"game_path", owner.model.path.get ( ) );
+	project_bytes ( out, root, L"model", model_bytes );
+
+	int32_t canvases = project_add ( out, root, assets::kv3_kind::ARRAY, L"canvases" );
+
+	for ( const assets::paint_canvas& canvas : owner.model_canvases ) {
+
+		int32_t item = project_add ( out, canvases, assets::kv3_kind::OBJECT, nullptr );
+
+		project_text ( out, item, L"material", canvas.material.get ( ) );
+		project_number ( out, item, L"size", canvas.size );
+		project_floats ( out, item, L"color", canvas.color );
+		project_floats ( out, item, L"base", canvas.base );
+		project_floats ( out, item, L"mask", canvas.mask );
+		project_floats ( out, item, L"height", canvas.height );
+		project_bytes ( out, item, L"detail", canvas.detail );
+
+	}
+
+	int32_t materials = project_add ( out, root, assets::kv3_kind::ARRAY, L"materials" );
+
+	for ( const pbr_material& material : owner.model_pbr ) {
+
+		int32_t item = project_add ( out, materials, assets::kv3_kind::OBJECT, nullptr );
+
+		project_text ( out, item, L"match", material.match.get ( ) );
+		project_vector ( out, item, L"color", material.color, 3 );
+		project_number ( out, item, L"roughness", material.roughness );
+		project_number ( out, item, L"metallic", material.metallic );
+		project_number ( out, item, L"sheen", material.sheen );
+		project_vector ( out, item, L"emission", material.emission, 3 );
+
+	}
+
+	int32_t cameras = project_add ( out, root, assets::kv3_kind::ARRAY, L"cameras" );
+
+	for ( const scene_camera& camera : owner.model_cameras ) {
+
+		int32_t item = project_add ( out, cameras, assets::kv3_kind::OBJECT, nullptr );
+
+		project_text ( out, item, L"name", camera.name.get ( ) );
+		project_vector ( out, item, L"eye", camera.eye, 3 );
+		project_vector ( out, item, L"target", camera.target, 3 );
+		project_number ( out, item, L"field", camera.field );
+
+	}
+
+	int32_t lights = project_add ( out, root, assets::kv3_kind::ARRAY, L"lights" );
+
+	for ( const scene_light& light : owner.model_lights ) {
+
+		int32_t item = project_add ( out, lights, assets::kv3_kind::OBJECT, nullptr );
+
+		project_text ( out, item, L"name", light.name.get ( ) );
+		project_vector ( out, item, L"position", light.position, 3 );
+		project_vector ( out, item, L"target", light.target, 3 );
+		project_vector ( out, item, L"color", light.color, 3 );
+		project_number ( out, item, L"power", light.power );
+		project_number ( out, item, L"size", light.size );
+
+	}
+
+	int32_t objects = project_add ( out, root, assets::kv3_kind::ARRAY, L"objects" );
+
+	for ( const scene_object& object : owner.model_objects ) {
+
+		int32_t item = project_add ( out, objects, assets::kv3_kind::OBJECT, nullptr );
+
+		project_text ( out, item, L"name", object.name.get ( ) );
+		project_text ( out, item, L"path", object.path.get ( ) );
+		project_vector ( out, item, L"position", object.position, 3 );
+		project_vector ( out, item, L"turn", object.turn, 3 );
+		project_number ( out, item, L"scale", object.scale );
+		project_vector ( out, item, L"color", object.color, 3 );
+		project_number ( out, item, L"roughness", object.roughness );
+		project_floats ( out, item, L"positions", object.positions );
+		project_floats ( out, item, L"normals", object.normals );
+		project_floats ( out, item, L"uvs", object.uvs );
+		project_indices ( out, item, L"triangles", object.triangles );
+
+	}
+
+	if ( owner.model_game_active && owner.model_game_part >= 0 ) {
+
+		base::list < uint8_t > clip_bytes;
+
+		if ( assets::save_editable_doc ( owner.model_game_doc, clip_bytes ) ) {
+
+			int32_t clip = project_add ( out, root, assets::kv3_kind::OBJECT, L"clip" );
+
+			project_text ( out, clip, L"path", owner.model_game_path.get ( ) );
+			project_number ( out, clip, L"part", owner.model_game_part );
+			project_bytes ( out, clip, L"data", clip_bytes );
+
+			base::list < uint8_t > skeleton_bytes;
+
+			if ( owner.model_native_skeleton_set && assets::save_editable_doc ( owner.model_native_skeleton_doc, skeleton_bytes ) )
+				project_bytes ( out, clip, L"skeleton", skeleton_bytes );
+
+		}
+
+	}
+
+	return true;
+
+}
+
+bool models::editor::model_project_save ( const wchar_t* path, base::writer& note ) {
+
+	if ( !model_open || !path || !*path || !base::ends_with_folded ( path, L".kiln" ) ) {
+
+		note.add ( L"Open a model and give a path ending in .kiln." );
+
+		return false;
+
+	}
+
+	assets::kv3_tree tree;
+	base::list < uint8_t > bytes;
+	base::text problem;
+	base::writer native;
+
+	if ( !build_project_tree ( *this, tree, problem ) || !assets::kv3_write_binary ( tree, true, bytes ) ) {
+
+		note.add ( L"The project could not be written: " ).add ( problem.get ( ) ? problem.get ( ) : L"KV3 failed" );
+
+		return false;
+
+	}
+
+	disk::native_path ( path, native );
+	disk::make_folders ( native.text ( ) );
+
+	if ( !disk::write_bytes ( native.text ( ), bytes ) ) {
+
+		note.add ( L"Could not write " ).add ( native.text ( ) );
+
+		return false;
+
+	}
+
+	model_project_path = base::text ( path );
+	note.add ( L"Saved the project to " ).add ( path ).add ( L": " ).bytes ( static_cast < uint64_t > ( bytes.count ( ) ) ).add ( L", " ).number ( model_canvases.count ( ) ).add ( L" painted canvases, " ).number ( model_pbr.count ( ) ).add ( L" materials, " ).number ( model_cameras.count ( ) ).add ( L" cameras, " ).number ( model_lights.count ( ) ).add ( L" lights, " ).number ( model_objects.count ( ) ).add ( L" objects" ).add ( model_game_active ? L", the playing clip" : L"" );
+
+	return true;
+
+}
+
+bool models::editor::model_project_open ( const wchar_t* path, base::writer& note ) {
+
+	base::list < uint8_t > bytes;
+	assets::kv3_document document;
+	assets::kv3_tree tree;
+	base::writer native;
+
+	if ( path )
+		disk::native_path ( path, native );
+
+	if ( !path || !*path || !disk::read_bytes_from_disk ( native.text ( ), bytes ) || !assets::parse_kv3 ( bytes.data ( ), static_cast < uint64_t > ( bytes.count ( ) ), document ) || !assets::tree_from_document ( document, tree ) || assets::tree_number ( tree, tree.root, L"kiln_project", 0.0 ) < 1.0 ) {
+
+		note.add ( L"Not a Kiln project: " ).add ( path ? path : L"" );
+
+		return false;
+
+	}
+
+	const base::list < uint8_t >* model_bytes = read_project_bytes ( tree, tree.root, L"model" );
+	const wchar_t* game_path = assets::tree_string ( tree, tree.root, L"game_path" );
+
+	if ( !model_bytes || !open_model_bytes ( model_bytes->data ( ), static_cast < uint64_t > ( model_bytes->count ( ) ), game_path ? game_path : L"" ) ) {
+
+		note.add ( L"The project's model does not load." );
+
+		return false;
+
+	}
+
+	model_canvases.clear ( );
+	model_pbr.clear ( );
+	model_cameras.clear ( );
+	model_lights.clear ( );
+	model_objects.clear ( );
+
+	int32_t canvases = assets::tree_child ( tree, tree.root, L"canvases" );
+
+	for ( int32_t c = 0; canvases >= 0 && c < tree.items [ static_cast < size_t > ( canvases ) ].children.count ( ); c++ ) {
+
+		int32_t item = tree.items [ static_cast < size_t > ( canvases ) ].children [ static_cast < size_t > ( c ) ];
+		const wchar_t* material = assets::tree_string ( tree, item, L"material" );
+		int32_t size = static_cast < int32_t > ( assets::tree_number ( tree, item, L"size", 0.0 ) );
+		const assets::model_part* part = nullptr;
+
+		for ( const assets::model_part& candidate : model_mesh.parts )
+			if ( !part && material && !base::compare_folded ( candidate.material.get ( ), material ) )
+				part = &candidate;
+
+		assets::paint_surface surface;
+		assets::paint_canvas made;
+
+		if ( part )
+			paint_surface_from ( model_mesh, *part, surface );
+
+		if ( !part || !assets::build_paint_canvas ( surface, size, made ) ) {
+
+			made = assets::paint_canvas ( );
+			made.size = size;
+
+		}
+
+		made.material = base::text ( material ? material : L"" );
+		read_project_floats ( tree, item, L"color", made.color );
+		read_project_floats ( tree, item, L"base", made.base );
+		read_project_floats ( tree, item, L"mask", made.mask );
+		read_project_floats ( tree, item, L"height", made.height );
+
+		const base::list < uint8_t >* detail = read_project_bytes ( tree, item, L"detail" );
+
+		if ( detail )
+			made.detail = *detail;
+
+		model_canvases.push ( static_cast < assets::paint_canvas&& > ( made ) );
+		model_show_canvas ( model_canvases [ static_cast < size_t > ( model_canvases.count ( ) - 1 ) ] );
+
+	}
+
+	int32_t materials = assets::tree_child ( tree, tree.root, L"materials" );
+
+	for ( int32_t m = 0; materials >= 0 && m < tree.items [ static_cast < size_t > ( materials ) ].children.count ( ); m++ ) {
+
+		int32_t item = tree.items [ static_cast < size_t > ( materials ) ].children [ static_cast < size_t > ( m ) ];
+		pbr_material& made = model_pbr.emplace ( );
+		const wchar_t* match = assets::tree_string ( tree, item, L"match" );
+
+		made.match = base::text ( match ? match : L"" );
+		read_project_vector ( tree, item, L"color", made.color, 3 );
+		made.roughness = static_cast < float > ( assets::tree_number ( tree, item, L"roughness", 0.55 ) );
+		made.metallic = static_cast < float > ( assets::tree_number ( tree, item, L"metallic", 0.0 ) );
+		made.sheen = static_cast < float > ( assets::tree_number ( tree, item, L"sheen", 0.0 ) );
+		read_project_vector ( tree, item, L"emission", made.emission, 3 );
+
+	}
+
+	int32_t cameras = assets::tree_child ( tree, tree.root, L"cameras" );
+
+	for ( int32_t c = 0; cameras >= 0 && c < tree.items [ static_cast < size_t > ( cameras ) ].children.count ( ); c++ ) {
+
+		int32_t item = tree.items [ static_cast < size_t > ( cameras ) ].children [ static_cast < size_t > ( c ) ];
+		scene_camera& made = model_cameras.emplace ( );
+		const wchar_t* name = assets::tree_string ( tree, item, L"name" );
+
+		made.name = base::text ( name ? name : L"" );
+		read_project_vector ( tree, item, L"eye", made.eye, 3 );
+		read_project_vector ( tree, item, L"target", made.target, 3 );
+		made.field = static_cast < float > ( assets::tree_number ( tree, item, L"field", 30.0 ) );
+
+	}
+
+	int32_t lights = assets::tree_child ( tree, tree.root, L"lights" );
+
+	for ( int32_t l = 0; lights >= 0 && l < tree.items [ static_cast < size_t > ( lights ) ].children.count ( ); l++ ) {
+
+		int32_t item = tree.items [ static_cast < size_t > ( lights ) ].children [ static_cast < size_t > ( l ) ];
+		scene_light& made = model_lights.emplace ( );
+		const wchar_t* name = assets::tree_string ( tree, item, L"name" );
+
+		made.name = base::text ( name ? name : L"" );
+		read_project_vector ( tree, item, L"position", made.position, 3 );
+		read_project_vector ( tree, item, L"target", made.target, 3 );
+		read_project_vector ( tree, item, L"color", made.color, 3 );
+		made.power = static_cast < float > ( assets::tree_number ( tree, item, L"power", 3.0 ) );
+		made.size = static_cast < float > ( assets::tree_number ( tree, item, L"size", 10.0 ) );
+
+	}
+
+	int32_t objects = assets::tree_child ( tree, tree.root, L"objects" );
+
+	for ( int32_t o = 0; objects >= 0 && o < tree.items [ static_cast < size_t > ( objects ) ].children.count ( ); o++ ) {
+
+		int32_t item = tree.items [ static_cast < size_t > ( objects ) ].children [ static_cast < size_t > ( o ) ];
+		scene_object& made = model_objects.emplace ( );
+		const wchar_t* name = assets::tree_string ( tree, item, L"name" );
+		const wchar_t* source = assets::tree_string ( tree, item, L"path" );
+
+		made.name = base::text ( name ? name : L"" );
+		made.path = base::text ( source ? source : L"" );
+		read_project_vector ( tree, item, L"position", made.position, 3 );
+		read_project_vector ( tree, item, L"turn", made.turn, 3 );
+		made.scale = static_cast < float > ( assets::tree_number ( tree, item, L"scale", 1.0 ) );
+		read_project_vector ( tree, item, L"color", made.color, 3 );
+		made.roughness = static_cast < float > ( assets::tree_number ( tree, item, L"roughness", 0.6 ) );
+		read_project_floats ( tree, item, L"positions", made.positions );
+		read_project_floats ( tree, item, L"normals", made.normals );
+		read_project_floats ( tree, item, L"uvs", made.uvs );
+		read_project_indices ( tree, item, L"triangles", made.triangles );
+
+	}
+
+	int32_t clip = assets::tree_child ( tree, tree.root, L"clip" );
+	const base::list < uint8_t >* clip_bytes = clip >= 0 ? read_project_bytes ( tree, clip, L"data" ) : nullptr;
+	bool clip_loaded = false;
+
+	if ( clip_bytes ) {
+
+		const base::list < uint8_t >* skeleton_bytes = read_project_bytes ( tree, clip, L"skeleton" );
+		const wchar_t* clip_path = assets::tree_string ( tree, clip, L"path" );
+		assets::nm_clip loaded;
+
+		model_native_skeleton_set = false;
+
+		if ( skeleton_bytes && assets::load_nm_skeleton ( skeleton_bytes->data ( ), static_cast < uint64_t > ( skeleton_bytes->count ( ) ), model_native_skeleton ) && assets::load_editable_doc ( skeleton_bytes->data ( ), static_cast < uint64_t > ( skeleton_bytes->count ( ) ), model_native_skeleton_doc ) )
+			model_native_skeleton_set = true;
+
+		if ( assets::load_nm_clip ( clip_bytes->data ( ), static_cast < uint64_t > ( clip_bytes->count ( ) ), loaded ) && !loaded.parts.empty ( ) && assets::load_editable_doc ( clip_bytes->data ( ), static_cast < uint64_t > ( clip_bytes->count ( ) ), model_game_doc ) ) {
+
+			int32_t part = base::clamp ( static_cast < int32_t > ( assets::tree_number ( tree, clip, L"part", 0.0 ) ), 0, loaded.parts.count ( ) - 1 );
+			assets::nm_skeleton skeleton;
+			base::list < int32_t > map;
+
+			if ( model_nm_skeleton ( loaded.parts [ static_cast < size_t > ( part ) ].skeleton.get ( ), skeleton ) )
+				map_skeleton_bones ( skeleton, model_mesh, map );
+
+			model_game_clip = static_cast < assets::nm_clip&& > ( loaded );
+			model_game_part = part;
+			model_game_map = static_cast < base::list < int32_t >&& > ( map );
+			model_game_path = base::text ( clip_path ? clip_path : L"" );
+			model_game_active = true;
+			model_keys.clear ( );
+			model_key_base_set = false;
+			model_anim_time = 0.0;
+			model_anim_frame = -1;
+			clip_loaded = true;
+
+		}
+
+	}
+
+	model_project_path = base::text ( path );
+	redraw ( 2 );
+	note.add ( L"Opened the project " ).add ( path ).add ( L": " ).number ( model_canvases.count ( ) ).add ( L" painted canvases, " ).number ( model_pbr.count ( ) ).add ( L" materials, " ).number ( model_cameras.count ( ) ).add ( L" cameras, " ).number ( model_lights.count ( ) ).add ( L" lights, " ).number ( model_objects.count ( ) ).add ( L" objects" ).add ( clip_loaded ? L", the playing clip" : L"" );
+
+	return true;
+
+}

@@ -296,6 +296,24 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 		for ( int32_t k = 0; k < 3; k++ )
 			material.color [ k ] = finish ? finish->tint [ k ] : 1.0f;
 
+		for ( const pbr_material& item : model_pbr ) {
+
+			if ( !base::contains_folded ( part.material.get ( ), item.match.get ( ) ) )
+				continue;
+
+			material.roughness = item.roughness;
+			material.metallic = item.metallic;
+			material.sheen = item.sheen;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				material.color [ k ] = item.color [ k ];
+				material.emission [ k ] = item.emission [ k ];
+
+			}
+
+		}
+
 		bool plain = finish && base::same_text ( finish->image.get ( ), L"-" );
 		bool painted = false;
 
@@ -356,6 +374,19 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 
 	}
 
+	model_object_material_base = scene.materials.count ( );
+
+	for ( const scene_object& object : model_objects ) {
+
+		render::trace_material& material = scene.materials.emplace ( );
+
+		material.roughness = object.roughness;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			material.color [ k ] = object.color [ k ];
+
+	}
+
 }
 
 void models::editor::model_trace_geometry ( const base::list < float >* posed, const base::list < int32_t >& slots, render::trace_scene& scene ) {
@@ -413,6 +444,7 @@ void models::editor::model_trace_geometry ( const base::list < float >* posed, c
 
 	}
 
+	model_trace_objects ( scene );
 	render::build_trace_bvh ( scene );
 
 }
@@ -905,6 +937,8 @@ bool models::editor::model_render ( const wchar_t* path, const studio_request& r
 		float turn = request.frames > 1 ? request.turn * static_cast < float > ( f ) / static_cast < float > ( request.frames ) : 0.0f;
 
 		model_trace_frame ( request, turn, scene, bounds, f > 0, settings, camera );
+		model_camera_at ( request, f, request.frames, camera );
+		model_scene_lights ( request, scene );
 		settings.seed = static_cast < uint64_t > ( f + 1 );
 
 		if ( !render::render_trace ( scene, settings, camera, pixels ) ) {
