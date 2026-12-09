@@ -4373,10 +4373,50 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		sequenced = sequenced && seq_rgb.count ( ) == 64 * 32 * 3 && seq_rgb [ ( 16 * 64 + 32 ) * 3 + 1 ] > 0.99f && seq_rgb [ ( 16 * 64 + 32 ) * 3 ] < 0.01f;
 		sequenced = sequenced && model_sequencer ( L"render", nullptr, seq_movie.text ( ), -1, 0, 0, 0, nullptr, seq_note ) && disk::read_bytes_from_disk ( seq_movie.text ( ), seq_bytes ) && seq_bytes.count ( ) > 200;
 		sequenced = sequenced && model_sequencer ( L"render", nullptr, seq_frames.text ( ), -1, 0, 0, 0, nullptr, seq_note ) && disk::read_bytes_from_disk ( seq_first.text ( ), seq_bytes ) && seq_bytes.count ( ) > 20;
+		assets::wav_sound seq_tone;
+		assets::wav_sound seq_back;
+		base::list < uint8_t > seq_wav;
+		base::writer seq_sound_path;
+
+		seq_tone.rate = 22050;
+		seq_tone.channels = 1;
+
+		for ( int32_t i = 0; i < 22050; i++ )
+			seq_tone.samples.push ( 0.5f * math::sin ( static_cast < float > ( i ) * 440.0f * 6.2831853f / 22050.0f ) );
+
+		assets::write_wav ( seq_tone, seq_wav );
+		seq_sound_path.add ( seq_temp ).add ( L"/kiln_seq_tone.wav" );
+
+		sequenced = sequenced && assets::read_wav ( seq_wav.data ( ), static_cast < uint64_t > ( seq_wav.count ( ) ), seq_back ) && seq_back.rate == 22050 && seq_back.channels == 1 && seq_back.samples.count ( ) == 22050 && math::abs ( seq_back.samples [ 10 ] - seq_tone.samples [ 10 ] ) < 1e-3f;
+		sequenced = sequenced && disk::write_bytes ( seq_sound_path.text ( ), seq_wav ) && model_sequencer ( L"add", L"sound", seq_sound_path.text ( ), -1, 3, 0, 3, nullptr, seq_note ) && assets::seq_has_sound ( model_seq );
+
+		base::list < int16_t > seq_mixed;
+		int32_t seq_loud = 0;
+
+		assets::seq_mix_audio ( model_seq, seq_fetch_sound_file, this, seq_mixed );
+
+		for ( int16_t value : seq_mixed )
+			seq_loud = base::max ( seq_loud, value < 0 ? -static_cast < int32_t > ( value ) : static_cast < int32_t > ( value ) );
+
+		sequenced = sequenced && seq_mixed.count ( ) == 3 * assets::seq_audio_rate / 10 * 2 && seq_loud > 12000 && seq_loud < 20000;
+		sequenced = sequenced && model_sequencer ( L"render", nullptr, seq_movie.text ( ), -1, 0, 0, 0, nullptr, seq_note ) && disk::read_bytes_from_disk ( seq_movie.text ( ), seq_bytes );
+
+		bool seq_soun = false;
+		bool seq_sowt = false;
+
+		for ( int32_t i = 0; i + 3 < seq_bytes.count ( ); i++ ) {
+
+			seq_soun = seq_soun || ( seq_bytes [ static_cast < size_t > ( i ) ] == 's' && seq_bytes [ static_cast < size_t > ( i + 1 ) ] == 'o' && seq_bytes [ static_cast < size_t > ( i + 2 ) ] == 'u' && seq_bytes [ static_cast < size_t > ( i + 3 ) ] == 'n' );
+			seq_sowt = seq_sowt || ( seq_bytes [ static_cast < size_t > ( i ) ] == 's' && seq_bytes [ static_cast < size_t > ( i + 1 ) ] == 'o' && seq_bytes [ static_cast < size_t > ( i + 2 ) ] == 'w' && seq_bytes [ static_cast < size_t > ( i + 3 ) ] == 't' );
+
+		}
+
+		sequenced = sequenced && seq_soun && seq_sowt && seq_bytes.count ( ) > 3 * assets::seq_audio_rate / 10 * 4;
 		model_seq = seq_kept;
 		model_seq_cache.clear ( );
+		model_seq_sounds.clear ( );
 		model_seq_pick = -1;
-		verify ( sequenced, L"the sequencer layers channels with fades and blends, numbers sequence frames, loads picture strips, and renders a sequence to an .mp4 and to numbered .png frames" );
+		verify ( sequenced, L"the sequencer layers channels with fades and blends, numbers sequence frames, loads picture strips, and renders a sequence to an .mp4 and to numbered .png frames; .wav files read and write, sound strips mix at 48 kHz and land in the .mp4 as a sound track" );
 
 		int32_t journal_undo = model_scene_undo.count ( );
 		int32_t journal_lights = model_lights.count ( );
