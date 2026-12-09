@@ -338,6 +338,7 @@ SOURCES = \
 	src/render/trace/nearest/nearest.cpp \
 	src/render/trace/scene/scene.cpp \
 	src/render/trace/shade/shade.cpp \
+	src/render/trace/volume/volume.cpp \
 	src/render/typeface/typeface.cpp \
 	src/render/variation/variation.cpp \
 	src/render/video/video.cpp \
@@ -703,6 +704,7 @@ HEADERS = \
 	src/render/trace/nearest/nearest.h \
 	src/render/trace/scene/scene.h \
 	src/render/trace/shade/shade.h \
+	src/render/trace/volume/volume.h \
 	src/render/typeface/typeface.h \
 	src/render/variation/variation.h \
 	src/render/video/video.h \

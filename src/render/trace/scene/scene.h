@@ -134,8 +134,23 @@ namespace render {
 
 	};
 
+	struct trace_volume {
+
+		float low [ 3 ] = { };
+		float high [ 3 ] = { };
+		int32_t size [ 3 ] = { };
+		base::list < float > density;
+		base::list < float > heat;
+		float color [ 3 ] = { 0.75f, 0.75f, 0.78f };
+		float scale = 0.2f;
+		float fire = 0.0f;
+		float most = 0.0f;
+
+	};
+
 	struct trace_scene {
 
+		base::list < trace_volume > volumes;
 		base::list < float > positions;
 		base::list < float > normals;
 		base::list < float > uvs;

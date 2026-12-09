@@ -1,4 +1,5 @@
 #include "render/trace/shade/shade.h"
+#include "render/trace/volume/volume.h"
 #include "base/math/math.h"
 #include "base/utility/utility.h"
 
@@ -828,6 +829,34 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 
 		trace_surface surface;
 		bool hit = surface_at ( scene, settings, ray, surface );
+
+		if ( !scene.volumes.empty ( ) ) {
+
+			float limit = trace_far;
+
+			if ( hit )
+				limit = math::sqrt ( ( surface.point [ 0 ] - ray.origin [ 0 ] ) * ( surface.point [ 0 ] - ray.origin [ 0 ] ) + ( surface.point [ 1 ] - ray.origin [ 1 ] ) * ( surface.point [ 1 ] - ray.origin [ 1 ] ) + ( surface.point [ 2 ] - ray.origin [ 2 ] ) * ( surface.point [ 2 ] - ray.origin [ 2 ] ) );
+
+			trace_ray next;
+
+			if ( volume_scatter ( scene, ray, limit, random, throughput, out.radiance, next ) ) {
+
+				if ( bounce == 0 ) {
+
+					out.background = false;
+
+					for ( int32_t k = 0; k < 3; k++ )
+						out.albedo [ k ] = scene.volumes [ 0 ].color [ k ];
+
+				}
+
+				ray = next;
+
+				continue;
+
+			}
+
+		}
 
 		if ( settings.fog_density > 0.0f ) {
 

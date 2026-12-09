@@ -734,6 +734,10 @@ namespace models {
 
 		void sim_world_mesh ( int32_t object, assets::mod_mesh& out, scene_matrix& world );
 
+		void sim_plain_mesh ( int32_t object, assets::mod_mesh& out );
+
+		bool sim_trace_volume ( int32_t object, render::trace_scene& scene );
+
 		bool model_sim_bake ( int32_t frames, base::writer& note );
 
 		bool model_sim_bake_volume ( int32_t object, const assets::mod_mesh& mesh, const assets::sim_world& world, int32_t frames, assets::sim_cache& out );

@@ -1077,9 +1077,14 @@ bool models::editor::model_render ( const wchar_t* path, const studio_request& r
 
 	}
 
+	int32_t sim_start = model_sim_frame;
+
 	for ( int32_t f = 0; f < request.frames; f++ ) {
 
 		const base::list < float >* source = nullptr;
+
+		if ( model_sim_frames > 0 && request.frames > 1 )
+			model_sim_frame = ( sim_start + f ) % model_sim_frames;
 
 		if ( clip ) {
 
@@ -1237,6 +1242,8 @@ bool models::editor::model_render ( const wchar_t* path, const studio_request& r
 		}
 
 	}
+
+	model_sim_frame = sim_start;
 
 	if ( video ) {
 

@@ -8,6 +8,7 @@
 #include "assets/simulate/display/display.h"
 #include "assets/simulate/fluid/fluid.h"
 #include "assets/simulate/smoke/smoke.h"
+#include "render/trace/volume/volume.h"
 #include "assets/modifiers/basic/basic.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -42,7 +43,7 @@ void models::matrix_from_floats ( const float* m, scene_matrix& out ) {
 
 }
 
-void models::editor::sim_world_mesh ( int32_t object, assets::mod_mesh& out, scene_matrix& world ) {
+void models::editor::sim_plain_mesh ( int32_t object, assets::mod_mesh& out ) {
 
 	const scene_object& item = model_objects [ static_cast < size_t > ( object ) ];
 	base::list < assets::modifier_input > inputs;
@@ -56,10 +57,55 @@ void models::editor::sim_world_mesh ( int32_t object, assets::mod_mesh& out, sce
 		modifier_inputs ( object, inputs, key );
 		assets::evaluate_stack ( out, item.modifiers, inputs, problem );
 
-	}
+	} else if ( out.normals.count ( ) != out.positions.count ( ) )
+		assets::mesh_normals ( out );
 
+}
+
+void models::editor::sim_world_mesh ( int32_t object, assets::mod_mesh& out, scene_matrix& world ) {
+
+	sim_plain_mesh ( object, out );
 	scene_world ( scene_ref { scene_kind::OBJECT, object }, world );
 	transform_mod_mesh ( out, world );
+
+}
+
+bool models::editor::sim_trace_volume ( int32_t object, render::trace_scene& scene ) {
+
+	const scene_object& item = model_objects [ static_cast < size_t > ( object ) ];
+	const assets::sim_cache& cache = item.baked;
+
+	if ( item.sim.kind != assets::sim_kind::SMOKE || cache.frames <= 0 || cache.heat.empty ( ) )
+		return false;
+
+	render::trace_volume& volume = scene.volumes.emplace ( );
+	int32_t frame = base::clamp ( model_sim_frame, 0, cache.frames - 1 );
+	size_t offset = static_cast < size_t > ( frame ) * static_cast < size_t > ( cache.stride );
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		volume.low [ k ] = cache.bounds [ k ];
+		volume.high [ k ] = cache.bounds [ 3 + k ];
+		volume.size [ k ] = cache.grid [ k ];
+		volume.color [ k ] = 0.55f + item.color [ k ] * 0.35f;
+
+	}
+
+	volume.density.resize ( static_cast < size_t > ( cache.stride ) );
+	volume.heat.resize ( static_cast < size_t > ( cache.stride ) );
+
+	for ( int32_t c = 0; c < cache.stride; c++ ) {
+
+		volume.density [ static_cast < size_t > ( c ) ] = cache.data [ offset + static_cast < size_t > ( c ) ];
+		volume.heat [ static_cast < size_t > ( c ) ] = cache.heat [ offset + static_cast < size_t > ( c ) ];
+
+	}
+
+	volume.scale = 0.35f;
+	volume.fire = base::max ( item.sim.values [ 6 ], 0.0f );
+	render::volume_prepare ( volume );
+
+	return true;
 
 }
 

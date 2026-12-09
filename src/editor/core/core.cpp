@@ -17,6 +17,7 @@
 #include "assets/simulate/forces/forces.h"
 #include "assets/simulate/particles/particles.h"
 #include "assets/simulate/smoke/smoke.h"
+#include "render/trace/volume/volume.h"
 #include "editor/tools/importer/importer.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/paint/paint.h"
@@ -2980,10 +2981,10 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		copy.position [ 0 ] = 30.0f;
 		copy.turn [ 2 ] = 45.0f;
 
-		bool placed = built && model_material_set ( L"set", metal, note ) && model_scene_camera ( L"add", front, note ) && model_scene_camera ( L"add", side, note ) && model_scene_light ( L"add", lamp, note ) && model_scene_object ( L"add", copy, note ) && model_objects.count ( ) == 1 && model_objects [ 0 ].triangles.count ( ) >= 36;
+		bool placed = built && model_material_set ( L"set", metal, note ) && model_scene_camera ( L"add", front, note ) && model_scene_camera ( L"add", side, note ) && model_scene_light ( L"add", lamp, note ) && model_scene_object ( L"add", copy, note ) && model_objects.count ( ) == 1 && model_objects [ 0 ].triangles.count ( ) >= 36 && model_simulate ( L"set", L"copy", L"cloth", L"0.9 0.2 0.5", -1, note );
 		base::list < uint8_t > first_bytes;
 		base::list < uint8_t > second_bytes;
-		bool round_trip = placed && model_project_save ( project_a.text ( ), note ) && model_project_open ( project_a.text ( ), note ) && model_project_save ( project_b.text ( ), note ) && disk::read_bytes_from_disk ( project_a.text ( ), first_bytes ) && disk::read_bytes_from_disk ( project_b.text ( ), second_bytes ) && first_bytes.count ( ) == second_bytes.count ( ) && model_canvases.count ( ) == 1 && model_pbr.count ( ) == 1 && model_cameras.count ( ) == 2 && model_lights.count ( ) == 1 && model_objects.count ( ) == 1;
+		bool round_trip = placed && model_project_save ( project_a.text ( ), note ) && model_project_open ( project_a.text ( ), note ) && model_project_save ( project_b.text ( ), note ) && disk::read_bytes_from_disk ( project_a.text ( ), first_bytes ) && disk::read_bytes_from_disk ( project_b.text ( ), second_bytes ) && first_bytes.count ( ) == second_bytes.count ( ) && model_canvases.count ( ) == 1 && model_pbr.count ( ) == 1 && model_cameras.count ( ) == 2 && model_lights.count ( ) == 1 && model_objects.count ( ) == 1 && model_objects [ 0 ].sim.kind == assets::sim_kind::CLOTH && math::abs ( model_objects [ 0 ].sim.values [ 2 ] - 0.5f ) < 1e-4f;
 
 		for ( int32_t i = 0; round_trip && i < first_bytes.count ( ); i++ )
 			round_trip = first_bytes [ static_cast < size_t > ( i ) ] == second_bytes [ static_cast < size_t > ( i ) ];
@@ -3266,6 +3267,34 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		gust.strength = 100.0f;
 		assets::field_force ( windy, sim_origin, 0.0f, pushed );
 		sims = sims && math::abs ( pushed [ 0 ] - 100.0f ) < 0.01f && math::abs ( pushed [ 2 ] + windy.gravity ) < 0.01f;
+
+		render::trace_scene foggy;
+		render::trace_volume& cloud = foggy.volumes.emplace ( );
+		base::random fog_random;
+		float fog_from [ 3 ] = { -1.0f, 1.0f, 1.0f };
+		float fog_way [ 3 ] = { 1.0f, 0.0f, 0.0f };
+		float thin = 0.0f;
+		float thick = 0.0f;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			cloud.high [ k ] = 2.0f;
+			cloud.size [ k ] = 2;
+
+		}
+
+		cloud.density.fill ( 8, 1.0f );
+		cloud.scale = 1.0f;
+		render::volume_prepare ( cloud );
+
+		for ( int32_t i = 0; i < 400; i++ ) {
+
+			thin += render::volume_transmittance ( foggy, fog_from, fog_way, 1.2f, fog_random ) / 400.0f;
+			thick += render::volume_transmittance ( foggy, fog_from, fog_way, 10.0f, fog_random ) / 400.0f;
+
+		}
+
+		sims = sims && math::abs ( thin - 0.8187f ) < 0.06f && math::abs ( thick - 0.1353f ) < 0.04f;
 		sims = sims && model_simulate ( L"clear", nullptr, nullptr, nullptr, -1, sim_note ) && model_sim_frames == 0;
 
 		const wchar_t* sim_names [ 7 ] = { L"sim_faller", L"sim_post", L"sim_cloth", L"sim_spray", L"sim_fur", L"sim_water", L"sim_fire" };
@@ -3273,7 +3302,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		for ( const wchar_t* name : sim_names )
 			model_scene_node ( L"remove", name, nullptr, sim_note );
 
-		verify ( sims, L"rigid bodies fall and land, cloth drapes over a passive obstacle, particles, hair, fluid and smoke bake, and force fields push" );
+		verify ( sims, L"rigid bodies fall and land, cloth drapes over a passive obstacle, particles, hair, fluid and smoke bake, force fields push, and smoke volumes absorb light by Beer's law" );
 
 		base::writer format_note;
 		bool formats = model_new_empty ( L"box", 16.0f, L"models/kiln/self_test_formats.vmdl", nullptr, format_note );

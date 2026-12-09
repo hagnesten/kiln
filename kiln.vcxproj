@@ -347,6 +347,7 @@
     <ClCompile Include="src\render\trace\nearest\nearest.cpp" />
     <ClCompile Include="src\render\trace\scene\scene.cpp" />
     <ClCompile Include="src\render\trace\shade\shade.cpp" />
+    <ClCompile Include="src\render\trace\volume\volume.cpp" />
     <ClCompile Include="src\render\typeface\typeface.cpp" />
     <ClCompile Include="src\render\variation\variation.cpp" />
     <ClCompile Include="src\render\video\video.cpp" />
@@ -712,6 +713,7 @@
     <ClInclude Include="src\render\trace\nearest\nearest.h" />
     <ClInclude Include="src\render\trace\scene\scene.h" />
     <ClInclude Include="src\render\trace\shade\shade.h" />
+    <ClInclude Include="src\render\trace\volume\volume.h" />
     <ClInclude Include="src\render\typeface\typeface.h" />
     <ClInclude Include="src\render\variation\variation.h" />
     <ClInclude Include="src\render\video\video.h" />

@@ -494,12 +494,20 @@ bool models::editor::model_scene_object ( const wchar_t* op, const scene_object&
 
 void models::editor::model_trace_objects ( render::trace_scene& scene ) {
 
+	scene.volumes.clear ( );
+
 	for ( int32_t o = 0; o < model_objects.count ( ) && model_object_material_base >= 0; o++ ) {
 
 		if ( model_objects [ static_cast < size_t > ( o ) ].links.hidden )
 			continue;
 
-		const assets::mod_mesh& object = scene_mesh ( o );
+		assets::mod_mesh plain;
+		bool smoky = sim_trace_volume ( o, scene );
+
+		if ( smoky )
+			sim_plain_mesh ( o, plain );
+
+		const assets::mod_mesh& object = smoky ? plain : scene_mesh ( o );
 		uint32_t first = static_cast < uint32_t > ( scene.positions.count ( ) / 3 );
 		int32_t count = object.positions.count ( ) / 3;
 		bool textured = object.uvs.count ( ) == count * 2;
