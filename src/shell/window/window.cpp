@@ -3,6 +3,9 @@
 #include "base/clock/clock.h"
 #include "base/utility/utility.h"
 #include "base/strings/strings.h"
+
+#if defined ( _WIN32 )
+
 #include <windows.h>
 #include <dwmapi.h>
 #include <shellapi.h>
@@ -608,3 +611,5 @@ long long __stdcall shell::procedure ( HWND window, unsigned int message, unsign
 	return DefWindowProcW ( window, message, wide, extra );
 
 }
+
+#endif

@@ -288,7 +288,6 @@
     <ClCompile Include="src\platform\audio\audio.cpp" />
     <ClCompile Include="src\platform\clock\clock.cpp" />
     <ClCompile Include="src\platform\desktop\desktop.cpp" />
-    <ClCompile Include="src\platform\embedded\embedded.cpp" />
     <ClCompile Include="src\platform\files\files.cpp" />
     <ClCompile Include="src\platform\libraries\libraries.cpp" />
     <ClCompile Include="src\platform\memory\memory.cpp" />
@@ -297,6 +296,9 @@
     <ClCompile Include="src\platform\process\process.cpp" />
     <ClCompile Include="src\platform\syscalls\syscalls.cpp" />
     <ClCompile Include="src\platform\threads\threads.cpp" />
+    <ClCompile Include="src\platform\x11\connection\connection.cpp" />
+    <ClCompile Include="src\platform\x11\keymap\keymap.cpp" />
+    <ClCompile Include="src\platform\x11\request\request.cpp" />
     <ClCompile Include="src\render\camera\camera.cpp" />
     <ClCompile Include="src\render\canvas\canvas.cpp" />
     <ClCompile Include="src\render\gpu\gpu.cpp" />
@@ -306,6 +308,7 @@
     <ClCompile Include="src\render\png\png.cpp" />
     <ClCompile Include="src\render\raster\raster.cpp" />
     <ClCompile Include="src\render\software\software.cpp" />
+    <ClCompile Include="src\render\software_scene\software_scene.cpp" />
     <ClCompile Include="src\render\symbols\symbols.cpp" />
     <ClCompile Include="src\render\trace\bake\bake.cpp" />
     <ClCompile Include="src\render\trace\bvh\bvh.cpp" />
@@ -333,6 +336,7 @@
     <ClCompile Include="src\shell\widgets\widgets.cpp" />
     <ClCompile Include="src\shell\window\window.cpp" />
     <ClCompile Include="src\shell\workspaces\workspaces.cpp" />
+    <ClCompile Include="src\shell\x11_window\x11_window.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\assets\anim\anim.h" />
@@ -603,7 +607,6 @@
     <ClInclude Include="src\platform\audio\audio.h" />
     <ClInclude Include="src\platform\clock\clock.h" />
     <ClInclude Include="src\platform\desktop\desktop.h" />
-    <ClInclude Include="src\platform\embedded\embedded.h" />
     <ClInclude Include="src\platform\files\files.h" />
     <ClInclude Include="src\platform\keys\keys.h" />
     <ClInclude Include="src\platform\libraries\libraries.h" />
@@ -613,6 +616,9 @@
     <ClInclude Include="src\platform\process\process.h" />
     <ClInclude Include="src\platform\syscalls\syscalls.h" />
     <ClInclude Include="src\platform\threads\threads.h" />
+    <ClInclude Include="src\platform\x11\connection\connection.h" />
+    <ClInclude Include="src\platform\x11\keymap\keymap.h" />
+    <ClInclude Include="src\platform\x11\request\request.h" />
     <ClInclude Include="src\render\camera\camera.h" />
     <ClInclude Include="src\render\canvas\canvas.h" />
     <ClInclude Include="src\render\colors\colors.h" />
@@ -625,6 +631,7 @@
     <ClInclude Include="src\render\png\png.h" />
     <ClInclude Include="src\render\raster\raster.h" />
     <ClInclude Include="src\render\software\software.h" />
+    <ClInclude Include="src\render\software_scene\software_scene.h" />
     <ClInclude Include="src\render\symbols\symbols.h" />
     <ClInclude Include="src\render\trace\bake\bake.h" />
     <ClInclude Include="src\render\trace\bvh\bvh.h" />
@@ -655,6 +662,7 @@
     <ClInclude Include="src\shell\widgets\widgets.h" />
     <ClInclude Include="src\shell\window\window.h" />
     <ClInclude Include="src\shell\workspaces\workspaces.h" />
+    <ClInclude Include="src\shell\x11_window\x11_window.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="src\render\shaders\particle.hlsli" />

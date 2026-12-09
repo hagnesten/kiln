@@ -5,6 +5,7 @@
 #include "render/typeface/typeface.h"
 #include "render/raster/raster.h"
 #include "render/symbols/symbols.h"
+#include "render/software_scene/software_scene.h"
 
 namespace render {
 
@@ -71,6 +72,10 @@ namespace render {
 		base::list < float > scene_pixels;
 		base::list < uint8_t > brand;
 		int32_t brand_edge = 0;
+		base::list < uint8_t > picture;
+		int32_t picture_width = 0;
+		int32_t picture_height = 0;
+		scene_store scene;
 
 	};
 

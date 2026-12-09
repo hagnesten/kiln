@@ -28,7 +28,7 @@ const wchar_t* const render::software_regular_names [ 8 ] = { L"Ubuntu-R.ttf", L
 const wchar_t* const render::software_bold_names [ 10 ] = { L"Ubuntu-M.ttf", L"Ubuntu-B.ttf", L"UbuntuSans-Medium.ttf", L"NotoSans-SemiBold.ttf", L"NotoSans-Bold.ttf", L"DejaVuSans-Bold.ttf", L"LiberationSans-Bold.ttf", L"seguisb.ttf", L"segoeuib.ttf", L"arialbd.ttf" };
 const wchar_t* const render::software_mono_names [ 7 ] = { L"UbuntuMono-R.ttf", L"UbuntuSansMono-Regular.ttf", L"NotoSansMono-Regular.ttf", L"DejaVuSansMono.ttf", L"LiberationMono-Regular.ttf", L"consola.ttf", L"cour.ttf" };
 const wchar_t* const render::software_mono_bold_names [ 7 ] = { L"UbuntuMono-B.ttf", L"UbuntuSansMono-Bold.ttf", L"NotoSansMono-Bold.ttf", L"DejaVuSansMono-Bold.ttf", L"LiberationMono-Bold.ttf", L"consolab.ttf", L"courbd.ttf" };
-const wchar_t* const render::software_icon_names [ 3 ] = { L"SegoeIcons.ttf", L"segmdl2.ttf", L"PlumbIcons.ttf" };
+const wchar_t* const render::software_icon_names [ 3 ] = { L"SegoeIcons.ttf", L"segmdl2.ttf", L"KilnIcons.ttf" };
 
 bool render::software_search ( const wchar_t* folder, const wchar_t* name, wchar_t* out, int32_t room, int32_t depth ) {
 
@@ -505,71 +505,156 @@ bool render::gpu::has_family ( const wchar_t* name ) {
 
 bool render::gpu::scene_mesh ( const float* vertices, int32_t vertex_count, const uint32_t* indices, int32_t index_count ) {
 
-	return false;
+	scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	scene_data.vertices.clear ( );
+	scene_data.indices.clear ( );
+
+	if ( !vertices || !indices || vertex_count <= 0 || index_count <= 0 )
+		return false;
+
+	for ( int32_t i = 0; i < vertex_count * scene_vertex_floats; i++ )
+		scene_data.vertices.push ( vertices [ i ] );
+
+	for ( int32_t i = 0; i < index_count; i++ )
+		scene_data.indices.push ( indices [ i ] );
+
+	return true;
 
 }
 
 bool render::gpu::scene_texture ( int32_t slot, const uint8_t* data, int32_t texture_width, int32_t texture_height, int32_t format ) {
 
-	return false;
+	if ( slot < 0 || slot >= scene_texture_slots )
+		return false;
+
+	return decode_scene_texture ( data, texture_width, texture_height, format, software_store_of ( raster_state ).scene.maps [ slot ] );
 
 }
 
 void render::gpu::scene_forget_textures ( ) {
 
+	scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	for ( scene_image& image : scene_data.maps )
+		image = scene_image ( );
+
 }
 
 void render::gpu::scene_parts ( const int32_t* parts, int32_t count ) {
+
+	scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	scene_data.parts.clear ( );
+
+	for ( int32_t i = 0; parts && i < count * 3; i++ )
+		scene_data.parts.push ( parts [ i ] );
 
 }
 
 bool render::gpu::scene_lines ( const float* vertices, int32_t count ) {
 
-	return false;
+	scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	scene_data.lines.clear ( );
+
+	for ( int32_t i = 0; vertices && i < count * scene_vertex_floats; i++ )
+		scene_data.lines.push ( vertices [ i ] );
+
+	return vertices && count > 0;
 
 }
 
 bool render::gpu::scene_update_vertices ( const float* vertices, int32_t count ) {
 
-	return false;
+	scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	if ( !vertices || count <= 0 )
+		return false;
+
+	scene_data.vertices.clear ( );
+
+	for ( int32_t i = 0; i < count * scene_vertex_floats; i++ )
+		scene_data.vertices.push ( vertices [ i ] );
+
+	return true;
 
 }
 
 bool render::gpu::scene_update_range ( const float* vertices, int32_t first, int32_t count ) {
 
-	return false;
+	scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	if ( !vertices || first < 0 || count <= 0 || ( first + count ) * scene_vertex_floats > scene_data.vertices.count ( ) )
+		return false;
+
+	for ( int32_t i = 0; i < count * scene_vertex_floats; i++ )
+		scene_data.vertices [ static_cast < size_t > ( first * scene_vertex_floats + i ) ] = vertices [ i ];
+
+	return true;
 
 }
 
 bool render::gpu::scene_render ( const float* matrix, const float* light, const float* eye, int32_t target_width, int32_t target_height, color background ) {
 
-	return false;
+	scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	scene_data.mode = scene_render_mode;
+	scene_data.mesh_shown = scene_mesh_shown;
+
+	for ( int32_t i = 0; i < scene_material_slots; i++ )
+		scene_data.flags [ i ] = scene_flags [ i ];
+
+	return render_software_scene ( scene_data, matrix, light, eye, target_width, target_height, background );
 
 }
 
 bool render::gpu::scene_ready ( ) const {
 
-	return false;
+	const scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	return scene_data.indices.count ( ) >= 3 && scene_data.width > 0;
 
 }
 
 bool render::gpu::scene_read ( base::list < uint8_t >& bgra, int32_t& read_width, int32_t& read_height ) {
 
-	bgra.clear ( );
-	read_width = 0;
-	read_height = 0;
+	const scene_store& scene_data = software_store_of ( raster_state ).scene;
 
-	return false;
+	bgra = scene_data.bgra;
+	read_width = scene_data.width;
+	read_height = scene_data.height;
+
+	return read_width > 0 && read_height > 0;
 
 }
 
 bool render::gpu::picture_upload ( const uint8_t* bgra, int32_t picture_width, int32_t picture_height ) {
 
-	return bgra && picture_width > 0 && picture_height > 0 && false;
+	raster_store& store = software_store_of ( raster_state );
+
+	if ( !bgra || picture_width <= 0 || picture_height <= 0 )
+		return false;
+
+	store.picture.resize ( static_cast < size_t > ( picture_width ) * static_cast < size_t > ( picture_height ) * 4 );
+
+	for ( size_t i = 0; i < store.picture.size ( ); i++ )
+		store.picture [ i ] = bgra [ i ];
+
+	store.picture_width = picture_width;
+	store.picture_height = picture_height;
+
+	return true;
 
 }
 
 void render::gpu::picture_forget ( ) {
+
+	raster_store& store = software_store_of ( raster_state );
+
+	store.picture.clear ( );
+	store.picture_width = 0;
+	store.picture_height = 0;
 
 }
 
@@ -682,10 +767,49 @@ void render::gpu::draw ( canvas& source, surface& target, const surface*, bool c
 
 				const quad& shape = source.quads [ static_cast < size_t > ( q ) ];
 
-				if ( static_cast < int32_t > ( shape.shape [ 3 ] ) == static_cast < int32_t > ( kind::BRAND ) ) {
+				int32_t shape_kind = static_cast < int32_t > ( shape.shape [ 3 ] );
+
+				if ( shape_kind == static_cast < int32_t > ( kind::BRAND ) ) {
 
 					if ( store.brand_edge > 0 )
 						raster_image ( pixels, shape, store.brand.data ( ), store.brand_edge, store.brand_edge );
+
+					continue;
+
+				}
+
+				if ( shape_kind == static_cast < int32_t > ( kind::SCENE ) ) {
+
+					if ( store.scene.width > 0 && store.scene.bgra.count ( ) >= store.scene.width * store.scene.height * 4 )
+						raster_image ( pixels, shape, store.scene.bgra.data ( ), store.scene.width, store.scene.height );
+
+					continue;
+
+				}
+
+				if ( shape_kind == static_cast < int32_t > ( kind::PICTURE ) ) {
+
+					if ( store.picture_width > 0 ) {
+
+						quad placed = shape;
+						float span_u = shape.data [ 2 ] - shape.data [ 0 ];
+						float span_v = shape.data [ 3 ] - shape.data [ 1 ];
+
+						if ( span_u > 0.0f && span_v > 0.0f ) {
+
+							placed.rect [ 2 ] = shape.rect [ 2 ] / span_u;
+							placed.rect [ 3 ] = shape.rect [ 3 ] / span_v;
+							placed.rect [ 0 ] = shape.rect [ 0 ] - shape.data [ 0 ] * placed.rect [ 2 ];
+							placed.rect [ 1 ] = shape.rect [ 1 ] - shape.data [ 1 ] * placed.rect [ 3 ];
+							placed.clip [ 0 ] = base::max ( shape.clip [ 0 ], shape.rect [ 0 ] );
+							placed.clip [ 1 ] = base::max ( shape.clip [ 1 ], shape.rect [ 1 ] );
+							placed.clip [ 2 ] = base::min ( shape.clip [ 2 ], shape.rect [ 0 ] + shape.rect [ 2 ] );
+							placed.clip [ 3 ] = base::min ( shape.clip [ 3 ], shape.rect [ 1 ] + shape.rect [ 3 ] );
+							raster_image ( pixels, placed, store.picture.data ( ), store.picture_width, store.picture_height );
+
+						}
+
+					}
 
 					continue;
 

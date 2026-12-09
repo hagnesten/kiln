@@ -2,6 +2,9 @@
 #include "render/camera/camera.h"
 #include "render/canvas/canvas.h"
 #include "base/strings/strings.h"
+
+#if defined ( _WIN32 )
+
 #include <windows.h>
 #include <d3d11.h>
 #include <dxgi1_3.h>
@@ -2550,3 +2553,5 @@ bool render::gpu::save ( const surface& source, const wchar_t* path, color under
 	return ok;
 
 }
+
+#endif
