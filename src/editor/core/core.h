@@ -110,6 +110,7 @@ namespace models {
 
 	struct render_task {
 
+		base::list < render::trace_scene > blur_scenes;
 		assets::hdr_image sky;
 		bool active = false;
 		base::text path;
@@ -822,6 +823,8 @@ namespace models {
 		plugin::field model_sky_field;
 
 		bool model_environment ( const wchar_t* op, const wchar_t* path, double strength, double turn, const wchar_t* shown, const wchar_t* studio, base::writer& note );
+
+		int32_t model_last_blur = 0;
 
 		render_task model_render_now;
 

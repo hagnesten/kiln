@@ -10,11 +10,43 @@
 #include "base/strings/strings.h"
 #include "base/math/math.h"
 
+void models::render_task_trace ( render_task& task ) {
+
+	if ( task.blur_scenes.empty ( ) ) {
+
+		task.traced = render::trace_image ( task.scene, task.settings, task.camera, task.buffers );
+
+		return;
+
+	}
+
+	int32_t moments = task.blur_scenes.count ( ) + 1;
+	render::trace_settings share = task.settings;
+
+	share.samples = base::max ( 1, task.settings.samples / moments );
+	task.traced = render::trace_image ( task.scene, share, task.camera, task.buffers );
+
+	for ( int32_t m = 0; task.traced && m < task.blur_scenes.count ( ); m++ ) {
+
+		render::trace_buffers later;
+
+		share.seed = task.settings.seed * 131u + static_cast < uint64_t > ( m + 1 );
+		task.traced = render::trace_image ( task.blur_scenes [ static_cast < size_t > ( m ) ], share, task.camera, later );
+
+		for ( size_t i = 0; task.traced && i < task.buffers.color.size ( ) && i < later.color.size ( ); i++ )
+			task.buffers.color [ i ] += later.color [ i ];
+
+	}
+
+	for ( float& value : task.buffers.color )
+		value /= static_cast < float > ( moments );
+
+}
 uint32_t models::render_task_worker ( void* argument ) {
 
 	render_task& task = *static_cast < render_task* > ( argument );
 
-	task.traced = render::trace_image ( task.scene, task.settings, task.camera, task.buffers );
+	render_task_trace ( task );
 	__atomic_store_n ( &task.done, 1, __ATOMIC_RELEASE );
 
 	return 0;
@@ -179,6 +211,31 @@ void models::editor::render_task_prepare ( render_task& task ) {
 	}
 
 	model_scene_lights ( request, task.scene );
+	task.blur_scenes.clear ( );
+
+	if ( request.shutter > 0.0f && request.frames > 1 && scene_animated ( ) ) {
+
+		float base_time = static_cast < float > ( model_scene_start + f );
+
+		for ( int32_t s = 1; s < render_blur_steps; s++ ) {
+
+			render::trace_scene& later = task.blur_scenes.emplace ( );
+
+			later = task.scene;
+			scene_evaluate ( base_time + request.shutter * static_cast < float > ( s ) / static_cast < float > ( render_blur_steps - 1 ) );
+			model_display_scene = -1;
+			model_refresh_display ( );
+			model_trace_geometry ( source, task.slots, later );
+
+		}
+
+		scene_evaluate ( base_time );
+		model_display_scene = -1;
+		model_refresh_display ( );
+
+	}
+
+	model_last_blur = task.blur_scenes.count ( );
 	task.settings.seed = static_cast < uint64_t > ( f + 1 );
 	task.settings.stop = &task.stop;
 	task.settings.rows_done = &task.rows;
@@ -332,7 +389,7 @@ bool models::editor::model_render ( const wchar_t* path, const studio_request& r
 	for ( ; ok && task.frame < request.frames; task.frame++ ) {
 
 		render_task_prepare ( task );
-		task.traced = render::trace_image ( task.scene, task.settings, task.camera, task.buffers );
+		render_task_trace ( task );
 		ok = render_task_frame ( task, note );
 
 	}

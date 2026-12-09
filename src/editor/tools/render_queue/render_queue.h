@@ -8,6 +8,10 @@ namespace models {
 
 	constexpr int32_t render_log_limit = 12;
 
+	constexpr int32_t render_blur_steps = 12;
+
+	void render_task_trace ( render_task& task );
+
 	uint32_t render_task_worker ( void* argument );
 
 	void render_target_name ( const render_task& task, base::writer& out );
