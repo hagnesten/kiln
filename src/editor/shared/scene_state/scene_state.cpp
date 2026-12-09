@@ -68,6 +68,7 @@ void models::view_of_state ( const scene_state& state, scene_view& out ) {
 	out.cursor = state.cursor;
 	out.model_modifiers = &state.model_modifiers;
 	out.sequencer = &state.sequencer;
+	out.tints = &state.tints;
 
 }
 
@@ -398,6 +399,13 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 			h.whole ( strip.muted ? 1 : 0 );
 
 		}
+
+	}
+
+	if ( state.tints ) {
+
+		h.whole ( state.tints->count ( ) );
+		h.floats ( state.tints->data ( ), state.tints->count ( ) );
 
 	}
 

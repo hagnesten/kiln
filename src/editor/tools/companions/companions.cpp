@@ -1,4 +1,5 @@
 #include "editor/tools/companions/companions.h"
+#include "assets/vertex_tints/vertex_tints.h"
 #include "editor/tools/model_modifiers/model_modifiers.h"
 #include "editor/tools/game_clips/game_clips.h"
 #include "editor/shared/model_scene/model_scene.h"
@@ -497,8 +498,11 @@ bool models::editor::model_viewmodel_pair ( const wchar_t* weapon, const wchar_t
 
 void models::editor::model_refresh_display ( ) {
 
-	if ( model_display_mesh_revision == model_mesh_revision && model_display_companions == model_companion_revision && model_display_scene == model_scene_revision && model_display_modifiers == model_modifiers_revision )
+	if ( model_display_mesh_revision == model_mesh_revision && model_display_companions == model_companion_revision && model_display_scene == model_scene_revision && model_display_modifiers == model_modifiers_revision && model_display_tints == model_tints_revision )
 		return;
+
+	assets::apply_vertex_tints ( model_tints, model_mesh );
+	model_display_tints = model_tints_revision;
 
 	for ( model_companion& companion : model_companions )
 		companion.matched = companion_bone_map ( model_mesh, companion.mesh, companion.attach.get ( ), companion.bones );

@@ -232,6 +232,27 @@ void stage::model_scene::render ( plugin::host& gpu, const void* owner, const as
 		}
 
 		gpu.scene_mesh ( packed.data ( ), mesh.vertices.count ( ), mesh.indices.data ( ), mesh.indices.count ( ) );
+
+		bool colored = false;
+
+		for ( int32_t v = 0; !colored && v < mesh.vertices.count ( ); v++ )
+			for ( int32_t k = 0; k < 4; k++ )
+				colored = colored || mesh.vertices [ static_cast < size_t > ( v ) ].color [ k ] != 1.0f;
+
+		if ( colored ) {
+
+			base::list < float > tints;
+
+			tints.reserve ( static_cast < size_t > ( mesh.vertices.count ( ) ) * 4 );
+
+			for ( const assets::model_vertex& vertex : mesh.vertices )
+				for ( int32_t k = 0; k < 4; k++ )
+					tints.push ( vertex.color [ k ] );
+
+			gpu.scene_vertex_colors ( tints.data ( ), mesh.vertices.count ( ) );
+
+		}
+
 		mesh_uploaded = mesh_revision;
 		mesh_uploads++;
 

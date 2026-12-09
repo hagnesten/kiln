@@ -208,6 +208,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 			model_tex_on = true;
 			model_pencil_on = false;
+			model_vpaint_on = false;
 			note.add ( L"Texture painting is on: drag on the model to paint " ).add ( model_canvases [ static_cast < size_t > ( model_tex_canvas ) ].material.get ( ) );
 			redraw ( 2 );
 

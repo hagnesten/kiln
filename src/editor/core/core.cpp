@@ -1,5 +1,6 @@
 #include "editor/core/core.h"
 #include "render/software_scene/software_scene.h"
+#include "assets/vertex_tints/vertex_tints.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/body/body.h"
 #include "editor/views/grid/grid.h"
@@ -1073,7 +1074,7 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) || base::same_text ( word, L"sequencer" ) || base::same_text ( word, L"meshmodifier" ) || base::same_text ( word, L"environment" ) || base::same_text ( word, L"paintlayer" ) ) {
+	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) || base::same_text ( word, L"sequencer" ) || base::same_text ( word, L"meshmodifier" ) || base::same_text ( word, L"environment" ) || base::same_text ( word, L"paintlayer" ) || base::same_text ( word, L"vertexpaint" ) ) {
 
 		wchar_t op [ 32 ] = { };
 		const wchar_t* at = rest ? rest : L"";
@@ -1111,7 +1112,9 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 		};
 
-		if ( base::same_text ( word, L"paintlayer" ) )
+		if ( base::same_text ( word, L"vertexpaint" ) )
+			model_vertex_colors ( op, field ( L"color" ), number ( L"radius", 0.0 ), number ( L"strength", -1.0 ), field ( L"at" ), note );
+		else if ( base::same_text ( word, L"paintlayer" ) )
 			model_paint_layers ( op, field ( L"name" ), static_cast < int32_t > ( number ( L"index", -1.0 ) ), number ( L"value", 1.0 ), note );
 		else if ( base::same_text ( word, L"environment" ) )
 			model_environment ( op, field ( L"path" ), number ( L"strength", 0.0 ), number ( L"turn", -1e30 ), field ( L"shown" ), field ( L"studio" ), note );
@@ -4634,7 +4637,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		viewport_sky = viewport_sky && sky_level_seen [ 2 ] < 1.0f;
 
 		render::scene_store sky_store;
-		float sky_matrix [ 16 ] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+		float sky_matrix [ 16 ] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
 		float sky_light_dir [ 3 ] = { 0.3f, 0.4f, 0.8f };
 		float sky_eye [ 3 ] = { 0.0f, 0.0f, 5.0f };
 
@@ -4645,7 +4648,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		viewport_sky = viewport_sky && sky_store.bgra.count ( ) == 256 && sky_store.bgra [ 0 ] > 200 && sky_store.bgra [ 0 ] > sky_store.bgra [ 2 ];
 
 		float sky_world [ 3 ] = { };
-		float sky_normal [ 3 ] = { 0.0f, 0.0f, 1.0f };
+		float sky_normal [ 3 ] = { 0.0f, 1.0f, 0.0f };
 		float sky_uv [ 2 ] = { };
 		float sky_tangent [ 3 ] = { 1.0f, 0.0f, 0.0f };
 		float sky_bitangent [ 3 ] = { 0.0f, 1.0f, 0.0f };
@@ -5644,6 +5647,76 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 				model_show_canvas ( layer_reopened );
 
 			}
+
+			base::writer tint_note;
+			base::list < int32_t > tint_selection = model_selection;
+			int32_t tint_vertices = model_mesh.vertices.count ( );
+
+			model_selection.clear ( );
+
+			bool tinted = model_vertex_colors ( L"set", L"00ff00", 3.0, 1.0, nullptr, tint_note ) && model_vpaint_color [ 0 ] < 1e-4f && model_vpaint_color [ 1 ] > 0.99f;
+
+			tinted = tinted && model_vertex_colors ( L"fill", nullptr, 0.0, -1.0, nullptr, tint_note ) && assets::count_tinted ( model_mesh ) == tint_vertices && model_tints.count ( ) == tint_vertices * assets::tint_stride;
+			model_refresh_display ( );
+			tinted = tinted && model_display.vertices.count ( ) >= tint_vertices && model_display.vertices [ 0 ].color [ 1 ] > 0.99f && model_display.vertices [ 0 ].color [ 0 ] < 1e-4f;
+			tinted = tinted && model_undo_any ( ) && model_tints.empty ( ) && model_redo_any ( ) && model_tints.count ( ) == tint_vertices * assets::tint_stride;
+			tinted = tinted && model_vertex_colors ( L"clear", nullptr, 0.0, -1.0, nullptr, tint_note ) && model_tints.empty ( ) && assets::count_tinted ( model_mesh ) == 0;
+
+			const float* tint_first = model_mesh.vertices [ 0 ].position;
+			wchar_t tint_at [ 96 ] = { };
+
+			base::copy_text ( base::writer ( ).fixed ( tint_first [ 0 ], 4 ).add ( L" " ).fixed ( -tint_first [ 2 ], 4 ).add ( L" " ).fixed ( tint_first [ 1 ], 4 ).text ( ), tint_at, 96 );
+			tinted = tinted && model_vertex_colors ( L"set", L"ff0000", 0.5, 1.0, nullptr, tint_note ) && model_vertex_colors ( L"paint", nullptr, 0.0, -1.0, tint_at, tint_note ) && model_mesh.vertices [ 0 ].color [ 1 ] < 1e-3f && assets::count_tinted ( model_mesh ) < tint_vertices;
+			tinted = tinted && !model_vertex_colors ( L"paint", nullptr, 0.0, -1.0, L"1 2", tint_note ) && !model_vertex_colors ( L"set", L"zz", 0.0, -1.0, nullptr, tint_note );
+
+			float tint_origin [ 3 ] = { tint_first [ 0 ] * 1.01f + 0.5f, tint_first [ 1 ] + 500.0f, tint_first [ 2 ] * 1.01f };
+			float tint_down [ 3 ] = { 0.0f, -1.0f, 0.0f };
+			float tint_hit [ 3 ];
+			float tint_miss_origin [ 3 ] = { 1e6f, 1e6f, 1e6f };
+
+			tinted = tinted && !vertex_paint_hit ( tint_miss_origin, tint_down, tint_hit );
+
+			assets::model_mesh tint_copy = model_mesh;
+			base::list < float > tint_saved = model_tints;
+
+			assets::apply_vertex_tints ( base::list < float > ( ), tint_copy );
+			tinted = tinted && assets::count_tinted ( tint_copy ) == 0;
+			assets::apply_vertex_tints ( tint_saved, tint_copy );
+			tinted = tinted && assets::count_tinted ( tint_copy ) == assets::count_tinted ( model_mesh ) && tint_copy.vertices [ 0 ].color [ 0 ] == model_mesh.vertices [ 0 ].color [ 0 ];
+
+			wchar_t tint_temp [ 512 ] = { };
+			base::writer tint_project;
+
+			if ( platform::environment ( L"TEMP", tint_temp, 480 ) <= 0 )
+				base::copy_text ( L"/tmp", tint_temp, 512 );
+
+			tint_project.add ( tint_temp ).add ( L"/kiln_self_test_tints.kiln" );
+			tinted = tinted && model_project_save ( tint_project.text ( ), tint_note ) && model_project_open ( tint_project.text ( ), tint_note ) && model_tints.count ( ) == tint_saved.count ( );
+			model_refresh_display ( );
+			tinted = tinted && assets::count_tinted ( model_mesh ) == assets::count_tinted ( tint_copy );
+
+			render::scene_store tint_store;
+			render::scene_frame tint_frame;
+			float tint_matrix [ 16 ] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+			float tint_world [ 3 ] = { };
+			float tint_normal [ 3 ] = { 0.0f, 1.0f, 0.0f };
+			float tint_uv [ 2 ] = { };
+			float tint_t [ 3 ] = { 1.0f, 0.0f, 0.0f };
+			float tint_b [ 3 ] = { 0.0f, 0.0f, 1.0f };
+			float tint_red [ 4 ] = { 1.0f, 0.0f, 0.0f, 1.0f };
+			float tint_plain [ 3 ];
+			float tint_shaded [ 3 ];
+
+			tint_frame.matrix = tint_matrix;
+			tint_frame.light [ 1 ] = 1.0f;
+			tint_frame.eye [ 1 ] = 5.0f;
+			render::shade_scene_pixel ( tint_store, tint_frame, -1, tint_world, tint_normal, tint_uv, true, tint_t, tint_b, tint_plain );
+			render::shade_scene_pixel ( tint_store, tint_frame, -1, tint_world, tint_normal, tint_uv, true, tint_t, tint_b, tint_shaded, tint_red );
+			tinted = tinted && tint_shaded [ 0 ] > tint_shaded [ 1 ] + 0.1f && math::abs ( tint_plain [ 0 ] - tint_plain [ 1 ] ) < 0.05f;
+			model_vertex_colors ( L"clear", nullptr, 0.0, -1.0, nullptr, tint_note );
+			model_vertex_colors ( L"set", L"a60d05", 4.0, 0.6, nullptr, tint_note );
+			model_selection = tint_selection;
+			verify ( tinted, L"vertex colours fill, paint by a point, show on the display mesh, undo and redo, follow vertices by position, save with the project and tint the viewport shading" );
 
 			model_tex_brush = layer_brush_kept;
 			model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, layer_note );

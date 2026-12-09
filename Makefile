@@ -150,6 +150,7 @@ SOURCES = \
 	src/assets/uv_angle/uv_angle.cpp \
 	src/assets/uv_unwrap/uv_unwrap.cpp \
 	src/assets/vertex_compact/vertex_compact.cpp \
+	src/assets/vertex_tints/vertex_tints.cpp \
 	src/assets/vmat/vmat.cpp \
 	src/assets/vmdl/vmdl.cpp \
 	src/assets/vpk/vpk.cpp \
@@ -334,6 +335,7 @@ SOURCES = \
 	src/editor/tools/turntable/turntable.cpp \
 	src/editor/tools/uv/uv.cpp \
 	src/editor/tools/uv_edit/uv_edit.cpp \
+	src/editor/tools/vertex_paint/vertex_paint.cpp \
 	src/editor/tools/vmdl_out/vmdl_out.cpp \
 	src/editor/tools/vpk_out/vpk_out.cpp \
 	src/editor/tools/weights/weights.cpp \
@@ -374,6 +376,7 @@ SOURCES = \
 	src/editor/views/tex_paint_view/tex_paint_view.cpp \
 	src/editor/views/timeline/timeline.cpp \
 	src/editor/views/transform_gizmo/transform_gizmo.cpp \
+	src/editor/views/vertex_paint_view/vertex_paint_view.cpp \
 	src/editor/views/view_set/view_set.cpp \
 	src/editor/views/viewport/viewport.cpp \
 	src/loader/images/images.cpp \
@@ -579,6 +582,7 @@ HEADERS = \
 	src/assets/uv_angle/uv_angle.h \
 	src/assets/uv_unwrap/uv_unwrap.h \
 	src/assets/vertex_compact/vertex_compact.h \
+	src/assets/vertex_tints/vertex_tints.h \
 	src/assets/vmat/vmat.h \
 	src/assets/vmdl/vmdl.h \
 	src/assets/vpk/vpk.h \
@@ -774,6 +778,7 @@ HEADERS = \
 	src/editor/tools/turntable/turntable.h \
 	src/editor/tools/uv/uv.h \
 	src/editor/tools/uv_edit/uv_edit.h \
+	src/editor/tools/vertex_paint/vertex_paint.h \
 	src/editor/tools/vmdl_out/vmdl_out.h \
 	src/editor/tools/vpk_out/vpk_out.h \
 	src/editor/tools/weights/weights.h \
@@ -814,6 +819,7 @@ HEADERS = \
 	src/editor/views/tex_paint_view/tex_paint_view.h \
 	src/editor/views/timeline/timeline.h \
 	src/editor/views/transform_gizmo/transform_gizmo.h \
+	src/editor/views/vertex_paint_view/vertex_paint_view.h \
 	src/editor/views/view_set/view_set.h \
 	src/editor/views/viewport/viewport.h \
 	src/loader/images/images.h \

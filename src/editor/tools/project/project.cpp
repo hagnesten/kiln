@@ -198,6 +198,9 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	}
 
+	if ( !owner.model_tints.empty ( ) )
+		project_floats ( out, root, L"vertex_tints", owner.model_tints );
+
 	if ( !owner.model_layers.empty ( ) && owner.model_layer_canvas >= 0 ) {
 
 		int32_t stack = project_add ( out, root, assets::kv3_kind::OBJECT, L"paint_layers" );
@@ -660,6 +663,9 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 	model_layer_bottom.clear ( );
 	model_layer_active = -1;
 	model_layer_canvas = -1;
+	model_tints.clear ( );
+	read_project_floats ( tree, tree.root, L"vertex_tints", model_tints );
+	model_tints_revision++;
 
 	int32_t stack = assets::tree_child ( tree, tree.root, L"paint_layers" );
 

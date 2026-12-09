@@ -80,7 +80,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	uint64_t id = make_id ( "model_viewport" );
 	plugin::widget& orbit = state ( id );
 
-	if ( !mouse_down && !model_tex_painting && !model_tex_uv_painting && model_handle_drag < 0 && ( model_scene_mouse_was || clock - model_scene_watched > scene_watch_interval ) )
+	if ( !mouse_down && !model_tex_painting && !model_tex_uv_painting && !model_vpaint_painting && model_handle_drag < 0 && ( model_scene_mouse_was || clock - model_scene_watched > scene_watch_interval ) )
 		model_scene_watch ( nullptr );
 
 	model_scene_mouse_was = mouse_down;
@@ -182,6 +182,9 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 		gizmo_busy = true;
 
 	if ( !gizmo_busy && tex_brush_input ( view, id ) )
+		gizmo_busy = true;
+
+	if ( !gizmo_busy && vertex_paint_input ( view, id ) )
 		gizmo_busy = true;
 
 	if ( !gizmo_busy && key_alt && active_id ( ) == id && press_event && !key_control && view.contains ( mouse ) ) {
@@ -353,6 +356,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	draw_edge_marks ( view );
 	draw_pencil ( view );
 	draw_tex_ring ( view );
+	draw_vertex_paint_ring ( view );
 	draw_cursor_mark ( view );
 	draw_object_edit_bar ( view );
 	draw_transform_gizmo ( view );

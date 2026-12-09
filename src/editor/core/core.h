@@ -1052,6 +1052,44 @@ namespace models {
 
 		plugin::field model_layer_opacity_field;
 
+		base::list < float > model_tints;
+
+		int32_t model_tints_revision = 0;
+
+		int32_t model_display_tints = -1;
+
+		bool model_vpaint_on = false;
+
+		bool model_vpaint_painting = false;
+
+		bool model_vpaint_has_last = false;
+
+		float model_vpaint_last [ 3 ] = { };
+
+		int32_t model_vpaint_dabs = 0;
+
+		float model_vpaint_color [ 4 ] = { 0.65f, 0.05f, 0.02f, 1.0f };
+
+		float model_vpaint_radius = 4.0f;
+
+		float model_vpaint_strength = 0.6f;
+
+		plugin::field model_vpaint_fields [ 3 ];
+
+		float model_vpaint_synced [ 5 ] = { };
+
+		bool vertex_paint_hit ( const float* origin, const float* direction, float* out );
+
+		int32_t vertex_paint_dab ( const float* center );
+
+		bool model_vertex_colors ( const wchar_t* op, const wchar_t* color, double radius, double strength, const wchar_t* at, base::writer& note );
+
+		bool vertex_paint_input ( math::rect view, uint64_t viewport_id );
+
+		void draw_vertex_paint_ring ( math::rect view );
+
+		float draw_vertex_paint_panel ( math::rect area, float y );
+
 		float draw_paint_layer_panel ( float y, float left, float right );
 
 		bool tex_hit_from_screen ( math::vec2 at, math::rect view, float* source, float* normal );

@@ -29,6 +29,7 @@ namespace models {
 		float cursor [ 3 ] = { };
 		base::list < assets::modifier_spec > model_modifiers;
 		assets::seq_project sequencer;
+		base::list < float > tints;
 
 	};
 
@@ -101,6 +102,7 @@ namespace models {
 		const float* cursor = nullptr;
 		const base::list < assets::modifier_spec >* model_modifiers = nullptr;
 		const assets::seq_project* sequencer = nullptr;
+		const base::list < float >* tints = nullptr;
 
 	};
 
