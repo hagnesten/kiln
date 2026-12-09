@@ -23,10 +23,16 @@ void render::trace_rows ( trace_job& job ) {
 
 	for ( ;; ) {
 
+		if ( settings.stop && *settings.stop )
+			break;
+
 		long y = __atomic_fetch_add ( &job.next_row, 1, __ATOMIC_RELAXED );
 
 		if ( y >= settings.height )
 			break;
+
+		if ( settings.rows_done )
+			__atomic_fetch_add ( settings.rows_done, 1, __ATOMIC_RELAXED );
 
 		for ( int32_t x = 0; x < settings.width; x++ ) {
 
@@ -171,6 +177,9 @@ bool render::trace_image ( const trace_scene& scene, const trace_settings& setti
 
 	trace_rows ( job );
 	platform::join_threads ( handles, started );
+
+	if ( settings.stop && *settings.stop )
+		return false;
 
 	if ( settings.denoise )
 		denoise_trace ( buffers );

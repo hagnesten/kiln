@@ -113,6 +113,8 @@ namespace render {
 		float fog_density = 0.0f;
 		float fog_color [ 3 ] = { 0.8f, 0.8f, 0.85f };
 		float fog_height = 1e30f;
+		const volatile int32_t* stop = nullptr;
+		volatile int32_t* rows_done = nullptr;
 
 	};
 
