@@ -4,7 +4,7 @@
 #include "base/utility/utility.h"
 #include "base/math/math.h"
 
-const wchar_t* const assets::strip_kind_names [ strip_kind_count ] = { L"image", L"sequence", L"color" };
+const wchar_t* const assets::strip_kind_names [ strip_kind_count ] = { L"image", L"sequence", L"color", L"sound" };
 
 const wchar_t* const assets::strip_blend_names [ 3 ] = { L"over", L"add", L"multiply" };
 
@@ -94,7 +94,7 @@ void assets::seq_frame ( const seq_project& project, int32_t frame, seq_fetch fe
 
 		for ( const seq_strip& strip : project.strips ) {
 
-			if ( strip.channel != channel )
+			if ( strip.channel != channel || strip.kind == strip_kind::SOUND )
 				continue;
 
 			float weight = seq_strip_weight ( strip, frame );
@@ -172,6 +172,58 @@ void assets::seq_frame ( const seq_project& project, int32_t frame, seq_fetch fe
 		}
 
 	}
+
+}
+
+bool assets::seq_has_sound ( const seq_project& project ) {
+
+	for ( const seq_strip& strip : project.strips )
+		if ( strip.kind == strip_kind::SOUND && !strip.muted )
+			return true;
+
+	return false;
+
+}
+
+void assets::seq_mix_audio ( const seq_project& project, seq_fetch_sound fetch, void* context, base::list < int16_t >& out ) {
+
+	int32_t frames = seq_length ( project );
+	int64_t total = static_cast < int64_t > ( frames ) * seq_audio_rate / base::max ( project.fps, 1 );
+	base::list < float > mix;
+
+	mix.fill ( static_cast < size_t > ( total ) * 2, 0.0f );
+
+	for ( const seq_strip& strip : project.strips ) {
+
+		if ( strip.kind != strip_kind::SOUND || strip.muted || !fetch )
+			continue;
+
+		const wav_sound* sound = fetch ( context, strip.path.get ( ) );
+
+		if ( !sound )
+			continue;
+
+		int64_t first = static_cast < int64_t > ( strip.start ) * seq_audio_rate / project.fps;
+		int64_t last = static_cast < int64_t > ( strip.start + strip.length ) * seq_audio_rate / project.fps;
+		double skip = static_cast < double > ( strip.offset ) / static_cast < double > ( project.fps );
+
+		for ( int64_t s = base::max ( first, static_cast < int64_t > ( 0 ) ); s < last && s < total; s++ ) {
+
+			int32_t frame = static_cast < int32_t > ( s * project.fps / seq_audio_rate );
+			float gain = seq_strip_weight ( strip, frame );
+			double seconds = static_cast < double > ( s - first ) / static_cast < double > ( seq_audio_rate ) + skip;
+
+			for ( int32_t c = 0; c < 2; c++ )
+				mix [ static_cast < size_t > ( s * 2 + c ) ] += wav_sample ( *sound, seconds, c ) * gain;
+
+		}
+
+	}
+
+	out.resize ( mix.size ( ) );
+
+	for ( size_t i = 0; i < mix.size ( ); i++ )
+		out [ i ] = static_cast < int16_t > ( base::clamp ( math::round_int ( mix [ i ] * 32767.0f ), -32768, 32767 ) );
 
 }
 

@@ -3,6 +3,7 @@
 #include "base/types/types.h"
 #include "base/list/list.h"
 #include "base/text/text.h"
+#include "assets/wav/wav.h"
 
 namespace assets {
 
@@ -10,11 +11,12 @@ namespace assets {
 
 		IMAGE,
 		SEQUENCE,
-		COLOR
+		COLOR,
+		SOUND
 
 	};
 
-	constexpr int32_t strip_kind_count = 3;
+	constexpr int32_t strip_kind_count = 4;
 
 	constexpr int32_t strip_limit = 256;
 
@@ -51,6 +53,10 @@ namespace assets {
 
 	typedef bool ( *seq_fetch ) ( void* context, const wchar_t* path, seq_image& out );
 
+	typedef const wav_sound* ( *seq_fetch_sound ) ( void* context, const wchar_t* path );
+
+	constexpr int32_t seq_audio_rate = 48000;
+
 	struct seq_project {
 
 		int32_t width = 1280;
@@ -69,6 +75,10 @@ namespace assets {
 	void seq_frame_path ( const wchar_t* pattern, int32_t number, base::text& out );
 
 	void seq_frame ( const seq_project& project, int32_t frame, seq_fetch fetch, void* context, base::list < float >& rgb );
+
+	bool seq_has_sound ( const seq_project& project );
+
+	void seq_mix_audio ( const seq_project& project, seq_fetch_sound fetch, void* context, base::list < int16_t >& out );
 
 	void seq_to_bgra ( const base::list < float >& rgb, base::list < uint8_t >& bgra );
 
