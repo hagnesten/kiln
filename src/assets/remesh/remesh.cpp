@@ -1,5 +1,6 @@
 #include "assets/remesh/remesh.h"
 #include "assets/surface_nets/surface_nets.h"
+#include "platform/parallel/parallel.h"
 #include "base/math/math.h"
 #include "base/utility/utility.h"
 
@@ -340,6 +341,8 @@ bool assets::voxel_combine ( const topology_mesh& mesh, const base::list < uint3
 		nearest.fill ( static_cast < size_t > ( corner_count ), -1 );
 		votes.fill ( static_cast < size_t > ( corner_count ), 0 );
 
+		auto band_slab = [ & ] ( int32_t slab_begin, int32_t slab_end ) {
+
 		for ( int32_t t = first_triangle; t < end_triangle; t++ ) {
 
 			const float* a = vertex ( t, 0 );
@@ -357,6 +360,9 @@ bool assets::voxel_combine ( const topology_mesh& mesh, const base::list < uint3
 				to [ k ] = base::clamp ( static_cast < int32_t > ( math::floor ( ( hi - low [ k ] ) / cell ) ), 0, n [ k ] );
 
 			}
+
+			from [ 2 ] = base::max ( from [ 2 ], slab_begin );
+			to [ 2 ] = base::min ( to [ 2 ], slab_end - 1 );
 
 			for ( int32_t z = from [ 2 ]; z <= to [ 2 ]; z++ )
 				for ( int32_t y = from [ 1 ]; y <= to [ 1 ]; y++ )
@@ -380,6 +386,10 @@ bool assets::voxel_combine ( const topology_mesh& mesh, const base::list < uint3
 					}
 
 		}
+
+		};
+
+		platform::parallel_for ( n [ 2 ] + 1, 2, band_slab );
 
 		const double jitter [ 3 ] = { 0.000137911, 0.000271853, 0.000419237 };
 		base::list < int32_t > row_start;
@@ -474,7 +484,9 @@ bool assets::voxel_combine ( const topology_mesh& mesh, const base::list < uint3
 
 			}
 
-			for ( size_t r = 0; r < row_count; r++ ) {
+			auto vote_rows = [ & ] ( int32_t row_begin, int32_t row_end ) {
+
+			for ( size_t r = static_cast < size_t > ( row_begin ); r < static_cast < size_t > ( row_end ); r++ ) {
 
 				int32_t first = row_start [ r ];
 				int32_t last = row_start [ r + 1 ];
@@ -517,6 +529,10 @@ bool assets::voxel_combine ( const topology_mesh& mesh, const base::list < uint3
 				}
 
 			}
+
+			};
+
+			platform::parallel_for ( static_cast < int32_t > ( row_count ), 256, vote_rows );
 
 		}
 
@@ -684,8 +700,14 @@ bool assets::voxel_combine ( const topology_mesh& mesh, const base::list < uint3
 
 	};
 
-	for ( int32_t v = 0; v < vertex_count; v++ )
-		locate ( v, positions.data ( ) + static_cast < size_t > ( v ) * 3, settings.project );
+	auto locate_range = [ & ] ( int32_t begin, int32_t end ) {
+
+		for ( int32_t v = begin; v < end; v++ )
+			locate ( v, positions.data ( ) + static_cast < size_t > ( v ) * 3, settings.project );
+
+	};
+
+	platform::parallel_for ( vertex_count, 512, locate_range );
 
 	if ( settings.smooth > 0 ) {
 
