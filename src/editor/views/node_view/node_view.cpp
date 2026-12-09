@@ -1,6 +1,7 @@
 #include "editor/views/node_view/node_view.h"
 #include "editor/views/skeleton/skeleton.h"
 #include "editor/tools/shader_ops/shader_ops.h"
+#include "editor/tools/geometry_ops/geometry_ops.h"
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 #include "base/math/math.h"
@@ -17,7 +18,7 @@ void models::editor::draw_node_view ( math::rect area ) {
 	c.fill ( area, 0.0f, ink ( tone::PANEL ) );
 	c.fill ( math::rect ( area.x, area.y, area.w, 1.0f ), 0.0f, ink ( tone::LINE ) );
 	c.push_clip ( area );
-	c.text ( model_node_target == 1 ? L"SHADER" : L"COMPOSITOR", render::font::TINY, math::vec2 ( left, area.y + node_view_header * 0.5f ), ink ( tone::INK_FAINT ) );
+	c.text ( model_node_target == 2 ? L"GEOMETRY" : model_node_target == 1 ? L"SHADER" : L"COMPOSITOR", render::font::TINY, math::vec2 ( left, area.y + node_view_header * 0.5f ), ink ( tone::INK_FAINT ) );
 
 	float x = left + 86.0f;
 	float row_y = area.y + 6.0f;
@@ -53,7 +54,7 @@ void models::editor::draw_node_view ( math::rect area ) {
 
 	uint64_t close_id = make_id ( "node_view_close" );
 
-	if ( icon_button ( close_id, math::vec2 ( area.right ( ) - 18.0f, area.y + node_view_header * 0.5f ), 22.0f, icons::CLOSE, 10.0f, model_node_target == 1 ? L"Close the shader editor" : L"Close the compositor" ) )
+	if ( icon_button ( close_id, math::vec2 ( area.right ( ) - 18.0f, area.y + node_view_header * 0.5f ), 22.0f, icons::CLOSE, 10.0f, model_node_target == 2 ? L"Close the geometry nodes" : model_node_target == 1 ? L"Close the shader editor" : L"Close the compositor" ) )
 		model_node_view_open = false;
 
 	float header = row_y - area.y + node_view_header - 6.0f;
@@ -242,7 +243,36 @@ void models::editor::draw_node_view ( math::rect area ) {
 	float sy = side.y + 10.0f;
 	float sw = side.w - 24.0f;
 
-	if ( ( model_node_pick < 0 || model_node_pick >= graph.nodes.count ( ) ) && model_node_target == 1 ) {
+	if ( ( model_node_pick < 0 || model_node_pick >= graph.nodes.count ( ) ) && model_node_target == 2 ) {
+
+		c.text ( model_objects [ static_cast < size_t > ( model_geo_object ) ].name.get ( ), render::font::UI_STRONG, math::vec2 ( sx, sy + 8.0f ), ink ( tone::INK ), render::align::LEFT, sw );
+		sy += 20.0f;
+		sy += c.paragraph ( L"Nodes build this object's mesh: the object node is its own mesh, and the output is what it becomes before its modifiers. Start from an example:", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) ) + 8.0f;
+
+		float px = sx;
+
+		for ( int32_t p = 0; p < geo_preset_count; p++ ) {
+
+			float chip_w = math::ceil ( chip_width ( geo_presets [ p ] ) );
+			uint64_t id = make_id ( "geo_preset", p );
+			math::rect box ( px, sy, chip_w, 22.0f );
+
+			c.outline ( box, metric::radius, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
+
+			if ( gauge_chip ( id, box, geo_presets [ p ], false, true ) )
+				model_geometry_nodes ( L"preset", nullptr, geo_presets [ p ], -1, -1, 0, nullptr, 0.0, 0.0, note );
+
+			tip ( id, base::writer ( ).add ( L"Replace these nodes with the " ).add ( geo_presets [ p ] ).add ( L" example" ).text ( ), box );
+			px += chip_w + 4.0f;
+
+		}
+
+		sy += 32.0f;
+
+		if ( button ( make_id ( "geo_apply" ), math::rect ( sx, sy, sw, 26.0f ), L"Apply to the mesh", icons::CHECK, false ) )
+			model_geometry_nodes ( L"apply", nullptr, nullptr, -1, -1, 0, nullptr, 0.0, 0.0, note );
+
+	} else if ( ( model_node_pick < 0 || model_node_pick >= graph.nodes.count ( ) ) && model_node_target == 1 ) {
 
 		c.text ( model_pbr [ static_cast < size_t > ( model_shader_material ) ].match.get ( ), render::font::UI_STRONG, math::vec2 ( sx, sy + 8.0f ), ink ( tone::INK ), render::align::LEFT, sw );
 		sy += 20.0f;

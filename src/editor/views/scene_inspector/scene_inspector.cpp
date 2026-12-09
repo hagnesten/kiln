@@ -324,6 +324,20 @@ float models::editor::draw_scene_inspector ( math::rect area, float y ) {
 			y = draw_slot_panel ( area, y, model_scene_pick.index );
 			y = draw_edge_panel ( area, y, model_scene_pick.index );
 			y = draw_modifier_panel ( area, y, model_scene_pick.index );
+
+			math::rect geo_box ( area.x + 12.0f, y + 4.0f, area.w - 24.0f, 26.0f );
+
+			if ( button ( make_id ( "model_scene_geometry" ), geo_box, L"Geometry nodes", icons::LAYERS, false ) ) {
+
+				base::writer geo_note;
+
+				model_geometry_nodes ( L"show", scene_name_of ( model_scene_pick ), nullptr, -1, -1, 0, nullptr, 0.0, 0.0, geo_note );
+				model_save_note = base::text ( geo_note.text ( ) );
+
+			}
+
+			tip ( make_id ( "model_scene_geometry" ), L"Build this object's mesh from nodes: scatter, instance, noise, subdivide and more, before its modifiers", geo_box );
+			y += 38.0f;
 			y = draw_shape_panel ( area, y, model_scene_pick.index );
 			y = draw_sim_panel ( area, y, model_scene_pick );
 
