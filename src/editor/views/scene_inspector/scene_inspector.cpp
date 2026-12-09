@@ -324,6 +324,7 @@ float models::editor::draw_scene_inspector ( math::rect area, float y ) {
 			y = draw_slot_panel ( area, y, model_scene_pick.index );
 			y = draw_edge_panel ( area, y, model_scene_pick.index );
 			y = draw_modifier_panel ( area, y, model_scene_pick.index );
+			y = draw_shape_panel ( area, y, model_scene_pick.index );
 			y = draw_sim_panel ( area, y, model_scene_pick );
 
 		}

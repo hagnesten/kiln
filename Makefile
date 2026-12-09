@@ -351,6 +351,7 @@ SOURCES = \
 	src/editor/views/scene_timeline/scene_timeline.cpp \
 	src/editor/views/sculpt_tools/sculpt_tools.cpp \
 	src/editor/views/selection/selection.cpp \
+	src/editor/views/shape_panel/shape_panel.cpp \
 	src/editor/views/sim_panel/sim_panel.cpp \
 	src/editor/views/skeleton/skeleton.cpp \
 	src/editor/views/slot_panel/slot_panel.cpp \
@@ -773,6 +774,7 @@ HEADERS = \
 	src/editor/views/scene_timeline/scene_timeline.h \
 	src/editor/views/sculpt_tools/sculpt_tools.h \
 	src/editor/views/selection/selection.h \
+	src/editor/views/shape_panel/shape_panel.h \
 	src/editor/views/sim_panel/sim_panel.h \
 	src/editor/views/skeleton/skeleton.h \
 	src/editor/views/slot_panel/slot_panel.h \

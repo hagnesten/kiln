@@ -173,6 +173,8 @@ namespace models {
 
 		bool script ( const wchar_t* word, const wchar_t* rest ) override;
 
+		bool script_word ( const wchar_t* word, const wchar_t* rest );
+
 		bool wants_scene ( ) const override;
 
 		void render_scene ( ) override;
@@ -918,6 +920,12 @@ namespace models {
 		double model_scene_watched = 0.0;
 
 		bool model_scene_mouse_was = false;
+
+		plugin::field model_shape_name_field;
+
+		plugin::field model_action_field;
+
+		float draw_shape_panel ( math::rect area, float y, int32_t object );
 
 		void model_scene_live ( scene_view& out );
 
