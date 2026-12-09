@@ -24,7 +24,7 @@ void models::editor::draw_model_actions ( math::rect strip ) {
 
 	model_autosave_tick ( );
 
-	if ( icon_button ( make_id ( "model_save" ), at ( 0 ), editor_tool_button, icons::EXPORT, 14.0f, L"Save as a CS2 .vmdl_c into the folder, keeping the game path, then reload and compare" ) )
+	if ( icon_button ( make_id ( "model_save" ), at ( 0 ), editor_tool_button, icons::EXPORT, 14.0f, L"Save as a Source 2 .vmdl_c into the folder, keeping the game path, then reload and compare" ) )
 		model_save ( model_save_folder.text );
 
 	base::writer glb_path;

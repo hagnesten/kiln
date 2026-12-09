@@ -77,7 +77,7 @@ void shell::app::draw_start ( math::rect area ) {
 
 	y += 54.0f;
 
-	canvas.text ( L"GAME TEMPLATES  \x00B7  COUNTER-STRIKE 2", render::font::TINY, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ) );
+	canvas.text ( L"GAME TEMPLATES  \x00B7  SOURCE 2", render::font::TINY, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ) );
 
 	float archive_w = math::ceil ( canvas.measure ( archive.ready ? L"Change game archive" : L"Open game archive", render::font::SMALL ) ) + 40.0f;
 
@@ -131,6 +131,6 @@ void shell::app::draw_start ( math::rect area ) {
 
 	}
 
-	canvas.text ( L"Opens and saves glTF, OBJ, SMD and DMX, and Counter-Strike 2 .vmdl_c, .vmdl and VPK. Renders stills and MP4 with its own path tracer. Ctrl+O opens a file.", render::font::SMALL, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, column );
+	canvas.text ( L"Opens and saves glTF, OBJ, SMD and DMX, and Source 2 .vmdl_c, .vmdl and VPK. Renders stills and MP4 with its own path tracer. Ctrl+O opens a file.", render::font::SMALL, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, column );
 
 }

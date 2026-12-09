@@ -1,10 +1,10 @@
 # Roadmap
 
-Kiln's aim is a general-purpose professional modeler with more mesh tools than Blender and faster on large meshes: for renders and video, for any game engine, and for Counter-Strike 2, which is one output format among others rather than the core. Done items are in the [README](../README.md) and [docs/models](models/README.md).
+Kiln's aim is a general-purpose professional modeler with more mesh tools than Blender and faster on large meshes: for renders and video, for any game engine, and for Source 2, which is one output format among others rather than the core. Done items are in the [README](../README.md) and [docs/models](models/README.md).
 
 ## Next
 
-1. **General models first.** A native `.kiln` scene file (meshes, materials, skeletons, clips, cameras, lights) that saves and reloads exactly, with CS2 `.vmdl_c` as an export like any other; plain PBR materials (colour, normal, roughness, metal, occlusion, emission) instead of CS2 `.vmat` slots; FBX import and export (binary 7.4) next to glTF, OBJ, SMD and DMX; start-page templates and wording that are not CS2-specific; scene objects with transforms, so a scene can hold many models; and render output for video: cameras and lights in the scene, animated camera paths, path-traced frame sequences and MP4.
+1. **General models first.** A native `.kiln` scene file (meshes, materials, skeletons, clips, cameras, lights) that saves and reloads exactly, with Source 2 `.vmdl_c` as an export like any other; plain PBR materials (colour, normal, roughness, metal, occlusion, emission) instead of Source 2 `.vmat` slots; FBX import and export (binary 7.4) next to glTF, OBJ, SMD and DMX; start-page templates and wording that are not tied to one game; scene objects with transforms, so a scene can hold many models; and render output for video: cameras and lights in the scene, animated camera paths, path-traced frame sequences and MP4.
 2. **Linux.** The Linux build of the shell (X11 window and software renderer) and the gates under Linux.
 
 ## Open from the model editor

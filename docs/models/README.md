@@ -1,6 +1,6 @@
 # Editing models
 
-Kiln opens, edits and writes Counter-Strike 2 models (`.vmdl_c`) directly: every resource block is kept, edited blocks are rewritten, and a saved model reloads with identical blocks.
+Kiln opens, edits and writes Source 2 models (`.vmdl_c`) directly; the Counter-Strike 2 game files are the test set: every resource block is kept, edited blocks are rewritten, and a saved model reloads with identical blocks.
 
 ## Setup
 
@@ -347,7 +347,7 @@ The other clip is resampled to this clip's length. The baked clip goes through t
 
 ## Animation graphs
 
-`modelgraph <path>` (or `model_graph`) opens a CS2 animation graph (`.vnmgraph_c`) for the model and shows a graph pane under the viewport. The left side lists the graph's control parameters with editable values (IDs as text, bools, floats). The right side shows the active node chain from the root to the clip it reaches, with the clip highlighted. Changing a parameter (in the pane, with `modelgraphset <parameter> <value>`, or with `model_graph_set`) evaluates the graph again and plays the newly reached clip on the model. For example, `action action_squat` moves the chicken's graph from its Idle state to Squat and plays `chick_squat_start`.
+`modelgraph <path>` (or `model_graph`) opens a Source 2 animation graph (`.vnmgraph_c`) for the model and shows a graph pane under the viewport. The left side lists the graph's control parameters with editable values (IDs as text, bools, floats). The right side shows the active node chain from the root to the clip it reaches, with the clip highlighted. Changing a parameter (in the pane, with `modelgraphset <parameter> <value>`, or with `model_graph_set`) evaluates the graph again and plays the newly reached clip on the model. For example, `action action_squat` moves the chicken's graph from its Idle state to Squat and plays `chick_squat_start`.
 
 The evaluator handles layer blends (their base layer), state machines, states, parameterized and ID-based selectors, 1D blends (the source nearest the parameter in its blend range), and ID-comparison, bool, Not, And and Or conditions. A state machine starts in the first state whose entry condition holds. If none holds, it starts in its default state and takes the first transition out of it whose condition holds, so setting `action` to `action_reload` on the AK-47's viewmodel graph moves it from idle to `reload_ak`, and `action_deploy` to `draw_ak`. A state that reaches no clip falls back to the first state that does. Referenced graphs are loaded with the graph and evaluated with the parent's parameters matched by name, so `action_inspect` goes through `viewmodel_inspects.vnmgraph+ak47` to `lookat01_ak`. `model_graph_edit` with `text` and no node prints the graph's header: parameters, referenced graph slots and resources. Time and event conditions and layered additive blending are not evaluated yet.
 
@@ -525,7 +525,7 @@ Picking an animation or sequence in the outliner plays it, with a timeline under
 - frames are sampled by number, so a given frame always gives the same pose;
 - bones, hitboxes, attachments and effects follow the animated skeleton.
 
-Standalone CS2 clips (`.vnmclip_c`, the animation-graph format) also play. `model_game_clips` or the `modelgameclip` command finds clips whose skeleton shares bones with the model and maps their tracks onto it by name. A clip with secondary skeletons (a viewmodel clip carries the weapon's skeleton) uses the part that matches best, so `weapon_rif_ak47.vmdl` plays `rifle_ak/draw_ak`, `reload_ak` and the inspect clips. Root bones keep their bind position.
+Standalone Source 2 clips (`.vnmclip_c`, the animation-graph format) also play. `model_game_clips` or the `modelgameclip` command finds clips whose skeleton shares bones with the model and maps their tracks onto it by name. A clip with secondary skeletons (a viewmodel clip carries the weapon's skeleton) uses the part that matches best, so `weapon_rif_ak47.vmdl` plays `rifle_ak/draw_ak`, `reload_ak` and the inspect clips. Root bones keep their bind position.
 
 ## Script commands
 

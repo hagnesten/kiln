@@ -1,6 +1,6 @@
 # Kiln
 
-Kiln is a 3D modeling studio: model, sculpt, rig, animate, bake and render meshes for stills, video and any game engine. It opens and saves FBX, glTF, OBJ, SMD and DMX, renders with its own path tracer and writes MP4, and also reads and writes compiled Counter-Strike 2 `.vmdl_c` models directly. It is written in C++ without the C runtime or third-party libraries and ships as a single executable.
+Kiln is a 3D modeling studio: model, sculpt, rig, animate, bake and render meshes for stills, video and any game engine. It opens and saves FBX, glTF, OBJ, SMD and DMX, renders with its own path tracer and writes MP4, and also reads and writes compiled Source 2 `.vmdl_c` models directly. It is written in C++ without the C runtime or third-party libraries and ships as a single executable.
 
 ![Kiln with the chicken open in the Layout workspace](docs/media/kiln-layout.png)
 
@@ -38,7 +38,7 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Texture painting | Fill, masks, patterns, grime, baked ambient occlusion and relief that becomes a normal map. |
 | Rendering | An offline path tracer for studio renders and turntables written as H.264 MP4. |
 
-## Counter-Strike 2
+## Source 2
 
 - Start a model from nothing (a box, sphere, cylinder, plane, cone or torus, or any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx`): Kiln writes every block of the `.vmdl_c` itself, with no game files needed.
 - Open `game\csgo\pak01_dir.vpk` (Ctrl+Shift+O) to browse every model, or start from a prop, character, rifle, knife, creature or civilian template.

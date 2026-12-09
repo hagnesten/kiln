@@ -203,7 +203,7 @@ void shell::app::draw_chrome ( ) {
 
 	right -= header_button + 2.0f;
 
-	if ( icon_button ( make_id ( "chrome_archive" ), math::vec2 ( right, middle ), header_button, icons::LIBRARY, 14.0f, L"Open a CS2 game archive, pak01_dir.vpk (Ctrl+Shift+O)" ) )
+	if ( icon_button ( make_id ( "chrome_archive" ), math::vec2 ( right, middle ), header_button, icons::LIBRARY, 14.0f, L"Open a Source 2 game archive, pak01_dir.vpk (Ctrl+Shift+O)" ) )
 		pending_request = request::OPEN_ARCHIVE;
 
 	right -= header_button * 0.5f + 10.0f;
