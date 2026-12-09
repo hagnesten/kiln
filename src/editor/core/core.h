@@ -21,6 +21,7 @@
 #include "assets/weights/weights.h"
 #include "assets/mesh_import/mesh_import.h"
 #include "assets/paint/paint.h"
+#include "assets/paint_brush/paint_brush.h"
 #include "assets/sculpt_session/sculpt_session.h"
 #include "assets/texture/texture.h"
 #include "editor/shared/scene_types/scene_types.h"
@@ -892,6 +893,42 @@ namespace models {
 		void model_show_canvas ( const assets::paint_canvas& canvas );
 
 		base::list < assets::paint_canvas > model_canvases;
+
+		int32_t model_ensure_canvas ( const assets::model_part& part, int32_t size, bool fresh, base::writer& note );
+
+		bool model_tex_on = false;
+
+		assets::paint_brush model_tex_brush;
+
+		int32_t model_tex_canvas = -1;
+
+		render::trace_scene model_tex_scene;
+
+		bool model_tex_bound = false;
+
+		int32_t model_tex_revision = -1;
+
+		bool model_tex_painting = false;
+
+		bool model_tex_has_last = false;
+
+		float model_tex_last [ 3 ] = { };
+
+		math::vec2 model_tex_mouse;
+
+		int32_t model_tex_dabs = 0;
+
+		plugin::field model_tex_fields [ 5 ];
+
+		bool model_paint_brush ( const wchar_t* op, const wchar_t* mode, const wchar_t* color, double radius, double strength, double hardness, const wchar_t* clone, const wchar_t* at, base::writer& note );
+
+		bool tex_hit_from_screen ( math::vec2 at, math::rect view, float* source, float* normal );
+
+		bool tex_brush_input ( math::rect view, uint64_t viewport_id );
+
+		void draw_tex_ring ( math::rect view );
+
+		float draw_tex_panel ( math::rect area, float y );
 
 		base::list < pbr_material > model_pbr;
 
