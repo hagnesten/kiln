@@ -131,7 +131,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_assets", "The asset browser's list: every object, light, camera, empty and material saved in the .kiln projects of a folder, with what each is (triangles, generated kind, light kind, material kind) and the project it lives in. query narrows by name, project or detail and kind by type. In the app, File > Asset browser (Shift+F1) shows the same with previews; model_library appends or links what you find.", "folder!:Folder holding .kiln projects|query:Words to match in names, projects or details|kind:object, light, camera, empty or material" },
 	{ "model_cursor", "The 3D cursor: a point in the scene where new generated objects and empties appear, and a pivot the gizmo can turn and scale about (model_gizmo pivot=cursor). In the viewport, Alt+click places it on the surface under the pointer, or on the ground. get reports where it is; set takes x y z; origin puts it back at 0 0 0; selection moves it to the selected vertices or the picked scene item; bring moves the selection or picked item to it; show and hide toggle its mark. Saved with the project.", "op:get (default), set, origin, selection, bring, show or hide|values:x y z for set" },
 	{ "model_edge_weights", "Crease and bevel weights on a scene object's edges, from 0 to 1. A subdivision modifier keeps creased edges sharper (fully sharp at 1); a bevel modifier with weights 1 chamfers only edges with a bevel weight, each by width times the weight. sharp gives the weight to every edge whose faces meet at more than angle degrees, all to every edge, edges to the listed ones; clear removes a kind (or both when kind is empty); list shows them. In the app, the picked object's inspector has an Edge weights panel and the viewport draws marked edges (magenta crease, blue bevel).", "op:list (default), sharp, all, edges or clear|name!:Scene object|kind:crease (default) or bevel|value#:Weight from 0 to 1, default 1|angle#:For sharp: edges whose faces meet at more than this many degrees, default 30|edges:For edges: six numbers per edge, ax ay az bx by bz in the object's own space" },
-	{ "model_pose_library", "Named poses of the model's skeleton. save stores every bone's current pose (from IK, aim or a playing clip, or the rest pose) under a name, apply poses the skeleton with one, mixed with the current pose by blend (1 replaces, 0.5 goes halfway), remove deletes one, rest goes back to the rest pose, list shows them. Poses match bones by name, so a pose works on any skeleton that shares those names. Saved with the project. In the app, pick a bone: the inspector has a Pose library panel.", "op:list (default), save, apply, remove or rest|name:Pose name|blend#:For apply: 0 to 1, default 1" }
+	{ "model_pose_library", "Named poses of the model's skeleton. save stores every bone's current pose (from IK, aim or a playing clip, or the rest pose) under a name, apply poses the skeleton with one, mixed with the current pose by blend (1 replaces, 0.5 goes halfway), remove deletes one, rest goes back to the rest pose, list shows them. Poses match bones by name, so a pose works on any skeleton that shares those names. Saved with the project. In the app, pick a bone: the inspector has a Pose library panel.", "op:list (default), save, apply, remove or rest|name:Pose name|blend#:For apply: 0 to 1, default 1" },
+	{ "model_bone_constraints", "Constraints on the model's own bones, worked out every frame on top of clips or the rest pose, parents first so children follow: copy_location, copy_rotation, track_to (aim the bone's length axis), stretch_to (aim and stretch to reach), limit_location (a box in Source units), child_of (follow a target as if parented) and ik (bend the bone's parent and grandparent so it reaches the target, with the joint toward an optional pole). Targets are other bones or scene items such as empties, so animating an empty drives the rig. In the app, pick a bone: the inspector has a Constraints panel. Saved with the project.", "op:kinds, list (default), add, set, enable, disable, remove or clear|bone:Bone the constraint is on (add, or clear just that bone)|kind:Constraint kind for add|target:Bone or scene item name|pole:For ik: bone or scene item the joint points toward|influence#:0 to 1, default 1|values:For limit_location: min x y z max x y z|index#:Constraint number from list, for set, enable, disable and remove" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2214,6 +2215,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				ok = model_quad_remesh ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"resolution", 64.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"relax", 30.0 ) ), note );
 			else
 				ok = model_shrinkwrap ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), mcp_args::mcp_text ( args, count, L"target" ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"offset", 0.0 ) ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 115: {
+
+			base::writer note;
+
+			ok = model_bone_constraint ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"bone" ), mcp_args::mcp_text ( args, count, L"kind" ), mcp_args::mcp_text ( args, count, L"target" ), mcp_args::mcp_text ( args, count, L"pole" ), mcp_args::mcp_number ( args, count, L"influence", -1.0 ), mcp_args::mcp_text ( args, count, L"values" ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"index", -1.0 ) ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

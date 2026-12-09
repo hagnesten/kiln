@@ -29,6 +29,8 @@
 #include "assets/edge_marks/edge_marks.h"
 #include "editor/tools/edge_weights/edge_weights.h"
 #include "editor/tools/pose_library/pose_library.h"
+#include "editor/tools/bone_constraints/bone_constraints.h"
+#include "editor/tools/skeleton/skeleton.h"
 #include "editor/tools/weights/weights.h"
 #include "assets/heat_weights/heat_weights.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
@@ -1036,6 +1038,49 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 			at++;
 
 		model_cursor ( op, at, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"boneconstraint" ) ) {
+
+		wchar_t op [ 32 ] = { };
+		const wchar_t* at = rest ? rest : L"";
+		int32_t n = 0;
+		base::list < base::text > keys;
+		base::list < base::text > found;
+		base::writer note;
+
+		while ( *at == L' ' )
+			at++;
+
+		while ( *at && *at != L' ' && n < 31 )
+			op [ n++ ] = *at++;
+
+		shell::console_split_args ( at, keys, found );
+
+		auto field = [ & ] ( const wchar_t* key ) -> const wchar_t* {
+
+			for ( int32_t k = 0; k < keys.count ( ); k++ )
+				if ( base::same_text ( keys [ static_cast < size_t > ( k ) ].get ( ), key ) )
+					return found [ static_cast < size_t > ( k ) ].get ( );
+
+			return nullptr;
+
+		};
+
+		double influence = -1.0;
+		double index = -1.0;
+
+		if ( field ( L"influence" ) )
+			base::parse_real ( field ( L"influence" ), influence );
+
+		if ( field ( L"index" ) )
+			base::parse_real ( field ( L"index" ), index );
+
+		model_bone_constraint ( op, field ( L"bone" ), field ( L"kind" ), field ( L"target" ), field ( L"pole" ), influence, field ( L"values" ), static_cast < int32_t > ( index ), note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -4523,6 +4568,90 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			platform::remove_file ( pose_project.text ( ) );
 			model_pose_library ( L"rest", nullptr, 1.0, pose_note );
 			verify ( posing, L"the pose library saves a posed skeleton, applies it fully or blended (rotations stay rigid), goes back to rest, and keeps poses in the project" );
+
+			base::writer rig_note;
+			const float upper_at [ 3 ] = { 0.0f, 0.0f, 10.0f };
+			const float lower_at [ 3 ] = { 10.0f, 0.0f, 0.0f };
+			const wchar_t* root_name = model_mesh.bones.empty ( ) ? L"" : model_mesh.bones [ 0 ].name.get ( );
+			base::text root_text ( root_name );
+			bool rigged = model_skeleton_edit ( static_cast < int32_t > ( skeleton_op::ADD ), L"arm_up", root_text.get ( ), upper_at, 3, rig_note ) && model_skeleton_edit ( static_cast < int32_t > ( skeleton_op::ADD ), L"arm_low", L"arm_up", lower_at, 3, rig_note ) && model_skeleton_edit ( static_cast < int32_t > ( skeleton_op::ADD ), L"arm_hand", L"arm_low", lower_at, 3, rig_note );
+			int32_t hand = model_bone_index ( L"arm_hand" );
+			int32_t elbow = model_bone_index ( L"arm_low" );
+			int32_t shoulder = model_bone_index ( L"arm_up" );
+
+			rigged = rigged && hand >= 0 && elbow >= 0 && shoulder >= 0 && model_scene_node ( L"empty", L"rig_goal", L"5 5 5", rig_note ) && model_scene_node ( L"empty", L"rig_pole", L"7 0 30", rig_note );
+
+			auto source_of = [ & ] ( int32_t bone, float* out ) {
+
+				const float* m = model_pose_world.data ( ) + static_cast < size_t > ( bone ) * 16;
+
+				out [ 0 ] = m [ 12 ];
+				out [ 1 ] = -m [ 14 ];
+				out [ 2 ] = m [ 13 ];
+
+			};
+
+			auto near_point = [ ] ( const float* p, float x, float y, float z, float tolerance ) {
+
+				return math::abs ( p [ 0 ] - x ) < tolerance && math::abs ( p [ 1 ] - y ) < tolerance && math::abs ( p [ 2 ] - z ) < tolerance;
+
+			};
+
+			float probe [ 3 ] = { };
+			float probe_elbow [ 3 ] = { };
+
+			rigged = rigged && model_bone_constraint ( L"add", L"arm_hand", L"copy_location", L"rig_goal", nullptr, 1.0, nullptr, -1, rig_note ) && model_posed ( );
+
+			if ( rigged )
+				source_of ( hand, probe );
+
+			rigged = rigged && near_point ( probe, 5.0f, 5.0f, 5.0f, 1e-3f ) && model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
+			rigged = rigged && model_scene_node ( L"place", L"rig_goal", L"15 0 10", rig_note ) && model_bone_constraint ( L"add", L"arm_hand", L"ik", L"rig_goal", L"rig_pole", 1.0, nullptr, -1, rig_note );
+
+			if ( rigged ) {
+
+				source_of ( hand, probe );
+				source_of ( elbow, probe_elbow );
+
+			}
+
+			float upper_length = math::sqrt ( probe_elbow [ 0 ] * probe_elbow [ 0 ] + probe_elbow [ 1 ] * probe_elbow [ 1 ] + ( probe_elbow [ 2 ] - 10.0f ) * ( probe_elbow [ 2 ] - 10.0f ) );
+
+			rigged = rigged && near_point ( probe, 15.0f, 0.0f, 10.0f, 1e-2f ) && math::abs ( upper_length - 10.0f ) < 1e-2f && probe_elbow [ 2 ] > 15.0f;
+			rigged = rigged && model_scene_node ( L"place", L"rig_pole", L"7 0 -30", rig_note );
+			update_bone_constraints ( );
+
+			if ( rigged )
+				source_of ( elbow, probe_elbow );
+
+			rigged = rigged && probe_elbow [ 2 ] < 5.0f && model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
+			rigged = rigged && model_scene_node ( L"place", L"rig_goal", L"0 0 30", rig_note ) && model_bone_constraint ( L"add", L"arm_up", L"track_to", L"rig_goal", nullptr, 1.0, nullptr, -1, rig_note );
+
+			const float* aimed_axis = rigged ? model_pose_world.data ( ) + static_cast < size_t > ( shoulder ) * 16 : nullptr;
+
+			rigged = rigged && aimed_axis && math::abs ( aimed_axis [ 1 ] - 1.0f ) < 1e-3f && model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
+			rigged = rigged && model_bone_constraint ( L"add", L"arm_hand", L"child_of", L"rig_goal", nullptr, 1.0, nullptr, -1, rig_note ) && model_scene_node ( L"place", L"rig_goal", L"5 0 30", rig_note );
+			update_bone_constraints ( );
+
+			if ( rigged )
+				source_of ( hand, probe );
+
+			rigged = rigged && near_point ( probe, 25.0f, 0.0f, 10.0f, 1e-2f );
+			rigged = rigged && model_bone_constraint ( L"add", L"arm_hand", L"limit_location", nullptr, nullptr, 1.0, L"0 0 0 20 1 100", -1, rig_note );
+
+			if ( rigged )
+				source_of ( hand, probe );
+
+			rigged = rigged && near_point ( probe, 20.0f, 0.0f, 10.0f, 1e-2f ) && !model_bone_constraint ( L"add", L"arm_up", L"ik", L"rig_goal", nullptr, 1.0, nullptr, -1, rig_note ) && !model_bone_constraint ( L"add", L"arm_hand", L"wiggle", L"rig_goal", nullptr, 1.0, nullptr, -1, rig_note ) && !model_bone_constraint ( L"add", L"arm_hand", L"track_to", L"nobody", nullptr, 1.0, nullptr, -1, rig_note );
+			rigged = rigged && model_bone_constraint ( L"disable", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, 1, rig_note ) && model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
+			update_bone_constraints ( );
+			rigged = rigged && !model_constrained;
+			model_scene_node ( L"remove", L"rig_goal", nullptr, rig_note );
+			model_scene_node ( L"remove", L"rig_pole", nullptr, rig_note );
+			model_skeleton_edit ( static_cast < int32_t > ( skeleton_op::REMOVE ), L"arm_hand", nullptr, nullptr, 0, rig_note );
+			model_skeleton_edit ( static_cast < int32_t > ( skeleton_op::REMOVE ), L"arm_low", nullptr, nullptr, 0, rig_note );
+			model_skeleton_edit ( static_cast < int32_t > ( skeleton_op::REMOVE ), L"arm_up", nullptr, nullptr, 0, rig_note );
+			verify ( rigged, L"bone constraints copy a location, bend a two-bone IK chain onto its target with the joint toward the pole, track, follow as a child, stay inside a box, and refuse bad input" );
 
 		}
 
