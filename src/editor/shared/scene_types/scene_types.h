@@ -5,6 +5,7 @@
 #include "base/text/text.h"
 #include "assets/modifiers/modifier_types/modifier_types.h"
 #include "assets/simulate/sim_types/sim_types.h"
+#include "assets/anim_curve/anim_curve.h"
 
 namespace models {
 
@@ -107,6 +108,14 @@ namespace models {
 
 	};
 
+	struct scene_shape {
+
+		base::text name;
+		base::list < float > positions;
+		float weight = 0.0f;
+
+	};
+
 	struct scene_object {
 
 		base::text name;
@@ -125,6 +134,65 @@ namespace models {
 		base::list < assets::modifier_spec > modifiers;
 		assets::sim_settings sim;
 		assets::sim_cache baked;
+		base::list < scene_shape > shapes;
+
+	};
+
+	enum class constraint_kind : int32_t {
+
+		COPY_LOCATION,
+		COPY_ROTATION,
+		COPY_SCALE,
+		TRACK_TO,
+		FOLLOW_PATH,
+		LIMIT_LOCATION,
+		FLOOR,
+		DAMPED_TRACK
+
+	};
+
+	constexpr int32_t constraint_kind_count = 8;
+
+	constexpr int32_t constraint_value_count = 6;
+
+	struct scene_channel {
+
+		base::text owner;
+		base::text property;
+		base::text action;
+		assets::anim_curve curve;
+		base::text driver;
+		bool muted = false;
+
+	};
+
+	struct scene_constraint {
+
+		base::text owner;
+		constraint_kind kind = constraint_kind::TRACK_TO;
+		base::text target;
+		float values [ constraint_value_count ] = { };
+		float influence = 1.0f;
+		bool enabled = true;
+
+	};
+
+	struct scene_strip {
+
+		base::text action;
+		float start = 0.0f;
+		float scale = 1.0f;
+		int32_t repeat = 1;
+		float influence = 1.0f;
+		bool add = false;
+		bool muted = false;
+
+	};
+
+	struct scene_marker {
+
+		base::text name;
+		float frame = 0.0f;
 
 	};
 

@@ -24,6 +24,23 @@ void models::geometry_mesh ( const scene_object& object, assets::mod_mesh& out )
 	out.triangles = object.triangles;
 	out.normals = object.normals;
 
+	bool shaped = false;
+
+	for ( const scene_shape& shape : object.shapes ) {
+
+		if ( shape.weight == 0.0f || shape.positions.count ( ) != object.positions.count ( ) )
+			continue;
+
+		for ( int32_t k = 0; k < out.positions.count ( ); k++ )
+			out.positions [ static_cast < size_t > ( k ) ] += ( shape.positions [ static_cast < size_t > ( k ) ] - object.positions [ static_cast < size_t > ( k ) ] ) * shape.weight;
+
+		shaped = true;
+
+	}
+
+	if ( shaped )
+		out.normals.clear ( );
+
 }
 
 void models::transform_mod_mesh ( assets::mod_mesh& mesh, const scene_matrix& matrix ) {
@@ -175,6 +192,9 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 	int32_t counts [ 2 ] = { owner->positions.count ( ), owner->triangles.count ( ) };
 
 	hash_bytes ( key, counts, sizeof ( counts ) );
+
+	for ( const scene_shape& shape : owner->shapes )
+		hash_bytes ( key, &shape.weight, sizeof ( shape.weight ) );
 	hash_bytes ( key, owner->positions.data ( ), static_cast < size_t > ( base::min ( owner->positions.count ( ), 3072 ) ) * sizeof ( float ) );
 	modifier_inputs ( object, inputs, key );
 
