@@ -7,7 +7,7 @@ namespace assets {
 
 	constexpr int32_t node_value_count = 6;
 
-	constexpr int32_t node_input_limit = 3;
+	constexpr int32_t node_input_limit = 4;
 
 	constexpr int32_t node_graph_limit = 128;
 
@@ -19,6 +19,7 @@ namespace assets {
 		bool output;
 		const wchar_t* fields [ node_value_count ];
 		float defaults [ node_value_count ];
+		const wchar_t* sockets [ node_input_limit ];
 
 	};
 
