@@ -168,6 +168,9 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	if ( !gizmo_busy && pencil_input ( view, id ) )
 		gizmo_busy = true;
 
+	if ( !gizmo_busy && tex_brush_input ( view, id ) )
+		gizmo_busy = true;
+
 	if ( !gizmo_busy && key_alt && active_id ( ) == id && press_event && !key_control && view.contains ( mouse ) ) {
 
 		float placed [ 3 ];
@@ -336,6 +339,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	draw_selection_marks ( view );
 	draw_edge_marks ( view );
 	draw_pencil ( view );
+	draw_tex_ring ( view );
 	draw_cursor_mark ( view );
 	draw_object_edit_bar ( view );
 	draw_transform_gizmo ( view );

@@ -114,6 +114,9 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 	if ( model_pencil_on )
 		y = draw_pencil_panel ( area, y );
 
+	if ( model_tex_on )
+		y = draw_tex_panel ( area, y );
+
 	if ( scene_links_of ( model_scene_pick ) ) {
 
 		float end = draw_scene_inspector ( area, y );
