@@ -48,6 +48,6 @@ namespace assets {
 
 	float brush_weight ( const paint_brush& brush, float distance );
 
-	int32_t paint_dab ( paint_canvas& canvas, const paint_brush& brush, const brush_stamp& stamp );
+	int32_t paint_dab ( paint_canvas& canvas, const paint_brush& brush, const brush_stamp& stamp, base::list < float >* layer_rgb = nullptr, base::list < float >* layer_alpha = nullptr );
 
 }

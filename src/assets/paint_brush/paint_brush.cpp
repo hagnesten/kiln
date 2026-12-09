@@ -53,7 +53,7 @@ float assets::brush_weight ( const paint_brush& brush, float distance ) {
 
 }
 
-int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, const brush_stamp& stamp ) {
+int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, const brush_stamp& stamp, base::list < float >* layer_rgb, base::list < float >* layer_alpha ) {
 
 	int32_t size = canvas.size;
 	size_t texels = static_cast < size_t > ( size ) * static_cast < size_t > ( size );
@@ -62,6 +62,9 @@ int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, cons
 		return 0;
 
 	brush_ready ( canvas );
+
+	base::list < float >& color = layer_rgb && layer_rgb->size ( ) == texels * 3 ? *layer_rgb : canvas.color;
+	bool layered = &color != &canvas.color && layer_alpha && layer_alpha->size ( ) == texels;
 
 	bool placed = canvas.position.size ( ) == texels * 3;
 	bool covered = canvas.covered.size ( ) == texels;
@@ -126,7 +129,7 @@ int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, cons
 				continue;
 
 			for ( int32_t k = 0; k < 3; k++ )
-				smear [ k ] += canvas.color [ at * 3 + static_cast < size_t > ( k ) ];
+				smear [ k ] += color [ at * 3 + static_cast < size_t > ( k ) ];
 
 			total += 1.0f;
 
@@ -144,6 +147,7 @@ int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, cons
 
 	base::list < int32_t > touched;
 	base::list < float > made;
+	base::list < float > weights;
 
 	for ( size_t at = 0; at < texels; at++ ) {
 
@@ -173,7 +177,7 @@ int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, cons
 		if ( w <= 0.0f )
 			continue;
 
-		const float* now = canvas.color.data ( ) + at * 3;
+		const float* now = color.data ( ) + at * 3;
 		float want [ 3 ] = { now [ 0 ], now [ 1 ], now [ 2 ] };
 		int32_t x = static_cast < int32_t > ( at % static_cast < size_t > ( size ) );
 		int32_t y = static_cast < int32_t > ( at / static_cast < size_t > ( size ) );
@@ -210,7 +214,7 @@ int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, cons
 							continue;
 
 						for ( int32_t k = 0; k < 3; k++ )
-							sum [ k ] += canvas.color [ near_at * 3 + static_cast < size_t > ( k ) ];
+							sum [ k ] += color [ near_at * 3 + static_cast < size_t > ( k ) ];
 
 						count += 1.0f;
 
@@ -238,7 +242,7 @@ int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, cons
 				size_t from = static_cast < size_t > ( sy ) * static_cast < size_t > ( size ) + static_cast < size_t > ( sx );
 
 				for ( int32_t k = 0; k < 3; k++ )
-					want [ k ] = canvas.color [ from * 3 + static_cast < size_t > ( k ) ];
+					want [ k ] = color [ from * 3 + static_cast < size_t > ( k ) ];
 
 				break;
 
@@ -249,13 +253,49 @@ int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, cons
 		touched.push ( static_cast < int32_t > ( at ) );
 
 		for ( int32_t k = 0; k < 3; k++ )
-			made.push ( now [ k ] + ( want [ k ] - now [ k ] ) * w );
+			made.push ( layered ? want [ k ] : now [ k ] + ( want [ k ] - now [ k ] ) * w );
+
+		weights.push ( w );
 
 	}
 
-	for ( int32_t i = 0; i < touched.count ( ) && brush.mode != brush_mode::STENCIL; i++ )
-		for ( int32_t k = 0; k < 3; k++ )
-			canvas.color [ static_cast < size_t > ( touched [ static_cast < size_t > ( i ) ] ) * 3 + static_cast < size_t > ( k ) ] = made [ static_cast < size_t > ( i * 3 + k ) ];
+	for ( int32_t i = 0; i < touched.count ( ) && brush.mode != brush_mode::STENCIL; i++ ) {
+
+		size_t at = static_cast < size_t > ( touched [ static_cast < size_t > ( i ) ] );
+
+		if ( !layered ) {
+
+			for ( int32_t k = 0; k < 3; k++ )
+				color [ at * 3 + static_cast < size_t > ( k ) ] = made [ static_cast < size_t > ( i * 3 + k ) ];
+
+			continue;
+
+		}
+
+		float w = weights [ static_cast < size_t > ( i ) ];
+		float& a = ( *layer_alpha ) [ at ];
+
+		if ( brush.mode == brush_mode::ERASE ) {
+
+			a *= 1.0f - w;
+
+			continue;
+
+		}
+
+		float covered_now = a + ( 1.0f - a ) * w;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			float& c = color [ at * 3 + static_cast < size_t > ( k ) ];
+
+			c = covered_now > 1e-6f ? ( c * a * ( 1.0f - w ) + made [ static_cast < size_t > ( i * 3 + k ) ] * w ) / covered_now : made [ static_cast < size_t > ( i * 3 + k ) ];
+
+		}
+
+		a = covered_now;
+
+	}
 
 	return touched.count ( );
 
