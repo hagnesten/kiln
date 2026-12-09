@@ -443,9 +443,55 @@ bool models::editor::model_generate ( const wchar_t* op, const wchar_t* name, co
 
 	}
 
+	if ( base::same_text ( verb, L"point" ) ) {
+
+		float read [ 4 ] = { -1.0f, 0.0f, 0.0f, 0.0f };
+		int32_t given = 0;
+
+		for ( const wchar_t* at = values ? values : L""; *at && given < 4; ) {
+
+			wchar_t piece [ 48 ] = { };
+			int32_t n = 0;
+			double parsed = 0.0;
+
+			while ( *at == L' ' || *at == L',' )
+				at++;
+
+			while ( *at && *at != L' ' && *at != L',' && n < 47 )
+				piece [ n++ ] = *at++;
+
+			if ( n && base::parse_real ( piece, parsed ) )
+				read [ given++ ] = static_cast < float > ( parsed );
+
+		}
+
+		if ( item.generator.points.empty ( ) )
+			generator_defaults ( item.generator.kind, item.generator.points );
+
+		int32_t stride = item.generator.kind == generator_kind::METABALL ? 4 : ( item.generator.kind == generator_kind::NURBS && item.generator.points.count ( ) == base::max ( static_cast < int32_t > ( item.generator.values [ 0 ] ), 2 ) * base::max ( static_cast < int32_t > ( item.generator.values [ 1 ] ), 2 ) * 4 ? 4 : 3 );
+		int32_t handle = static_cast < int32_t > ( read [ 0 ] );
+
+		if ( given < 4 || handle < 0 || ( handle + 1 ) * stride > item.generator.points.count ( ) || !item.generator.source.empty ( ) ) {
+
+			note.add ( L"Give values as point number then x y z in the object's own units; points that follow named items move with those items instead." );
+
+			return false;
+
+		}
+
+		for ( int32_t k = 0; k < 3; k++ )
+			item.generator.points [ static_cast < size_t > ( handle * stride + k ) ] = read [ k + 1 ];
+
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		note.add ( L"Moved control point " ).number ( handle ).add ( L" of " ).add ( item.name.get ( ) );
+
+		return true;
+
+	}
 	if ( !base::same_text ( verb, L"set" ) ) {
 
-		note.add ( L"Generate ops: kinds, add, set, convert." );
+		note.add ( L"Generate ops: kinds, add, set, point, convert." );
 
 		return false;
 
