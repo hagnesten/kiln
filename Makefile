@@ -302,6 +302,7 @@ SOURCES = \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
 	src/editor/views/outliner/outliner.cpp \
 	src/editor/views/overlays/overlays.cpp \
+	src/editor/views/render_panel/render_panel.cpp \
 	src/editor/views/render_strip/render_strip.cpp \
 	src/editor/views/scene_inspector/scene_inspector.cpp \
 	src/editor/views/scene_overlay/scene_overlay.cpp \
@@ -676,6 +677,7 @@ HEADERS = \
 	src/editor/views/modifier_panel/modifier_panel.h \
 	src/editor/views/outliner/outliner.h \
 	src/editor/views/overlays/overlays.h \
+	src/editor/views/render_panel/render_panel.h \
 	src/editor/views/render_strip/render_strip.h \
 	src/editor/views/scene_inspector/scene_inspector.h \
 	src/editor/views/scene_overlay/scene_overlay.h \

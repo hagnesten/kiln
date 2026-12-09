@@ -16,6 +16,14 @@ namespace models {
 
 	extern const wchar_t* const gizmo_mode_tips [ 3 ];
 
-	void gizmo_amounts ( int32_t mode, int32_t axis, math::vec2 delta, math::vec2 screen_axis, float pixels_per_unit, bool snap, float* offset, float* rotate, float& scale );
+	extern const wchar_t* const gizmo_space_names [ 2 ];
+
+	extern const wchar_t* const gizmo_pivot_names [ 3 ];
+
+	constexpr float gizmo_option_chip = 22.0f;
+
+	void gizmo_amounts ( int32_t mode, int32_t axis, math::vec2 delta, math::vec2 screen_axis, float pixels_per_unit, float step, float* offset, float* rotate, float& scale );
+
+	float gizmo_drag_amount ( int32_t mode, int32_t axis, const float* offset, const float* rotate, float scale );
 
 }

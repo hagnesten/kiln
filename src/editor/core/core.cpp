@@ -177,6 +177,9 @@ bool models::editor::key ( uint32_t code ) {
 
 	sync ( );
 
+	if ( model_gizmo_type ( code ) )
+		return true;
+
 	return code == 0;
 
 }
@@ -713,6 +716,40 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 		int32_t mode = assets::select_mode_index ( rest );
 
 		model_save_note = base::text ( mode >= 0 ? base::writer ( ).add ( L"Select mode " ).add ( rest ).add ( L", " ).number ( model_set_select_mode ( mode ) ).add ( L" vertices kept" ).text ( ) : L"Use vertex, edge or face." );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"modelgizmo" ) && rest && ( base::starts_with ( rest, base::text_length ( rest ), L"options" ) || base::starts_with ( rest, base::text_length ( rest ), L"apply" ) ) ) {
+
+		plugin::words line = { rest };
+		wchar_t op [ 16 ] = { };
+		wchar_t first [ 32 ] = { };
+		wchar_t second [ 32 ] = { };
+		wchar_t third [ 32 ] = { };
+		double a = 0.0;
+		double b = 0.0;
+		base::writer note;
+
+		line.next ( op, 16 );
+		line.next ( first, 32 );
+		line.next ( second, 32 );
+		line.next ( third, 32 );
+
+		if ( base::same_text ( op, L"apply" ) && base::parse_real ( first, a ) && base::parse_real ( second, b ) )
+			model_gizmo_apply ( static_cast < int32_t > ( a ), static_cast < float > ( b ), note );
+		else if ( base::same_text ( op, L"options" ) ) {
+
+			double step = 0.0;
+
+			base::parse_real ( third, step );
+			model_gizmo_options ( first, second, step, note );
+
+		} else
+			note.add ( L"modelgizmo options <global|local> <median|bounds|origin> [step], or modelgizmo apply <axis> <amount>" );
+
+		model_save_note = base::text ( note.text ( ) );
 
 		return true;
 
@@ -3477,6 +3514,47 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			editing = editing && less_now == model_mesh.vertices.count ( ) && linked_now == less_now && model_undo ( );
 			editing = editing && model_mesh.vertices.count ( ) == before;
 			verify ( editing, L"poke runs on an open model as one undo step, linked selects all of it, and undo restores it" );
+
+			auto heights = [ & ] ( float& low, float& high ) {
+
+				low = 1e30f;
+				high = -1e30f;
+
+				for ( const assets::model_vertex& vertex : model_mesh.vertices ) {
+
+					low = base::min ( low, vertex.position [ 1 ] );
+					high = base::max ( high, vertex.position [ 1 ] );
+
+				}
+
+			};
+
+			float base_low = 0.0f;
+			float base_high = 0.0f;
+			float low = 0.0f;
+			float high = 0.0f;
+			base::writer gizmo_note;
+
+			heights ( base_low, base_high );
+			model_gizmo_mode = 3;
+			model_select_rule ( L"mesh", 0.0, false );
+
+			bool gizmo_ok = model_gizmo_options ( L"global", L"origin", 0.5, gizmo_note ) && model_gizmo_apply ( 0, 2.0f, gizmo_note );
+
+			heights ( low, high );
+			gizmo_ok = gizmo_ok && math::abs ( high - base_high * 2.0f ) < 0.01f && math::abs ( low - base_low * 2.0f ) < 0.01f && model_undo ( );
+			gizmo_ok = gizmo_ok && model_gizmo_options ( nullptr, L"median", 0.0, gizmo_note ) && model_select_rule ( L"mesh", 0.0, false ) > 0 && model_gizmo_apply ( 1, 2.0f, gizmo_note );
+			heights ( low, high );
+			gizmo_ok = gizmo_ok && math::abs ( ( high + low ) - ( base_high + base_low ) ) < 0.01f && math::abs ( ( high - low ) - ( base_high - base_low ) * 2.0f ) < 0.01f && model_undo ( );
+			model_gizmo_mode = 1;
+			gizmo_ok = gizmo_ok && model_gizmo_options ( L"local", nullptr, 0.0, gizmo_note ) && model_select_rule ( L"above", base_high - 0.01, false ) > 0 && model_gizmo_apply ( 2, 3.0f, gizmo_note );
+			heights ( low, high );
+			gizmo_ok = gizmo_ok && math::abs ( high - ( base_high + 3.0f ) ) < 0.01f && math::abs ( low - base_low ) < 0.01f && model_undo ( );
+			gizmo_ok = gizmo_ok && !model_gizmo_options ( L"sideways", nullptr, 0.0, gizmo_note );
+			model_gizmo_options ( L"global", L"median", 1.0, gizmo_note );
+			model_gizmo_mode = 0;
+			model_selection.clear ( );
+			verify ( gizmo_ok, L"the gizmo scales about the origin or the median, moves along the local normal, and takes exact typed amounts" );
 
 		}
 

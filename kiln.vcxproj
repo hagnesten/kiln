@@ -311,6 +311,7 @@
     <ClCompile Include="src\editor\views\modifier_panel\modifier_panel.cpp" />
     <ClCompile Include="src\editor\views\outliner\outliner.cpp" />
     <ClCompile Include="src\editor\views\overlays\overlays.cpp" />
+    <ClCompile Include="src\editor\views\render_panel\render_panel.cpp" />
     <ClCompile Include="src\editor\views\render_strip\render_strip.cpp" />
     <ClCompile Include="src\editor\views\scene_inspector\scene_inspector.cpp" />
     <ClCompile Include="src\editor\views\scene_overlay\scene_overlay.cpp" />
@@ -685,6 +686,7 @@
     <ClInclude Include="src\editor\views\modifier_panel\modifier_panel.h" />
     <ClInclude Include="src\editor\views\outliner\outliner.h" />
     <ClInclude Include="src\editor\views\overlays\overlays.h" />
+    <ClInclude Include="src\editor\views\render_panel\render_panel.h" />
     <ClInclude Include="src\editor\views\render_strip\render_strip.h" />
     <ClInclude Include="src\editor\views\scene_inspector\scene_inspector.h" />
     <ClInclude Include="src\editor\views\scene_overlay\scene_overlay.h" />

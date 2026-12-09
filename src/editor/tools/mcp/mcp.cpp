@@ -106,7 +106,7 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_import_new", "Start a new model from a mesh file: a .fbx, .glb, .obj, .smd, .dmx, .stl, .ply, Collada .dae or USD text .usda becomes the only draw call of a .vmdl_c that Kiln writes from nothing, with its positions, UVs and normals (recomputed when the file has none).", "file!:Path to a .glb, .gltf, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae or .usda file|path:Game path ending in .vmdl, default models/kiln/untitled.vmdl|material:Material game path" },
 	{ "model_transform_selection", "Move, rotate and scale the selected vertices about their centre as one undo step, with proportional editing: vertices that are not selected but lie within radius of a selected one follow with a smooth falloff. The move can snap to an increment. Rotation is in degrees about the Source axes (x forward, y left, z up). Normals and tangents of every moved vertex are recomputed in the game's compressed format.", "x#:Move along x|y#:Move along y|z#:Move along z|rx#:Rotate about x in degrees|ry#:Rotate about y|rz#:Rotate about z|scale#:Scale, default 1|radius#:Proportional falloff radius, 0 for none|snap#:Snap the move to this increment, 0 for none" },
 	{ "model_select_mode", "Set the selection mode. vertex keeps every picked vertex; edge keeps only vertices joined by a triangle edge to another picked vertex; face keeps only the corners of triangles whose three corners are all picked. The current selection is filtered at once and every later box or rule selection follows the mode. Returns the vertices kept.", "mode!:vertex, edge or face" },
-	{ "model_gizmo", "Show the move, rotate or scale gizmo on the selection in the viewport, or hide it. Dragging a handle moves, turns or scales the selection along that axis as one undo step; Shift snaps.", "mode!:off, move, rotate or scale" },
+	{ "model_gizmo", "Show the move, rotate or scale gizmo on the selection in the viewport, or hide it, and set how it works: space global or local (the selection's normal or the object's own turn), pivot median, bounds or origin, and the Shift snap step for moves. With axis and amount it applies an exact move (units), turn (degrees) or scale (times) along that axis, the same as typing a number while dragging. Each change is one undo step.", "mode:off, move, rotate or scale, default keeps the current one|space:global or local|pivot:median, bounds or origin|step#:Shift snap for moves, in units|axis#:0 x, 1 y, 2 z, to apply an exact amount|amount#:Units, degrees or times for axis" },
 	{ "model_bake", "Bake a high-detail mesh down onto a draw call's UVs: a tangent-space normal map and an ambient occlusion map, traced through the path tracer's tree on every core. Each texel casts a ray inward from a cage around the low surface to find the high surface; occlusion is a cosine-weighted hemisphere of rays from there. Edges are padded. The occlusion darkens the draw call's paint canvas in the viewport. With a folder, colour, normal and occlusion PNGs and a .vmat source referencing them are written, and the draw call is pointed at that material in the model (one undo step).", "high!:call <mesh> <call> for another draw call of this model, or a .glb, .obj, .smd or .dmx file|mesh#:Mesh of the low draw call, default 0|call#:Low draw call, default 0|size#:Map size in texels, default 1024|samples#:Occlusion rays per texel, default 48|folder:Folder for the PNGs and .vmat|material:Game path of the new material, default materials/kiln/<model>_baked.vmat|mode:cage (default: the outermost high surface inside the cage) or nearest (the closest high surface either side)" },
 	{ "model_multires", "Multiresolution on one draw call. add keeps the game level as level 0 and subdivides one level at a time up to levels (1 to 4), keeping each level, and leaves you on the top one to sculpt. level switches to another kept level; the level you leave keeps its sculpting, and the switch is one undo step. bake traces the top level down onto level 0's UVs as normal and occlusion maps (as model_bake, nearest-surface mode), ends on level 0, and with a folder writes the PNGs and .vmat and points the draw call at it. clear forgets the levels.", "op!:add, level, bake or clear|mesh#:Mesh for add, default 0|call#:Draw call for add, default 0|levels#:Levels for add, default 2|level#:Level for level|size#:Map size for bake, default 1024|samples#:Occlusion rays for bake, default 48|folder:Folder for bake output|material:Material game path for bake" },
 	{ "model_quad_remesh", "Retopologize one draw call into quads that follow the surface's curvature, as one undo step. The call is voxel-remeshed into a closed quad surface; a four-way cross field is built from the principal curvature direction at every vertex and smoothed over the surface; the vertices are then relaxed so quad edges line up with the field and keep an even length, each step projected exactly back onto the original surface. UVs and skin weights carry over from the nearest original triangle. Reports how well edges follow the field before and after relaxing.", "mesh#:Mesh, default 0|call#:Draw call, default 0|resolution#:Voxel cells across the longest side, default 64|relax#:Relaxation rounds, default 30" },
@@ -2139,15 +2139,36 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				if ( asked && base::same_text ( asked, modes [ k ] ) )
 					mode = k;
 
-			if ( mode < 0 )
-				fail ( L"mode must be off, move, rotate or scale" );
-			else {
+			if ( asked && *asked && mode < 0 ) {
 
-				model_gizmo_mode = mode;
-				redraw ( 2 );
-				text.add ( L"Gizmo " ).add ( modes [ mode ] );
+				fail ( L"mode must be off, move, rotate or scale" );
+
+				break;
 
 			}
+
+			base::writer note;
+
+			if ( mode >= 0 )
+				model_gizmo_mode = mode;
+
+			ok = model_gizmo_options ( mcp_args::mcp_text ( args, count, L"space" ), mcp_args::mcp_text ( args, count, L"pivot" ), mcp_args::mcp_number ( args, count, L"step", 0.0 ), note );
+
+			double axis = mcp_args::mcp_number ( args, count, L"axis", -1.0 );
+
+			if ( ok && axis >= 0.0 ) {
+
+				note.clear ( );
+				ok = model_gizmo_apply ( static_cast < int32_t > ( axis ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"amount", model_gizmo_mode == 3 ? 1.0 : 0.0 ) ), note );
+
+			}
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( L"Gizmo " ).add ( modes [ model_gizmo_mode ] ).add ( L". " ).add ( note.text ( ) );
+
+			redraw ( 2 );
 
 			break;
 

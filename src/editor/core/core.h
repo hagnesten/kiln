@@ -291,6 +291,28 @@ namespace models {
 
 		float model_gizmo_pixels_per_unit = 1.0f;
 
+		int32_t model_gizmo_space = 0;
+
+		int32_t model_gizmo_pivot = 0;
+
+		float model_gizmo_step = 1.0f;
+
+		wchar_t model_gizmo_typed [ 24 ] = { };
+
+		int32_t model_gizmo_typed_length = 0;
+
+		void model_gizmo_frame ( float* axes );
+
+		bool model_gizmo_pivot_point ( float* source );
+
+		bool model_gizmo_apply ( int32_t axis, float amount, base::writer& note );
+
+		bool model_gizmo_options ( const wchar_t* space, const wchar_t* pivot, double step, base::writer& note );
+
+		bool model_gizmo_type ( uint32_t code );
+
+		void draw_gizmo_options ( math::rect view );
+
 		plugin::field model_selection_field;
 
 		bool model_refresh_spans ( );
@@ -595,6 +617,20 @@ namespace models {
 		bool model_script ( const wchar_t* text, base::list < wchar_t >& out );
 
 		float draw_render_queue ( math::rect area, float y );
+
+		float draw_render_settings ( math::rect area, float y );
+
+		void render_fields_fill ( );
+
+		bool render_settings_apply ( base::writer& note );
+
+		studio_request model_render_settings;
+
+		plugin::field model_render_fields [ 14 ];
+
+		plugin::field model_render_output;
+
+		bool model_render_fields_ready = false;
 
 		base::list < render_entry > model_render_entries;
 
