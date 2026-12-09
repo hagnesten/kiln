@@ -1,6 +1,6 @@
 # Kiln
 
-Kiln is a 3D modeling studio: model, sculpt, rig, animate, bake and render meshes for stills, video and any game engine. It opens and saves FBX, glTF, OBJ, SMD and DMX, renders with its own path tracer and writes MP4, and also reads and writes compiled Source 2 `.vmdl_c` models directly. It is written in C++ without the C runtime or third-party libraries and ships as a single executable.
+Kiln is a 3D modeling studio: model, sculpt, rig, animate, bake and render meshes for stills, video and any game engine. It opens and saves FBX, glTF, OBJ, SMD, DMX, STL and PLY, renders with its own path tracer and writes MP4, and also reads and writes compiled Source 2 `.vmdl_c` models directly. It is written in C++ without the C runtime or third-party libraries and ships as a single executable.
 
 ![Kiln with the chicken open in the Layout workspace](docs/media/kiln-layout.png)
 
@@ -147,7 +147,7 @@ A modifier that cannot run, such as a boolean with no target, is skipped, and th
 - Pack models and clips into a `.vpk` that mounts like game content, or write ModelDoc `.vmdl` source with its meshes as `.glb`.
 - Meshopt vertex and index buffers, compressed normals and tangents, KV3 in all its encodings and convex hulls are read and written by Kiln itself. Binary KV3 is written as version 5, the layout the game ships: a string and side buffer, a main buffer with member counts, values and types, blob sizes and the 0xFFEEDD00 end marker, LZ4 buffers, and blobs in 16 KB LZ4 frames.
 
-Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, Valve SMD and DMX (keyvalues2 text and binary), for both import and export.
+Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, Valve SMD and DMX (keyvalues2 text and binary), STL (binary and ASCII read, binary written, z up) and PLY (ASCII and binary read, binary written, y up), for both import and export.
 
 ## MCP
 
