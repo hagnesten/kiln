@@ -21,6 +21,12 @@ namespace stage {
 		int32_t format = 0;
 		model_map maps [ 3 ];
 		int32_t flags = 0;
+		base::list < uint8_t > plain;
+		model_map plain_material;
+		int32_t plain_flags = -1;
+		int32_t plain_width = 0;
+		int32_t plain_height = 0;
+		int32_t plain_format = 0;
 
 	};
 

@@ -2,6 +2,7 @@
 #include "editor/tools/modifiers/modifiers.h"
 #include "editor/tools/scene/scene.h"
 #include "editor/views/skeleton/skeleton.h"
+#include "render/trace/scene/scene.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 #include "base/math/math.h"
@@ -126,8 +127,14 @@ void models::editor::tint_scene_parts ( ) {
 
 	}
 
-	for ( const pbr_material& item : model_pbr )
+	for ( const pbr_material& item : model_pbr ) {
+
 		hash_bytes ( key, item.color, sizeof ( item.color ) );
+		hash_bytes ( key, &item.roughness, sizeof ( item.roughness ) );
+		hash_bytes ( key, &item.metallic, sizeof ( item.metallic ) );
+		hash_bytes ( key, item.match.get ( ), static_cast < size_t > ( item.match.size ( ) ) * sizeof ( wchar_t ) );
+
+	}
 
 	if ( key == model_tint_key )
 		return;
@@ -177,6 +184,95 @@ void models::editor::tint_scene_parts ( ) {
 			texture.format = 9;
 
 		}
+
+	}
+
+	for ( stage::model_texture& texture : model_stage.textures ) {
+
+		const wchar_t* name = texture.material.get ( );
+
+		if ( !name || base::starts_with ( name, base::text_length ( name ), scene_part_prefix ) )
+			continue;
+
+		const pbr_material* found = nullptr;
+
+		for ( const pbr_material& item : model_pbr )
+			if ( !item.match.empty ( ) && base::contains_folded ( name, item.match.get ( ) ) )
+				found = &item;
+
+		if ( !found ) {
+
+			if ( texture.plain_flags >= 0 ) {
+
+				texture.pixels = texture.plain;
+				texture.width = texture.plain_width;
+				texture.height = texture.plain_height;
+				texture.format = texture.plain_format;
+
+				texture.maps [ 1 ] = texture.plain_material;
+				texture.flags = texture.plain_flags;
+				texture.plain_flags = -1;
+				texture.plain.clear ( );
+
+			}
+
+			continue;
+
+		}
+
+		if ( texture.plain_flags < 0 ) {
+
+			texture.plain_flags = texture.flags;
+			texture.plain_material = texture.maps [ 1 ];
+			texture.plain = texture.pixels;
+			texture.plain_width = texture.width;
+			texture.plain_height = texture.height;
+			texture.plain_format = texture.format;
+
+		}
+
+		if ( texture.plain.empty ( ) || texture.plain_width <= 0 ) {
+
+			texture.pixels.clear ( );
+
+			for ( int32_t p = 0; p < tint_texture_size * tint_texture_size; p++ )
+				for ( int32_t k = 0; k < 4; k++ )
+					texture.pixels.push ( static_cast < uint8_t > ( k == 3 ? 255.0f : render::linear_to_srgb ( base::clamp ( found->color [ 2 - k ], 0.0f, 1.0f ) ) * 255.0f + 0.5f ) );
+
+			texture.width = tint_texture_size;
+			texture.height = tint_texture_size;
+			texture.format = 9;
+
+		} else if ( texture.plain_format == 9 && !texture.plain.empty ( ) ) {
+
+			float tint [ 3 ] = { render::linear_to_srgb ( base::clamp ( found->color [ 2 ], 0.0f, 1.0f ) ), render::linear_to_srgb ( base::clamp ( found->color [ 1 ], 0.0f, 1.0f ) ), render::linear_to_srgb ( base::clamp ( found->color [ 0 ], 0.0f, 1.0f ) ) };
+
+			texture.pixels = texture.plain;
+
+			for ( size_t p = 0; p + 3 < texture.pixels.size ( ); p += 4 )
+				for ( int32_t k = 0; k < 3; k++ )
+					texture.pixels [ p + static_cast < size_t > ( k ) ] = static_cast < uint8_t > ( static_cast < float > ( texture.plain [ p + static_cast < size_t > ( k ) ] ) * tint [ k ] + 0.5f );
+
+		}
+
+		stage::model_map& packed = texture.maps [ 1 ];
+
+		packed.pixels.clear ( );
+
+		for ( int32_t p = 0; p < tint_texture_size * tint_texture_size; p++ ) {
+
+			packed.pixels.push ( 0 );
+			packed.pixels.push ( static_cast < uint8_t > ( base::clamp ( found->metallic, 0.0f, 1.0f ) * 255.0f + 0.5f ) );
+			packed.pixels.push ( static_cast < uint8_t > ( base::clamp ( found->roughness, 0.0f, 1.0f ) * 255.0f + 0.5f ) );
+			packed.pixels.push ( 255 );
+
+		}
+
+		packed.width = tint_texture_size;
+		packed.height = tint_texture_size;
+		packed.format = 9;
+		packed.hemi = false;
+		texture.flags = ( texture.flags | plugin::scene_flag_material ) & ~plugin::scene_flag_rough_only;
 
 	}
 
