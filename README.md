@@ -104,6 +104,9 @@ A `.kiln` project holds the whole working state in one file: the model, painted 
 - **Objects:** any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx` placed in the scene with a position, turn and scale, its own colour and roughness. Objects show in the viewport and render next to the model.
 - **Lights:** area, disk, point, spot (cone and soft edge) and sun lights with a position, target, colour and power, used instead of or next to the studio lights.
 - **Renders:** depth of field, camera motion blur, fog, smoke and fire volumes, render regions, adaptive sampling, depth, normal and albedo passes, and PNG, JPEG, 32-bit EXR and MP4 output.
+- **Render queue:** with queue on, a render waits its turn and runs on background threads while you keep editing. The inspector shows the frame, a progress bar and Cancel (Shift+F12), which stops at once and writes nothing half-done. The Render menu lists, removes and clears jobs.
+
+![A turntable rendering in the background with a still waiting](docs/media/kiln-render-queue.png)
 - **Cameras:** named cameras with an eye, target and field of view. A render can use one camera, or fly a smooth path through several over its frames for video.
 - **Templates:** the start page builds a biped character, a four-legged animal or a lit scene from nothing, each with a material, cameras and a key light ready to render.
 - **Hierarchy:** objects, cameras, lights and empties form a tree, and children follow their parent's move, turn and scale. Every item can be hidden, locked and put in a named collection. Instances are linked copies that share one set of triangles.
@@ -185,7 +188,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 105 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 106 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
