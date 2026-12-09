@@ -295,9 +295,18 @@ float models::editor::draw_scene_inspector ( math::rect area, float y ) {
 
 	if ( ref.kind == scene_kind::OBJECT && model_scene_pick.kind == scene_kind::OBJECT ) {
 
-		if ( button ( make_id ( "model_scene_join" ), math::rect ( left, y, right - left, 28.0f ), L"Join into the model's first draw call", icons::ADD, false ) )
+		float half = math::floor ( ( right - left - 8.0f ) * 0.5f );
+		math::rect edit_box ( left, y, half, 28.0f );
+
+		if ( button ( make_id ( "model_scene_edit_mesh" ), edit_box, L"Edit mesh", icons::PENCIL, true ) )
+			model_edit_object ( L"begin", scene_name_of ( ref ), note );
+
+		tip ( make_id ( "model_scene_edit_mesh" ), L"Edit this object's own mesh with every model tool; Done puts it back", edit_box );
+
+		if ( button ( make_id ( "model_scene_join" ), math::rect ( left + half + 8.0f, y, half, 28.0f ), L"Join into model", icons::ADD, false ) )
 			model_scene_node ( L"join", scene_name_of ( ref ), L"0 0", note );
 
+		tip ( make_id ( "model_scene_join" ), L"Join this object into the model's first draw call", math::rect ( left + half + 8.0f, y, half, 28.0f ) );
 		y += 36.0f;
 
 	}

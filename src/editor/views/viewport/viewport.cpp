@@ -325,6 +325,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	draw_selection_marks ( view );
 	draw_edge_marks ( view );
 	draw_cursor_mark ( view );
+	draw_object_edit_bar ( view );
 	draw_transform_gizmo ( view );
 
 	if ( model_sculpt_on && model_sculpt_mask.count ( ) == model_mesh.vertices.count ( ) ) {
