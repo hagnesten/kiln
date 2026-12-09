@@ -4532,11 +4532,29 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			base::writer curve_note;
 
 			curved = curved && !model_generate ( L"point", L"curve_probe", nullptr, nullptr, L"99 0 0 0", nullptr, curve_note );
+
+			int32_t anchors = curve_item.generator.points.count ( ) / 3;
+
+			curved = curved && model_generate ( L"bezier", L"curve_probe", nullptr, nullptr, nullptr, nullptr, curve_note ) && curve_item.generator.points.count ( ) == anchors * 9 && curve_is_bezier ( curve_item );
+
+			float bezier_low = 1e30f;
+
+			for ( int32_t p = 2; p < scene_mesh ( curve_ref.index ).positions.count ( ); p += 3 )
+				bezier_low = base::min ( bezier_low, scene_mesh ( curve_ref.index ).positions [ static_cast < size_t > ( p ) ] );
+
+			curved = curved && model_generate ( L"point", L"curve_probe", nullptr, nullptr, L"2 0 0 -40", nullptr, curve_note );
+
+			float pulled_low = 1e30f;
+
+			for ( int32_t p = 2; p < scene_mesh ( curve_ref.index ).positions.count ( ); p += 3 )
+				pulled_low = base::min ( pulled_low, scene_mesh ( curve_ref.index ).positions [ static_cast < size_t > ( p ) ] );
+
+			curved = curved && pulled_low < bezier_low - 5.0f && !model_generate ( L"bezier", L"missing_curve", nullptr, nullptr, nullptr, nullptr, curve_note );
 			model_scene_node ( L"remove", L"curve_probe", nullptr, curve_note );
 
 		}
 
-		verify ( curved, L"a curve's control point moves by number to exact coordinates, the curve's mesh follows it, and points that do not exist are refused" );
+		verify ( curved, L"a curve's control point moves by number to exact coordinates, the curve's mesh follows it, points that do not exist are refused, and a curve turns into a Bezier curve whose tangent handles bend it" );
 
 		assets::hdr_image sky_test;
 		assets::hdr_image sky_back;
