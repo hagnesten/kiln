@@ -113,6 +113,7 @@
     <ClCompile Include="src\assets\tests\tests.cpp" />
     <ClCompile Include="src\assets\texture\texture.cpp" />
     <ClCompile Include="src\assets\unity\unity.cpp" />
+    <ClCompile Include="src\assets\uv_angle\uv_angle.cpp" />
     <ClCompile Include="src\assets\uv_unwrap\uv_unwrap.cpp" />
     <ClCompile Include="src\assets\vmat\vmat.cpp" />
     <ClCompile Include="src\assets\vmdl\vmdl.cpp" />
@@ -137,6 +138,7 @@
     <ClCompile Include="src\base\random\random.cpp" />
     <ClCompile Include="src\base\reals\reals.cpp" />
     <ClCompile Include="src\base\scan\scan.cpp" />
+    <ClCompile Include="src\base\sparse\sparse.cpp" />
     <ClCompile Include="src\base\utf8\utf8.cpp" />
     <ClCompile Include="src\base\writer\writer.cpp" />
     <ClCompile Include="src\base\zstd\zstd.cpp" />
@@ -188,6 +190,7 @@
     <ClCompile Include="src\editor\harness\subdivide_all\subdivide_all.cpp" />
     <ClCompile Include="src\editor\harness\transform_all\transform_all.cpp" />
     <ClCompile Include="src\editor\harness\uv_all\uv_all.cpp" />
+    <ClCompile Include="src\editor\harness\uv_angle_all\uv_angle_all.cpp" />
     <ClCompile Include="src\editor\harness\vmdl_all\vmdl_all.cpp" />
     <ClCompile Include="src\editor\harness\vpk_all\vpk_all.cpp" />
     <ClCompile Include="src\editor\harness\weights_all\weights_all.cpp" />
@@ -410,6 +413,7 @@
     <ClInclude Include="src\assets\tests\tests.h" />
     <ClInclude Include="src\assets\texture\texture.h" />
     <ClInclude Include="src\assets\unity\unity.h" />
+    <ClInclude Include="src\assets\uv_angle\uv_angle.h" />
     <ClInclude Include="src\assets\uv_unwrap\uv_unwrap.h" />
     <ClInclude Include="src\assets\vmat\vmat.h" />
     <ClInclude Include="src\assets\vmdl\vmdl.h" />
@@ -437,6 +441,7 @@
     <ClInclude Include="src\base\reals\reals.h" />
     <ClInclude Include="src\base\scan\scan.h" />
     <ClInclude Include="src\base\sort\sort.h" />
+    <ClInclude Include="src\base\sparse\sparse.h" />
     <ClInclude Include="src\base\strings\strings.h" />
     <ClInclude Include="src\base\text\text.h" />
     <ClInclude Include="src\base\types\types.h" />
@@ -492,6 +497,7 @@
     <ClInclude Include="src\editor\harness\subdivide_all\subdivide_all.h" />
     <ClInclude Include="src\editor\harness\transform_all\transform_all.h" />
     <ClInclude Include="src\editor\harness\uv_all\uv_all.h" />
+    <ClInclude Include="src\editor\harness\uv_angle_all\uv_angle_all.h" />
     <ClInclude Include="src\editor\harness\vmdl_all\vmdl_all.h" />
     <ClInclude Include="src\editor\harness\vpk_all\vpk_all.h" />
     <ClInclude Include="src\editor\harness\weights_all\weights_all.h" />

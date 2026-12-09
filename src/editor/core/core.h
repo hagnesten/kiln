@@ -390,7 +390,13 @@ namespace models {
 
 		base::list < uint32_t > model_uv_triangles;
 
-		bool model_unwrap ( int32_t mesh, int32_t call, float margin, base::writer& note );
+		bool model_uv_dragging = false;
+
+		math::vec2 model_uv_from;
+
+		bool model_unwrap ( int32_t mesh, int32_t call, float margin, base::writer& note, bool angle = false );
+
+		bool model_move_uvs ( float du, float dv, float scale, float turn, base::writer& note );
 
 		bool model_clip_file ( const wchar_t* op, const wchar_t* path, const wchar_t* folder, base::writer& note );
 

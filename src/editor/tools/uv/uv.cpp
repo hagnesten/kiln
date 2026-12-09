@@ -40,7 +40,7 @@ bool models::call_uvs ( const assets::editable_doc& doc, const assets::topology_
 
 }
 
-bool models::unwrap_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call_index, float margin, doc_history::doc_step* step, uv_totals& out, base::text& problem ) {
+bool models::unwrap_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call_index, float margin, doc_history::doc_step* step, uv_totals& out, base::text& problem, bool angle ) {
 
 	out = uv_totals ( );
 
@@ -83,8 +83,10 @@ bool models::unwrap_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call_
 	}
 
 	assets::uv_unwrap_result result;
+	assets::uv_angle_report angles;
+	bool unwrapped = angle ? assets::unwrap_angle ( current.positions.data ( ), current.vertex_count, live, margin, result, angles ) : assets::unwrap_box ( current.positions.data ( ), current.vertex_count, live, margin, result );
 
-	if ( !assets::unwrap_box ( current.positions.data ( ), current.vertex_count, live, margin, result ) ) {
+	if ( !unwrapped ) {
 
 		problem = base::text ( L"the faces could not be unwrapped" );
 
@@ -202,18 +204,21 @@ bool models::unwrap_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call_
 	out.charts = result.charts;
 	out.seam_vertices = result.seam_vertices;
 	out.used_area = result.used_area;
+	out.angle_error_box = angles.angle_error_box;
+	out.angle_error = angles.angle_error;
+	out.flipped = angles.flipped;
 
 	return true;
 
 }
 
-bool models::editor::model_unwrap ( int32_t mesh, int32_t call, float margin, base::writer& note ) {
+bool models::editor::model_unwrap ( int32_t mesh, int32_t call, float margin, base::writer& note, bool angle ) {
 
 	doc_history::doc_step step;
 	uv_totals totals;
 	base::text problem;
 
-	if ( !model_open || !unwrap_doc ( model, mesh, call, margin, &step, totals, problem ) ) {
+	if ( !model_open || !unwrap_doc ( model, mesh, call, margin, &step, totals, problem, angle ) ) {
 
 		note.add ( L"Unwrap failed: " ).add ( problem.get ( ) ? problem.get ( ) : L"no model is open" );
 
@@ -222,6 +227,9 @@ bool models::editor::model_unwrap ( int32_t mesh, int32_t call, float margin, ba
 	}
 
 	note.add ( L"Unwrapped " ).number ( totals.triangles ).add ( L" triangles into " ).number ( totals.charts ).add ( L" charts, " ).number ( totals.seam_vertices ).add ( L" seam vertices, " ).number ( static_cast < int64_t > ( totals.used_area * 100.0f + 0.5f ) ).add ( L"% of the square used" );
+
+	if ( angle )
+		note.add ( L", angle-based: mean angle error " ).fixed ( totals.angle_error * 57.2957795, 2 ).add ( L" degrees against " ).fixed ( totals.angle_error_box * 57.2957795, 2 ).add ( L" for box projection, " ).number ( totals.flipped ).add ( L" flipped triangles" );
 	step.label = base::text ( base::writer ( ).add ( L"Unwrap mesh " ).number ( mesh ).add ( L" call " ).number ( call ).text ( ) );
 	model_steps.commit ( model, static_cast < doc_history::doc_step&& > ( step ) );
 	model_rebuild ( );
@@ -232,6 +240,147 @@ bool models::editor::model_unwrap ( int32_t mesh, int32_t call, float margin, ba
 
 }
 
+bool models::move_uvs_doc ( assets::editable_doc& doc, const base::list < vertex_span >& spans, const base::list < int32_t >& selection, float du, float dv, float scale, float turn, doc_history::doc_step* step, int32_t& moved ) {
+
+	moved = 0;
+
+	int32_t control = assets::control_block ( doc );
+	float sine = 0.0f;
+	float cosine = 1.0f;
+
+	math::sin_cos ( turn * 0.0174532925f, sine, cosine );
+
+	if ( step && control >= 0 ) {
+
+		step->block = control;
+		step->before = doc.blocks [ static_cast < size_t > ( control ) ].tree;
+
+	}
+
+	for ( const vertex_span& span : spans ) {
+
+		base::list < int32_t > picked;
+
+		for ( int32_t index : selection )
+			if ( index >= span.first && index < span.first + span.count )
+				picked.push ( index - span.first );
+
+		if ( picked.empty ( ) )
+			continue;
+
+		base::list < assets::mesh_vertex_data > vertices;
+
+		if ( !assets::read_mesh_vertices ( doc, span.mesh, vertices ) )
+			continue;
+
+		for ( assets::mesh_vertex_data& data : vertices ) {
+
+			if ( data.buffer != span.buffer || data.uv_offset < 0 )
+				continue;
+
+			assets::vertex_field field;
+			double centre [ 2 ] = { };
+			int32_t used = 0;
+
+			field.format = data.uv_format;
+			field.offset = data.uv_offset;
+
+			for ( int32_t v : picked ) {
+
+				float value [ 2 ] = { };
+
+				if ( v >= data.count )
+					continue;
+
+				assets::read_field ( data.bytes.data ( ) + static_cast < size_t > ( v ) * data.stride, field, 2, value );
+				centre [ 0 ] += value [ 0 ];
+				centre [ 1 ] += value [ 1 ];
+				used++;
+
+			}
+
+			if ( !used )
+				continue;
+
+			centre [ 0 ] /= used;
+			centre [ 1 ] /= used;
+
+			doc_history::doc_raw* raw = nullptr;
+
+			if ( step ) {
+
+				raw = &step->raws.emplace ( );
+				raw->block = data.block;
+				raw->before = doc.blocks [ static_cast < size_t > ( data.block ) ].raw;
+
+			}
+
+			for ( int32_t v : picked ) {
+
+				float value [ 2 ] = { };
+
+				if ( v >= data.count )
+					continue;
+
+				uint8_t* bytes = data.bytes.data ( ) + static_cast < size_t > ( v ) * data.stride;
+
+				assets::read_field ( bytes, field, 2, value );
+
+				float x = static_cast < float > ( ( value [ 0 ] - centre [ 0 ] ) * scale );
+				float y = static_cast < float > ( ( value [ 1 ] - centre [ 1 ] ) * scale );
+				float result [ 2 ] = { static_cast < float > ( centre [ 0 ] + x * cosine - y * sine + du ), static_cast < float > ( centre [ 1 ] + x * sine + y * cosine + dv ) };
+
+				assets::write_field ( bytes, data.uv_offset, data.uv_format, 2, result );
+				moved++;
+
+			}
+
+			assets::store_mesh_vertices ( doc, data );
+
+			if ( raw )
+				step->raws [ static_cast < size_t > ( step->raws.count ( ) - 1 ) ].after = doc.blocks [ static_cast < size_t > ( data.block ) ].raw;
+
+		}
+
+	}
+
+	if ( step && control >= 0 )
+		step->after = doc.blocks [ static_cast < size_t > ( control ) ].tree;
+
+	return moved > 0;
+
+}
+
+bool models::editor::model_move_uvs ( float du, float dv, float scale, float turn, base::writer& note ) {
+
+	if ( !model_open || model_selection.empty ( ) || !model_refresh_spans ( ) ) {
+
+		note.add ( L"Select vertices first." );
+
+		return false;
+
+	}
+
+	doc_history::doc_step step;
+	int32_t moved = 0;
+
+	if ( !move_uvs_doc ( model, model_spans, model_selection, du, dv, scale, turn, &step, moved ) ) {
+
+		note.add ( L"No selected vertex has texture coordinates." );
+
+		return false;
+
+	}
+
+	note.add ( L"Moved the UVs of " ).number ( moved ).add ( L" vertices" );
+	step.label = base::text ( base::writer ( ).add ( L"Move UVs of " ).number ( moved ).add ( L" vertices" ).text ( ) );
+	model_steps.commit ( model, static_cast < doc_history::doc_step&& > ( step ) );
+	model_rebuild ( );
+	model_uv_revision = -1;
+
+	return true;
+
+}
 void models::editor::draw_model_uvs ( math::rect area ) {
 
 	base::list < assets::topology_call > calls;
@@ -307,6 +456,61 @@ void models::editor::draw_model_uvs ( math::rect area ) {
 
 	}
 
+	uint64_t id = make_id ( "model_uv_square" );
+	plugin::widget& item = state ( id );
+	int32_t first = -1;
+
+	interact ( id, square, item );
+
+	if ( !model_selection.empty ( ) && model_refresh_spans ( ) )
+		for ( const vertex_span& span : model_spans )
+			if ( span.mesh == model_uv_mesh && span.buffer == call.vertex_buffer )
+				first = span.first;
+
+	if ( first >= 0 && active_id ( ) == id && press_event && square.contains ( mouse ) ) {
+
+		model_uv_dragging = true;
+		model_uv_from = mouse;
+
+	}
+
+	float shift_x = model_uv_dragging ? ( mouse.x - model_uv_from.x ) : 0.0f;
+	float shift_y = model_uv_dragging ? ( mouse.y - model_uv_from.y ) : 0.0f;
+
+	for ( int32_t index : model_selection ) {
+
+		int32_t local = first >= 0 ? index - first : -1;
+
+		if ( local < 0 || local * 2 + 1 >= model_uv_points.count ( ) )
+			continue;
+
+		math::vec2 at ( square.x + square.w * model_uv_points [ static_cast < size_t > ( local ) * 2 ] + shift_x, square.y + square.h * model_uv_points [ static_cast < size_t > ( local ) * 2 + 1 ] + shift_y );
+
+		c.fill ( math::rect ( at.x - 1.5f, at.y - 1.5f, 3.0f, 3.0f ), 0.0f, ink ( tone::ACCENT ) );
+
+	}
+
 	c.pop_clip ( );
+
+	if ( model_uv_dragging && !mouse_down ) {
+
+		model_uv_dragging = false;
+
+		if ( ( shift_x != 0.0f || shift_y != 0.0f ) && square.w > 0.0f ) {
+
+			base::writer note;
+
+			model_move_uvs ( shift_x / square.w, shift_y / square.h, 1.0f, 0.0f, note );
+			model_save_note = base::text ( note.text ( ) );
+
+		}
+
+	}
+
+	if ( model_uv_dragging )
+		redraw ( 2 );
+
+	if ( first >= 0 )
+		tip ( id, L"Drag to move the selected vertices' UVs", square );
 
 }

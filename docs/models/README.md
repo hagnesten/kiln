@@ -50,6 +50,10 @@ Picking a mesh shows a field taking x, y and z offsets in Source units (Z up) an
 
 The status line reports the charts, seam vertices and the share of the square in use.
 
+`modeluv unwrap <mesh> <call> <margin> angle` (or `method` = `angle`) flattens each chart by angle-based flattening instead of projecting it (`assets/uv_angle`). The chart's 3D angles are taken as targets, inner vertices scaled to sum to 360 degrees, and corrected with the least weighted change (weights one over the angle squared) so every triangle sums to 180 degrees and every inner vertex to 360; the corrections come from one sparse system solved by conjugate gradient (`base/sparse`). The UVs are then rebuilt from the corrected angles by least-squares conformal mapping with the two farthest vertices pinned, scaled so the chart keeps its 3D area, and mirrored if needed so no chart is inside out. A chart keeps its box projection when that has less angle error, and a draw call keeps box projection outright when the packed result would be worse, so the angle method is never worse than projection.
+
+`modeluv move <du> <dv> [scale] [turn]` (or `model_uv` with `op` = `move`) shifts, scales and turns the UVs of the selected vertices about their UV centre as one undo step. In the UV pane, selected vertices show as accent points; dragging the square moves them, with the change previewed while dragging and committed on release.
+
 ![The dust crate unwrapped into packed charts](../media/model-uv.png)
 
 ## LOD decimation
@@ -656,12 +660,13 @@ The scripts in [captures](captures) produce the README screenshots: `open.txt`, 
 | `--model-fbx-all <pak01_dir.vpk or none> --model-out <report>` | Every primitive and every model with a mesh is written as binary FBX 7.4, read back by Kiln's reader with the same node tree and version, and imported: the triangle count must match and every corner must come back with the same position, a normal within a millionth and a UV within a millionth: 6 of 6 primitives and 13,992 of 13,992 models (24.9 million triangles, 3.3 GB of FBX). |
 | `--model-retopo-all <pak01_dir.vpk or none> --model-out <report>` | A torus, a cylinder and a sphere are quad remeshed at 48 cells: each is closed with every vertex on the original surface, and on the torus and cylinder the edges follow the curvature field better than before relaxing (torus 0.949 to 0.989, cylinder 0.989 to 0.992). A sphere shrinkwrapped onto a box lands every vertex on the box, and a box shrinkwrapped onto a sphere one unit out lands on a shell around it: 5 of 5. With an archive, every 20th model's first draw call is quad remeshed at 40 cells: 602 of 688 come out closed, on the surface, following the field at least as well as before relaxing (mean 0.970 to 0.982) and reload identically (1.57 million quads in 22 s); the other 86 are open sheets with no volume and are refused cleanly. |
 | `--model-sculpt-bench <report>` | Sculpting through a session (the path the viewport uses) gives exactly the positions of the whole-mesh stroke for draw, smooth, mirrored clay and mirrored inflate. On a sphere of 998,000 triangles and 501,501 vertices the session is ready in 0.39 s, and 300 mirrored draw dabs take 0.150 ms each on average and 0.183 ms at the 95th percentile, against 339 ms for one dab through the whole-mesh path; the gate asks for under 8 ms on average and 16 ms at the 95th percentile: 2 of 2. |
+| `--model-uv-angle-all <pak01_dir.vpk or none> --model-out <report>` | A sphere, a cylinder and a torus unwrap angle-based inside the unit square with no flipped triangle and less angle error than box projection (sphere 0.40 against 4.23 degrees, torus 0.37 against 4.11). Four selected UVs of a box moved by (0.1, -0.05), scaled 2 and turned 90 degrees land exactly where the formula puts them, every other UV stays, and the move undoes exactly: 4 of 4. With an archive, every 20th model's first draw call: 697 of 697 unwrap inside the square with at most 1% flipped triangles and no more angle error than box projection (777,579 triangles, 4 flipped, mean angle error 0.30 against 1.74 degrees; 65 keep box projection where it is better). |
 
 ## Not done yet
 
 These are on the roadmap in [docs/roadmap.md](../roadmap.md) and are not in Kiln yet:
 
 - importing animations;
-- angle-based unwrapping and hand-moving UVs in the UV pane; dropping vertices that decimation leaves unused;
+- dropping vertices that decimation leaves unused;
 - adding and removing graph nodes and transitions;
 - matching the game's exact orthographic coverage for physics meshes; writing the 49 hulls whose true hull needs more than 255 half-edges exactly (the format cannot hold them; they are written as support-point approximations); one morph mesh whose grid is full.

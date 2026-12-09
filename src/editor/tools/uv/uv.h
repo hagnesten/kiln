@@ -2,6 +2,7 @@
 
 #include "editor/core/core.h"
 #include "assets/uv_unwrap/uv_unwrap.h"
+#include "assets/uv_angle/uv_angle.h"
 #include "assets/mesh_topology/mesh_topology.h"
 
 namespace models {
@@ -16,10 +17,15 @@ namespace models {
 		int32_t charts = 0;
 		int32_t seam_vertices = 0;
 		float used_area = 0.0f;
+		double angle_error_box = 0.0;
+		double angle_error = 0.0;
+		int32_t flipped = 0;
 
 	};
 
-	bool unwrap_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call_index, float margin, doc_history::doc_step* step, uv_totals& out, base::text& problem );
+	bool unwrap_doc ( assets::editable_doc& doc, int32_t mesh, int32_t call_index, float margin, doc_history::doc_step* step, uv_totals& out, base::text& problem, bool angle = false );
+
+	bool move_uvs_doc ( assets::editable_doc& doc, const base::list < vertex_span >& spans, const base::list < int32_t >& selection, float du, float dv, float scale, float turn, doc_history::doc_step* step, int32_t& moved );
 
 	bool call_uvs ( const assets::editable_doc& doc, const assets::topology_call& call, base::list < float >& uvs );
 
