@@ -24,6 +24,9 @@
 #include "assets/select_tools/select_tools.h"
 #include "assets/collada_io/collada_io.h"
 #include "assets/anim_curve/anim_curve.h"
+#include "assets/generators/curve_mesh/curve_mesh.h"
+#include "assets/generators/meta_mesh/meta_mesh.h"
+#include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
 #include "editor/tools/scene_anim/scene_anim.h"
 #include "platform/keys/keys.h"
@@ -936,6 +939,40 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 		}
 
 		model_modifier ( op, object, kind, values.text ( ), aimed.text ( ), index, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"generate" ) ) {
+
+		wchar_t op [ 32 ] = { };
+		const wchar_t* at = rest ? rest : L"";
+		int32_t n = 0;
+		base::list < base::text > keys;
+		base::list < base::text > found;
+		base::writer note;
+
+		while ( *at == L' ' )
+			at++;
+
+		while ( *at && *at != L' ' && n < 31 )
+			op [ n++ ] = *at++;
+
+		shell::console_split_args ( at, keys, found );
+
+		auto field = [ & ] ( const wchar_t* key ) -> const wchar_t* {
+
+			for ( int32_t k = 0; k < keys.count ( ); k++ )
+				if ( base::same_text ( keys [ static_cast < size_t > ( k ) ].get ( ), key ) )
+					return found [ static_cast < size_t > ( k ) ].get ( );
+
+			return nullptr;
+
+		};
+
+		model_generate ( op, field ( L"name" ), field ( L"kind" ), field ( L"source" ), field ( L"values" ), field ( L"points" ), note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -3560,6 +3597,133 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		verify ( scripting, L"model_script runs lines and names the ones it does not know, and the console splits quoted tool inputs and wraps long output" );
 
 		verify ( tools, L"poke, collapse, dissolve, connect, spin, rip and slide reshape meshes as expected, and linked, more, less, path and similar select the right vertices" );
+
+		assets::mod_mesh generated;
+		base::list < float > control;
+		const float line_points [ 9 ] = { 0.0f, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 20.0f, 0.0f, 0.0f };
+
+		for ( float value : line_points )
+			control.push ( value );
+
+		bool generating = assets::curve_tube ( control, 1.0f, 8, 4, false, false, 1.0f, generated ) && generated.triangles.count ( ) > 0;
+		float tube_low [ 3 ] = { 1e30f, 1e30f, 1e30f };
+		float tube_high [ 3 ] = { -1e30f, -1e30f, -1e30f };
+
+		for ( int32_t v = 0; v + 2 < generated.positions.count ( ); v += 3 )
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				tube_low [ k ] = base::min ( tube_low [ k ], generated.positions [ static_cast < size_t > ( v + k ) ] );
+				tube_high [ k ] = base::max ( tube_high [ k ], generated.positions [ static_cast < size_t > ( v + k ) ] );
+
+			}
+
+		generating = generating && math::abs ( tube_low [ 0 ] ) < 1e-3f && math::abs ( tube_high [ 0 ] - 20.0f ) < 1e-3f && math::abs ( tube_high [ 1 ] - 1.0f ) < 0.01f && math::abs ( tube_high [ 2 ] - 1.0f ) < 0.01f;
+
+		base::list < float > grid_points;
+		base::list < float > grid_weights;
+
+		for ( int32_t j = 0; j < 4; j++ )
+			for ( int32_t i = 0; i < 4; i++ ) {
+
+				grid_points.push ( static_cast < float > ( i ) * 3.0f );
+				grid_points.push ( static_cast < float > ( j ) * 3.0f );
+				grid_points.push ( 0.0f );
+				grid_weights.push ( i == 1 && j == 1 ? 4.0f : 1.0f );
+
+			}
+
+		generating = generating && assets::nurbs_surface ( grid_points, grid_weights, 4, 4, 3, 8, generated ) && generated.positions [ 0 ] == 0.0f && math::abs ( generated.positions [ static_cast < size_t > ( generated.positions.count ( ) - 3 ) ] - 9.0f ) < 1e-3f;
+
+		base::list < float > one_ball;
+		const float ball [ 4 ] = { 0.0f, 0.0f, 0.0f, 5.0f };
+
+		for ( float value : ball )
+			one_ball.push ( value );
+
+		generating = generating && assets::metaball_mesh ( one_ball, 1.0f, 0.4f, generated );
+
+		float spread = 0.0f;
+
+		for ( int32_t v = 0; generating && v + 2 < generated.positions.count ( ); v += 3 ) {
+
+			const float* p = generated.positions.data ( ) + v;
+
+			spread = base::max ( spread, math::abs ( math::sqrt ( p [ 0 ] * p [ 0 ] + p [ 1 ] * p [ 1 ] + p [ 2 ] * p [ 2 ] ) - 5.0f ) );
+
+		}
+
+		generating = generating && spread < 0.4f;
+
+		base::list < float > square;
+		base::list < int32_t > square_ends;
+		const float square_points [ 16 ] = { 0, 0, 10, 0, 10, 10, 0, 10, 3, 3, 3, 7, 7, 7, 7, 3 };
+
+		for ( float value : square_points )
+			square.push ( value );
+
+		square_ends.push ( 3 );
+		square_ends.push ( 7 );
+		generating = generating && assets::outline_mesh ( square, square_ends, 2.0f, generated );
+
+		float cap_area = 0.0f;
+
+		for ( int32_t t = 0; generating && t + 2 < generated.triangles.count ( ); t += 3 ) {
+
+			const float* a = generated.positions.data ( ) + generated.triangles [ static_cast < size_t > ( t ) ] * 3;
+			const float* b = generated.positions.data ( ) + generated.triangles [ static_cast < size_t > ( t + 1 ) ] * 3;
+			const float* d = generated.positions.data ( ) + generated.triangles [ static_cast < size_t > ( t + 2 ) ] * 3;
+
+			if ( a [ 1 ] < 1.99f || b [ 1 ] < 1.99f || d [ 1 ] < 1.99f )
+				continue;
+
+			cap_area += math::abs ( ( b [ 0 ] - a [ 0 ] ) * ( d [ 2 ] - a [ 2 ] ) - ( d [ 0 ] - a [ 0 ] ) * ( b [ 2 ] - a [ 2 ] ) ) * 0.5f;
+
+		}
+
+		generating = generating && math::abs ( cap_area - 84.0f ) < 0.01f;
+
+		base::writer generate_note;
+		const wchar_t* path_empties [ 3 ] = { L"gen_p1", L"gen_p2", L"gen_p3" };
+		const wchar_t* path_places [ 3 ] = { L"0 0 0", L"10 0 5", L"20 0 0" };
+
+		for ( int32_t e = 0; e < 3; e++ ) {
+
+			model_scene_node ( L"empty", path_empties [ e ], nullptr, generate_note );
+			model_scene_node ( L"place", path_empties [ e ], path_places [ e ], generate_note );
+
+		}
+
+		generating = generating && model_generate ( L"add", L"gen_curve", L"curve", L"gen_p1, gen_p2, gen_p3", L"0.5 6 8", nullptr, generate_note );
+
+		int32_t curve_at = scene_find ( L"gen_curve" ).index;
+		float reach_before = 0.0f;
+		float reach_after = 0.0f;
+
+		for ( int32_t v = 0; generating && v + 2 < scene_mesh ( curve_at ).positions.count ( ); v += 3 )
+			reach_before = base::max ( reach_before, scene_mesh ( curve_at ).positions [ static_cast < size_t > ( v ) ] );
+
+		model_scene_node ( L"place", L"gen_p3", L"40 0 0", generate_note );
+
+		for ( int32_t v = 0; generating && v + 2 < scene_mesh ( curve_at ).positions.count ( ); v += 3 )
+			reach_after = base::max ( reach_after, scene_mesh ( curve_at ).positions [ static_cast < size_t > ( v ) ] );
+
+		generating = generating && reach_before > 19.0f && reach_before < 21.0f && reach_after > 39.0f;
+
+		base::list < float > letters;
+		base::list < int32_t > letter_ends;
+
+		if ( text_outline ( L"Ab", 10.0f, 4, letters, letter_ends ) )
+			generating = generating && letter_ends.count ( ) >= 3 && model_generate ( L"add", L"gen_text", L"text", L"Ab", nullptr, nullptr, generate_note ) && scene_mesh ( scene_find ( L"gen_text" ).index ).triangles.count ( ) > 100;
+
+		generating = generating && model_generate ( L"convert", L"gen_curve", nullptr, nullptr, nullptr, nullptr, generate_note ) && model_objects [ static_cast < size_t > ( curve_at ) ].generator.kind == generator_kind::NONE && !model_objects [ static_cast < size_t > ( curve_at ) ].triangles.empty ( );
+
+		model_scene_node ( L"remove", L"gen_text", nullptr, generate_note );
+		model_scene_node ( L"remove", L"gen_curve", nullptr, generate_note );
+
+		for ( const wchar_t* name : path_empties )
+			model_scene_node ( L"remove", name, nullptr, generate_note );
+
+		verify ( generating, L"curve tubes, weighted NURBS surfaces, metaballs and text with holes build, curves follow their control empties, and convert makes a plain mesh" );
 
 		assets::anim_curve curve;
 		bool animating = true;

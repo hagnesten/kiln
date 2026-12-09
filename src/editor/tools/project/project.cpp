@@ -280,6 +280,15 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 		}
 
+		if ( object.generator.kind != generator_kind::NONE ) {
+
+			project_number ( out, item, L"generator", static_cast < double > ( object.generator.kind ) );
+			project_text ( out, item, L"generator_source", object.generator.source.get ( ) ? object.generator.source.get ( ) : L"" );
+			project_vector ( out, item, L"generator_values", object.generator.values, generator_value_count );
+			project_floats ( out, item, L"generator_points", object.generator.points );
+
+		}
+
 		if ( !object.shapes.empty ( ) ) {
 
 			int32_t shapes = project_add ( out, item, assets::kv3_kind::ARRAY, L"shapes" );
@@ -673,6 +682,19 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 				made.sim.values [ k ] = assets::sim_infos [ simulated ].defaults [ k ];
 
 			read_project_vector ( tree, item, L"simulation_values", made.sim.values, assets::sim_value_count );
+
+		}
+
+		int32_t generated = static_cast < int32_t > ( assets::tree_number ( tree, item, L"generator", 0.0 ) );
+
+		if ( generated > 0 && generated < generator_kind_count ) {
+
+			const wchar_t* generator_source = assets::tree_string ( tree, item, L"generator_source" );
+
+			made.generator.kind = static_cast < generator_kind > ( generated );
+			made.generator.source = base::text ( generator_source ? generator_source : L"" );
+			read_project_vector ( tree, item, L"generator_values", made.generator.values, generator_value_count );
+			read_project_floats ( tree, item, L"generator_points", made.generator.points );
 
 		}
 
