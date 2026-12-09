@@ -38,7 +38,7 @@ The stills come from Kiln's path tracer, and the videos are encoded by Kiln's ow
 
 ![Ember, light studio](docs/media/showcase/ember-light.png)
 
-The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an amphitheatre from about 1,400 shapes on one bone: three tiers of 80 arches with pilasters, attic windows, cornices, seven terraced seating rings and a broken section on one side. The result is 1.7 million triangles, painted and path-traced.
+The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an amphitheatre from about 1,400 shapes on one bone: three tiers of 80 arches with pilasters, attic windows, cornices, seven terraced seating rings and a broken section on one side. The result is 1.7 million triangles, painted and path-traced ([turntable](docs/media/showcase/colosseum-turntable.mp4)).
 
 ![Colosseum built in Kiln](docs/media/showcase/colosseum-dark.png)
 ## Modeling
@@ -84,7 +84,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 101 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 102 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }

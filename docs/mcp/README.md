@@ -126,6 +126,7 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_boolean` | Combines a draw call with another call in the same vertex buffer, or a sphere or box, by union, subtract or intersect into one closed surface as one undo step; vertices on a shape lie exactly on it and attributes come from the nearest original triangle. |
 | `model_new_empty` | Starts a model from nothing: a box, sphere, cylinder, plane, cone or torus in a `.vmdl_c` that Kiln writes block by block, with no archive or template. |
 | `model_import_new` | Turns a `.glb`, `.obj`, `.smd` or `.dmx` file into a new model written from nothing. |
+| `model_view` | Turns the floor grid, bones, hitboxes or physics overlay on, off or over (`name`, `value`); with no name, lists them. |
 | `model_starter` | Starts a `biped`, `quadruped` or lit `scene` from nothing, with a skeleton and skinned body where it has one, a PBR material, two scene cameras and a key light. Works with no model open. |
 | `model_bake` | Bakes a tangent-space normal map and an occlusion map from another draw call or a mesh file onto a draw call's UVs, on every core; can write PNGs and a `.vmat` and point the draw call at it. `mode` = `cage` or `nearest`. |
 | `model_multires` | `op` = `add` (keep levels up to 4), `level` (switch, one undo step), `bake` (top level down onto level 0) or `clear`. |
