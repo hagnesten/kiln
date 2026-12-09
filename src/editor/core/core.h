@@ -1165,6 +1165,10 @@ namespace models {
 
 		int32_t model_shader_material = -1;
 
+		int32_t model_geo_object = -1;
+
+		bool model_geometry_nodes ( const wchar_t* op, const wchar_t* name, const wchar_t* kind, int32_t node, int32_t target, int32_t socket, const wchar_t* values, double x, double y, base::writer& note );
+
 		int32_t model_graph_op ( assets::node_graph& graph, const assets::node_kind_info* kinds, int32_t kind_count, const wchar_t* title, const wchar_t* verb, const wchar_t* kind, int32_t node, int32_t target, int32_t socket, const wchar_t* values, double x, double y, base::writer& note );
 
 		bool model_shader_op ( const wchar_t* op, const wchar_t* material, const wchar_t* kind, int32_t node, int32_t target, int32_t socket, const wchar_t* values, double x, double y, base::writer& note );

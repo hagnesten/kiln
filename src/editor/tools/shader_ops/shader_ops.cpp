@@ -2,6 +2,7 @@
 #include "editor/tools/graph_ops/graph_ops.h"
 #include "assets/shader_nodes/shader_nodes.h"
 #include "assets/compositor/compositor.h"
+#include "assets/geometry_nodes/geometry_nodes.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
@@ -151,6 +152,20 @@ int32_t models::editor::model_shader_program ( const pbr_material& item, render:
 
 assets::node_graph* models::editor::node_view_graph ( const assets::node_kind_info*& kinds, int32_t& kind_count ) {
 
+	if ( model_node_target == 2 && model_geo_object >= 0 && model_geo_object < model_objects.count ( ) ) {
+
+		assets::node_graph& graph = model_objects [ static_cast < size_t > ( model_geo_object ) ].geometry;
+
+		if ( graph.nodes.empty ( ) )
+			assets::geo_default_graph ( graph );
+
+		kinds = assets::geo_kinds;
+		kind_count = assets::geo_kind_count;
+
+		return &graph;
+
+	}
+
 	if ( model_node_target == 1 && model_shader_material >= 0 && model_shader_material < model_pbr.count ( ) ) {
 
 		assets::node_graph& graph = model_pbr [ static_cast < size_t > ( model_shader_material ) ].shader;
@@ -175,6 +190,9 @@ assets::node_graph* models::editor::node_view_graph ( const assets::node_kind_in
 }
 
 bool models::editor::node_view_op ( const wchar_t* op, const wchar_t* kind, int32_t node, int32_t target, int32_t socket, double x, double y, base::writer& note ) {
+
+	if ( model_node_target == 2 )
+		return model_geometry_nodes ( op, nullptr, kind, node, target, socket, nullptr, x, y, note );
 
 	if ( model_node_target == 1 )
 		return model_shader_op ( op, nullptr, kind, node, target, socket, nullptr, x, y, note );
