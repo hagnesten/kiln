@@ -35,6 +35,8 @@
 #include "editor/tools/weights/weights.h"
 #include "assets/heat_weights/heat_weights.h"
 #include "assets/compositor/compositor.h"
+#include "assets/shader_nodes/shader_nodes.h"
+#include "editor/tools/shader_ops/shader_ops.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
@@ -1046,7 +1048,7 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	if ( base::same_text ( word, L"compositor" ) ) {
+	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) ) {
 
 		wchar_t op [ 32 ] = { };
 		const wchar_t* at = rest ? rest : L"";
@@ -1084,7 +1086,10 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 		};
 
-		model_compositor_op ( op, field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
+		if ( base::same_text ( word, L"shader" ) )
+			model_shader_op ( op, field ( L"material" ), field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
+		else
+			model_compositor_op ( op, field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -3966,6 +3971,78 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		composited = composited && composite_buffers ( comp_buffers ) && math::abs ( comp_buffers.color [ 0 ] - 0.5f ) < 1e-5f && !model_compositor_op ( L"add", L"sparkle", -1, -1, 0, nullptr, 0.0, 0.0, comp_note ) && !model_compositor_op ( L"link", nullptr, 1, 2, 0, nullptr, 0.0, 0.0, comp_note );
 		composited = composited && model_compositor_op ( L"reset", nullptr, -1, -1, 0, nullptr, 0.0, 0.0, comp_note );
 		verify ( composited, L"the compositor passes renders through by default, and exposure, glare, invert, vignette, depth fog and multiply mixing change them as they should, links refuse loops, and the editor applies it to renders" );
+
+		assets::node_graph shade_graph;
+		assets::shader_program shade_program;
+		assets::shader_point shade_point;
+		assets::shader_result shade_result;
+
+		assets::shader_default_graph ( shade_graph );
+
+		int32_t shade_checker = assets::graph_add ( shade_graph, assets::shader_kinds, assets::shader_kind_count, static_cast < int32_t > ( assets::shader_kind::CHECKER ), 0.0f, 0.0f );
+		int32_t shade_value = assets::graph_add ( shade_graph, assets::shader_kinds, assets::shader_kind_count, static_cast < int32_t > ( assets::shader_kind::VALUE ), 0.0f, 0.0f );
+		int32_t shade_math = assets::graph_add ( shade_graph, assets::shader_kinds, assets::shader_kind_count, static_cast < int32_t > ( assets::shader_kind::MATH ), 0.0f, 0.0f );
+
+		shade_graph.nodes [ static_cast < size_t > ( shade_value ) ].values [ 0 ] = 0.25f;
+		shade_graph.nodes [ static_cast < size_t > ( shade_math ) ].values [ 2 ] = 2.0f;
+
+		bool shaded = assets::graph_connect ( shade_graph, assets::shader_kinds, shade_checker, 0, 0 ) && assets::graph_connect ( shade_graph, assets::shader_kinds, shade_value, shade_math, 0 ) && assets::graph_connect ( shade_graph, assets::shader_kinds, shade_math, 0, 1 );
+
+		shade_point.position [ 0 ] = 1.0f;
+		shade_point.position [ 1 ] = 1.0f;
+		shade_point.position [ 2 ] = 1.0f;
+		shaded = shaded && assets::shader_compile ( shade_graph, shade_program ) && shade_program.steps.count ( ) == 4 && assets::shader_run ( shade_program, shade_point, shade_result );
+		shaded = shaded && shade_result.has [ 0 ] && shade_result.has [ 1 ] && !shade_result.has [ 2 ] && !shade_result.has [ 3 ] && math::abs ( shade_result.color [ 0 ] - 0.9f ) < 1e-5f && math::abs ( shade_result.roughness - 0.5f ) < 1e-5f;
+		shade_point.position [ 0 ] = 3.0f;
+		shaded = shaded && assets::shader_run ( shade_program, shade_point, shade_result ) && math::abs ( shade_result.color [ 0 ] - 0.1f ) < 1e-5f;
+
+		float shade_low = 1.0f;
+		float shade_high = 0.0f;
+
+		for ( int32_t s = 0; s < 64; s++ ) {
+
+			float sample = assets::shader_noise ( static_cast < float > ( s ) * 0.37f, static_cast < float > ( s ) * 0.11f, 0.5f );
+
+			shade_low = base::min ( shade_low, sample );
+			shade_high = base::max ( shade_high, sample );
+
+		}
+
+		shaded = shaded && shade_low >= 0.0f && shade_high <= 1.0f && shade_high - shade_low > 0.3f && assets::shader_noise ( 1.3f, 2.1f, 0.4f ) == assets::shader_noise ( 1.3f, 2.1f, 0.4f );
+
+		int32_t shade_ramp = assets::graph_add ( shade_graph, assets::shader_kinds, assets::shader_kind_count, static_cast < int32_t > ( assets::shader_kind::RAMP ), 0.0f, 0.0f );
+		int32_t shade_mix = assets::graph_add ( shade_graph, assets::shader_kinds, assets::shader_kind_count, static_cast < int32_t > ( assets::shader_kind::MIX ), 0.0f, 0.0f );
+
+		shaded = shaded && assets::graph_connect ( shade_graph, assets::shader_kinds, shade_ramp, shade_mix, 1 ) && !assets::graph_connect ( shade_graph, assets::shader_kinds, shade_mix, shade_ramp, 0 );
+
+		assets::node_graph rim_graph;
+		assets::shader_program rim_program;
+
+		shaded = shaded && shader_preset ( rim_graph, L"rim" ) && assets::shader_compile ( rim_graph, rim_program );
+		shade_point.normal [ 0 ] = 0.0f;
+		shade_point.normal [ 1 ] = 0.0f;
+		shade_point.normal [ 2 ] = 1.0f;
+		shade_point.view [ 0 ] = 0.0f;
+		shade_point.view [ 1 ] = 0.0f;
+		shade_point.view [ 2 ] = -1.0f;
+		shaded = shaded && assets::shader_run ( rim_program, shade_point, shade_result ) && shade_result.has [ 3 ] && !shade_result.has [ 0 ] && shade_result.emission [ 2 ] < 1e-4f;
+		shade_point.view [ 0 ] = 1.0f;
+		shade_point.view [ 2 ] = 0.0f;
+		shaded = shaded && assets::shader_run ( rim_program, shade_point, shade_result ) && shade_result.emission [ 2 ] > 1.5f;
+
+		base::writer shade_note;
+		render::trace_scene shade_scene;
+		int32_t shade_before = model_pbr.count ( );
+
+		shaded = shaded && model_shader_op ( L"preset", L"shader_test", L"rust", -1, -1, 0, nullptr, 0.0, 0.0, shade_note ) && model_pbr.count ( ) == shade_before + 1 && model_shader_program ( model_pbr [ static_cast < size_t > ( shade_before ) ], shade_scene ) == 0 && shade_scene.shaders.count ( ) == 1;
+		shaded = shaded && model_shader_op ( L"add", nullptr, L"voronoi", -1, -1, 0, L"3 1", 0.0, 0.0, shade_note ) && model_pbr [ static_cast < size_t > ( shade_before ) ].shader.nodes.count ( ) == 5 && !model_shader_op ( L"remove", nullptr, nullptr, 0, -1, 0, nullptr, 0.0, 0.0, shade_note ) && !model_shader_op ( L"preset", nullptr, L"plaid", -1, -1, 0, nullptr, 0.0, 0.0, shade_note );
+		shaded = shaded && model_shader_op ( L"clear", nullptr, nullptr, -1, -1, 0, nullptr, 0.0, 0.0, shade_note ) && model_pbr [ static_cast < size_t > ( shade_before ) ].shader.nodes.empty ( );
+
+		if ( model_pbr.count ( ) == shade_before + 1 )
+			model_pbr.pop ( );
+
+		model_shader_material = -1;
+		verify ( shaded, L"shader nodes compile in order and drive colour and roughness per point, checker squares alternate, noise stays between 0 and 1 with real variation, links refuse loops, the rim preset glows only at grazing angles, and the editor makes, edits and clears a material's shader" );
 
 		verify ( heated, L"heat weights give each bone its own end of a limb, blend smoothly through the joint, rise steadily along it and sum to one" );
 
