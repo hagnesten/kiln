@@ -1,0 +1,298 @@
+#include "editor/views/scene_timeline/scene_timeline.h"
+#include "base/writer/writer.h"
+#include "base/math/math.h"
+#include "base/strings/strings.h"
+
+float models::editor::draw_scene_timeline ( math::rect area ) {
+
+	plugin::painter& c = paint ( );
+	base::writer note;
+	float left = area.x + 10.0f;
+	float right = area.right ( ) - 10.0f;
+	float y = area.y;
+
+	c.fill ( area, 0.0f, ink ( tone::PANEL ) );
+	c.fill ( math::rect ( area.x, area.y, area.w, 1.0f ), 0.0f, ink ( tone::LINE ) );
+	c.push_clip ( area );
+
+	uint64_t play_id = make_id ( "scene_timeline_play" );
+
+	if ( icon_button ( play_id, math::vec2 ( left + 12.0f, y + scene_timeline_header * 0.5f ), 22.0f, model_scene_playing ? icons::PAUSE : icons::PLAY, 10.0f, model_scene_playing ? L"Stop the scene animation" : L"Play the scene animation" ) )
+		model_scene_animate ( model_scene_playing ? L"stop" : L"play", nullptr, nullptr, nullptr, -1.0, note );
+
+	base::writer frame_text;
+
+	frame_text.add ( L"Frame " ).fixed ( model_scene_time, 0 ).add ( L"  of " ).number ( model_scene_start ).add ( L"-" ).number ( model_scene_end );
+	c.text ( frame_text.text ( ), render::font::SMALL_STRONG, math::vec2 ( left + 30.0f, y + scene_timeline_header * 0.5f ), ink ( tone::INK ) );
+
+	const wchar_t* modes [ 2 ] = { L"Dope sheet", L"Graph" };
+	const wchar_t* mode_tips [ 2 ] = { L"Every channel as a row of keys; drag a key sideways to retime it", L"The picked channel as a curve; drag keys up, down and sideways" };
+	float x = left + 170.0f;
+
+	for ( int32_t k = 0; k < 2; k++ ) {
+
+		float chip_w = math::ceil ( chip_width ( modes [ k ] ) );
+		uint64_t id = make_id ( "scene_timeline_mode", k );
+		math::rect box ( x, y + 4.0f, chip_w, scene_timeline_header - 8.0f );
+
+		c.outline ( box, metric::radius, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
+
+		if ( gauge_chip ( id, box, modes [ k ], model_timeline_mode == k, true ) )
+			model_timeline_mode = k;
+
+		tip ( id, mode_tips [ k ], box );
+		x += chip_w + 4.0f;
+
+	}
+
+	c.text ( L"Click the ruler to scrub, drag keys to move them, X removes the picked key", render::font::SMALL, math::vec2 ( x + 10.0f, y + scene_timeline_header * 0.5f ), ink ( tone::INK_FAINT ), render::align::LEFT, right - x - 10.0f );
+	y += scene_timeline_header;
+
+	math::rect names ( area.x, y, scene_timeline_names, area.bottom ( ) - y );
+	math::rect track ( area.x + scene_timeline_names, y, area.w - scene_timeline_names - 10.0f, area.bottom ( ) - y - 4.0f );
+	float span = static_cast < float > ( base::max ( model_scene_end - model_scene_start, 1 ) );
+
+	auto frame_x = [ & ] ( float frame ) { return track.x + ( frame - static_cast < float > ( model_scene_start ) ) / span * track.w; };
+	auto x_frame = [ & ] ( float px ) { return static_cast < float > ( model_scene_start ) + ( px - track.x ) / track.w * span; };
+
+	c.fill ( math::rect ( track.x, track.y, track.w, scene_timeline_ruler ), 0.0f, ink ( tone::SUNKEN ) );
+
+	int32_t step = span > 400.0f ? 50 : span > 150.0f ? 20 : span > 60.0f ? 10 : 5;
+
+	for ( int32_t f = model_scene_start - model_scene_start % step; f <= model_scene_end; f += step ) {
+
+		float px = frame_x ( static_cast < float > ( f ) );
+
+		if ( px < track.x )
+			continue;
+
+		c.fill ( math::rect ( px, track.y + scene_timeline_ruler - 6.0f, 1.0f, 6.0f ), 0.0f, ink ( tone::LINE_STRONG ) );
+		c.text ( base::writer ( ).number ( f ).text ( ), render::font::TINY, math::vec2 ( px + 2.0f, track.y + 7.0f ), ink ( tone::INK_FAINT ) );
+
+	}
+
+	for ( const scene_marker& marker : model_markers ) {
+
+		float px = frame_x ( marker.frame );
+
+		c.fill ( math::rect ( px - 3.0f, track.y + scene_timeline_ruler - 8.0f, 6.0f, 6.0f ), 1.0f, ink ( tone::ACCENT ) );
+		c.text ( marker.name.get ( ), render::font::TINY, math::vec2 ( px + 5.0f, track.y + scene_timeline_ruler - 4.0f ), ink ( tone::ACCENT ) );
+
+	}
+
+	float rows_top = track.y + scene_timeline_ruler + 4.0f;
+	int32_t row = 0;
+
+	for ( int32_t s = 0; s < model_strips.count ( ); s++, row++ ) {
+
+		const scene_strip& strip = model_strips [ static_cast < size_t > ( s ) ];
+		float first = 1e30f;
+		float last = -1e30f;
+
+		for ( const scene_channel& channel : model_channels )
+			if ( base::same_text ( channel.action.get ( ) ? channel.action.get ( ) : L"", strip.action.get ( ) ? strip.action.get ( ) : L"" ) && !channel.curve.keys.empty ( ) ) {
+
+				first = base::min ( first, channel.curve.keys [ 0 ].frame );
+				last = base::max ( last, channel.curve.keys.back ( ).frame );
+
+			}
+
+		float length = first <= last ? base::max ( last - first, 1.0f ) * strip.scale * static_cast < float > ( strip.repeat ) : 10.0f;
+		float row_y = rows_top + static_cast < float > ( row ) * scene_timeline_row;
+		base::writer label;
+
+		label.add ( L"NLA " ).add ( strip.action.get ( ) );
+		c.text ( label.text ( ), render::font::SMALL, math::vec2 ( names.x + 10.0f, row_y + scene_timeline_row * 0.5f ), ink ( tone::INK_SOFT ), render::align::LEFT, names.w - 14.0f );
+		c.fill ( math::rect ( frame_x ( strip.start ), row_y + 3.0f, base::max ( frame_x ( strip.start + length ) - frame_x ( strip.start ), 4.0f ), scene_timeline_row - 6.0f ), 3.0f, strip.add ? ink ( tone::ACCENT_SOFT ) : ink ( tone::SELECT ) );
+
+	}
+
+	bool pressing = press_event && over ( track ) && !model_timeline_dragging;
+	int32_t hit_channel = -1;
+	int32_t hit_key = -1;
+
+	if ( model_timeline_mode == 0 ) {
+
+		for ( int32_t ch = 0; ch < model_channels.count ( ); ch++, row++ ) {
+
+			const scene_channel& channel = model_channels [ static_cast < size_t > ( ch ) ];
+			float row_y = rows_top + static_cast < float > ( row ) * scene_timeline_row;
+
+			if ( row_y > area.bottom ( ) )
+				break;
+
+			uint64_t name_id = make_id ( "scene_timeline_channel", ch );
+			math::rect name_box ( names.x + 4.0f, row_y, names.w - 8.0f, scene_timeline_row );
+			base::writer label;
+
+			if ( model_timeline_pick == ch )
+				c.fill ( math::rect ( area.x, row_y, area.w, scene_timeline_row ), 0.0f, ink ( tone::SELECT ) );
+
+			if ( interact ( name_id, name_box, state ( name_id ) ) ) {
+
+				model_timeline_pick = ch;
+				model_timeline_key = -1;
+
+			}
+
+			label.add ( channel.owner.get ( ) ).add ( L"." ).add ( channel.property.get ( ) ).add ( channel.driver.empty ( ) ? L"" : L" (driver)" );
+			c.text ( label.text ( ), render::font::SMALL, math::vec2 ( names.x + 10.0f, row_y + scene_timeline_row * 0.5f ), channel.muted ? ink ( tone::INK_FAINT ) : ink ( tone::INK ), render::align::LEFT, names.w - 14.0f );
+
+			for ( int32_t k = 0; k < channel.curve.keys.count ( ); k++ ) {
+
+				math::vec2 at ( frame_x ( channel.curve.keys [ static_cast < size_t > ( k ) ].frame ), row_y + scene_timeline_row * 0.5f );
+				bool picked = model_timeline_pick == ch && model_timeline_key == k;
+
+				c.fill ( math::rect ( at.x - 4.0f, at.y - 4.0f, 8.0f, 8.0f ), 2.0f, picked ? ink ( tone::ACCENT ) : ink ( tone::INK_SOFT ) );
+
+				if ( pressing && math::abs ( mouse.x - at.x ) < 6.0f && math::abs ( mouse.y - at.y ) < 7.0f ) {
+
+					hit_channel = ch;
+					hit_key = k;
+
+				}
+
+			}
+
+		}
+
+	} else if ( model_timeline_pick >= 0 && model_timeline_pick < model_channels.count ( ) ) {
+
+		const scene_channel& channel = model_channels [ static_cast < size_t > ( model_timeline_pick ) ];
+		math::rect plot ( track.x, rows_top + static_cast < float > ( row ) * scene_timeline_row, track.w, track.bottom ( ) - rows_top - static_cast < float > ( row ) * scene_timeline_row );
+		float low = 1e30f;
+		float high = -1e30f;
+
+		for ( int32_t px = 0; px <= static_cast < int32_t > ( plot.w ); px += 4 ) {
+
+			float v = assets::curve_value ( channel.curve, x_frame ( plot.x + static_cast < float > ( px ) ) );
+
+			low = base::min ( low, v );
+			high = base::max ( high, v );
+
+		}
+
+		if ( high - low < 1e-3f ) {
+
+			low -= 1.0f;
+			high += 1.0f;
+
+		}
+
+		float pad = ( high - low ) * 0.1f;
+
+		low -= pad;
+		high += pad;
+
+		auto value_y = [ & ] ( float v ) { return plot.bottom ( ) - ( v - low ) / ( high - low ) * plot.h; };
+
+		base::writer label;
+
+		label.add ( channel.owner.get ( ) ).add ( L"." ).add ( channel.property.get ( ) );
+		c.text ( label.text ( ), render::font::SMALL_STRONG, math::vec2 ( names.x + 10.0f, plot.y + 10.0f ), ink ( tone::INK ), render::align::LEFT, names.w - 14.0f );
+		c.text ( base::writer ( ).fixed ( high, 2 ).text ( ), render::font::TINY, math::vec2 ( names.x + 10.0f, plot.y + 26.0f ), ink ( tone::INK_FAINT ) );
+		c.text ( base::writer ( ).fixed ( low, 2 ).text ( ), render::font::TINY, math::vec2 ( names.x + 10.0f, plot.bottom ( ) - 8.0f ), ink ( tone::INK_FAINT ) );
+		c.text ( base::writer ( ).add ( assets::curve_extend_names [ static_cast < int32_t > ( channel.curve.extend ) ] ).add ( channel.curve.noise_amount != 0.0f ? L", noise" : L"" ).text ( ), render::font::TINY, math::vec2 ( names.x + 10.0f, plot.y + 42.0f ), ink ( tone::INK_SOFT ) );
+
+		math::vec2 previous;
+
+		for ( int32_t px = 0; px <= static_cast < int32_t > ( plot.w ); px += 3 ) {
+
+			float fx = plot.x + static_cast < float > ( px );
+			math::vec2 point ( fx, value_y ( assets::curve_value ( channel.curve, x_frame ( fx ) ) ) );
+
+			if ( px )
+				c.line ( previous, point, 1.5f, ink ( tone::ACCENT ) );
+
+			previous = point;
+
+		}
+
+		for ( int32_t k = 0; k < channel.curve.keys.count ( ); k++ ) {
+
+			const assets::curve_key& key = channel.curve.keys [ static_cast < size_t > ( k ) ];
+			math::vec2 at ( frame_x ( key.frame ), value_y ( key.value ) );
+			bool picked = model_timeline_key == k;
+
+			if ( picked && key.shape == assets::curve_shape::smooth ) {
+
+				float reach = 30.0f;
+				float frames = reach / track.w * span;
+
+				c.line ( math::vec2 ( at.x - reach, value_y ( key.value - key.in_slope * frames ) ), math::vec2 ( at.x + reach, value_y ( key.value + key.out_slope * frames ) ), 1.0f, ink ( tone::INK_SOFT ) );
+
+			}
+
+			c.circle ( at, picked ? 5.0f : 4.0f, picked ? ink ( tone::ACCENT ) : ink ( tone::INK ) );
+
+			if ( pressing && math::abs ( mouse.x - at.x ) < 7.0f && math::abs ( mouse.y - at.y ) < 7.0f ) {
+
+				hit_channel = model_timeline_pick;
+				hit_key = k;
+
+			}
+
+		}
+
+		if ( model_timeline_dragging && mouse_down && model_timeline_key >= 0 && model_timeline_key < channel.curve.keys.count ( ) ) {
+
+			scene_channel& editable = model_channels [ static_cast < size_t > ( model_timeline_pick ) ];
+			float value = low + ( plot.bottom ( ) - mouse.y ) / plot.h * ( high - low );
+
+			editable.curve.keys [ static_cast < size_t > ( model_timeline_key ) ].value = value;
+
+		}
+
+	} else
+		c.text ( L"Pick a channel in the dope sheet to see its curve.", render::font::SMALL, math::vec2 ( track.x + 10.0f, rows_top + 12.0f ), ink ( tone::INK_FAINT ) );
+
+	if ( hit_key >= 0 ) {
+
+		model_timeline_pick = hit_channel;
+		model_timeline_key = hit_key;
+		model_timeline_dragging = true;
+
+	} else if ( pressing ) {
+
+		model_timeline_key = -1;
+		model_timeline_dragging = false;
+		scene_evaluate ( math::round ( base::clamp ( x_frame ( mouse.x ), static_cast < float > ( model_scene_start ), static_cast < float > ( model_scene_end ) ) ) );
+
+	}
+
+	if ( model_timeline_dragging && model_timeline_pick >= 0 && model_timeline_pick < model_channels.count ( ) ) {
+
+		scene_channel& channel = model_channels [ static_cast < size_t > ( model_timeline_pick ) ];
+
+		if ( model_timeline_key >= 0 && model_timeline_key < channel.curve.keys.count ( ) && mouse_down ) {
+
+			float frame = math::round ( x_frame ( mouse.x ) );
+			float before = model_timeline_key > 0 ? channel.curve.keys [ static_cast < size_t > ( model_timeline_key - 1 ) ].frame + 1.0f : -1e30f;
+			float after = model_timeline_key + 1 < channel.curve.keys.count ( ) ? channel.curve.keys [ static_cast < size_t > ( model_timeline_key + 1 ) ].frame - 1.0f : 1e30f;
+
+			channel.curve.keys [ static_cast < size_t > ( model_timeline_key ) ].frame = base::clamp ( frame, before, after );
+			assets::curve_slopes ( channel.curve );
+			redraw ( 2 );
+
+		}
+
+		if ( !mouse_down ) {
+
+			model_timeline_dragging = false;
+			scene_evaluate ( model_scene_time );
+
+		}
+
+	}
+
+	float head = frame_x ( model_scene_time );
+
+	c.fill ( math::rect ( head, track.y, 1.5f, track.h ), 0.0f, ink ( tone::ACCENT ) );
+	c.pop_clip ( );
+
+	if ( note.size ( ) )
+		model_save_note = base::text ( note.text ( ) );
+
+	return area.bottom ( );
+
+}

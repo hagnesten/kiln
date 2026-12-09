@@ -9,6 +9,7 @@
 #include "editor/tools/uv/uv.h"
 #include "editor/views/transform_gizmo/transform_gizmo.h"
 #include "assets/sculpt/sculpt.h"
+#include "editor/views/scene_timeline/scene_timeline.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 
@@ -117,6 +118,13 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	}
 
+	if ( scene_animated ( ) && view.h > scene_timeline_height * 2.5f ) {
+
+		draw_scene_timeline ( math::rect ( view.x, view.bottom ( ) - scene_timeline_height, view.w, scene_timeline_height ) );
+		view.h -= scene_timeline_height;
+
+	}
+
 	if ( model_uv_mesh >= 0 && view.h > uv_pane_height * 2.2f ) {
 
 		draw_model_uvs ( math::rect ( view.x, view.bottom ( ) - uv_pane_height, view.w, uv_pane_height ) );
@@ -127,6 +135,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	advance_model_animation ( );
 	advance_simulation ( );
 	advance_render_queue ( );
+	advance_scene_animation ( );
 	interact ( id, view, orbit );
 	scroll_region ( id, view );
 
