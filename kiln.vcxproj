@@ -346,6 +346,7 @@
     <ClCompile Include="src\editor\views\browser\browser.cpp" />
     <ClCompile Include="src\editor\views\constraint_panel\constraint_panel.cpp" />
     <ClCompile Include="src\editor\views\cursor_mark\cursor_mark.cpp" />
+    <ClCompile Include="src\editor\views\curve_handles\curve_handles.cpp" />
     <ClCompile Include="src\editor\views\edge_panel\edge_panel.cpp" />
     <ClCompile Include="src\editor\views\editor\editor.cpp" />
     <ClCompile Include="src\editor\views\generator_panel\generator_panel.cpp" />
@@ -780,6 +781,7 @@
     <ClInclude Include="src\editor\views\browser\browser.h" />
     <ClInclude Include="src\editor\views\constraint_panel\constraint_panel.h" />
     <ClInclude Include="src\editor\views\cursor_mark\cursor_mark.h" />
+    <ClInclude Include="src\editor\views\curve_handles\curve_handles.h" />
     <ClInclude Include="src\editor\views\edge_panel\edge_panel.h" />
     <ClInclude Include="src\editor\views\editor\editor.h" />
     <ClInclude Include="src\editor\views\generator_panel\generator_panel.h" />

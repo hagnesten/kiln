@@ -12,6 +12,7 @@
 #include "editor/views/scene_timeline/scene_timeline.h"
 #include "editor/views/node_view/node_view.h"
 #include "editor/views/sequencer_view/sequencer_view.h"
+#include "editor/views/curve_handles/curve_handles.h"
 #include "editor/tools/scene_undo/scene_undo.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
@@ -79,7 +80,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	uint64_t id = make_id ( "model_viewport" );
 	plugin::widget& orbit = state ( id );
 
-	if ( !mouse_down && !model_tex_painting && !model_tex_uv_painting && ( model_scene_mouse_was || clock - model_scene_watched > scene_watch_interval ) )
+	if ( !mouse_down && !model_tex_painting && !model_tex_uv_painting && model_handle_drag < 0 && ( model_scene_mouse_was || clock - model_scene_watched > scene_watch_interval ) )
 		model_scene_watch ( nullptr );
 
 	model_scene_mouse_was = mouse_down;
@@ -175,7 +176,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	if ( model_sculpt_radius_field.text [ 0 ] && base::parse_real ( model_sculpt_radius_field.text, sculpt_field ) && sculpt_field > 2.0 )
 		sculpt_pixels = static_cast < float > ( sculpt_field );
 
-	bool gizmo_busy = !model_sculpt_stroke && !model_brush_stroke && !model_box_selecting && model_gizmo_input ( view, id );
+	bool gizmo_busy = ( !model_sculpt_stroke && !model_brush_stroke && !model_box_selecting && curve_handle_input ( view, id ) ) || ( !model_sculpt_stroke && !model_brush_stroke && !model_box_selecting && model_gizmo_input ( view, id ) );
 
 	if ( !gizmo_busy && pencil_input ( view, id ) )
 		gizmo_busy = true;
@@ -355,6 +356,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	draw_cursor_mark ( view );
 	draw_object_edit_bar ( view );
 	draw_transform_gizmo ( view );
+	draw_curve_handles ( view );
 
 	if ( model_sculpt_on && model_sculpt_mask.count ( ) == model_mesh.vertices.count ( ) ) {
 

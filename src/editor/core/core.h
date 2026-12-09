@@ -1007,6 +1007,18 @@ namespace models {
 
 		bool model_tex_uv_painting = false;
 
+		int32_t model_handle_drag = -1;
+
+		float model_handle_plane [ 4 ] = { };
+
+		int32_t curve_handle_object ( );
+
+		bool curve_handle_screen ( int32_t object, int32_t handle, math::rect view, float* world, math::vec2& out );
+
+		void draw_curve_handles ( math::rect view );
+
+		bool curve_handle_input ( math::rect view, uint64_t viewport_id );
+
 		bool draw_uv_canvas ( math::rect square );
 
 		base::list < pbr_material > model_pbr;

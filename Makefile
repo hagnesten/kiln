@@ -337,6 +337,7 @@ SOURCES = \
 	src/editor/views/browser/browser.cpp \
 	src/editor/views/constraint_panel/constraint_panel.cpp \
 	src/editor/views/cursor_mark/cursor_mark.cpp \
+	src/editor/views/curve_handles/curve_handles.cpp \
 	src/editor/views/edge_panel/edge_panel.cpp \
 	src/editor/views/editor/editor.cpp \
 	src/editor/views/generator_panel/generator_panel.cpp \
@@ -771,6 +772,7 @@ HEADERS = \
 	src/editor/views/browser/browser.h \
 	src/editor/views/constraint_panel/constraint_panel.h \
 	src/editor/views/cursor_mark/cursor_mark.h \
+	src/editor/views/curve_handles/curve_handles.h \
 	src/editor/views/edge_panel/edge_panel.h \
 	src/editor/views/editor/editor.h \
 	src/editor/views/generator_panel/generator_panel.h \
