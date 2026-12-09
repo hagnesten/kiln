@@ -6,6 +6,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"finder", nullptr, nullptr, L"Find a command", { 'K', true, false, false }, { keys::F3, false, false, false } },
 	{ L"shortcuts", nullptr, nullptr, L"Keyboard shortcuts", { keys::F1, false, false, false }, { } },
 	{ L"tour", nullptr, nullptr, L"Take the tour", { }, { } },
+	{ L"console", nullptr, nullptr, L"Scripting console", { keys::F4, false, true, false }, { } },
 	{ L"open_file", nullptr, nullptr, L"Open a file", { 'O', true, false, false }, { } },
 	{ L"open_archive", nullptr, nullptr, L"Open a game archive", { 'O', true, true, false }, { } },
 	{ L"theme", nullptr, nullptr, L"Switch light and dark", { 'L', true, true, false }, { } },
@@ -137,10 +138,10 @@ int32_t shell::find_key_action ( const wchar_t* id ) {
 
 shell::app_action shell::key_app_action ( const wchar_t* id ) {
 
-	const wchar_t* names [ 7 ] = { L"finder", L"open_file", L"open_archive", L"theme", L"fullscreen", L"shortcuts", L"tour" };
-	const app_action kinds [ 7 ] = { app_action::FINDER, app_action::OPEN_FILE, app_action::OPEN_ARCHIVE, app_action::THEME, app_action::FULLSCREEN, app_action::SHORTCUTS, app_action::TOUR };
+	const wchar_t* names [ 8 ] = { L"finder", L"open_file", L"open_archive", L"theme", L"fullscreen", L"shortcuts", L"tour", L"console" };
+	const app_action kinds [ 8 ] = { app_action::FINDER, app_action::OPEN_FILE, app_action::OPEN_ARCHIVE, app_action::THEME, app_action::FULLSCREEN, app_action::SHORTCUTS, app_action::TOUR, app_action::CONSOLE };
 
-	for ( int32_t i = 0; id && i < 7; i++ )
+	for ( int32_t i = 0; id && i < 8; i++ )
 		if ( base::same_text ( id, names [ i ] ) )
 			return kinds [ i ];
 

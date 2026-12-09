@@ -21,7 +21,7 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"Physics", L"@model_hull,@model_physics_mesh,@model_transform_physics,-,@model_joints,@model_joint,ragdoll" },
 	{ L"Render", L"render,turntable,@model_render,-,render_queue_list,render_cancel,@model_render_queue,-,scene_camera,scene_light,material" },
 	{ L"Ship", L"checks,@model_verify,-,save_vmdl,export_vpk,export_file,@model_export_gltf,@model_export_vmdl" },
-	{ L"Help", L"finder,shortcuts,tour" },
+	{ L"Help", L"finder,shortcuts,console,tour" },
 	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list" },
 	{ L"Simulate", L"sim_rigid,sim_passive,sim_cloth,sim_soft,sim_particles,sim_hair,sim_fluid,sim_smoke,sim_none,-,field_wind,field_vortex,field_attract,field_turbulence,-,sim_bake,sim_play,sim_stop,sim_clear,sim_list,@model_simulate" }
 };

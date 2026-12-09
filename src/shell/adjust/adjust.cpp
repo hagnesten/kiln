@@ -77,7 +77,7 @@ void shell::app::draw_adjust ( ) {
 
 	models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
 
-	if ( !editor || !editor->model_open || adjust_entry < 0 || adjust_entry >= finder.entries.count ( ) || finder.open || shortcuts_open )
+	if ( !editor || !editor->model_open || adjust_entry < 0 || adjust_entry >= finder.entries.count ( ) || finder.open || shortcuts_open || console.open )
 		return;
 
 	if ( editor->model_steps.at != adjust_at ) {

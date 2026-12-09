@@ -3,6 +3,7 @@
 #include "shell/api/api.h"
 #include "shell/finder/finder.h"
 #include "shell/keymap/keymap.h"
+#include "shell/console/console.h"
 #include "base/writer/writer.h"
 #include "render/gpu/gpu.h"
 #include "render/canvas/canvas.h"
@@ -177,6 +178,24 @@ namespace shell {
 		bool shortcut_capture_key ( uint32_t code );
 
 		void draw_shortcuts ( math::rect area );
+
+		void draw_console ( math::rect area );
+
+		void console_print ( const wchar_t* text, console_kind kind );
+
+		bool console_run ( const wchar_t* line, int32_t depth );
+
+		bool console_call ( int32_t entry, const wchar_t* rest );
+
+		void console_help ( const wchar_t* topic );
+
+		bool console_key ( uint32_t code );
+
+		void console_complete ( );
+
+		void console_toggle ( );
+
+		console_state console;
 
 		void draw_tip ( );
 

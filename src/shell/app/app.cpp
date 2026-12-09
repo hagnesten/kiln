@@ -106,7 +106,9 @@ void shell::app::frame ( double seconds ) {
 
 		models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
 
-		if ( shortcuts_open )
+		if ( console.open )
+			draw_console ( work_area );
+		else if ( shortcuts_open )
 			draw_shortcuts ( work_area );
 		else if ( editor && !editor->model_open && !editor->model_browsing )
 			draw_start ( work_area );
@@ -503,6 +505,9 @@ void shell::app::handle_keys ( ) {
 		if ( finder_key ( code ) )
 			continue;
 
+		if ( console_key ( code ) )
+			continue;
+
 		if ( focused_field && edit_keys ( *focused_field, code ) )
 			continue;
 
@@ -551,7 +556,28 @@ bool shell::app::text_command ( const wchar_t* word, const wchar_t* rest ) {
 	if ( base::same_text ( word, L"shortcuts" ) ) {
 
 		shortcuts_open = !shortcuts_open;
+		console.open = false;
 		pending = base::max ( pending, 3 );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"console" ) ) {
+
+		if ( rest && *rest ) {
+
+			if ( !console.open )
+				console_toggle ( );
+
+			base::writer echo;
+
+			echo.add ( L"> " ).add ( rest );
+			console_print ( echo.text ( ), console_kind::INPUT );
+			console_run ( rest, 0 );
+
+		} else
+			console_toggle ( );
 
 		return true;
 

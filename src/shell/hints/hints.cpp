@@ -42,6 +42,15 @@ void shell::app::context_hint ( base::writer& out ) {
 	models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
 	int32_t ws = base::clamp ( current_workspace, 0, workspace_count - 1 );
 
+	if ( console.open ) {
+
+		out.add ( L"Type a command; Tab completes, Up recalls" );
+		key_hint ( out, L"console", L"close" );
+
+		return;
+
+	}
+
 	if ( shortcuts_open ) {
 
 		out.add ( L"Click a shortcut and press new keys" );
@@ -118,7 +127,7 @@ void shell::app::draw_tour ( ) {
 
 	}
 
-	if ( tour_step < 0 || tour_step >= tour_step_count || finder.open || shortcuts_open )
+	if ( tour_step < 0 || tour_step >= tour_step_count || finder.open || shortcuts_open || console.open )
 		return;
 
 	float strip_w = math::floor ( base::min ( tour_width, work_area.w - 32.0f ) );

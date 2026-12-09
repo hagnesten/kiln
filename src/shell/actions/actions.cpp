@@ -169,6 +169,10 @@ void shell::app::run_action ( int32_t action ) {
 				tour_step = 0;
 				break;
 
+			case app_action::CONSOLE:
+				console_toggle ( );
+				break;
+
 			default:
 				break;
 
@@ -270,7 +274,7 @@ bool shell::app::keymap_key ( uint32_t code ) {
 	if ( action < 0 )
 		return false;
 
-	if ( ( shortcuts_open && key_actions [ action ].tool ) || ( focused_field && ( key_actions [ action ].tool || ( !key_control && !key_alt && !( code >= keys_function_first && code <= keys_function_last ) ) ) ) )
+	if ( ( ( shortcuts_open || console.open ) && key_actions [ action ].tool ) || ( focused_field && ( key_actions [ action ].tool || ( !key_control && !key_alt && !( code >= keys_function_first && code <= keys_function_last ) ) ) ) )
 		return false;
 
 	run_action ( action );
