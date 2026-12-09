@@ -25,6 +25,7 @@
 #include "assets/collada_io/collada_io.h"
 #include "assets/anim_curve/anim_curve.h"
 #include "assets/generators/curve_mesh/curve_mesh.h"
+#include "assets/thumbnail/thumbnail.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
@@ -1007,6 +1008,31 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 		};
 
 		model_library ( op, field ( L"path" ), field ( L"names" ), note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"assetlist" ) ) {
+
+		base::list < base::text > keys;
+		base::list < base::text > found;
+		base::writer note;
+
+		shell::console_split_args ( rest ? rest : L"", keys, found );
+
+		auto field = [ & ] ( const wchar_t* key ) -> const wchar_t* {
+
+			for ( int32_t k = 0; k < keys.count ( ); k++ )
+				if ( base::same_text ( keys [ static_cast < size_t > ( k ) ].get ( ), key ) )
+					return found [ static_cast < size_t > ( k ) ].get ( );
+
+			return nullptr;
+
+		};
+
+		model_assets ( field ( L"folder" ), field ( L"query" ), field ( L"kind" ), note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -3243,6 +3269,54 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_scene_node ( L"remove", L"goo_2", nullptr, library_note );
 
 		verify ( listed && appended && linked, L"another project lists its items, appends an object under a free name, links an object that keeps following the file through save and open, reloads it and makes it local" );
+
+		base::list < uint8_t > box_shades;
+		bool drawn = assets::mesh_thumbnail ( model_objects [ 0 ].positions.data ( ), model_objects [ 0 ].positions.count ( ) / 3, model_objects [ 0 ].triangles.data ( ), model_objects [ 0 ].triangles.count ( ), assets::thumbnail_cells, box_shades );
+		int32_t covered = assets::thumbnail_coverage ( box_shades );
+		bool shaded_faces = false;
+		uint8_t first_shade = 0;
+
+		for ( uint8_t shade : box_shades ) {
+
+			if ( shade && !first_shade )
+				first_shade = shade;
+
+			shaded_faces = shaded_faces || ( shade && shade != first_shade );
+
+		}
+
+		base::list < asset_entry > scanned;
+		base::writer scan_note;
+		bool browsed = drawn && shaded_faces && covered > assets::thumbnail_cells * assets::thumbnail_cells / 10 && covered < assets::thumbnail_cells * assets::thumbnail_cells * 9 / 10 && scan_assets ( temp, scanned, scan_note );
+		int32_t found_kinds = 0;
+
+		for ( const asset_entry& entry : scanned ) {
+
+			if ( !base::same_text ( entry.file_name.get ( ), L"kiln_self_test_a.kiln" ) )
+				continue;
+
+			if ( entry.kind == asset_kind::OBJECT && base::same_text ( entry.name.get ( ), L"copy" ) && assets::thumbnail_coverage ( entry.shades ) > 0 && entry.linkable )
+				found_kinds |= 1;
+
+			if ( entry.kind == asset_kind::OBJECT && base::same_text ( entry.name.get ( ), L"goo" ) && assets::thumbnail_coverage ( entry.shades ) > 0 && base::contains_folded ( entry.detail.get ( ), L"metaball" ) )
+				found_kinds |= 2;
+
+			if ( entry.kind == asset_kind::LIGHT && base::same_text ( entry.name.get ( ), L"key" ) )
+				found_kinds |= 4;
+
+			if ( entry.kind == asset_kind::CAMERA && base::same_text ( entry.name.get ( ), L"side" ) )
+				found_kinds |= 8;
+
+			if ( entry.kind == asset_kind::MATERIAL && base::same_text ( entry.name.get ( ), L"graygrid" ) )
+				found_kinds |= 16;
+
+		}
+
+		base::writer listing;
+
+		browsed = browsed && found_kinds == 31 && model_assets ( temp, L"goo", L"objects", listing ) && base::contains_folded ( listing.text ( ), L"goo (object, metaball" ) && !base::contains_folded ( listing.text ( ), L"copy (" ) && !model_assets ( temp, nullptr, L"bogus", listing );
+
+		verify ( browsed, L"the asset browser draws shaded mesh thumbnails and finds objects (generated ones too), lights, cameras and materials across the projects in a folder, with search and kind filters" );
 
 		studio_request request;
 		render::trace_camera start;
