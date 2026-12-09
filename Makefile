@@ -133,6 +133,7 @@ SOURCES = \
 	src/assets/tests/tests.cpp \
 	src/assets/text_out/text_out.cpp \
 	src/assets/texture/texture.cpp \
+	src/assets/thumbnail/thumbnail.cpp \
 	src/assets/unity/unity.cpp \
 	src/assets/usd_io/usd_io.cpp \
 	src/assets/uv_angle/uv_angle.cpp \
@@ -231,6 +232,7 @@ SOURCES = \
 	src/editor/shared/model_scene/model_scene.cpp \
 	src/editor/shared/stage/stage.cpp \
 	src/editor/tools/animation/animation.cpp \
+	src/editor/tools/asset_scan/asset_scan.cpp \
 	src/editor/tools/autosave/autosave.cpp \
 	src/editor/tools/bake/bake.cpp \
 	src/editor/tools/blend/blend.cpp \
@@ -375,6 +377,7 @@ SOURCES = \
 	src/shell/actions/actions.cpp \
 	src/shell/adjust/adjust.cpp \
 	src/shell/app/app.cpp \
+	src/shell/asset_browser/asset_browser.cpp \
 	src/shell/bridge/bridge.cpp \
 	src/shell/capture/capture.cpp \
 	src/shell/chrome/chrome.cpp \
@@ -513,6 +516,7 @@ HEADERS = \
 	src/assets/tests/tests.h \
 	src/assets/text_out/text_out.h \
 	src/assets/texture/texture.h \
+	src/assets/thumbnail/thumbnail.h \
 	src/assets/unity/unity.h \
 	src/assets/usd_io/usd_io.h \
 	src/assets/uv_angle/uv_angle.h \
@@ -607,6 +611,7 @@ HEADERS = \
 	src/editor/harness/vmdl_all/vmdl_all.h \
 	src/editor/harness/vpk_all/vpk_all.h \
 	src/editor/harness/weights_all/weights_all.h \
+	src/editor/shared/asset_entry/asset_entry.h \
 	src/editor/shared/disk/disk.h \
 	src/editor/shared/doc_gate/doc_gate.h \
 	src/editor/shared/doc_history/doc_history.h \
@@ -620,6 +625,7 @@ HEADERS = \
 	src/editor/shared/services/services.h \
 	src/editor/shared/stage/stage.h \
 	src/editor/tools/animation/animation.h \
+	src/editor/tools/asset_scan/asset_scan.h \
 	src/editor/tools/autosave/autosave.h \
 	src/editor/tools/bake/bake.h \
 	src/editor/tools/blend/blend.h \
@@ -768,6 +774,7 @@ HEADERS = \
 	src/shell/adjust/adjust.h \
 	src/shell/api/api.h \
 	src/shell/app/app.h \
+	src/shell/asset_browser/asset_browser.h \
 	src/shell/bridge/bridge.h \
 	src/shell/capture/capture.h \
 	src/shell/chrome/chrome.h \

@@ -142,6 +142,7 @@
     <ClCompile Include="src\assets\tests\tests.cpp" />
     <ClCompile Include="src\assets\text_out\text_out.cpp" />
     <ClCompile Include="src\assets\texture\texture.cpp" />
+    <ClCompile Include="src\assets\thumbnail\thumbnail.cpp" />
     <ClCompile Include="src\assets\unity\unity.cpp" />
     <ClCompile Include="src\assets\usd_io\usd_io.cpp" />
     <ClCompile Include="src\assets\uv_angle\uv_angle.cpp" />
@@ -240,6 +241,7 @@
     <ClCompile Include="src\editor\shared\model_scene\model_scene.cpp" />
     <ClCompile Include="src\editor\shared\stage\stage.cpp" />
     <ClCompile Include="src\editor\tools\animation\animation.cpp" />
+    <ClCompile Include="src\editor\tools\asset_scan\asset_scan.cpp" />
     <ClCompile Include="src\editor\tools\autosave\autosave.cpp" />
     <ClCompile Include="src\editor\tools\bake\bake.cpp" />
     <ClCompile Include="src\editor\tools\blend\blend.cpp" />
@@ -384,6 +386,7 @@
     <ClCompile Include="src\shell\actions\actions.cpp" />
     <ClCompile Include="src\shell\adjust\adjust.cpp" />
     <ClCompile Include="src\shell\app\app.cpp" />
+    <ClCompile Include="src\shell\asset_browser\asset_browser.cpp" />
     <ClCompile Include="src\shell\bridge\bridge.cpp" />
     <ClCompile Include="src\shell\capture\capture.cpp" />
     <ClCompile Include="src\shell\chrome\chrome.cpp" />
@@ -522,6 +525,7 @@
     <ClInclude Include="src\assets\tests\tests.h" />
     <ClInclude Include="src\assets\text_out\text_out.h" />
     <ClInclude Include="src\assets\texture\texture.h" />
+    <ClInclude Include="src\assets\thumbnail\thumbnail.h" />
     <ClInclude Include="src\assets\unity\unity.h" />
     <ClInclude Include="src\assets\usd_io\usd_io.h" />
     <ClInclude Include="src\assets\uv_angle\uv_angle.h" />
@@ -616,6 +620,7 @@
     <ClInclude Include="src\editor\harness\vmdl_all\vmdl_all.h" />
     <ClInclude Include="src\editor\harness\vpk_all\vpk_all.h" />
     <ClInclude Include="src\editor\harness\weights_all\weights_all.h" />
+    <ClInclude Include="src\editor\shared\asset_entry\asset_entry.h" />
     <ClInclude Include="src\editor\shared\disk\disk.h" />
     <ClInclude Include="src\editor\shared\doc_gate\doc_gate.h" />
     <ClInclude Include="src\editor\shared\doc_history\doc_history.h" />
@@ -629,6 +634,7 @@
     <ClInclude Include="src\editor\shared\services\services.h" />
     <ClInclude Include="src\editor\shared\stage\stage.h" />
     <ClInclude Include="src\editor\tools\animation\animation.h" />
+    <ClInclude Include="src\editor\tools\asset_scan\asset_scan.h" />
     <ClInclude Include="src\editor\tools\autosave\autosave.h" />
     <ClInclude Include="src\editor\tools\bake\bake.h" />
     <ClInclude Include="src\editor\tools\blend\blend.h" />
@@ -777,6 +783,7 @@
     <ClInclude Include="src\shell\adjust\adjust.h" />
     <ClInclude Include="src\shell\api\api.h" />
     <ClInclude Include="src\shell\app\app.h" />
+    <ClInclude Include="src\shell\asset_browser\asset_browser.h" />
     <ClInclude Include="src\shell\bridge\bridge.h" />
     <ClInclude Include="src\shell\capture\capture.h" />
     <ClInclude Include="src\shell\chrome\chrome.h" />
