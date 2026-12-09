@@ -1024,6 +1024,20 @@ namespace models {
 
 		base::list < int32_t > model_object_material_first;
 
+		base::text model_editing_object;
+
+		base::list < uint8_t > model_editing_saved;
+
+		base::text model_editing_path;
+
+		scene_matrix model_editing_world;
+
+		bool model_editing_hidden = false;
+
+		bool model_edit_object ( const wchar_t* op, const wchar_t* name, base::writer& note );
+
+		void draw_object_edit_bar ( math::rect view );
+
 		uint64_t model_tint_key = 0;
 
 		void tint_scene_parts ( );

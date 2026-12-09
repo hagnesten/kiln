@@ -420,6 +420,14 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 bool models::editor::model_project_save ( const wchar_t* path, base::writer& note ) {
 
+	if ( !model_editing_object.empty ( ) ) {
+
+		note.add ( L"Finish editing the mesh of " ).add ( model_editing_object.get ( ) ).add ( L" (Done or Cancel) before saving the project." );
+
+		return false;
+
+	}
+
 	if ( !model_open || !path || !*path || !base::ends_with_folded ( path, L".kiln" ) ) {
 
 		note.add ( L"Open a model and give a path ending in .kiln." );

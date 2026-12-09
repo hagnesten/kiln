@@ -286,6 +286,7 @@
     <ClCompile Include="src\editor\tools\multires\multires.cpp" />
     <ClCompile Include="src\editor\tools\native_clip\native_clip.cpp" />
     <ClCompile Include="src\editor\tools\new_model\new_model.cpp" />
+    <ClCompile Include="src\editor\tools\object_edit\object_edit.cpp" />
     <ClCompile Include="src\editor\tools\onion\onion.cpp" />
     <ClCompile Include="src\editor\tools\paint\paint.cpp" />
     <ClCompile Include="src\editor\tools\panes\panes.cpp" />
@@ -335,6 +336,7 @@
     <ClCompile Include="src\editor\views\inspector\inspector.cpp" />
     <ClCompile Include="src\editor\views\library_panel\library_panel.cpp" />
     <ClCompile Include="src\editor\views\modifier_panel\modifier_panel.cpp" />
+    <ClCompile Include="src\editor\views\object_edit_bar\object_edit_bar.cpp" />
     <ClCompile Include="src\editor\views\outliner\outliner.cpp" />
     <ClCompile Include="src\editor\views\overlays\overlays.cpp" />
     <ClCompile Include="src\editor\views\pose_panel\pose_panel.cpp" />
@@ -692,6 +694,7 @@
     <ClInclude Include="src\editor\tools\multires\multires.h" />
     <ClInclude Include="src\editor\tools\native_clip\native_clip.h" />
     <ClInclude Include="src\editor\tools\new_model\new_model.h" />
+    <ClInclude Include="src\editor\tools\object_edit\object_edit.h" />
     <ClInclude Include="src\editor\tools\onion\onion.h" />
     <ClInclude Include="src\editor\tools\paint\paint.h" />
     <ClInclude Include="src\editor\tools\panes\panes.h" />
@@ -741,6 +744,7 @@
     <ClInclude Include="src\editor\views\inspector\inspector.h" />
     <ClInclude Include="src\editor\views\library_panel\library_panel.h" />
     <ClInclude Include="src\editor\views\modifier_panel\modifier_panel.h" />
+    <ClInclude Include="src\editor\views\object_edit_bar\object_edit_bar.h" />
     <ClInclude Include="src\editor\views\outliner\outliner.h" />
     <ClInclude Include="src\editor\views\overlays\overlays.h" />
     <ClInclude Include="src\editor\views\pose_panel\pose_panel.h" />

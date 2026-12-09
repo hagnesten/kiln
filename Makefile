@@ -277,6 +277,7 @@ SOURCES = \
 	src/editor/tools/multires/multires.cpp \
 	src/editor/tools/native_clip/native_clip.cpp \
 	src/editor/tools/new_model/new_model.cpp \
+	src/editor/tools/object_edit/object_edit.cpp \
 	src/editor/tools/onion/onion.cpp \
 	src/editor/tools/paint/paint.cpp \
 	src/editor/tools/panes/panes.cpp \
@@ -326,6 +327,7 @@ SOURCES = \
 	src/editor/views/inspector/inspector.cpp \
 	src/editor/views/library_panel/library_panel.cpp \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
+	src/editor/views/object_edit_bar/object_edit_bar.cpp \
 	src/editor/views/outliner/outliner.cpp \
 	src/editor/views/overlays/overlays.cpp \
 	src/editor/views/pose_panel/pose_panel.cpp \
@@ -683,6 +685,7 @@ HEADERS = \
 	src/editor/tools/multires/multires.h \
 	src/editor/tools/native_clip/native_clip.h \
 	src/editor/tools/new_model/new_model.h \
+	src/editor/tools/object_edit/object_edit.h \
 	src/editor/tools/onion/onion.h \
 	src/editor/tools/paint/paint.h \
 	src/editor/tools/panes/panes.h \
@@ -732,6 +735,7 @@ HEADERS = \
 	src/editor/views/inspector/inspector.h \
 	src/editor/views/library_panel/library_panel.h \
 	src/editor/views/modifier_panel/modifier_panel.h \
+	src/editor/views/object_edit_bar/object_edit_bar.h \
 	src/editor/views/outliner/outliner.h \
 	src/editor/views/overlays/overlays.h \
 	src/editor/views/pose_panel/pose_panel.h \
