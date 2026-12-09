@@ -4,7 +4,7 @@ Kiln's aim is a general-purpose professional modeler with more mesh tools than B
 
 ## Next
 
-1. **Objects.** Edit a scene object's own mesh in place, a movable 3D cursor pivot and "each origin" for several objects, picking items by clicking them in the viewport, and PBR materials shown in the viewport. Gizmo axes, median, bounds and origin pivots, snap steps and typed amounts are in.
+1. **Objects.** Edit a scene object's own mesh in place, "each origin" for several objects, picking items by clicking them in the viewport, and PBR materials shown in the viewport. Gizmo axes, median, bounds, origin and 3D cursor pivots, snap steps and typed amounts are in.
 2. **Modifiers on the model.** Scene objects have a live stack. The model's own meshes still change only through destructive edits.
 
 ## Not yet at Blender's level
