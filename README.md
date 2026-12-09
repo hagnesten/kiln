@@ -59,6 +59,17 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Texture painting | Fill, masks, patterns, grime, baked ambient occlusion and relief that becomes a normal map. |
 | Rendering | An offline path tracer for studio renders and turntables written as H.264 MP4. |
 
+## Scenes and projects
+
+A `.kiln` project holds the whole working state in one file: the model, painted canvases, PBR material overrides, scene cameras, lights and objects, and the open clip. Saving the same scene twice gives the same bytes.
+
+- **Materials:** plain PBR values (colour, roughness, metal, sheen, emission) set on any material whose name contains a match.
+- **Objects:** any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx` placed in the scene with a position, turn and scale, its own colour and roughness. Objects render next to the model.
+- **Lights:** area lights with a position, target, colour, power and size, used instead of or next to the studio lights.
+- **Cameras:** named cameras with an eye, target and field of view. A render can use one camera, or fly a smooth path through several over its frames for video.
+
+![A scene with an emissive torus, an imported object and two scene lights](docs/media/scene-wide.png)
+
 ## Source 2
 
 - Start a model from nothing (a box, sphere, cylinder, plane, cone or torus, or any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx`): Kiln writes every block of the `.vmdl_c` itself, with no game files needed.
@@ -72,7 +83,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 95 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 100 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }

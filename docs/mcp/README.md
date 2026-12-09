@@ -100,7 +100,7 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_onion` | `step`, `count` | Onion skin: ghost poses step frames apart, count each way; step 0 turns it off. |
 | `model_companion` | `op` (add, list or clear), `path`, `attach` | Shows other models with the open one, following its bones by name or riding on one bone. |
 | `model_viewmodel` | `action`, `extra` | With a weapon path, opens the first-person arms with the weapon and a glove; with fire, reload, draw, inspect or idle, plays that viewmodel clip, fire with a muzzle flash. |
-| `model_render` | `path`, `width`, `height`, `samples`, `bounces`, `frames`, `first`, `step`, `yaw`, `pitch`, `zoom`, `turn`, `field`, `exposure`, `theme`, `animate`, `finishes` | Renders the model with Kiln's path tracer in a studio: one PNG, numbered PNGs, or an MP4 turntable or clip. |
+| `model_render` | `path`, `width`, `height`, `samples`, `bounces`, `frames`, `first`, `step`, `yaw`, `pitch`, `zoom`, `turn`, `field`, `exposure`, `theme`, `animate`, `finishes`, `camera`, `cameras`, `lights` (studio, scene or both) | Renders the model and scene objects with Kiln's path tracer: one PNG, numbered PNGs, or an MP4 turntable, clip or camera path through the named `cameras`. |
 | `model_body` | `spec`, `mesh`, `call`, `only`, `margin` | Builds a skinned body mesh from shapes on the skeleton, imports it into a draw call and unwraps its UVs. |
 | `model_paint` | `spec`, `mesh`, `call`, `size`, `fresh` | Paints a draw call's texture in 3D with fills, bone regions, shapes, projected decals, patterns, grime and baked occlusion. |
 | `model_blend_clip` | `path`, `weight`, `mode` (override, additive), `mask`, `folder` | Blends or layers another clip of the same skeleton into the game clip, optionally on one bone's subtree, and bakes it. |
@@ -133,4 +133,9 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_select_mode` | Sets vertex, edge or face selection; the current selection is filtered at once and later box and rule selections follow the mode. |
 | `model_gizmo` | Shows the move, rotate or scale gizmo on the selection in the viewport, or hides it. |
 | `model_workspace` | Switches the workspace. Each workspace keeps its own panels, camera, selection mode, gizmo and shading. |
+| `model_project` | `op` = `save` or `open` a `.kiln` project at `path`: the model, painted canvases, materials, cameras, lights, objects and the open clip. Works with no model open. |
+| `model_material` | `op` = `set`, `list` or `clear`; `set` takes `match`, `color`, `roughness`, `metallic`, `sheen` and `emission` for every material whose name contains the match. |
+| `model_scene_camera` | `op` = `add`, `move`, `remove`, `list` or `clear` a named camera with `eye`, `target` and `field`. |
+| `model_scene_light` | `op` = `add`, `move`, `remove`, `list` or `clear` a named area light with `position`, `target`, `color`, `power` and `size`. |
+| `model_scene_object` | `op` = `add`, `move`, `remove`, `list` or `clear` a named mesh file placed with `position`, `turn` (degrees), `scale`, `color` and `roughness`. |
 | `model_transform_selection` | Moves, turns (degrees about x, y, z) and scales the selection about its center as one undo step, with an optional proportional falloff radius and a grid snap for the move. |

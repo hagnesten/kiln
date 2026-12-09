@@ -457,7 +457,19 @@ Keys:
 - `width`, `height`, `samples`, `bounces` and `frames`;
 - `yaw`, `pitch`, `zoom` and `field` (degrees) for the camera;
 - `exposure`;
-- `theme=dark|light`.
+- `theme=dark|light`;
+- `camera=<name>` to render from a scene camera, or `cameras=a,b,c` to fly a Catmull-Rom path through them over the frames (eye, target and field are all interpolated, and the path starts and ends exactly on the first and last camera);
+- `lights=studio|scene|both`.
+
+## Scenes
+
+`scenecamera [add|move|remove|list|clear] <name> ex ey ez tx ty tz [field]`, `scenelight [op] <name> px py pz tx ty tz [power] [size]` and `sceneobject [op] <name> [path] x y z tx ty tz [scale]` (or `model_scene_camera`, `model_scene_light`, `model_scene_object`) build a scene around the open model, up to 64 of each. Coordinates are model units (x forward, y left, z up). Objects load from any mesh file Kiln imports; normals are computed when the file has none, and `move` keeps an object's colour and roughness. Objects are path-traced with the model, so they cast and take shadows.
+
+`modelmaterial [set|list|clear] <match> r g b rough metal er eg eb` (or `model_material`) sets plain PBR values on every material whose name contains the match. They override the game material's textures in renders; emission makes a material glow and light its surroundings.
+
+## Projects
+
+`modelproject save|open <path.kiln>` (or `model_project`) saves the whole working state as one binary KV3 file: the model as written by the editable-document saver, every painted canvas (colour, base, mask and height layers), materials, cameras, lights, objects with their geometry, and the open clip with its skeleton. Opening rebuilds the canvases and reattaches the clip. The self-test saves a project, opens it, saves it again and requires the same bytes.
 
 ## Building bodies from the skeleton
 
@@ -592,7 +604,12 @@ Standalone Source 2 clips (`.vnmclip_c`, the animation-graph format) also play. 
 | `modelbrowse [<filter>]` | Shows the model browser. |
 | `modelfork <game path>` | Gives the open model a new game path for saving. |
 | `modelturntable <folder or .mp4> [<frames>]` | Exports a turntable as PNG frames or MP4. |
-| `modelrender <.png, .mp4 or folder> [key=value ...]` | Renders stills, turntables or the playing clip with the path tracer. |
+| `modelrender <.png, .mp4 or folder> [key=value ...]` | Renders stills, turntables, the playing clip or a camera path with the path tracer. |
+| `modelproject save\|open <path.kiln>` | Saves or opens a whole `.kiln` project. |
+| `modelmaterial [set\|list\|clear] <match> r g b rough metal er eg eb` | Sets plain PBR values on matching materials. |
+| `scenecamera [op] <name> ex ey ez tx ty tz [field]` | Adds, moves, removes or lists scene cameras. |
+| `scenelight [op] <name> px py pz tx ty tz [power] [size]` | Adds, moves, removes or lists scene lights. |
+| `sceneobject [op] <name> [path] x y z tx ty tz [scale]` | Adds, moves, removes or lists scene objects. |
 | `modelbody <spec> [mesh=] [call=] [only=1] [margin=]` | Builds a skinned body mesh from shapes on the skeleton and imports it into a draw call. |
 | `modelpaint <spec> [mesh=] [call=] [size=] [fresh=1]` | Paints a draw call's texture in 3D. |
 | `modelcamera viewmodel [<fov>]`, `modelcamera orbit` | Switches between the viewmodel camera and the orbit camera. |
