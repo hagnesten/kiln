@@ -99,8 +99,14 @@ A `.kiln` project holds the whole working state in one file: the model, painted 
 - **Lights:** area lights with a position, target, colour, power and size, used instead of or next to the studio lights.
 - **Cameras:** named cameras with an eye, target and field of view. A render can use one camera, or fly a smooth path through several over its frames for video.
 - **Templates:** the start page builds a biped character, a four-legged animal or a lit scene from nothing, each with a material, cameras and a key light ready to render.
+- **Hierarchy:** objects, cameras, lights and empties form a tree, and children follow their parent's move, turn and scale. Every item can be hidden, locked and put in a named collection. Instances are linked copies that share one set of triangles.
+- **Join and separate:** Join (Ctrl+J) merges an object into a draw call of the model, keeping the call's weights and UVs. Separate (P) moves the picked faces out into a new object.
+
+The outliner lists the scene under the model, with eye and lock toggles on each row. Picking an item opens its fields in the inspector (name, parent, collection, position, turn, scale, colour, light power and size, camera field), and Enter applies a field. With nothing else selected, the move, rotate and scale gizmo moves the picked item, and the Object menu duplicates, instances, hides, joins and separates. Cameras show as frustums in the viewport, lights as squares facing their target, and empties as three axes. Look through (Numpad 0) puts the viewport where a camera is.
 
 ![A scene with an emissive torus, an imported object and two scene lights](docs/media/scene-wide.png)
+
+![The scene in the outliner, a light in the inspector and a camera frustum](docs/media/kiln-scene-outliner.png)
 
 ## Source 2
 
@@ -115,7 +121,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 102 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 103 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
