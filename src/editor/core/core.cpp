@@ -38,6 +38,7 @@
 #include "assets/shader_nodes/shader_nodes.h"
 #include "editor/tools/shader_ops/shader_ops.h"
 #include "editor/tools/addons/addons.h"
+#include "assets/geometry_nodes/geometry_nodes.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
@@ -1065,7 +1066,7 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) ) {
+	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) ) {
 
 		wchar_t op [ 32 ] = { };
 		const wchar_t* at = rest ? rest : L"";
@@ -1103,7 +1104,9 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 		};
 
-		if ( base::same_text ( word, L"addon" ) )
+		if ( base::same_text ( word, L"geonodes" ) )
+			model_geometry_nodes ( op, field ( L"name" ), field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
+		else if ( base::same_text ( word, L"addon" ) )
 			model_addon_tool ( op, field ( L"name" ), field ( L"folder" ), field ( L"values" ), note );
 		else if ( base::same_text ( word, L"paintbrush" ) )
 			model_paint_brush ( op, field ( L"mode" ), field ( L"color" ), number ( L"radius", 0.0 ), number ( L"strength", -1.0 ), number ( L"hardness", -1.0 ), field ( L"clone" ), field ( L"at" ), note );
@@ -4241,6 +4244,61 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_addons_loaded = false;
 		model_addon_folder = base::text ( );
 		verify ( addons_ok, L"add-ons load from a folder, run with inputs, loops and maths as real commands, refuse to run when turned off, and empty files are rejected" );
+
+		assets::node_graph geo_graph;
+		assets::mod_mesh geo_object;
+		assets::mod_mesh geo_out;
+		base::text geo_problem;
+
+		assets::geo_cube ( 10.0f, geo_object );
+		assets::geo_default_graph ( geo_graph );
+
+		bool geo_ok = assets::geo_evaluate ( geo_graph, geo_object, geo_out, geo_problem ) && geo_out.positions.count ( ) == 72 && geo_out.triangles.count ( ) == 36 && assets::geo_is_plain ( geo_graph );
+		int32_t geo_scatter = assets::graph_add ( geo_graph, assets::geo_kinds, assets::geo_kind_count, static_cast < int32_t > ( assets::geo_kind::SCATTER ), 0.0f, 0.0f );
+		int32_t geo_shape = assets::graph_add ( geo_graph, assets::geo_kinds, assets::geo_kind_count, static_cast < int32_t > ( assets::geo_kind::CUBE ), 0.0f, 0.0f );
+		int32_t geo_instance = assets::graph_add ( geo_graph, assets::geo_kinds, assets::geo_kind_count, static_cast < int32_t > ( assets::geo_kind::INSTANCE ), 0.0f, 0.0f );
+		int32_t geo_join = assets::graph_add ( geo_graph, assets::geo_kinds, assets::geo_kind_count, static_cast < int32_t > ( assets::geo_kind::JOIN ), 0.0f, 0.0f );
+		int32_t geo_move = assets::graph_add ( geo_graph, assets::geo_kinds, assets::geo_kind_count, static_cast < int32_t > ( assets::geo_kind::TRANSFORM ), 0.0f, 0.0f );
+
+		geo_graph.nodes [ static_cast < size_t > ( geo_scatter ) ].values [ 0 ] = 50.0f;
+		geo_graph.nodes [ static_cast < size_t > ( geo_move ) ].values [ 2 ] = 100.0f;
+		geo_ok = geo_ok && assets::graph_connect ( geo_graph, assets::geo_kinds, 0, geo_scatter, 0 ) && assets::graph_connect ( geo_graph, assets::geo_kinds, geo_scatter, geo_instance, 0 ) && assets::graph_connect ( geo_graph, assets::geo_kinds, geo_shape, geo_instance, 1 );
+		geo_ok = geo_ok && assets::graph_connect ( geo_graph, assets::geo_kinds, 0, geo_join, 0 ) && assets::graph_connect ( geo_graph, assets::geo_kinds, geo_instance, geo_move, 0 ) && assets::graph_connect ( geo_graph, assets::geo_kinds, geo_move, geo_join, 1 ) && assets::graph_connect ( geo_graph, assets::geo_kinds, geo_join, 1, 0 );
+		geo_ok = geo_ok && !assets::graph_connect ( geo_graph, assets::geo_kinds, geo_join, geo_move, 0 ) && assets::geo_evaluate ( geo_graph, geo_object, geo_out, geo_problem ) && geo_out.positions.count ( ) == 72 + 50 * 72 && geo_out.triangles.count ( ) == 36 + 50 * 36;
+
+		float geo_high = -1e30f;
+
+		for ( int32_t p = 2; p < geo_out.positions.count ( ); p += 3 )
+			geo_high = base::max ( geo_high, geo_out.positions [ static_cast < size_t > ( p ) ] );
+
+		assets::mod_mesh geo_points;
+
+		assets::geo_scatter ( geo_object, 40, 3u, geo_points );
+
+		bool geo_on_surface = geo_points.positions.count ( ) == 120;
+
+		for ( int32_t p = 0; p + 2 < geo_points.positions.count ( ); p += 3 )
+			geo_on_surface = geo_on_surface && base::max ( math::abs ( geo_points.positions [ static_cast < size_t > ( p ) ] ), base::max ( math::abs ( geo_points.positions [ static_cast < size_t > ( p + 1 ) ] ), math::abs ( geo_points.positions [ static_cast < size_t > ( p + 2 ) ] ) ) ) > 4.99f;
+
+		geo_ok = geo_ok && geo_high > 100.0f && geo_on_surface;
+
+		scene_object geo_item;
+		base::writer geo_note;
+
+		geo_item.name = base::text ( L"geo_probe" );
+		geo_item.path = base::text ( L"made" );
+		geo_item.positions = geo_object.positions;
+		geo_item.triangles = geo_object.triangles;
+		model_objects.push ( geo_item );
+
+		int32_t geo_at = scene_find ( L"geo_probe" ).index;
+
+		geo_ok = geo_ok && geo_at >= 0 && model_geometry_nodes ( L"preset", L"geo_probe", L"rocky", -1, -1, 0, nullptr, 0.0, 0.0, geo_note ) && scene_mesh ( geo_at ).triangles.count ( ) > 36 * 4;
+		geo_ok = geo_ok && model_geometry_nodes ( L"apply", L"geo_probe", nullptr, -1, -1, 0, nullptr, 0.0, 0.0, geo_note ) && model_objects [ static_cast < size_t > ( geo_at ) ].triangles.count ( ) > 36 * 4 && assets::geo_is_plain ( model_objects [ static_cast < size_t > ( geo_at ) ].geometry );
+		geo_ok = geo_ok && !model_geometry_nodes ( L"preset", L"geo_probe", L"fractal", -1, -1, 0, nullptr, 0.0, 0.0, geo_note ) && !model_geometry_nodes ( L"apply", L"geo_probe", nullptr, -1, -1, 0, nullptr, 0.0, 0.0, geo_note );
+		model_scene_node ( L"remove", L"geo_probe", nullptr, geo_note );
+		model_geo_object = -1;
+		verify ( geo_ok, L"geometry nodes pass the object through by default, scatter points onto the surface, instance shapes on them, move, join and refuse loops, and the editor runs the rocky preset and applies it to the mesh" );
 
 		int32_t journal_undo = model_scene_undo.count ( );
 		int32_t journal_lights = model_lights.count ( );
