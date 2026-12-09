@@ -39,6 +39,7 @@
 #include "editor/tools/shader_ops/shader_ops.h"
 #include "editor/tools/addons/addons.h"
 #include "editor/tools/scene/scene.h"
+#include "editor/tools/render_queue/render_queue.h"
 #include "editor/views/curve_handles/curve_handles.h"
 #include "assets/geometry_nodes/geometry_nodes.h"
 #include "editor/tools/sequencer_ops/sequencer_ops.h"
@@ -5444,6 +5445,39 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			}
 
 			verify ( pbr_shown, L"Material panel colours, roughness and metal show in the viewport's lit shading and go back to the material's own look when cleared" );
+
+			scene_object blur_item;
+			base::writer blur_note;
+			base::writer blur_folder;
+			wchar_t blur_temp [ 512 ] = { };
+
+			blur_item.name = base::text ( L"blur_probe" );
+			blur_item.path = base::text ( L"made" );
+			assets::mod_mesh blur_cube;
+			assets::geo_cube ( 4.0f, blur_cube );
+			blur_item.positions = blur_cube.positions;
+			blur_item.triangles = blur_cube.triangles;
+			model_objects.push ( blur_item );
+
+			if ( platform::environment ( L"TEMP", blur_temp, 480 ) <= 0 )
+				base::copy_text ( L"/tmp", blur_temp, 512 );
+
+			blur_folder.add ( blur_temp ).add ( L"/kiln_blur_test" );
+
+			studio_request blur_request;
+
+			blur_request.width = 32;
+			blur_request.height = 20;
+			blur_request.samples = 24;
+			blur_request.frames = 2;
+			blur_request.shutter = 1.0f;
+
+			bool blurred = model_scene_animate ( L"key", L"blur_probe", L"x", L"0 0 linear", -1.0, blur_note ) && model_scene_animate ( L"key", L"blur_probe", L"x", L"1 30 linear", -1.0, blur_note );
+
+			blurred = blurred && model_render ( blur_folder.text ( ), blur_request, blur_note ) && model_last_blur == render_blur_steps - 1;
+			model_scene_animate ( L"clear", nullptr, nullptr, nullptr, -1.0, blur_note );
+			model_scene_node ( L"remove", L"blur_probe", nullptr, blur_note );
+			verify ( blurred, L"a render with the shutter open while scene objects move traces extra moments across the shutter and blends them into object motion blur" );
 
 			base::writer uv_note;
 			int32_t uv_steps = model_steps.at;
