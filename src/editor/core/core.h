@@ -24,6 +24,7 @@
 #include "assets/sculpt_session/sculpt_session.h"
 #include "assets/texture/texture.h"
 #include "editor/shared/scene_types/scene_types.h"
+#include "editor/shared/asset_entry/asset_entry.h"
 #include "base/writer/writer.h"
 
 namespace models {
@@ -625,6 +626,12 @@ namespace models {
 		bool model_generate ( const wchar_t* op, const wchar_t* name, const wchar_t* kind, const wchar_t* source, const wchar_t* values, const wchar_t* points, base::writer& note );
 
 		render::typeface model_text_face;
+
+		bool build_generated ( const scene_generator& generator, const base::list < float >& points, assets::mod_mesh& out );
+
+		bool scan_assets ( const wchar_t* folder, base::list < asset_entry >& out, base::writer& note );
+
+		bool model_assets ( const wchar_t* folder, const wchar_t* query, const wchar_t* kind, base::writer& note );
 
 		bool model_library ( const wchar_t* op, const wchar_t* path, const wchar_t* names, base::writer& note );
 

@@ -277,6 +277,12 @@ bool models::editor::generator_mesh ( int32_t object, assets::mod_mesh& out, uin
 
 	}
 
+	return build_generated ( generator, points, out );
+
+}
+
+bool models::editor::build_generated ( const scene_generator& generator, const base::list < float >& points, assets::mod_mesh& out ) {
+
 	const float* v = generator.values;
 
 	switch ( generator.kind ) {
