@@ -34,6 +34,7 @@
 #include "editor/tools/skeleton/skeleton.h"
 #include "editor/tools/weights/weights.h"
 #include "assets/heat_weights/heat_weights.h"
+#include "assets/compositor/compositor.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
@@ -1039,6 +1040,51 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 			at++;
 
 		model_cursor ( op, at, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"compositor" ) ) {
+
+		wchar_t op [ 32 ] = { };
+		const wchar_t* at = rest ? rest : L"";
+		int32_t n = 0;
+		base::list < base::text > keys;
+		base::list < base::text > found;
+		base::writer note;
+
+		while ( *at == L' ' )
+			at++;
+
+		while ( *at && *at != L' ' && n < 31 )
+			op [ n++ ] = *at++;
+
+		shell::console_split_args ( at, keys, found );
+
+		auto field = [ & ] ( const wchar_t* key ) -> const wchar_t* {
+
+			for ( int32_t k = 0; k < keys.count ( ); k++ )
+				if ( base::same_text ( keys [ static_cast < size_t > ( k ) ].get ( ), key ) )
+					return found [ static_cast < size_t > ( k ) ].get ( );
+
+			return nullptr;
+
+		};
+
+		auto number = [ & ] ( const wchar_t* key, double fallback ) {
+
+			double value = fallback;
+
+			if ( field ( key ) )
+				base::parse_real ( field ( key ), value );
+
+			return value;
+
+		};
+
+		model_compositor_op ( op, field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -3846,6 +3892,80 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		}
 
 		heated = heated && worst_end > 0.9f && middle_low > 0.2f && middle_high < 0.8f && sum_error < 1e-4f && rising && base::same_text ( weight_op_names [ static_cast < int32_t > ( weight_op::HEAT ) ], L"heat" );
+
+		assets::node_graph comp;
+		assets::comp_default_graph ( comp );
+
+		const int32_t comp_size = 16;
+		base::list < float > comp_color;
+		base::list < float > comp_albedo;
+		base::list < float > comp_depth;
+		base::list < float > comp_out;
+
+		comp_color.fill ( static_cast < size_t > ( comp_size * comp_size * 3 ), 0.25f );
+		comp_albedo.fill ( static_cast < size_t > ( comp_size * comp_size * 3 ), 0.5f );
+		comp_depth.fill ( static_cast < size_t > ( comp_size * comp_size ), 100.0f );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			comp_color [ static_cast < size_t > ( ( 8 * comp_size + 8 ) * 3 + k ) ] = 8.0f;
+
+		assets::comp_input comp_in;
+
+		comp_in.width = comp_size;
+		comp_in.height = comp_size;
+		comp_in.color = comp_color.data ( );
+		comp_in.albedo = comp_albedo.data ( );
+		comp_in.depth = comp_depth.data ( );
+
+		auto pixel = [ & ] ( int32_t x, int32_t y ) { return comp_out [ static_cast < size_t > ( ( y * comp_size + x ) * 3 ) ]; };
+		auto build = [ & ] ( assets::comp_kind kind, const float* values, int32_t count ) {
+
+			assets::comp_default_graph ( comp );
+
+			int32_t made = assets::graph_add ( comp, assets::comp_kinds, assets::comp_kind_count, static_cast < int32_t > ( kind ), 200.0f, 60.0f );
+
+			for ( int32_t k = 0; k < count; k++ )
+				comp.nodes [ static_cast < size_t > ( made ) ].values [ k ] = values [ k ];
+
+			bool joined = assets::graph_connect ( comp, assets::comp_kinds, 0, made, 0 ) && assets::graph_connect ( comp, assets::comp_kinds, made, 1, 0 ) && comp.links.count ( ) == 2;
+
+			return joined && assets::comp_evaluate ( comp, comp_in, comp_out );
+
+		};
+
+		const float one_stop [ 1 ] = { 1.0f };
+		const float glare_values [ 3 ] = { 1.0f, 1.0f, 3.0f };
+		const float multiply [ 2 ] = { 2.0f, 1.0f };
+		const float full_vignette [ 2 ] = { 1.0f, 1.0f };
+		const float thick_fog [ 4 ] = { 0.01f, 1.0f, 1.0f, 1.0f };
+		bool composited = assets::comp_evaluate ( comp, comp_in, comp_out ) && pixel ( 0, 0 ) == 0.25f;
+
+		composited = composited && build ( assets::comp_kind::EXPOSURE, one_stop, 1 ) && math::abs ( pixel ( 0, 0 ) - 0.5f ) < 1e-5f;
+		composited = composited && build ( assets::comp_kind::GLARE, glare_values, 3 ) && pixel ( 10, 8 ) > 0.26f && pixel ( 0, 0 ) < 0.26f;
+		composited = composited && build ( assets::comp_kind::INVERT, nullptr, 0 ) && math::abs ( pixel ( 0, 0 ) - 0.75f ) < 1e-5f;
+		composited = composited && build ( assets::comp_kind::VIGNETTE, full_vignette, 2 ) && pixel ( 0, 0 ) < pixel ( 7, 7 ) * 0.5f;
+		composited = composited && build ( assets::comp_kind::FOG, thick_fog, 4 ) && math::abs ( pixel ( 0, 0 ) - ( 0.25f + 0.75f * ( 1.0f - math::exp ( -1.0f ) ) ) ) < 1e-3f;
+
+		composited = composited && build ( assets::comp_kind::MIX, multiply, 2 );
+
+		int32_t albedo_node = assets::graph_add ( comp, assets::comp_kinds, assets::comp_kind_count, static_cast < int32_t > ( assets::comp_kind::ALBEDO ), 0.0f, 200.0f );
+		composited = composited && assets::graph_connect ( comp, assets::comp_kinds, albedo_node, 2, 1 ) && assets::comp_evaluate ( comp, comp_in, comp_out ) && math::abs ( pixel ( 0, 0 ) - 0.125f ) < 1e-5f;
+		composited = composited && !assets::graph_connect ( comp, assets::comp_kinds, 1, 2, 0 ) && !assets::graph_connect ( comp, assets::comp_kinds, 2, 2, 0 ) && !assets::graph_connect ( comp, assets::comp_kinds, 0, 1, 3 );
+		composited = composited && assets::graph_remove ( comp, 0 ) && comp.nodes.count ( ) == 3 && assets::graph_source ( comp, 0, 0 ) == 1;
+
+		render::trace_buffers comp_buffers;
+
+		comp_buffers.width = comp_size;
+		comp_buffers.height = comp_size;
+		comp_buffers.color = comp_color;
+
+		base::writer comp_note;
+
+		composited = composited && model_compositor_op ( L"reset", nullptr, -1, -1, 0, nullptr, 0.0, 0.0, comp_note ) && !composite_buffers ( comp_buffers ) && comp_buffers.color [ 0 ] == 0.25f;
+		composited = composited && model_compositor_op ( L"add", L"exposure", -1, -1, 0, L"1", 200.0, 60.0, comp_note ) && model_compositor_op ( L"link", nullptr, 0, 2, 0, nullptr, 0.0, 0.0, comp_note ) && model_compositor_op ( L"link", nullptr, 2, 1, 0, nullptr, 0.0, 0.0, comp_note );
+		composited = composited && composite_buffers ( comp_buffers ) && math::abs ( comp_buffers.color [ 0 ] - 0.5f ) < 1e-5f && !model_compositor_op ( L"add", L"sparkle", -1, -1, 0, nullptr, 0.0, 0.0, comp_note ) && !model_compositor_op ( L"link", nullptr, 1, 2, 0, nullptr, 0.0, 0.0, comp_note );
+		composited = composited && model_compositor_op ( L"reset", nullptr, -1, -1, 0, nullptr, 0.0, 0.0, comp_note );
+		verify ( composited, L"the compositor passes renders through by default, and exposure, glare, invert, vignette, depth fog and multiply mixing change them as they should, links refuse loops, and the editor applies it to renders" );
 
 		verify ( heated, L"heat weights give each bone its own end of a limb, blend smoothly through the joint, rise steadily along it and sum to one" );
 
