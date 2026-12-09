@@ -170,8 +170,14 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 		out.anisotropy = material.anisotropy;
 		out.subsurface = material.subsurface;
 
-		for ( int32_t k = 0; k < 3; k++ )
+		for ( int32_t k = 0; k < 3; k++ ) {
+
 			out.subsurface_color [ k ] = material.subsurface_color [ k ];
+			out.volume_color [ k ] = material.volume_color [ k ];
+
+		}
+
+		out.volume_density = material.volume_density;
 
 		if ( material.shader >= 0 && material.shader < scene.shaders.count ( ) ) {
 
@@ -900,6 +906,52 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 
 		}
 
+		if ( hit && surface.inside && surface.volume_density > 0.0f ) {
+
+			float dx = surface.point [ 0 ] - ray.origin [ 0 ];
+			float dy = surface.point [ 1 ] - ray.origin [ 1 ];
+			float dz = surface.point [ 2 ] - ray.origin [ 2 ];
+			float limit = math::sqrt ( dx * dx + dy * dy + dz * dz );
+			float travel = -math::log ( base::max ( 1.0f - random.unit ( ), 1e-7f ) ) / surface.volume_density;
+
+			if ( travel < limit ) {
+
+				trace_ray next;
+				float z = 1.0f - 2.0f * random.unit ( );
+				float r = math::sqrt ( base::max ( 0.0f, 1.0f - z * z ) );
+				float sine = 0.0f;
+				float cosine = 1.0f;
+
+				math::sin_cos ( random.unit ( ) * 6.2831853f, sine, cosine );
+
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					throughput [ k ] *= surface.volume_color [ k ];
+					next.origin [ k ] = ray.origin [ k ] + ray.direction [ k ] * travel;
+
+				}
+
+				next.direction [ 0 ] = r * cosine;
+				next.direction [ 1 ] = r * sine;
+				next.direction [ 2 ] = z;
+				prepare_ray ( next );
+
+				if ( bounce == 0 ) {
+
+					out.background = false;
+
+					for ( int32_t k = 0; k < 3; k++ )
+						out.albedo [ k ] = surface.volume_color [ k ];
+
+				}
+
+				ray = next;
+
+				continue;
+
+			}
+
+		}
 		if ( settings.fog_density > 0.0f ) {
 
 			float limit = trace_far;
