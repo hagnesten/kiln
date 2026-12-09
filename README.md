@@ -99,7 +99,7 @@ A `.kiln` project holds the whole working state in one file: the model, painted 
 ![Glass, clearcoat, subsurface wrap and anisotropic metal](docs/media/kiln-materials.png)
 - **Objects:** any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx` placed in the scene with a position, turn and scale, its own colour and roughness. Objects show in the viewport and render next to the model.
 - **Lights:** area, disk, point, spot (cone and soft edge) and sun lights with a position, target, colour and power, used instead of or next to the studio lights.
-- **Renders:** depth of field, camera motion blur, fog, render regions, adaptive sampling, depth, normal and albedo passes, and PNG, JPEG, 32-bit EXR and MP4 output.
+- **Renders:** depth of field, camera motion blur, fog, smoke and fire volumes, render regions, adaptive sampling, depth, normal and albedo passes, and PNG, JPEG, 32-bit EXR and MP4 output.
 - **Cameras:** named cameras with an eye, target and field of view. A render can use one camera, or fly a smooth path through several over its frames for video.
 - **Templates:** the start page builds a biped character, a four-legged animal or a lit scene from nothing, each with a material, cameras and a key light ready to render.
 - **Hierarchy:** objects, cameras, lights and empties form a tree, and children follow their parent's move, turn and scale. Every item can be hidden, locked and put in a named collection. Instances are linked copies that share one set of triangles.
@@ -143,6 +143,31 @@ A modifier that cannot run, such as a boolean with no target, is skipped, and th
 
 ![An object with array, bevel and displace modifiers](docs/media/kiln-modifiers.png)
 
+### Simulation
+
+Any scene object can be simulated. Pick it, choose a kind in the inspector's Simulation section or the Simulate menu, then Bake (Ctrl+Shift+B). Every simulation bakes together, so they bump into each other. Play (Ctrl+Shift+P) loops the result in the viewport, and video renders step through it one frame at a time. Gravity is 386 units/s² (inches), and the ground is the floor at height 0.
+
+| Kind | What it does | Values |
+| --- | --- | --- |
+| rigid | Falls, tumbles and bounces as a solid box, with friction on the ground and collisions with other bodies | mass, bounce, friction, spin |
+| passive | An obstacle that does not move. Flat ones raise the ground; others act as a sphere | bounce, friction |
+| cloth | Position-based cloth with stretch and bending. Pin holds the top share still | stiffness, bending, pin, damping, iterations, thickness, friction |
+| soft | Cloth plus shape matching, so the object squashes and springs back | stiffness, shape, pin, damping, iterations, thickness, friction |
+| particles | Points shot from the surface over a frame range, falling and bouncing | count, start, end, lifetime, speed, spread, size, bounce |
+| hair | Strands grown along the normals that sway and droop | strands, length, segments, stiffness, thickness, damping, jitter |
+| fluid | Position-based fluid filling the object's volume, held in a container a few times its width | spacing, stiffness, viscosity, size, container |
+| smoke | A smoke and fire grid (up to 64 cells a side) that rises from the object with buoyancy and fades out | resolution, density, heat, buoyancy, dissipation, height, fire |
+
+Empties become force fields: wind blows along the empty's z axis, vortex spins around it, attract pulls toward it (a negative strength pushes away), and turbulence adds noisy gusts. Each field has a strength and a falloff, and fields push every kind. Smoke renders as a real volume: light scatters in it, it shades itself, and fire glows by heat. In the viewport, smoke, particles and fluid show as small markers.
+
+Simulation kinds and field settings are saved in the `.kiln` project. The baked frames are not saved: bake again after opening.
+
+![Cloth in the inspector's Simulation section](docs/media/kiln-simulate.png)
+
+![Particles, a draped cloth and rigid crates in the viewport](docs/media/kiln-sim-viewport.png)
+
+![Smoke and fire rising from the starter scene's torus](docs/media/kiln-smoke.png)
+
 ## Source 2
 
 - Start a model from nothing (a box, sphere, cylinder, plane, cone or torus, or any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx`): Kiln writes every block of the `.vmdl_c` itself, with no game files needed.
@@ -156,7 +181,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 104 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 105 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
