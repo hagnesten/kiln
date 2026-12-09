@@ -108,7 +108,18 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"sim_play", "model_simulate", L"op=play", L"Play the simulation", { 'P', true, true, false }, { } },
 	{ L"sim_stop", "model_simulate", L"op=stop", L"Stop the simulation", { }, { } },
 	{ L"sim_clear", "model_simulate", L"op=clear", L"Clear baked simulations", { }, { } },
-	{ L"sim_list", "model_simulate", L"op=list", L"List simulations", { }, { } }
+	{ L"sim_list", "model_simulate", L"op=list", L"List simulations", { }, { } },
+	{ L"poke", "model_geometry", L"op=poke", L"Poke faces", { }, { } },
+	{ L"collapse", "model_geometry", L"op=collapse", L"Collapse to the centre", { 'M', false, false, true }, { } },
+	{ L"dissolve", "model_geometry", L"op=dissolve", L"Dissolve vertices", { 'X', true, false, false }, { } },
+	{ L"connect", "model_geometry", L"op=connect", L"Connect two vertices", { 'J', false, false, false }, { } },
+	{ L"spin", "model_geometry", L"op=spin", L"Spin around the vertical axis", { }, { } },
+	{ L"rip", "model_geometry", L"op=rip", L"Rip along the selection", { 'V', false, false, false }, { } },
+	{ L"slide", "model_geometry", L"op=slide", L"Slide along edges", { 'V', false, true, false }, { } },
+	{ L"select_linked", "model_select", L"rule=linked", L"Select linked", { 'L', true, false, false }, { } },
+	{ L"select_less", "model_select", L"rule=less", L"Shrink the selection", { keys::OEM_MINUS, true, false, false }, { } },
+	{ L"select_similar", "model_select", L"rule=similar;value=10", L"Select faces facing the same way", { }, { } },
+	{ L"select_path", "model_select", L"rule=path", L"Shortest path between two vertices", { }, { } }
 };
 
 int32_t shell::find_key_action ( const wchar_t* id ) {

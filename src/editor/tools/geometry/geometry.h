@@ -6,7 +6,21 @@
 
 namespace models {
 
-	constexpr int32_t geometry_op_count = 13;
+	constexpr int32_t geometry_op_count = 20;
+
+	constexpr int32_t geometry_poke_op = 13;
+
+	constexpr int32_t geometry_collapse_op = 14;
+
+	constexpr int32_t geometry_dissolve_op = 15;
+
+	constexpr int32_t geometry_connect_op = 16;
+
+	constexpr int32_t geometry_spin_op = 17;
+
+	constexpr int32_t geometry_rip_op = 18;
+
+	constexpr int32_t geometry_slide_op = 19;
 
 	constexpr int32_t geometry_gridfill_op = 12;
 
@@ -45,6 +59,8 @@ namespace models {
 	};
 
 	int32_t geometry_op_index ( const wchar_t* name );
+
+	double geometry_default_amount ( const wchar_t* name );
 
 	int32_t run_geometry_op ( int32_t op, const assets::topology_mesh& mesh, const geometry_target& target, float amount, float depth, assets::topology_edit& out, base::text& problem, int32_t segments = 1 );
 

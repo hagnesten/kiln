@@ -1,6 +1,7 @@
 #include "editor/tools/selection/selection.h"
 #include "assets/poly_loops/poly_loops.h"
 #include "assets/select_modes/select_modes.h"
+#include "assets/select_tools/select_tools.h"
 #include "editor/tools/mesh/mesh.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -231,6 +232,9 @@ int32_t models::editor::model_select_rule ( const wchar_t* rule, double value, b
 	if ( assets::select_mode_index ( rule ) >= 0 )
 		return model_set_select_mode ( assets::select_mode_index ( rule ) );
 
+	if ( base::same_text ( rule, L"linked" ) || base::same_text ( rule, L"more" ) || base::same_text ( rule, L"less" ) || base::same_text ( rule, L"similar" ) || base::same_text ( rule, L"path" ) )
+		return model_select_graph_rule ( rule, value );
+
 	if ( !add )
 		model_selection.clear ( );
 
@@ -262,6 +266,65 @@ int32_t models::editor::model_select_rule ( const wchar_t* rule, double value, b
 	}
 
 	sort_unique ( model_selection );
+	redraw ( 2 );
+
+	return model_selection.count ( );
+
+}
+
+int32_t models::editor::model_select_graph_rule ( const wchar_t* rule, double value ) {
+
+	int32_t total = model_mesh.vertices.count ( );
+	base::list < float > positions;
+	base::list < uint8_t > marks;
+	assets::select_graph graph;
+	int32_t ends [ 2 ] = { -1, -1 };
+
+	for ( int32_t v = 0; v < total; v++ )
+		for ( int32_t k = 0; k < 3; k++ )
+			positions.push ( model_mesh.vertices [ static_cast < size_t > ( v ) ].position [ k ] );
+
+	marks.fill ( static_cast < size_t > ( total ), 0 );
+
+	for ( int32_t index : model_selection )
+		if ( index >= 0 && index < total )
+			marks [ static_cast < size_t > ( index ) ] = 1;
+
+	assets::build_select_graph ( positions.data ( ), total, model_mesh.indices.data ( ), model_mesh.indices.count ( ), graph );
+
+	if ( base::same_text ( rule, L"path" ) ) {
+
+		for ( int32_t index : model_selection ) {
+
+			if ( index < 0 || index >= total )
+				continue;
+
+			if ( ends [ 0 ] < 0 )
+				ends [ 0 ] = index;
+			else if ( graph.canon [ static_cast < size_t > ( index ) ] != graph.canon [ static_cast < size_t > ( ends [ 0 ] ) ] )
+				ends [ 1 ] = index;
+
+		}
+
+		if ( ends [ 1 ] < 0 || !assets::select_path ( graph, positions.data ( ), ends [ 0 ], ends [ 1 ], marks ) )
+			return 0;
+
+	} else if ( base::same_text ( rule, L"linked" ) )
+		assets::select_linked ( graph, marks );
+	else if ( base::same_text ( rule, L"more" ) )
+		assets::select_more ( graph, marks );
+	else if ( base::same_text ( rule, L"less" ) )
+		assets::select_less ( graph, marks );
+	else if ( !assets::select_similar ( positions.data ( ), total, model_mesh.indices.data ( ), model_mesh.indices.count ( ), value > 0.0 ? static_cast < float > ( value ) : 10.0f, marks ) )
+		return 0;
+
+	assets::spread_canon ( graph, marks );
+	model_selection.clear ( );
+
+	for ( int32_t v = 0; v < total; v++ )
+		if ( marks [ static_cast < size_t > ( v ) ] )
+			model_selection.push ( v );
+
 	redraw ( 2 );
 
 	return model_selection.count ( );

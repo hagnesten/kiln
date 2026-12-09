@@ -18,6 +18,9 @@
 #include "assets/simulate/particles/particles.h"
 #include "assets/simulate/smoke/smoke.h"
 #include "render/trace/volume/volume.h"
+#include "editor/tools/geometry/geometry.h"
+#include "assets/mesh_tools/mesh_tools.h"
+#include "assets/select_tools/select_tools.h"
 #include "editor/tools/importer/importer.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/paint/paint.h"
@@ -445,7 +448,8 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 		}
 
-		amount = base::same_text ( parts [ 0 ], L"weld" ) || base::same_text ( parts [ 0 ], L"merge" ) ? 0.01 : base::same_text ( parts [ 0 ], L"gridfill" ) ? 0.0 : base::same_text ( parts [ 0 ], L"inset" ) || base::same_text ( parts [ 0 ], L"bevel" ) ? 0.25 : base::same_text ( parts [ 0 ], L"mirror" ) ? 1.0 : 2.0;
+		amount = geometry_default_amount ( parts [ 0 ] );
+		segments = base::same_text ( parts [ 0 ], L"spin" ) ? 12.0 : 1.0;
 
 		if ( parts [ 1 ] [ 0 ] )
 			base::parse_real ( parts [ 1 ], amount );
@@ -3146,6 +3150,123 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		model_scene_node ( L"remove", L"stacked", nullptr, stack_note );
 		verify ( stack_ok, L"an object's modifier stack evaluates live, turns off, applies into its geometry and reports modifiers it had to skip" );
+
+		assets::topology_mesh tool_box;
+		assets::topology_edit edited;
+		base::list < uint8_t > picks;
+		base::list < uint8_t > all_faces;
+		base::text tool_problem;
+
+		tool_box.positions = box.positions;
+		tool_box.triangles = box.triangles;
+		tool_box.vertex_count = 8;
+		all_faces.fill ( 12, 1 );
+
+		auto closed_edit = [ & ] ( const assets::topology_edit& edit, int32_t vertex_count ) {
+
+			assets::mod_mesh check;
+
+			check.positions = tool_box.positions;
+
+			for ( float value : edit.positions )
+				check.positions.push ( value );
+
+			check.triangles = edit.triangles;
+			assets::weld_mesh ( check, 1e-4f );
+
+			base::list < uint32_t > edges;
+
+			assets::unique_edges ( check, edges );
+
+			return vertex_count >= 0 && edges.count ( ) / 2 * 2 == check.triangles.count ( );
+
+		};
+
+		bool tools = assets::poke_faces ( tool_box, all_faces, edited ) == 12 && edited.triangles.count ( ) / 3 == 36 && edited.sources.count ( ) == 12 && closed_edit ( edited, 0 );
+
+		picks.fill ( 8, 0 );
+		picks [ 4 ] = picks [ 5 ] = 1;
+		tools = tools && assets::collapse_vertices ( tool_box, picks, edited ) == 1 && edited.triangles.count ( ) / 3 == 10;
+		picks.fill ( 8, 0 );
+		picks [ 6 ] = 1;
+		tools = tools && assets::dissolve_vertices ( tool_box, picks, edited, tool_problem ) == 5 && edited.triangles.count ( ) / 3 == 10 && closed_edit ( edited, 0 );
+		picks.fill ( 8, 0 );
+		picks [ 1 ] = picks [ 3 ] = 1;
+
+		bool joined = assets::connect_vertices ( tool_box, picks, edited, tool_problem ) == 1 && edited.triangles.count ( ) / 3 == 12 && closed_edit ( edited, 0 );
+		bool has_edge = false;
+
+		for ( int32_t t = 0; joined && t + 2 < edited.triangles.count ( ); t += 3 ) {
+
+			int32_t hits = 0;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				hits += edited.triangles [ static_cast < size_t > ( t + k ) ] == 1 || edited.triangles [ static_cast < size_t > ( t + k ) ] == 3 ? 1 : 0;
+
+			has_edge = has_edge || hits == 2;
+
+		}
+
+		tools = tools && joined && has_edge;
+
+		assets::topology_mesh profile;
+		const float profile_points [ 12 ] = { 1, 0, 0, 2, 0, 0, 2, 1, 0, 1, 1, 0 };
+		const uint32_t profile_faces [ 6 ] = { 0, 1, 2, 0, 2, 3 };
+		base::list < uint8_t > two_faces;
+
+		for ( float value : profile_points )
+			profile.positions.push ( value );
+
+		for ( uint32_t value : profile_faces )
+			profile.triangles.push ( value );
+
+		profile.vertex_count = 4;
+		two_faces.fill ( 2, 1 );
+		tools = tools && assets::spin_faces ( profile, two_faces, 360.0f, 1, 8, edited, tool_problem ) == 8 && edited.triangles.count ( ) / 3 == 64 && edited.sources.count ( ) == 28;
+		tools = tools && assets::spin_faces ( profile, two_faces, 90.0f, 1, 4, edited, tool_problem ) == 4 && edited.triangles.count ( ) / 3 == 36;
+
+		assets::topology_mesh sheet_mesh;
+
+		for ( int32_t j = 0; j < 3; j++ )
+			for ( int32_t i = 0; i < 3; i++ ) {
+
+				sheet_mesh.positions.push ( static_cast < float > ( i ) );
+				sheet_mesh.positions.push ( static_cast < float > ( j ) );
+				sheet_mesh.positions.push ( 0.0f );
+
+			}
+
+		for ( int32_t j = 0; j < 2; j++ )
+			for ( int32_t i = 0; i < 2; i++ ) {
+
+				uint32_t a = static_cast < uint32_t > ( j * 3 + i );
+				const uint32_t quad [ 6 ] = { a, a + 1, a + 4, a, a + 4, a + 3 };
+
+				for ( uint32_t value : quad )
+					sheet_mesh.triangles.push ( value );
+
+			}
+
+		sheet_mesh.vertex_count = 9;
+		picks.fill ( 9, 0 );
+		picks [ 3 ] = picks [ 4 ] = picks [ 5 ] = 1;
+		tools = tools && assets::rip_vertices ( sheet_mesh, picks, edited, tool_problem ) == 3 && edited.sources.count ( ) == 3;
+		tools = tools && assets::slide_vertices ( sheet_mesh, picks, 0.5f, edited, tool_problem ) == 3 && edited.sources.count ( ) == 3 && math::abs ( math::abs ( edited.positions [ 1 ] - 1.0f ) - 0.5f ) < 1e-4f;
+
+		assets::select_graph graph;
+		base::list < uint8_t > marks;
+
+		assets::build_select_graph ( tool_box.positions.data ( ), 8, tool_box.triangles.data ( ), tool_box.triangles.count ( ), graph );
+		marks.fill ( 8, 0 );
+		marks [ 0 ] = 1;
+		tools = tools && assets::select_more ( graph, marks ) >= 4 && assets::select_linked ( graph, marks ) == 8 && assets::select_less ( graph, marks ) == 8;
+		marks.fill ( 8, 0 );
+		tools = tools && assets::select_path ( graph, tool_box.positions.data ( ), 0, 6, marks ) >= 2 && marks [ 0 ] && marks [ 6 ];
+		marks.fill ( 8, 0 );
+		marks [ 0 ] = marks [ 1 ] = marks [ 2 ] = 1;
+		tools = tools && assets::select_similar ( tool_box.positions.data ( ), 8, tool_box.triangles.data ( ), tool_box.triangles.count ( ), 10.0f, marks ) == 4 && marks [ 3 ];
+
+		verify ( tools, L"poke, collapse, dissolve, connect, spin, rip and slide reshape meshes as expected, and linked, more, less, path and similar select the right vertices" );
 
 		base::writer sim_note;
 		scene_object sim_item;

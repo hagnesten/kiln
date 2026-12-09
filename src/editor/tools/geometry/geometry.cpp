@@ -4,11 +4,12 @@
 #include "assets/poly_loops/poly_loops.h"
 #include "assets/poly_bevel/poly_bevel.h"
 #include "assets/grid_fill/grid_fill.h"
+#include "assets/mesh_tools/mesh_tools.h"
 #include "base/utility/utility.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill" };
+const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill", L"poke", L"collapse", L"dissolve", L"connect", L"spin", L"rip", L"slide" };
 
 int32_t models::geometry_op_index ( const wchar_t* name ) {
 
@@ -20,6 +21,31 @@ int32_t models::geometry_op_index ( const wchar_t* name ) {
 			return k;
 
 	return -1;
+
+}
+
+double models::geometry_default_amount ( const wchar_t* name ) {
+
+	const wchar_t* op = name ? name : L"";
+
+	if ( base::same_text ( op, L"weld" ) || base::same_text ( op, L"merge" ) )
+		return 0.01;
+
+	if ( base::same_text ( op, L"inset" ) || base::same_text ( op, L"bevel" ) )
+		return 0.25;
+
+	if ( base::same_text ( op, L"mirror" ) )
+		return 1.0;
+
+	if ( base::same_text ( op, L"spin" ) )
+		return 360.0;
+
+	if ( base::same_text ( op, L"slide" ) )
+		return 0.5;
+
+	int32_t index = geometry_op_index ( op );
+
+	return index >= geometry_gridfill_op ? 0.0 : 2.0;
 
 }
 
@@ -95,6 +121,27 @@ int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh,
 		case geometry_gridfill_op:
 			return assets::grid_fill ( mesh, target.vertices, static_cast < int32_t > ( amount + 0.5f ), out, problem );
 
+		case geometry_poke_op:
+			return assets::poke_faces ( mesh, target.faces, out );
+
+		case geometry_collapse_op:
+			return assets::collapse_vertices ( mesh, target.vertices, out );
+
+		case geometry_dissolve_op:
+			return assets::dissolve_vertices ( mesh, target.vertices, out, problem );
+
+		case geometry_connect_op:
+			return assets::connect_vertices ( mesh, target.vertices, out, problem );
+
+		case geometry_spin_op:
+			return assets::spin_faces ( mesh, target.faces, amount, static_cast < int32_t > ( depth + 0.5f ), segments, out, problem );
+
+		case geometry_rip_op:
+			return assets::rip_vertices ( mesh, target.vertices, out, problem );
+
+		case geometry_slide_op:
+			return assets::slide_vertices ( mesh, target.vertices, amount, out, problem );
+
 		default:
 			return 0;
 
@@ -110,7 +157,7 @@ int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < ver
 	if ( op < 0 || op >= geometry_op_count || selection.empty ( ) )
 		return 0;
 
-	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op || op == geometry_gridfill_op;
+	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op || op == geometry_gridfill_op || op == geometry_collapse_op || op == geometry_dissolve_op || op == geometry_connect_op || op == geometry_rip_op || op == geometry_slide_op;
 	int32_t meshes = assets::embedded_mesh_count ( doc );
 	base::list < geometry_target > targets;
 
@@ -342,7 +389,7 @@ int32_t models::editor::model_geometry_op ( const wchar_t* name, float amount, f
 
 	if ( op < 0 ) {
 
-		note.add ( L"Unknown geometry operation " ).add ( name ? name : L"" ).add ( L"; use extrude, inset, bevel, split, weld, merge, mirror, bridge, flip, normals, loopcut, fill, knife or gridfill." );
+		note.add ( L"Unknown geometry operation " ).add ( name ? name : L"" ).add ( L"; use extrude, inset, bevel, split, weld, merge, mirror, bridge, flip, normals, loopcut, fill, knife, gridfill, poke, collapse, dissolve, connect, spin, rip or slide." );
 
 		return 0;
 

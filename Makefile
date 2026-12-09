@@ -62,6 +62,7 @@ SOURCES = \
 	src/assets/mesh_edit/mesh_edit.cpp \
 	src/assets/mesh_import/mesh_import.cpp \
 	src/assets/mesh_ops/mesh_ops.cpp \
+	src/assets/mesh_tools/mesh_tools.cpp \
 	src/assets/mesh_topology/mesh_topology.cpp \
 	src/assets/meshopt/meshopt.cpp \
 	src/assets/meshopt_encode/meshopt_encode.cpp \
@@ -105,6 +106,7 @@ SOURCES = \
 	src/assets/sculpt/sculpt.cpp \
 	src/assets/sculpt_session/sculpt_session.cpp \
 	src/assets/select_modes/select_modes.cpp \
+	src/assets/select_tools/select_tools.cpp \
 	src/assets/shrinkwrap/shrinkwrap.cpp \
 	src/assets/simulate/deform/deform.cpp \
 	src/assets/simulate/display/display.cpp \
@@ -415,6 +417,7 @@ HEADERS = \
 	src/assets/mesh_edit/mesh_edit.h \
 	src/assets/mesh_import/mesh_import.h \
 	src/assets/mesh_ops/mesh_ops.h \
+	src/assets/mesh_tools/mesh_tools.h \
 	src/assets/mesh_topology/mesh_topology.h \
 	src/assets/meshopt/meshopt.h \
 	src/assets/meshopt_encode/meshopt_encode.h \
@@ -459,6 +462,7 @@ HEADERS = \
 	src/assets/sculpt/sculpt.h \
 	src/assets/sculpt_session/sculpt_session.h \
 	src/assets/select_modes/select_modes.h \
+	src/assets/select_tools/select_tools.h \
 	src/assets/shrinkwrap/shrinkwrap.h \
 	src/assets/simulate/deform/deform.h \
 	src/assets/simulate/display/display.h \

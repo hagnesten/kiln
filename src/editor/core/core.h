@@ -302,6 +302,8 @@ namespace models {
 
 		int32_t model_select_rule ( const wchar_t* rule, double value, bool add );
 
+		int32_t model_select_graph_rule ( const wchar_t* rule, double value );
+
 		void draw_selection_tools ( math::rect area );
 
 		void draw_selection_marks ( math::rect view );

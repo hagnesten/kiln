@@ -193,10 +193,10 @@ void models::editor::draw_selection_tools ( math::rect area ) {
 
 	text_field ( make_id ( "model_geometry_amount" ), model_geometry_field, geometry_area, L"2", icons::EXPORT, render::font::MONO );
 
-	const uint32_t geometry_icons [ geometry_op_count ] = { icons::ARROW_UP, icons::BACK_TO_WINDOW, icons::LAYERS, icons::COPY, icons::LINK, icons::SWITCH, icons::BRANCH, icons::ROTATE, icons::SUN, icons::GRID, icons::FORM, icons::PENCIL, icons::TILES };
-	const wchar_t* geometry_tips [ geometry_op_count ] = { L"Extrude the selected faces outward by the amount, with side walls", L"Inset the selected faces: pull their border in by the fraction", L"Bevel: inset by the fraction, then raise by one unit; with more segments the edge is rounded", L"Split the selected faces off onto their own vertices", L"Weld selected vertices closer than the amount", L"Mirror the selected draw calls across axis 0, 1 or 2", L"Bridge two selected face groups with a tube", L"Flip the winding of the selected faces", L"Recompute smooth normals and tangents of the selected vertices", L"Loop cut: with two selected vertices on one edge, cut the ring of quads across it into the amount of new loops", L"Fill: close every hole whose border runs through the selected vertices with triangles", L"Knife: split the selected faces where they cross a plane; the amount is the plane offset in units, the depth its axis (0 x, 1 y, 2 z)", L"Grid fill: close a hole with an even number of border vertices with a grid of quads" };
-	const char* geometry_ids [ geometry_op_count ] = { "model_geometry_extrude", "model_geometry_inset", "model_geometry_bevel", "model_geometry_split", "model_geometry_weld", "model_geometry_mirror", "model_geometry_bridge", "model_geometry_flip", "model_geometry_normals", "model_geometry_loopcut", "model_geometry_fill", "model_geometry_knife", "model_geometry_gridfill" };
-	const double geometry_defaults [ geometry_op_count ] = { 2.0, 0.25, 0.25, 0.0, 0.01, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0 };
+	const uint32_t geometry_icons [ geometry_op_count ] = { icons::ARROW_UP, icons::BACK_TO_WINDOW, icons::LAYERS, icons::COPY, icons::LINK, icons::SWITCH, icons::BRANCH, icons::ROTATE, icons::SUN, icons::GRID, icons::FORM, icons::PENCIL, icons::TILES, icons::MAP_PIN, icons::ZOOM_IN, icons::REMOVE, icons::WRAP, icons::REFRESH, icons::CANCEL, icons::FORWARD };
+	const wchar_t* geometry_tips [ geometry_op_count ] = { L"Extrude the selected faces outward by the amount, with side walls", L"Inset the selected faces: pull their border in by the fraction", L"Bevel: inset by the fraction, then raise by one unit; with more segments the edge is rounded", L"Split the selected faces off onto their own vertices", L"Weld selected vertices closer than the amount", L"Mirror the selected draw calls across axis 0, 1 or 2", L"Bridge two selected face groups with a tube", L"Flip the winding of the selected faces", L"Recompute smooth normals and tangents of the selected vertices", L"Loop cut: with two selected vertices on one edge, cut the ring of quads across it into the amount of new loops", L"Fill: close every hole whose border runs through the selected vertices with triangles", L"Knife: split the selected faces where they cross a plane; the amount is the plane offset in units, the depth its axis (0 x, 1 y, 2 z)", L"Grid fill: close a hole with an even number of border vertices with a grid of quads", L"Poke: put a vertex in the middle of each selected face and fan it into three", L"Collapse: merge each connected group of selected vertices into one at its centre", L"Dissolve: remove the selected vertices and fill the hole they leave", L"Connect: join two selected vertices across a quad with a new edge", L"Spin: sweep the selected faces around the vertical axis by the amount in degrees, in 12 steps; 360 closes the ring", L"Rip: tear the surface open along the selected line of vertices", L"Slide: move the selected vertices along their edges by the fraction; negative slides the other way" };
+	const char* geometry_ids [ geometry_op_count ] = { "model_geometry_extrude", "model_geometry_inset", "model_geometry_bevel", "model_geometry_split", "model_geometry_weld", "model_geometry_mirror", "model_geometry_bridge", "model_geometry_flip", "model_geometry_normals", "model_geometry_loopcut", "model_geometry_fill", "model_geometry_knife", "model_geometry_gridfill", "model_geometry_poke", "model_geometry_collapse", "model_geometry_dissolve", "model_geometry_connect", "model_geometry_spin", "model_geometry_rip", "model_geometry_slide" };
+	const double geometry_defaults [ geometry_op_count ] = { 2.0, 0.25, 0.25, 0.0, 0.01, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 360.0, 0.0, 0.5 };
 
 	x = geometry_area.right ( ) + 18.0f;
 
@@ -206,7 +206,7 @@ void models::editor::draw_selection_tools ( math::rect area ) {
 
 		if ( x > right - 8.0f ) {
 
-			if ( row_y > geometry_area.center ( ).y )
+			if ( row_y > geometry_area.center ( ).y + 28.0f )
 				break;
 
 			x = geometry_area.right ( ) + 18.0f;
@@ -222,7 +222,7 @@ void models::editor::draw_selection_tools ( math::rect area ) {
 			if ( model_geometry_field.text [ 0 ] )
 				base::parse_real ( model_geometry_field.text, amount );
 
-			model_geometry_op ( geometry_op_names [ k ], static_cast < float > ( amount ), 1.0f, note );
+			model_geometry_op ( geometry_op_names [ k ], static_cast < float > ( amount ), 1.0f, note, k == geometry_spin_op ? 12 : 1 );
 			model_save_note = base::text ( note.text ( ) );
 
 		}

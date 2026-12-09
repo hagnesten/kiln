@@ -71,6 +71,7 @@
     <ClCompile Include="src\assets\mesh_edit\mesh_edit.cpp" />
     <ClCompile Include="src\assets\mesh_import\mesh_import.cpp" />
     <ClCompile Include="src\assets\mesh_ops\mesh_ops.cpp" />
+    <ClCompile Include="src\assets\mesh_tools\mesh_tools.cpp" />
     <ClCompile Include="src\assets\mesh_topology\mesh_topology.cpp" />
     <ClCompile Include="src\assets\meshopt\meshopt.cpp" />
     <ClCompile Include="src\assets\meshopt_encode\meshopt_encode.cpp" />
@@ -114,6 +115,7 @@
     <ClCompile Include="src\assets\sculpt\sculpt.cpp" />
     <ClCompile Include="src\assets\sculpt_session\sculpt_session.cpp" />
     <ClCompile Include="src\assets\select_modes\select_modes.cpp" />
+    <ClCompile Include="src\assets\select_tools\select_tools.cpp" />
     <ClCompile Include="src\assets\shrinkwrap\shrinkwrap.cpp" />
     <ClCompile Include="src\assets\simulate\deform\deform.cpp" />
     <ClCompile Include="src\assets\simulate\display\display.cpp" />
@@ -424,6 +426,7 @@
     <ClInclude Include="src\assets\mesh_edit\mesh_edit.h" />
     <ClInclude Include="src\assets\mesh_import\mesh_import.h" />
     <ClInclude Include="src\assets\mesh_ops\mesh_ops.h" />
+    <ClInclude Include="src\assets\mesh_tools\mesh_tools.h" />
     <ClInclude Include="src\assets\mesh_topology\mesh_topology.h" />
     <ClInclude Include="src\assets\meshopt\meshopt.h" />
     <ClInclude Include="src\assets\meshopt_encode\meshopt_encode.h" />
@@ -468,6 +471,7 @@
     <ClInclude Include="src\assets\sculpt\sculpt.h" />
     <ClInclude Include="src\assets\sculpt_session\sculpt_session.h" />
     <ClInclude Include="src\assets\select_modes\select_modes.h" />
+    <ClInclude Include="src\assets\select_tools\select_tools.h" />
     <ClInclude Include="src\assets\shrinkwrap\shrinkwrap.h" />
     <ClInclude Include="src\assets\simulate\deform\deform.h" />
     <ClInclude Include="src\assets\simulate\display\display.h" />
