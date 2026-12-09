@@ -12,6 +12,11 @@ namespace models {
 		float scale = 1.0f;
 		float radius = 0.0f;
 		float snap = 0.0f;
+		bool use_pivot = false;
+		float pivot [ 3 ] = { };
+		bool use_axis = false;
+		float axis [ 3 ] = { 0.0f, 0.0f, 1.0f };
+		float degrees = 0.0f;
 
 	};
 

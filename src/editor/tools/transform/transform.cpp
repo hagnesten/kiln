@@ -47,6 +47,19 @@ bool models::transform_vertices_doc ( assets::editable_doc& doc, const base::lis
 
 	assets::euler_to_quaternion ( settings.rotate, rotation );
 
+	if ( settings.use_axis ) {
+
+		float length = math::sqrt ( settings.axis [ 0 ] * settings.axis [ 0 ] + settings.axis [ 1 ] * settings.axis [ 1 ] + settings.axis [ 2 ] * settings.axis [ 2 ] );
+		float half = settings.degrees * 0.00872664626f;
+		float s = math::sin ( half ) / base::max ( length, 1e-9f );
+
+		rotation [ 0 ] = settings.axis [ 0 ] * s;
+		rotation [ 1 ] = settings.axis [ 1 ] * s;
+		rotation [ 2 ] = settings.axis [ 2 ] * s;
+		rotation [ 3 ] = math::cos ( half );
+
+	}
+
 	base::list < float > picked;
 	base::list < uint8_t > chosen;
 	int32_t highest = 0;
@@ -227,7 +240,7 @@ bool models::transform_vertices_doc ( assets::editable_doc& doc, const base::lis
 				float target [ 3 ];
 				float result [ 3 ];
 
-				apply_transform ( settings, totals.center, rotation, p, target );
+				apply_transform ( settings, settings.use_pivot ? settings.pivot : totals.center, rotation, p, target );
 
 				for ( int32_t k = 0; k < 3; k++ )
 					result [ k ] = weight >= 1.0f ? target [ k ] : p [ k ] + ( target [ k ] - p [ k ] ) * weight;
