@@ -119,7 +119,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_starter", "Start a model from a starter that needs no game files: biped (a human-proportioned character with a skeleton and a skinned body), quadruped (a four-legged animal with a tail) or scene (a gold torus with PBR material, lights and two cameras). Each sets up a material, scene cameras and a key light so model_render works at once. Works with no model open.", "kind!:biped, quadruped or scene|path:Game path ending in .vmdl, default models/kiln/<kind>.vmdl" },
 	{ "model_overlay", "Turn viewport overlays on or off: the floor grid under the model (sized to it, heavier every fifth line, red along x and green along y), bones, hitboxes and physics shapes. With no name, lists their state.", "name:grid, bones, hitboxes or physics|value:on, off or toggle, default on" },
 	{ "model_scene_node", "Work with the scene's objects, cameras, lights and empties as a hierarchy: list shows the tree; pick selects one in the outliner; place sets its position (and for objects and empties a turn and scale); parent and unparent build the hierarchy (children follow their parent's transform); hide and show, lock and unlock; collection groups items; rename, duplicate (a full copy) and instance (a linked copy sharing geometry); remove; look views the scene through a camera; empty adds an empty; join merges an object into a draw call of the model; separate moves the picked faces out into a new object.", "op:list (default), pick, place, parent, unparent, hide, show, lock, unlock, collection, rename, duplicate, instance, remove, look, empty, join or separate|name:Scene item name, or the new object name for separate|value:Parent name, collection, new name, or numbers: x y z [turn x y z [scale]] for place and empty, mesh call for join" },
-	{ "model_modifier", "Live modifier stack on a scene object: the object keeps its own geometry and the stack is evaluated for the viewport, renders and joins. Kinds: mirror, array, solidify, bevel, boolean, subdivision, decimate, remesh, shrinkwrap, displace, smooth, weld, screw, skin, wireframe, triangulate, curve, lattice and armature (op kinds explains each). add puts one at the end with its default values; set changes values; enable, disable, up, down, remove and apply (bakes the stack up to that modifier into the geometry) take an index.", "op:list (default), kinds, add, set, enable, disable, up, down, remove, apply or clear|object:Object name|kind:Modifier kind for add, like mirror or bevel|values:Numbers in the modifier's order, like 0 0.001 for mirror axis and merge|target:Object, empties or bone the modifier uses|index#:Position in the stack, from 0" }
+	{ "model_modifier", "Live modifier stack on a scene object: the object keeps its own geometry and the stack is evaluated for the viewport, renders and joins. Kinds: mirror, array, solidify, bevel, boolean, subdivision, decimate, remesh, shrinkwrap, displace, smooth, weld, screw, skin, wireframe, triangulate, curve, lattice and armature (op kinds explains each). add puts one at the end with its default values; set changes values; enable, disable, up, down, remove and apply (bakes the stack up to that modifier into the geometry) take an index.", "op:list (default), kinds, add, set, enable, disable, up, down, remove, apply or clear|object:Object name|kind:Modifier kind for add, like mirror or bevel|values:Numbers in the modifier's order, like 0 0.001 for mirror axis and merge|target:Object, empties or bone the modifier uses|index#:Position in the stack, from 0" },
+	{ "model_simulate", "Physics on scene objects: set gives an object a simulation (rigid bodies fall, tumble and collide; passive objects are obstacles; cloth drapes and can be pinned; soft bodies squash and spring back; particles and hair grow from the surface; fluid fills the object and pours; smoke and fire rise from it). field turns an empty into a force field (wind, vortex, attract, turbulence). bake runs every simulation together for a number of frames; frame, play and stop scrub through the result in the viewport and renders. op kinds explains every kind and value.", "op:list (default), kinds, set, field, bake, frame, play, stop or clear|name:Object for set, empty for field|kind:Simulation kind for set (rigid, passive, cloth, soft, particles, hair, fluid, smoke or none) or field kind|values:Numbers in the kind's order, see op kinds|number#:Frames for bake (default 72) or the frame to show" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2180,6 +2181,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				ok = model_quad_remesh ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"resolution", 64.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"relax", 30.0 ) ), note );
 			else
 				ok = model_shrinkwrap ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), mcp_args::mcp_text ( args, count, L"target" ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"offset", 0.0 ) ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 104: {
+
+			base::writer note;
+
+			ok = model_simulate ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"name" ), mcp_args::mcp_text ( args, count, L"kind" ), mcp_args::mcp_text ( args, count, L"values" ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"number", -1.0 ) ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

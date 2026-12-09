@@ -178,6 +178,15 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 	hash_bytes ( key, owner->positions.data ( ), static_cast < size_t > ( base::min ( owner->positions.count ( ), 3072 ) ) * sizeof ( float ) );
 	modifier_inputs ( object, inputs, key );
 
+	if ( item.sim.kind != assets::sim_kind::NONE ) {
+
+		int32_t sim_key [ 4 ] = { static_cast < int32_t > ( item.sim.kind ), item.baked.serial, item.baked.frames > 0 ? model_sim_frame : -1, 0 };
+
+		hash_bytes ( key, sim_key, sizeof ( sim_key ) );
+		hash_bytes ( key, item.sim.values, sizeof ( item.sim.values ) );
+
+	}
+
 	if ( cache.valid && cache.key == key )
 		return cache.mesh;
 
@@ -188,6 +197,9 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 		assets::evaluate_stack ( cache.mesh, item.modifiers, inputs, cache.problem );
 	else if ( cache.mesh.normals.count ( ) != cache.mesh.positions.count ( ) )
 		assets::mesh_normals ( cache.mesh );
+
+	if ( item.sim.kind != assets::sim_kind::NONE )
+		sim_apply_mesh ( object, cache.mesh );
 
 	cache.key = key;
 	cache.valid = true;

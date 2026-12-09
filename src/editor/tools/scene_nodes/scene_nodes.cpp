@@ -204,6 +204,14 @@ void models::editor::scene_world ( scene_ref ref, scene_matrix& out ) {
 
 			const scene_object& item = model_objects [ static_cast < size_t > ( ref.index ) ];
 
+			if ( sim_rigid_matrix ( ref.index, local ) ) {
+
+				matrix_multiply ( local, out, out );
+
+				return;
+
+			}
+
 			matrix_local ( item.position, item.turn, item.scale, local );
 
 		} else if ( ref.kind == scene_kind::EMPTY ) {

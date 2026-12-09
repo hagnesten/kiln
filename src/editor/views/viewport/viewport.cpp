@@ -124,6 +124,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	}
 
 	advance_model_animation ( );
+	advance_simulation ( );
 	interact ( id, view, orbit );
 	scroll_region ( id, view );
 

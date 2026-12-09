@@ -4,6 +4,7 @@
 #include "base/list/list.h"
 #include "base/text/text.h"
 #include "assets/modifiers/modifier_types/modifier_types.h"
+#include "assets/simulate/sim_types/sim_types.h"
 
 namespace models {
 
@@ -59,6 +60,7 @@ namespace models {
 		float turn [ 3 ] = { };
 		float scale = 1.0f;
 		scene_links links;
+		assets::sim_field field;
 
 	};
 
@@ -121,6 +123,8 @@ namespace models {
 		base::text source;
 		scene_links links;
 		base::list < assets::modifier_spec > modifiers;
+		assets::sim_settings sim;
+		assets::sim_cache baked;
 
 	};
 

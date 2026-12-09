@@ -722,6 +722,34 @@ namespace models {
 
 		bool model_scene_node ( const wchar_t* op, const wchar_t* name, const wchar_t* value, base::writer& note );
 
+		bool model_simulate ( const wchar_t* op, const wchar_t* name, const wchar_t* kind, const wchar_t* values, int32_t number, base::writer& note );
+
+		void advance_simulation ( );
+
+		void scene_sim_world ( assets::sim_world& out );
+
+		bool sim_rigid_matrix ( int32_t object, scene_matrix& out );
+
+		void sim_apply_mesh ( int32_t object, assets::mod_mesh& mesh );
+
+		void sim_world_mesh ( int32_t object, assets::mod_mesh& out, scene_matrix& world );
+
+		bool model_sim_bake ( int32_t frames, base::writer& note );
+
+		bool model_sim_bake_volume ( int32_t object, const assets::mod_mesh& mesh, const assets::sim_world& world, int32_t frames, assets::sim_cache& out );
+
+		int32_t model_sim_serial = 0;
+
+		int32_t model_sim_frame = 0;
+
+		int32_t model_sim_frames = 0;
+
+		bool model_sim_playing = false;
+
+		double model_sim_clock = 0.0;
+
+		double model_sim_time = 0.0;
+
 		bool model_scene_join ( const wchar_t* name, int32_t mesh, int32_t call, base::writer& note );
 
 		bool model_scene_separate ( const wchar_t* name, base::writer& note );

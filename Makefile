@@ -106,6 +106,15 @@ SOURCES = \
 	src/assets/sculpt_session/sculpt_session.cpp \
 	src/assets/select_modes/select_modes.cpp \
 	src/assets/shrinkwrap/shrinkwrap.cpp \
+	src/assets/simulate/deform/deform.cpp \
+	src/assets/simulate/display/display.cpp \
+	src/assets/simulate/emit/emit.cpp \
+	src/assets/simulate/fluid/fluid.cpp \
+	src/assets/simulate/forces/forces.cpp \
+	src/assets/simulate/particles/particles.cpp \
+	src/assets/simulate/rigid/rigid.cpp \
+	src/assets/simulate/sim_table/sim_table.cpp \
+	src/assets/simulate/smoke/smoke.cpp \
 	src/assets/skeleton_edit/skeleton_edit.cpp \
 	src/assets/smd_io/smd_io.cpp \
 	src/assets/source2/source2.cpp \
@@ -261,6 +270,7 @@ SOURCES = \
 	src/editor/tools/scene_nodes/scene_nodes.cpp \
 	src/editor/tools/sculpt/sculpt.cpp \
 	src/editor/tools/selection/selection.cpp \
+	src/editor/tools/simulate/simulate.cpp \
 	src/editor/tools/skeleton/skeleton.cpp \
 	src/editor/tools/skin/skin.cpp \
 	src/editor/tools/starters/starters.cpp \
@@ -448,6 +458,16 @@ HEADERS = \
 	src/assets/sculpt_session/sculpt_session.h \
 	src/assets/select_modes/select_modes.h \
 	src/assets/shrinkwrap/shrinkwrap.h \
+	src/assets/simulate/deform/deform.h \
+	src/assets/simulate/display/display.h \
+	src/assets/simulate/emit/emit.h \
+	src/assets/simulate/fluid/fluid.h \
+	src/assets/simulate/forces/forces.h \
+	src/assets/simulate/particles/particles.h \
+	src/assets/simulate/rigid/rigid.h \
+	src/assets/simulate/sim_table/sim_table.h \
+	src/assets/simulate/sim_types/sim_types.h \
+	src/assets/simulate/smoke/smoke.h \
 	src/assets/skeleton_edit/skeleton_edit.h \
 	src/assets/smd_io/smd_io.h \
 	src/assets/source2/source2.h \
@@ -612,6 +632,7 @@ HEADERS = \
 	src/editor/tools/scene_nodes/scene_nodes.h \
 	src/editor/tools/sculpt/sculpt.h \
 	src/editor/tools/selection/selection.h \
+	src/editor/tools/simulate/simulate.h \
 	src/editor/tools/skeleton/skeleton.h \
 	src/editor/tools/skin/skin.h \
 	src/editor/tools/starters/starters.h \

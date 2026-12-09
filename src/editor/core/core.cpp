@@ -14,6 +14,9 @@
 #include "assets/modifiers/reshape/reshape.h"
 #include "assets/modifiers/bevel/bevel.h"
 #include "assets/stl_io/stl_io.h"
+#include "assets/simulate/forces/forces.h"
+#include "assets/simulate/particles/particles.h"
+#include "assets/simulate/smoke/smoke.h"
 #include "editor/tools/importer/importer.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/paint/paint.h"
@@ -863,6 +866,43 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 		}
 
 		model_modifier ( op, object, kind, values.text ( ), aimed.text ( ), index, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"simulate" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t name [ 128 ] = { };
+		wchar_t kind [ 32 ] = { };
+		wchar_t part [ 128 ] = { };
+		base::writer values;
+		int32_t number = -1;
+		base::writer note;
+
+		line.next ( op, 32 );
+
+		if ( base::same_text ( op, L"bake" ) || base::same_text ( op, L"frame" ) ) {
+
+			double parsed = 0.0;
+
+			if ( line.next ( part, 128 ) && base::parse_real ( part, parsed ) )
+				number = static_cast < int32_t > ( parsed );
+
+		} else {
+
+			line.next ( name, 128 );
+			line.next ( kind, 32 );
+
+			while ( line.next ( part, 128 ) )
+				values.add ( values.size ( ) ? L" " : L"" ).add ( part );
+
+		}
+
+		model_simulate ( op, name, kind, values.text ( ), number, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -3105,6 +3145,135 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		model_scene_node ( L"remove", L"stacked", nullptr, stack_note );
 		verify ( stack_ok, L"an object's modifier stack evaluates live, turns off, applies into its geometry and reports modifiers it had to skip" );
+
+		base::writer sim_note;
+		scene_object sim_item;
+		scene_matrix sim_world_matrix;
+		float sim_origin [ 3 ] = { };
+		float sim_point [ 3 ] = { };
+
+		auto add_sim_object = [ & ] ( const wchar_t* name, const assets::mod_mesh& mesh, float x, float y, float z, float scale ) {
+
+			sim_item = scene_object ( );
+			sim_item.name = base::text ( name );
+			sim_item.path = base::text ( L"made" );
+			sim_item.positions = mesh.positions;
+			sim_item.triangles = mesh.triangles;
+			sim_item.position [ 0 ] = x;
+			sim_item.position [ 1 ] = y;
+			sim_item.position [ 2 ] = z;
+			sim_item.scale = scale;
+			model_objects.push ( sim_item );
+
+		};
+
+		assets::mod_mesh sim_sheet;
+		int32_t sheet_side = 9;
+
+		for ( int32_t j = 0; j < sheet_side; j++ )
+			for ( int32_t i = 0; i < sheet_side; i++ ) {
+
+				sim_sheet.positions.push ( ( static_cast < float > ( i ) / ( sheet_side - 1 ) - 0.5f ) * 12.0f );
+				sim_sheet.positions.push ( ( static_cast < float > ( j ) / ( sheet_side - 1 ) - 0.5f ) * 12.0f );
+				sim_sheet.positions.push ( 0.0f );
+
+			}
+
+		for ( int32_t j = 0; j + 1 < sheet_side; j++ )
+			for ( int32_t i = 0; i + 1 < sheet_side; i++ ) {
+
+				uint32_t a = static_cast < uint32_t > ( j * sheet_side + i );
+
+				sim_sheet.triangles.push ( a );
+				sim_sheet.triangles.push ( a + 1 );
+				sim_sheet.triangles.push ( a + sheet_side + 1 );
+				sim_sheet.triangles.push ( a );
+				sim_sheet.triangles.push ( a + sheet_side + 1 );
+				sim_sheet.triangles.push ( a + sheet_side );
+
+			}
+
+		add_sim_object ( L"sim_faller", box, 0.0f, 30.0f, 30.0f, 1.0f );
+		add_sim_object ( L"sim_post", box, 0.0f, 0.0f, 3.0f, 3.0f );
+		add_sim_object ( L"sim_cloth", sim_sheet, 0.0f, 0.0f, 8.0f, 1.0f );
+		add_sim_object ( L"sim_spray", box, 40.0f, 0.0f, 10.0f, 1.0f );
+		add_sim_object ( L"sim_fur", box, -40.0f, 0.0f, 10.0f, 1.0f );
+		add_sim_object ( L"sim_water", box, 0.0f, -40.0f, 6.0f, 2.0f );
+		add_sim_object ( L"sim_fire", box, 0.0f, 80.0f, 1.0f, 1.0f );
+
+		bool sims = model_simulate ( L"set", L"sim_faller", L"rigid", nullptr, -1, sim_note ) && model_simulate ( L"set", L"sim_post", L"passive", nullptr, -1, sim_note ) && model_simulate ( L"set", L"sim_cloth", L"cloth", nullptr, -1, sim_note ) && model_simulate ( L"set", L"sim_spray", L"particles", L"100 0 5 200 30 0.2 0.4 0.3", -1, sim_note ) && model_simulate ( L"set", L"sim_fur", L"hair", L"20 4 4 0.1", -1, sim_note ) && model_simulate ( L"set", L"sim_water", L"fluid", L"1", -1, sim_note ) && model_simulate ( L"set", L"sim_fire", L"smoke", L"16 1 1 60 0.01 30", -1, sim_note ) && !model_simulate ( L"set", L"sim_faller", L"jelly", nullptr, -1, sim_note ) && model_simulate ( L"bake", nullptr, nullptr, nullptr, 48, sim_note ) && model_sim_frames == 48;
+		int32_t faller = scene_find ( L"sim_faller" ).index;
+		int32_t cloth = scene_find ( L"sim_cloth" ).index;
+		int32_t spray = scene_find ( L"sim_spray" ).index;
+		int32_t fur = scene_find ( L"sim_fur" ).index;
+		int32_t water = scene_find ( L"sim_water" ).index;
+		int32_t fire = scene_find ( L"sim_fire" ).index;
+
+		model_simulate ( L"frame", nullptr, nullptr, nullptr, 8, sim_note );
+		scene_world ( scene_ref { scene_kind::OBJECT, faller }, sim_world_matrix );
+		matrix_point ( sim_world_matrix, sim_origin, sim_point );
+
+		bool falling = sim_point [ 2 ] < 29.0f && sim_point [ 2 ] > 1.0f;
+
+		model_simulate ( L"frame", nullptr, nullptr, nullptr, 47, sim_note );
+		scene_world ( scene_ref { scene_kind::OBJECT, faller }, sim_world_matrix );
+		matrix_point ( sim_world_matrix, sim_origin, sim_point );
+		sims = sims && falling && sim_point [ 2 ] > 0.7f && sim_point [ 2 ] < 1.6f;
+
+		const assets::sim_cache& draped = model_objects [ static_cast < size_t > ( cloth ) ].baked;
+		const float* last_sheet = draped.data.data ( ) + static_cast < size_t > ( 47 * draped.stride );
+		int32_t middle = ( sheet_side / 2 ) * sheet_side + sheet_side / 2;
+
+		sims = sims && draped.frames == 48 && last_sheet [ middle * 3 + 2 ] > 5.5f && last_sheet [ middle * 3 + 2 ] < 7.0f && last_sheet [ 2 ] < last_sheet [ middle * 3 + 2 ] - 1.0f;
+		sims = sims && assets::particles_alive ( model_objects [ static_cast < size_t > ( spray ) ].baked, 10 ) > 0 && scene_mesh ( spray ).triangles.count ( ) / 3 > 12;
+
+		const assets::sim_cache& hair = model_objects [ static_cast < size_t > ( fur ) ].baked;
+		float hair_moved = 0.0f;
+
+		for ( int32_t i = 0; i < hair.stride; i++ )
+			hair_moved = base::max ( hair_moved, math::abs ( hair.data [ static_cast < size_t > ( 47 * hair.stride + i ) ] - hair.data [ static_cast < size_t > ( i ) ] ) );
+
+		sims = sims && hair.grid [ 0 ] == 20 && hair.grid [ 1 ] == 5 && hair_moved > 0.3f;
+
+		const assets::sim_cache& pool = model_objects [ static_cast < size_t > ( water ) ].baked;
+		float low_water = 1e30f;
+		float mean_start = 0.0f;
+		float mean_end = 0.0f;
+
+		for ( int32_t i = 0; i < pool.grid [ 0 ]; i++ ) {
+
+			low_water = base::min ( low_water, pool.data [ static_cast < size_t > ( 47 * pool.stride + i * 4 + 2 ) ] );
+			mean_start += pool.data [ static_cast < size_t > ( i * 4 + 2 ) ] / pool.grid [ 0 ];
+			mean_end += pool.data [ static_cast < size_t > ( 47 * pool.stride + i * 4 + 2 ) ] / pool.grid [ 0 ];
+
+		}
+
+		sims = sims && pool.grid [ 0 ] > 20 && low_water > -0.01f && mean_end < mean_start - 1.0f;
+
+		const assets::sim_cache& plume = model_objects [ static_cast < size_t > ( fire ) ].baked;
+		float above [ 3 ] = { 0.0f, 80.0f, 12.0f };
+		float warm = 0.0f;
+
+		sims = sims && plume.grid [ 2 ] == 16 && assets::smoke_sample ( plume, 47, above, &warm ) > 0.01f;
+
+		assets::sim_world windy;
+		assets::sim_field& gust = windy.fields.emplace ( );
+		float pushed [ 3 ];
+
+		gust.kind = assets::field_kind::WIND;
+		gust.axis [ 0 ] = 1.0f;
+		gust.axis [ 2 ] = 0.0f;
+		gust.strength = 100.0f;
+		assets::field_force ( windy, sim_origin, 0.0f, pushed );
+		sims = sims && math::abs ( pushed [ 0 ] - 100.0f ) < 0.01f && math::abs ( pushed [ 2 ] + windy.gravity ) < 0.01f;
+		sims = sims && model_simulate ( L"clear", nullptr, nullptr, nullptr, -1, sim_note ) && model_sim_frames == 0;
+
+		const wchar_t* sim_names [ 7 ] = { L"sim_faller", L"sim_post", L"sim_cloth", L"sim_spray", L"sim_fur", L"sim_water", L"sim_fire" };
+
+		for ( const wchar_t* name : sim_names )
+			model_scene_node ( L"remove", name, nullptr, sim_note );
+
+		verify ( sims, L"rigid bodies fall and land, cloth drapes over a passive obstacle, particles, hair, fluid and smoke bake, and force fields push" );
 
 		base::writer format_note;
 		bool formats = model_new_empty ( L"box", 16.0f, L"models/kiln/self_test_formats.vmdl", nullptr, format_note );
