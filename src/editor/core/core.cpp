@@ -29,6 +29,7 @@
 #include "assets/edge_marks/edge_marks.h"
 #include "editor/tools/edge_weights/edge_weights.h"
 #include "editor/tools/pose_library/pose_library.h"
+#include "editor/tools/material_slots/material_slots.h"
 #include "editor/tools/bone_constraints/bone_constraints.h"
 #include "editor/tools/skeleton/skeleton.h"
 #include "editor/tools/weights/weights.h"
@@ -1038,6 +1039,49 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 			at++;
 
 		model_cursor ( op, at, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"materialslot" ) ) {
+
+		wchar_t op [ 32 ] = { };
+		const wchar_t* at = rest ? rest : L"";
+		int32_t n = 0;
+		base::list < base::text > keys;
+		base::list < base::text > found;
+		base::writer note;
+
+		while ( *at == L' ' )
+			at++;
+
+		while ( *at && *at != L' ' && n < 31 )
+			op [ n++ ] = *at++;
+
+		shell::console_split_args ( at, keys, found );
+
+		auto field = [ & ] ( const wchar_t* key ) -> const wchar_t* {
+
+			for ( int32_t k = 0; k < keys.count ( ); k++ )
+				if ( base::same_text ( keys [ static_cast < size_t > ( k ) ].get ( ), key ) )
+					return found [ static_cast < size_t > ( k ) ].get ( );
+
+			return nullptr;
+
+		};
+
+		double roughness = -1.0;
+		double metallic = -1.0;
+
+		if ( field ( L"roughness" ) )
+			base::parse_real ( field ( L"roughness" ), roughness );
+
+		if ( field ( L"metallic" ) )
+			base::parse_real ( field ( L"metallic" ), metallic );
+
+		model_material_slots ( op, field ( L"name" ), field ( L"slot" ), field ( L"color" ), roughness, metallic, field ( L"rule" ), note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -3745,6 +3789,64 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		heated = heated && worst_end > 0.9f && middle_low > 0.2f && middle_high < 0.8f && sum_error < 1e-4f && rising && base::same_text ( weight_op_names [ static_cast < int32_t > ( weight_op::HEAT ) ], L"heat" );
 
 		verify ( heated, L"heat weights give each bone its own end of a limb, blend smoothly through the joint, rise steadily along it and sum to one" );
+
+		scene_object slot_box;
+		base::writer slot_note;
+
+		slot_box.name = base::text ( L"slot_box" );
+		slot_box.path = base::text ( L"generated" );
+
+		for ( float value : box.positions )
+			slot_box.positions.push ( value * 10.0f );
+
+		slot_box.triangles = box.triangles;
+		model_objects.push ( slot_box );
+
+		int32_t slot_at = scene_find ( L"slot_box" ).index;
+		bool slotted = model_material_slots ( L"add", L"slot_box", L"roof", L"e07b39", 0.3, 0.0, nullptr, slot_note ) && model_material_slots ( L"assign", L"slot_box", L"roof", nullptr, -1.0, -1.0, L"up", slot_note );
+		int32_t roof_faces = 0;
+
+		for ( int32_t value : model_objects [ static_cast < size_t > ( slot_at ) ].face_slots )
+			roof_faces += value == 1 ? 1 : 0;
+
+		slotted = slotted && roof_faces == 2;
+
+		assets::modifier_spec slot_smooth;
+
+		slot_smooth.kind = assets::modifier_kind::SUBDIVISION;
+		slot_smooth.values [ 0 ] = 1.0f;
+		model_objects [ static_cast < size_t > ( slot_at ) ].modifiers.push ( slot_smooth );
+		model_scene_revision++;
+
+		const assets::mod_mesh& smoothed = scene_mesh ( slot_at );
+		int32_t smoothed_roof = 0;
+
+		for ( int32_t value : smoothed.face_slots )
+			smoothed_roof += value == 1 ? 1 : 0;
+
+		slotted = slotted && smoothed.face_slots.count ( ) == smoothed.triangles.count ( ) / 3 && smoothed_roof == 8;
+		model_refresh_display ( );
+
+		uint32_t roof_indices = 0;
+
+		for ( const assets::model_part& part : model_display.parts )
+			if ( part.material.get ( ) && base::same_text ( part.material.get ( ), L"scene/slot_box/roof" ) )
+				roof_indices = part.index_count;
+
+		slotted = slotted && roof_indices == 8 * 3;
+		tint_scene_parts ( );
+
+		int32_t roof_texture = model_stage.material_slot ( L"scene/slot_box/roof" );
+
+		slotted = slotted && roof_texture >= 0 && model_stage.textures [ static_cast < size_t > ( roof_texture ) ].pixels.count ( ) >= 4 && model_stage.textures [ static_cast < size_t > ( roof_texture ) ].pixels [ 0 ] == 0x39 && model_stage.textures [ static_cast < size_t > ( roof_texture ) ].pixels [ 2 ] == 0xE0;
+		slotted = slotted && !model_material_slots ( L"add", L"slot_box", L"roof", nullptr, -1.0, -1.0, nullptr, slot_note ) && !model_material_slots ( L"set", L"slot_box", L"roof", L"purple-ish", -1.0, -1.0, nullptr, slot_note ) && !model_material_slots ( L"assign", L"slot_box", L"roof", nullptr, -1.0, -1.0, L"sideways", slot_note );
+		slotted = slotted && model_material_slots ( L"remove", L"slot_box", L"roof", nullptr, -1.0, -1.0, nullptr, slot_note ) && model_objects [ static_cast < size_t > ( slot_at ) ].slots.empty ( );
+
+		for ( int32_t value : model_objects [ static_cast < size_t > ( slot_at ) ].face_slots )
+			slotted = slotted && value == 0;
+
+		model_scene_node ( L"remove", L"slot_box", nullptr, slot_note );
+		verify ( slotted, L"material slots take faces by rule, follow those faces through a subdivision, draw as their own parts in their own colour, refuse bad input, and give faces back when removed" );
 
 		verify ( weighted, L"crease weights keep subdivided edges sharp (half weights halfway), carry down every level, bevel weights chamfer only marked edges, and scene objects mark their sharp edges" );
 
