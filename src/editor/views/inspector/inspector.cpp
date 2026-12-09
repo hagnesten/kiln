@@ -110,6 +110,9 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 
 	float y = draw_render_queue ( area, area.y + 10.0f - inspector_scroll.offset );
 
+	if ( model_pencil_on )
+		y = draw_pencil_panel ( area, y );
+
 	if ( scene_links_of ( model_scene_pick ) ) {
 
 		float end = draw_scene_inspector ( area, y );
