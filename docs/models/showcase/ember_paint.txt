@@ -1,0 +1,17 @@
+size 2048
+fill 2a211d
+pattern noise 3b2b23 0.09 0 0.7
+bone 1b1512 foot_L foot_R hand_L hand_R
+bone c9652e tail_0 tail_1 tail_2
+sphere e07b39 body 10 0 -3 7.5 0.55 0.9
+mirror
+sphere e07b39 ear_L 0 1.5 5.5 3.5 0.6 1
+sphere ff9a4a head 7 6.2 -2.2 2.2 0.7 0.55
+grime 120c08 0.3 2
+occlusion 0.6
+sphere f5a04a body 11 0 -3 3.5 0.6 0.8
+sphere f0a040 tail_2 -1.5 0 6.5 4 0.7 1
+sphere ffe08a tail_2 -1.5 0 7 2 0.6 1
+sphere ffe29a head 9.4 3.6 1.4 2.1 0.15 1
+sphere 2a1408 head 8.4 3.3 1.7 0.75 0.2 1
+save build/showcase/ember-texture.png

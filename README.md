@@ -20,6 +20,23 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Ship | Model checks, then `.vmdl_c`, VPK, ModelDoc `.vmdl` or glTF output |
 
 ![Sculpt workspace with the brush panel](docs/media/kiln-sculpt.png)
+
+## Showcase
+
+Ember is an original character built from nothing in Kiln, made only through `Kiln.exe --mcp`. [docs/models/showcase/ember.json](docs/models/showcase/ember.json) is the full list of 75 calls; sent in order by any MCP client from the repository folder, it makes everything below.
+
+- **Modeled:** an empty model, seventeen bones, and a skinned body built from shapes on the skeleton ([ember_body.txt](docs/models/showcase/ember_body.txt)).
+- **Sculpted:** a multiresolution level of 358,000 triangles, sculpted with crease, draw, inflate, layer, pinch and smooth for the belly grate, brows, cheeks, tail ridge and ear tips.
+- **Baked:** normal and occlusion maps from that level down to the 89,000-triangle base.
+- **Painted:** the texture is painted in 3D ([ember_paint.txt](docs/models/showcase/ember_paint.txt)).
+- **Rigged, weighted and animated:** weights come from the body builder and are then smoothed, and a 48-frame idle clip is keyed on a skeleton Kiln writes itself.
+- **Saved:** `.vmdl_c`, `.vnmskel_c` and `.vnmclip_c`. The model reloads identically, model checks find no problems, and it packs into a VPK at its game paths. It also exports as `.glb`, `.obj`, `.smd`, `.dmx` and ModelDoc `.vmdl` source.
+
+The stills come from Kiln's path tracer, and the videos are encoded by Kiln's own H.264 encoder: [turntable](docs/media/showcase/ember-turntable.mp4) and [idle clip](docs/media/showcase/ember-idle.mp4).
+
+![Ember, dark studio](docs/media/showcase/ember-dark.png)
+
+![Ember, light studio](docs/media/showcase/ember-light.png)
 ## Modeling
 
 | Tool | What it does |
@@ -69,6 +86,18 @@ msbuild kiln.vcxproj /p:Configuration=Release /p:Platform=x64
 
 The executable is written to `build\release\windows\Kiln.exe`. Debug builds also contain the test modes below.
 
+### Linux
+
+The `Makefile` builds a static x86-64 ELF with clang and lld, with no C runtime and no libraries, not even libc or Xlib:
+
+```
+make -j16 CONFIG=release
+```
+
+The binary is written to `build/linux/release/kiln`; `CONFIG=debug` (the default) adds the test modes. On Linux Kiln opens its own window by talking the X11 protocol over the display socket, with the same undecorated frame as on Windows. Moving, resizing, maximizing and minimizing go through the window manager. The interface and the 3D viewport are drawn by the software renderer (`render/software`, `render/software_scene`), which shades the viewport like the Direct3D path: all view modes, textured materials and overlay lines, without shadows. Fonts come from the system font folders. Pass a model or mesh path on the command line, and `--archive <pak01_dir.vpk>` for a game archive.
+
+![Kiln on Linux in its X11 window](docs/media/kiln-linux.png)
+
 ## Tests
 
 Each test runs headless against the game archive and writes a report.
@@ -87,8 +116,8 @@ Each test runs headless against the game archive and writes a report.
 | Folder | Contents |
 | --- | --- |
 | `src/base` | Lists, text, math, sorting, compression and file helpers |
-| `src/platform` | Windows and Linux system calls, files, threads and windows |
-| `src/render` | Direct3D 11 renderer, canvas, fonts, path tracer, PNG and H.264 |
+| `src/platform` | Windows and Linux system calls, files, threads and the X11 protocol |
+| `src/render` | Direct3D 11 renderer, software renderer, canvas, fonts, path tracer, PNG and H.264 |
 | `src/assets` | Source 2 resources, KV3, models, meshes, hulls, remeshing, sculpting and file formats |
 | `src/editor` | The model editor: views, tools, MCP table and test modes |
 | `src/shell` | Window, widgets, theme, workspaces, start page, capture and MCP server |

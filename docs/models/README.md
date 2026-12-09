@@ -493,7 +493,7 @@ The canvas replaces the material's texture in the viewport and in `model_render`
 
 ## Showcase recipes
 
-[showcase](showcase) holds `redline.json` and `redline_paint.txt`, the MCP call list and paint description behind the Redline karambit in the main README. `@archive` in the call list stands for the path to `pak01_dir.vpk`; sent in order by any MCP client to `Kiln.exe --mcp`, it reproduces the Redline media in `docs/media/showcase` and writes the forked model and texture to `build/showcase`.
+[showcase](showcase) holds `ember.json`, `ember_body.txt` and `ember_paint.txt`, the call list and descriptions behind Ember in the main README: a character built from nothing with no archive, through `model_new_empty`, `model_add_bone`, `model_body`, `model_multires`, `model_sculpt`, the multires bake, `model_paint`, `model_weights`, `model_new_clip`, `model_key`, the saves and exports, and `model_render`. Baking keeps its normal map in the draw call's paint canvas and moves the canvas to the baked material, so later painting and renders use both. It also holds `redline.json` and `redline_paint.txt`, the MCP call list and paint description behind the Redline karambit in the main README. `@archive` in the call list stands for the path to `pak01_dir.vpk`; sent in order by any MCP client to `Kiln.exe --mcp`, it reproduces the Redline media in `docs/media/showcase` and writes the forked model and texture to `build/showcase`.
 
 ## Viewmodel camera
 

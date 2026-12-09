@@ -132,4 +132,5 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_shrinkwrap` | Moves a draw call's vertices onto another draw call or a mesh file, optionally offset along its normal. |
 | `model_select_mode` | Sets vertex, edge or face selection; the current selection is filtered at once and later box and rule selections follow the mode. |
 | `model_gizmo` | Shows the move, rotate or scale gizmo on the selection in the viewport, or hides it. |
-| `model_workspace` | Switches the workspace. Each workspace keeps its own panels, camera, selection mode, gizmo and shading. || `model_transform_selection` | Moves, turns (degrees about x, y, z) and scales the selection about its center as one undo step, with an optional proportional falloff radius and a grid snap for the move. |
+| `model_workspace` | Switches the workspace. Each workspace keeps its own panels, camera, selection mode, gizmo and shading. |
+| `model_transform_selection` | Moves, turns (degrees about x, y, z) and scales the selection about its center as one undo step, with an optional proportional falloff radius and a grid snap for the move. |
