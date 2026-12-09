@@ -27,6 +27,14 @@ Ctrl+K, F3 or the search box in the title bar opens the command finder. Describe
 
 ![The command finder with the Scene light form](docs/media/kiln-finder.png)
 
+Under the title bar, each workspace has its own menus (Model has File, Edit, View, Add, Select, Mesh, UV and Help), and every item shows its shortcut. Hovering an item explains what it does. An item that needs inputs, such as Render (F12) or Save project (Ctrl+S), opens its form in the finder with the inputs it already knows filled in.
+
+F1, or Help > Keyboard shortcuts, opens the shortcuts tab: every action with its menu and up to two shortcuts, searchable by name, menu or key. Click a shortcut and press new keys to rebind it. Backspace removes it, and a shortcut taken from another action is cleared there. Rebound keys are saved in `%APPDATA%\Kiln\keys.txt`.
+
+![The Mesh menu with shortcuts](docs/media/kiln-menus.png)
+
+![The keyboard shortcuts tab](docs/media/kiln-shortcuts.png)
+
 ## Showcase
 
 Ember is an original character built from nothing in Kiln, made only through `Kiln.exe --mcp`. [docs/models/showcase/ember.json](docs/models/showcase/ember.json) is the full list of 75 calls; sent in order by any MCP client from the repository folder, it makes everything below.
