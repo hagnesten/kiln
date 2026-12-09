@@ -1072,7 +1072,7 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) || base::same_text ( word, L"sequencer" ) || base::same_text ( word, L"meshmodifier" ) || base::same_text ( word, L"environment" ) ) {
+	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) || base::same_text ( word, L"geonodes" ) || base::same_text ( word, L"sequencer" ) || base::same_text ( word, L"meshmodifier" ) || base::same_text ( word, L"environment" ) || base::same_text ( word, L"paintlayer" ) ) {
 
 		wchar_t op [ 32 ] = { };
 		const wchar_t* at = rest ? rest : L"";
@@ -1110,7 +1110,9 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 		};
 
-		if ( base::same_text ( word, L"environment" ) )
+		if ( base::same_text ( word, L"paintlayer" ) )
+			model_paint_layers ( op, field ( L"name" ), static_cast < int32_t > ( number ( L"index", -1.0 ) ), number ( L"value", 1.0 ), note );
+		else if ( base::same_text ( word, L"environment" ) )
 			model_environment ( op, field ( L"path" ), number ( L"strength", 0.0 ), number ( L"turn", -1e30 ), field ( L"shown" ), field ( L"studio" ), note );
 		else if ( base::same_text ( word, L"meshmodifier" ) )
 			model_mesh_modifiers ( op, field ( L"kind" ), static_cast < int32_t > ( number ( L"index", -1.0 ) ), field ( L"values" ), note );
@@ -5521,6 +5523,36 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			stenciled = stenciled && !model_paint_brush ( L"stencil_image", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, L"missing.png", stencil_note ) && model_paint_brush ( L"stencil_clear", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, stencil_note );
 			model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, stencil_note );
 			verify ( stenciled, L"a picture becomes the paint stencil, white open and black protected, and a missing picture is refused" );
+
+			base::writer layer_note;
+			assets::paint_brush layer_brush_kept = model_tex_brush;
+			bool layered = model_paint_brush ( L"on", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, layer_note ) && model_paint_brush ( L"set", L"draw", L"ff0000", 6.0, 1.0, 1.0, nullptr, nullptr, layer_note );
+
+			if ( layered ) {
+
+				assets::paint_canvas& layer_canvas = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
+				base::list < float > layer_kept = layer_canvas.color;
+				size_t middle = ( static_cast < size_t > ( layer_canvas.size / 2 ) * static_cast < size_t > ( layer_canvas.size ) + static_cast < size_t > ( layer_canvas.size / 2 ) ) * 3;
+				assets::brush_stamp layer_stamp;
+
+				layer_stamp.uv = true;
+				layer_stamp.center [ 0 ] = 0.5f + 0.5f / static_cast < float > ( layer_canvas.size );
+				layer_stamp.center [ 1 ] = 0.5f + 0.5f / static_cast < float > ( layer_canvas.size );
+				layered = !model_paint_layers ( L"merge", nullptr, -1, 0.0, layer_note ) && model_paint_layers ( L"add", L"Rust", -1, 0.0, layer_note ) && model_layers.count ( ) == 1 && model_layer_active == 0;
+				layered = layered && tex_dab ( layer_stamp ) > 0 && math::abs ( layer_canvas.color [ middle ] - 1.0f ) < 1e-3f && layer_canvas.color [ middle + 1 ] < 1e-3f && model_layer_bottom [ middle ] == layer_kept [ middle ] && model_layers [ 0 ].alpha [ middle / 3 ] > 0.99f;
+				layered = layered && model_paint_layers ( L"hide", nullptr, 0, 0.0, layer_note ) && layer_canvas.color [ middle + 1 ] == layer_kept [ middle + 1 ];
+				layered = layered && model_paint_layers ( L"show", nullptr, 0, 0.0, layer_note ) && model_paint_layers ( L"opacity", nullptr, 0, 0.5, layer_note ) && math::abs ( layer_canvas.color [ middle + 1 ] - layer_kept [ middle + 1 ] * 0.5f ) < 1e-3f;
+				layered = layered && model_paint_layers ( L"add", nullptr, -1, 0.0, layer_note ) && model_paint_layers ( L"pick", nullptr, -1, 0.0, layer_note ) && model_layer_active == -1 && !model_paint_layers ( L"pick", nullptr, 7, 0.0, layer_note );
+				layered = layered && model_paint_layers ( L"remove", nullptr, 1, 0.0, layer_note ) && model_layers.count ( ) == 1 && model_paint_layers ( L"list", nullptr, -1, 0.0, layer_note );
+				layered = layered && model_paint_layers ( L"merge", nullptr, -1, 0.0, layer_note ) && model_layers.empty ( ) && math::abs ( layer_canvas.color [ middle + 1 ] - layer_kept [ middle + 1 ] * 0.5f ) < 1e-3f;
+				layer_canvas.color = layer_kept;
+				model_show_canvas ( layer_canvas );
+
+			}
+
+			model_tex_brush = layer_brush_kept;
+			model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, layer_note );
+			verify ( layered, L"paint layers keep strokes apart: the brush paints the picked layer, hide, opacity and remove change the blend, and merge flattens them into the texture" );
 
 			base::writer uv_note;
 			int32_t uv_steps = model_steps.at;

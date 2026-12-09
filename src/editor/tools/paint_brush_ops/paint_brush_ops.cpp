@@ -305,14 +305,13 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 		stamp.has_previous = model_tex_has_last;
 
-		int32_t touched = assets::paint_dab ( model_canvases [ static_cast < size_t > ( model_tex_canvas ) ], model_tex_brush, stamp );
+		int32_t touched = tex_dab ( stamp );
 
 		for ( int32_t k = 0; k < 3; k++ )
 			model_tex_last [ k ] = point [ k ];
 
 		model_tex_has_last = true;
 		model_tex_dabs++;
-		model_show_canvas ( model_canvases [ static_cast < size_t > ( model_tex_canvas ) ] );
 		note.add ( L"Painted " ).number ( touched ).add ( L" texels with " ).add ( assets::brush_mode_names [ static_cast < int32_t > ( model_tex_brush.mode ) ] );
 
 		return true;

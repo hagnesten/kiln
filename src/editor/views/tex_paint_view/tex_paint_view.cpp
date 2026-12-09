@@ -43,10 +43,9 @@ bool models::editor::tex_brush_input ( math::rect view, uint64_t viewport_id ) {
 		stamp.has_previous = model_tex_has_last;
 		model_tex_has_last = true;
 
-		if ( assets::paint_dab ( model_canvases [ static_cast < size_t > ( model_tex_canvas ) ], model_tex_brush, stamp ) > 0 ) {
+		if ( tex_dab ( stamp ) > 0 ) {
 
 			model_tex_dabs++;
-			model_show_canvas ( model_canvases [ static_cast < size_t > ( model_tex_canvas ) ] );
 
 		}
 
@@ -182,12 +181,8 @@ bool models::editor::draw_uv_canvas ( math::rect square ) {
 		model_tex_last [ 1 ] = v;
 		model_tex_has_last = true;
 
-		if ( assets::paint_dab ( canvas, model_tex_brush, stamp ) > 0 ) {
-
+		if ( tex_dab ( stamp ) > 0 )
 			model_tex_dabs++;
-			model_show_canvas ( canvas );
-
-		}
 
 	}
 
@@ -382,6 +377,8 @@ float models::editor::draw_tex_panel ( math::rect area, float y ) {
 
 	tip ( stencil_id, L"Use a picture as the stencil: its white parts take paint and its black parts are protected", math::rect ( left + stencil_w + 4.0f, y, 112.0f, 26.0f ) );
 	y += 34.0f;
+	y = draw_paint_layer_panel ( y, left, right ) + 4.0f;
+
 	if ( button ( make_id ( "model_tex_off" ), math::rect ( left, y, right - left, 26.0f ), L"Stop painting", icons::CLOSE, false ) )
 		model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, note );
 

@@ -22,6 +22,7 @@
 #include "assets/mesh_import/mesh_import.h"
 #include "assets/paint/paint.h"
 #include "assets/paint_brush/paint_brush.h"
+#include "assets/paint_layers/paint_layers.h"
 #include "editor/shared/scene_state/scene_state.h"
 #include "editor/shared/seq_cache/seq_cache.h"
 #include "assets/sequencer/sequencer.h"
@@ -1016,6 +1017,24 @@ namespace models {
 		plugin::field model_tex_fields [ 5 ];
 
 		bool model_paint_brush ( const wchar_t* op, const wchar_t* mode, const wchar_t* color, double radius, double strength, double hardness, const wchar_t* clone, const wchar_t* at, base::writer& note );
+
+		base::list < assets::paint_layer > model_layers;
+
+		base::list < float > model_layer_bottom;
+
+		int32_t model_layer_active = -1;
+
+		int32_t model_layer_canvas = -1;
+
+		void layers_composite ( );
+
+		int32_t tex_dab ( const assets::brush_stamp& stamp );
+
+		bool model_paint_layers ( const wchar_t* op, const wchar_t* name, int32_t index, double value, base::writer& note );
+
+		plugin::field model_layer_opacity_field;
+
+		float draw_paint_layer_panel ( float y, float left, float right );
 
 		bool tex_hit_from_screen ( math::vec2 at, math::rect view, float* source, float* normal );
 
