@@ -47,6 +47,32 @@ bool models::seq_fetch_image ( void* context, const wchar_t* path, assets::seq_i
 
 }
 
+const assets::wav_sound* models::seq_fetch_sound_file ( void* context, const wchar_t* path ) {
+
+	editor* owner = static_cast < editor* > ( context );
+
+	if ( !path || !*path )
+		return nullptr;
+
+	for ( const seq_sound_cached& cached : owner->model_seq_sounds )
+		if ( base::same_text ( cached.path.get ( ), path ) )
+			return cached.loaded ? &cached.sound : nullptr;
+
+	if ( owner->model_seq_sounds.count ( ) >= seq_cache_limit )
+		owner->model_seq_sounds.remove_at ( 0 );
+
+	seq_sound_cached& made = owner->model_seq_sounds.emplace ( );
+	base::list < uint8_t > bytes;
+	base::writer native;
+
+	made.path = base::text ( path );
+	disk::native_path ( path, native );
+	made.loaded = disk::read_bytes_from_disk ( native.text ( ), bytes ) && assets::read_wav ( bytes.data ( ), static_cast < uint64_t > ( bytes.count ( ) ), made.sound );
+
+	return made.loaded ? &made.sound : nullptr;
+
+}
+
 bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, const wchar_t* path, int32_t index, int32_t channel, int32_t start, int32_t length, const wchar_t* values, base::writer& note ) {
 
 	const wchar_t* verb = op && *op ? op : L"list";
@@ -80,7 +106,7 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 	if ( base::same_text ( verb, L"kinds" ) ) {
 
-		note.add ( L"Strip kinds: image (one picture held for its length), sequence (numbered pictures, # marks the digits, like shot_####.png), color (a plain colour, good for fades and titles' backgrounds). Blends: over, add, multiply." );
+		note.add ( L"Strip kinds: image (one picture held for its length), sequence (numbered pictures, # marks the digits, like shot_####.png), color (a plain colour, good for fades and titles' backgrounds), sound (a .wav file, mixed into the .mp4's sound track with its opacity as volume and its fades). Blends: over, add, multiply." );
 
 		return true;
 
@@ -122,7 +148,7 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 		if ( found < 0 || project.strips.count ( ) >= assets::strip_limit || ( found != static_cast < int32_t > ( assets::strip_kind::COLOR ) && ( !path || !*path ) ) ) {
 
-			note.add ( L"Give a kind (image, sequence or color) and, for pictures, a path to a .png (sequence paths mark the digits with #)." );
+			note.add ( L"Give a kind (image, sequence, color or sound) and, for pictures and sounds, a path to a .png or .wav (sequence paths mark the digits with #)." );
 
 			return false;
 
@@ -141,6 +167,7 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 		model_seq_pick = project.strips.count ( ) - 1;
 		model_seq_cache.clear ( );
+		model_seq_sounds.clear ( );
 		note.add ( L"Strip " ).number ( model_seq_pick ).add ( L": " ).add ( assets::strip_kind_names [ found ] ).add ( L" on channel " ).number ( strip.channel + 1 ).add ( L" from frame " ).number ( strip.start ).add ( L" for " ).number ( strip.length );
 
 		return changed ( );
@@ -223,6 +250,18 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 		}
 
+		int32_t heard = 0;
+
+		if ( video && assets::seq_has_sound ( project ) ) {
+
+			base::list < int16_t > samples;
+
+			assets::seq_mix_audio ( project, seq_fetch_sound_file, this, samples );
+			render::video_audio ( writer, samples, assets::seq_audio_rate, 2 );
+			heard = samples.count ( ) / 2;
+
+		}
+
 		if ( video ) {
 
 			base::list < uint8_t > file;
@@ -243,6 +282,9 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 		}
 
 		note.add ( L"Rendered " ).number ( written ).add ( L" frames of the sequence to " ).add ( path );
+
+		if ( heard )
+			note.add ( L" with " ).fixed ( static_cast < double > ( heard ) / assets::seq_audio_rate, 1 ).add ( L" seconds of sound" );
 
 		return true;
 

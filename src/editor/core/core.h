@@ -1173,6 +1173,8 @@ namespace models {
 
 		base::list < seq_cached > model_seq_cache;
 
+		base::list < seq_sound_cached > model_seq_sounds;
+
 		int32_t model_seq_frame = 0;
 
 		int32_t model_seq_pick = -1;

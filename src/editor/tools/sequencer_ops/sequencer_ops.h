@@ -12,4 +12,6 @@ namespace models {
 
 	bool seq_fetch_image ( void* context, const wchar_t* path, assets::seq_image& out );
 
+	const assets::wav_sound* seq_fetch_sound_file ( void* context, const wchar_t* path );
+
 }

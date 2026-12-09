@@ -17,12 +17,12 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 	c.push_clip ( area );
 	c.text ( L"SEQUENCER", render::font::TINY, math::vec2 ( left, area.y + sequencer_header * 0.5f ), ink ( tone::INK_FAINT ) );
 
-	const wchar_t* adds [ 3 ] = { L"Colour strip", L"Image strip", L"Sequence strip" };
-	const wchar_t* add_kinds [ 3 ] = { L"color", L"image", L"sequence" };
-	const wchar_t* add_tips [ 3 ] = { L"Add a plain colour strip at the playhead, on the lowest free channel", L"Add the picture at the path in the field as a strip", L"Add numbered pictures as a strip; # in the path marks the frame digits, like C:\\renders\\shot_####.png" };
+	const wchar_t* adds [ 4 ] = { L"Colour strip", L"Image strip", L"Sequence strip", L"Sound strip" };
+	const wchar_t* add_kinds [ 4 ] = { L"color", L"image", L"sequence", L"sound" };
+	const wchar_t* add_tips [ 4 ] = { L"Add a plain colour strip at the playhead, on the lowest free channel", L"Add the picture at the path in the field as a strip", L"Add numbered pictures as a strip; # in the path marks the frame digits, like C:\\renders\\shot_####.png", L"Add the .wav at the path in the field as sound; it plays in rendered .mp4 files" };
 	float x = left + 86.0f;
 
-	for ( int32_t a = 0; a < 3; a++ ) {
+	for ( int32_t a = 0; a < 4; a++ ) {
 
 		float chip_w = math::ceil ( chip_width ( adds [ a ] ) );
 		uint64_t id = make_id ( "seq_add", a );
@@ -139,7 +139,7 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 
 		const assets::seq_strip& strip = project.strips [ static_cast < size_t > ( s ) ];
 		math::rect box ( math::floor ( lanes.x + static_cast < float > ( strip.start ) * frame_w ), lanes.y + sequencer_ruler + static_cast < float > ( assets::seq_channel_count - 1 - strip.channel ) * row_h + 2.0f, math::floor ( base::max ( static_cast < float > ( strip.length ) * frame_w, 6.0f ) ), row_h - 5.0f );
-		render::color fill = strip.kind == assets::strip_kind::COLOR ? render::color ( strip.color [ 0 ], strip.color [ 1 ], strip.color [ 2 ], 1.0f ) : strip.kind == assets::strip_kind::IMAGE ? ink ( tone::ACCENT_SOFT ) : ink ( tone::SELECT );
+		render::color fill = strip.kind == assets::strip_kind::COLOR ? render::color ( strip.color [ 0 ], strip.color [ 1 ], strip.color [ 2 ], 1.0f ) : strip.kind == assets::strip_kind::IMAGE ? ink ( tone::ACCENT_SOFT ) : strip.kind == assets::strip_kind::SOUND ? render::color ( 0.22f, 0.45f, 0.36f, 1.0f ) : ink ( tone::SELECT );
 
 		c.outline ( box, metric::radius, strip.muted ? fill.fade ( 0.35f ) : fill, model_seq_pick == s ? 2.0f : 1.0f, model_seq_pick == s ? ink ( tone::ACCENT ) : ink ( tone::LINE_STRONG ) );
 
