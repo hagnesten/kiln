@@ -128,4 +128,4 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 |---|---|---|
 | Embedded scripting console | Done | Shift+F4, `model_script` |
 | Add-on system | Done | Help menu, `model_addons`; [add-ons](addons/README.md) |
-| Full undo history | Partial: simulation bakes are not steps (their settings are) | Ctrl+Z, History panel, `model_scene_history` |
+| Full undo history | Done | Ctrl+Z, History panel, `model_scene_history` |
