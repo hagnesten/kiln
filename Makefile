@@ -41,6 +41,9 @@ SOURCES = \
 	src/assets/expression/expression.cpp \
 	src/assets/exr/exr.cpp \
 	src/assets/fbx_io/fbx_io.cpp \
+	src/assets/generators/curve_mesh/curve_mesh.cpp \
+	src/assets/generators/meta_mesh/meta_mesh.cpp \
+	src/assets/generators/outline_mesh/outline_mesh.cpp \
 	src/assets/gltf/gltf.cpp \
 	src/assets/gltf_anim/gltf_anim.cpp \
 	src/assets/gltf_read/gltf_read.cpp \
@@ -246,6 +249,7 @@ SOURCES = \
 	src/editor/tools/effects/effects.cpp \
 	src/editor/tools/fork/fork.cpp \
 	src/editor/tools/game_clips/game_clips.cpp \
+	src/editor/tools/generators/generators.cpp \
 	src/editor/tools/geometry/geometry.cpp \
 	src/editor/tools/gltf_io/gltf_io.cpp \
 	src/editor/tools/graph/graph.cpp \
@@ -300,6 +304,7 @@ SOURCES = \
 	src/editor/tools/workspace_state/workspace_state.cpp \
 	src/editor/views/browser/browser.cpp \
 	src/editor/views/editor/editor.cpp \
+	src/editor/views/generator_panel/generator_panel.cpp \
 	src/editor/views/gizmo/gizmo.cpp \
 	src/editor/views/graph/graph.cpp \
 	src/editor/views/grid/grid.cpp \
@@ -411,6 +416,9 @@ HEADERS = \
 	src/assets/expression/expression.h \
 	src/assets/exr/exr.h \
 	src/assets/fbx_io/fbx_io.h \
+	src/assets/generators/curve_mesh/curve_mesh.h \
+	src/assets/generators/meta_mesh/meta_mesh.h \
+	src/assets/generators/outline_mesh/outline_mesh.h \
 	src/assets/gltf/gltf.h \
 	src/assets/gltf_anim/gltf_anim.h \
 	src/assets/gltf_read/gltf_read.h \
@@ -627,6 +635,7 @@ HEADERS = \
 	src/editor/tools/effects/effects.h \
 	src/editor/tools/fork/fork.h \
 	src/editor/tools/game_clips/game_clips.h \
+	src/editor/tools/generators/generators.h \
 	src/editor/tools/geometry/geometry.h \
 	src/editor/tools/gltf_io/gltf_io.h \
 	src/editor/tools/graph/graph.h \
@@ -681,6 +690,7 @@ HEADERS = \
 	src/editor/tools/workspace_state/workspace_state.h \
 	src/editor/views/browser/browser.h \
 	src/editor/views/editor/editor.h \
+	src/editor/views/generator_panel/generator_panel.h \
 	src/editor/views/gizmo/gizmo.h \
 	src/editor/views/graph/graph.h \
 	src/editor/views/grid/grid.h \
