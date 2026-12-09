@@ -284,6 +284,7 @@
     <ClCompile Include="src\editor\tools\save\save.cpp" />
     <ClCompile Include="src\editor\tools\scene\scene.cpp" />
     <ClCompile Include="src\editor\tools\scene_nodes\scene_nodes.cpp" />
+    <ClCompile Include="src\editor\tools\script_runner\script_runner.cpp" />
     <ClCompile Include="src\editor\tools\sculpt\sculpt.cpp" />
     <ClCompile Include="src\editor\tools\selection\selection.cpp" />
     <ClCompile Include="src\editor\tools\simulate\simulate.cpp" />
@@ -371,6 +372,7 @@
     <ClCompile Include="src\shell\bridge\bridge.cpp" />
     <ClCompile Include="src\shell\capture\capture.cpp" />
     <ClCompile Include="src\shell\chrome\chrome.cpp" />
+    <ClCompile Include="src\shell\console\console.cpp" />
     <ClCompile Include="src\shell\finder\finder.cpp" />
     <ClCompile Include="src\shell\form\form.cpp" />
     <ClCompile Include="src\shell\hints\hints.cpp" />
@@ -656,6 +658,7 @@
     <ClInclude Include="src\editor\tools\save\save.h" />
     <ClInclude Include="src\editor\tools\scene\scene.h" />
     <ClInclude Include="src\editor\tools\scene_nodes\scene_nodes.h" />
+    <ClInclude Include="src\editor\tools\script_runner\script_runner.h" />
     <ClInclude Include="src\editor\tools\sculpt\sculpt.h" />
     <ClInclude Include="src\editor\tools\selection\selection.h" />
     <ClInclude Include="src\editor\tools\simulate\simulate.h" />
@@ -747,6 +750,7 @@
     <ClInclude Include="src\shell\bridge\bridge.h" />
     <ClInclude Include="src\shell\capture\capture.h" />
     <ClInclude Include="src\shell\chrome\chrome.h" />
+    <ClInclude Include="src\shell\console\console.h" />
     <ClInclude Include="src\shell\finder\finder.h" />
     <ClInclude Include="src\shell\form\form.h" />
     <ClInclude Include="src\shell\hints\hints.h" />

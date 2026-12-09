@@ -52,6 +52,12 @@ The first time Kiln starts, a nine-step tour runs along the bottom of the window
 
 ![The keyboard shortcuts tab](docs/media/kiln-shortcuts.png)
 
+### Console
+
+The console (Shift+F4, or Help > Scripting console) runs anything by typing it: a tool as `model_geometry op=bevel amount=0.5` (quote values with spaces), or any script command such as `modelselect mesh 0` or `simulate bake 48`. `help` explains it, `tools bevel` lists matching tools, and `help model_geometry` shows a tool's inputs. While you type a tool's name, the line under the input shows what it does and which inputs it takes. Tab completes names, and Up and Down bring back earlier lines. `set name value` keeps a value for `$name`, `repeat N command` runs a line N times with `$i` counting, and `run file.txt` runs a file one line at a time. The `model_script` tool runs the same script lines over MCP.
+
+![The console after help, a search, a loop and a tool call](docs/media/kiln-console.png)
+
 ## Showcase
 
 Ember is an original character built from nothing in Kiln, made only through `Kiln.exe --mcp`. [docs/models/showcase/ember.json](docs/models/showcase/ember.json) is the full list of 75 calls; sent in order by any MCP client from the repository folder, it makes everything below.
@@ -188,7 +194,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 106 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 107 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }

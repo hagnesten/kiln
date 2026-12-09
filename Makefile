@@ -275,6 +275,7 @@ SOURCES = \
 	src/editor/tools/save/save.cpp \
 	src/editor/tools/scene/scene.cpp \
 	src/editor/tools/scene_nodes/scene_nodes.cpp \
+	src/editor/tools/script_runner/script_runner.cpp \
 	src/editor/tools/sculpt/sculpt.cpp \
 	src/editor/tools/selection/selection.cpp \
 	src/editor/tools/simulate/simulate.cpp \
@@ -362,6 +363,7 @@ SOURCES = \
 	src/shell/bridge/bridge.cpp \
 	src/shell/capture/capture.cpp \
 	src/shell/chrome/chrome.cpp \
+	src/shell/console/console.cpp \
 	src/shell/finder/finder.cpp \
 	src/shell/form/form.cpp \
 	src/shell/hints/hints.cpp \
@@ -647,6 +649,7 @@ HEADERS = \
 	src/editor/tools/save/save.h \
 	src/editor/tools/scene/scene.h \
 	src/editor/tools/scene_nodes/scene_nodes.h \
+	src/editor/tools/script_runner/script_runner.h \
 	src/editor/tools/sculpt/sculpt.h \
 	src/editor/tools/selection/selection.h \
 	src/editor/tools/simulate/simulate.h \
@@ -738,6 +741,7 @@ HEADERS = \
 	src/shell/bridge/bridge.h \
 	src/shell/capture/capture.h \
 	src/shell/chrome/chrome.h \
+	src/shell/console/console.h \
 	src/shell/finder/finder.h \
 	src/shell/form/form.h \
 	src/shell/hints/hints.h \

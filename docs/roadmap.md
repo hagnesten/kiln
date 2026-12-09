@@ -20,7 +20,7 @@ Kiln covers mesh editing, sculpting, retopology, baking, UVs, rigging, weights, 
 - **Simulation:** rigid bodies, cloth, soft bodies, particles, hair, fluid, smoke and fire, and four force fields are in. Still missing: exact collision shapes (bodies collide as boxes on the ground and as spheres with each other, and passive objects are spheres or a raised ground), cloth self-collision, a fluid surface mesh, smoke shadows on surfaces, and keyframed emitters.
 - **Painting:** texture painting is script-driven (fills, masks, decals, grime). There are no interactive paint brushes on the canvas.
 - **Animation:** keys, curves, layers and retargeting, but no constraints beyond IK, no drivers, no NLA strips and no shape-key editor.
-- **Other:** no grease pencil, compositor or video sequencer. Scripting is Kiln's script commands and MCP tools, with no embedded language.
+- **Other:** no grease pencil, compositor or video sequencer. An in-app console runs every tool and script command with values, loops and script files, but there is no full programming language (no conditions or functions) and no add-on system yet.
 
 ## Open from the model editor
 
