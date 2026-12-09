@@ -583,6 +583,20 @@ namespace models {
 
 		bool model_uv_keep_pins ( int32_t mesh, base::writer& note );
 
+		base::list < addon_entry > model_addons;
+
+		base::text model_addon_folder;
+
+		bool model_addons_loaded = false;
+
+		int32_t find_addon ( const wchar_t* name );
+
+		bool model_addon_load ( const wchar_t* folder, base::writer& note );
+
+		bool model_addon_run ( int32_t index, const plugin::mcp_argument* args, int32_t count, base::writer& note );
+
+		bool model_addon_tool ( const wchar_t* op, const wchar_t* name, const wchar_t* folder, const wchar_t* values, base::writer& note );
+
 		bool model_clip_events ( const wchar_t* op, int32_t index, const wchar_t* id, float start, float duration, base::writer& note );
 
 		bool model_open_graph ( const wchar_t* path );
@@ -928,6 +942,8 @@ namespace models {
 		double model_scene_watched = 0.0;
 
 		bool model_scene_mouse_was = false;
+
+		int32_t model_journal_hold = 0;
 
 		plugin::field model_shape_name_field;
 

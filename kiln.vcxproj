@@ -248,6 +248,7 @@
     <ClCompile Include="src\editor\shared\model_scene\model_scene.cpp" />
     <ClCompile Include="src\editor\shared\scene_state\scene_state.cpp" />
     <ClCompile Include="src\editor\shared\stage\stage.cpp" />
+    <ClCompile Include="src\editor\tools\addons\addons.cpp" />
     <ClCompile Include="src\editor\tools\animation\animation.cpp" />
     <ClCompile Include="src\editor\tools\asset_scan\asset_scan.cpp" />
     <ClCompile Include="src\editor\tools\autosave\autosave.cpp" />
@@ -672,6 +673,7 @@
     <ClInclude Include="src\editor\shared\scene_types\scene_types.h" />
     <ClInclude Include="src\editor\shared\services\services.h" />
     <ClInclude Include="src\editor\shared\stage\stage.h" />
+    <ClInclude Include="src\editor\tools\addons\addons.h" />
     <ClInclude Include="src\editor\tools\animation\animation.h" />
     <ClInclude Include="src\editor\tools\asset_scan\asset_scan.h" />
     <ClInclude Include="src\editor\tools\autosave\autosave.h" />

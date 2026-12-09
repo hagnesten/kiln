@@ -281,6 +281,26 @@ namespace models {
 
 	};
 
+	struct addon_input {
+
+		base::text name;
+		base::text fallback;
+		base::text about;
+
+	};
+
+	struct addon_entry {
+
+		base::text name;
+		base::text about;
+		base::text menu;
+		base::text path;
+		base::list < addon_input > inputs;
+		base::list < base::text > lines;
+		bool enabled = true;
+
+	};
+
 	struct object_cache {
 
 		uint64_t key = 0;

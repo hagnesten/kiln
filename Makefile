@@ -239,6 +239,7 @@ SOURCES = \
 	src/editor/shared/model_scene/model_scene.cpp \
 	src/editor/shared/scene_state/scene_state.cpp \
 	src/editor/shared/stage/stage.cpp \
+	src/editor/tools/addons/addons.cpp \
 	src/editor/tools/animation/animation.cpp \
 	src/editor/tools/asset_scan/asset_scan.cpp \
 	src/editor/tools/autosave/autosave.cpp \
@@ -663,6 +664,7 @@ HEADERS = \
 	src/editor/shared/scene_types/scene_types.h \
 	src/editor/shared/services/services.h \
 	src/editor/shared/stage/stage.h \
+	src/editor/tools/addons/addons.h \
 	src/editor/tools/animation/animation.h \
 	src/editor/tools/asset_scan/asset_scan.h \
 	src/editor/tools/autosave/autosave.h \
