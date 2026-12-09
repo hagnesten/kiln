@@ -5,6 +5,7 @@
 #include "editor/views/sculpt_tools/sculpt_tools.h"
 #include "editor/views/scene_inspector/scene_inspector.h"
 #include "base/writer/writer.h"
+#include "base/strings/strings.h"
 
 void models::kv3_value_text ( const assets::kv3_tree& tree, int32_t item, base::writer& out ) {
 
@@ -173,6 +174,46 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 
 	if ( picked.kind == assets::outline_kind::MESH || picked.kind == assets::outline_kind::PHYSICS )
 		y = draw_mesh_tools ( y, left, right );
+
+	if ( picked.kind == assets::outline_kind::MATERIAL && picked.name.get ( ) && *picked.name.get ( ) ) {
+
+		uint64_t shader_id = make_id ( "material_shader" );
+		math::rect shader_box ( left, y, right - left, 26.0f );
+
+		if ( button ( shader_id, shader_box, L"Shader nodes", icons::COLOR, false ) ) {
+
+			base::writer note;
+			wchar_t stem [ 128 ] = { };
+			const wchar_t* name = picked.name.get ( );
+			const wchar_t* start = name;
+			int32_t n = 0;
+
+			for ( const wchar_t* at = name; *at; at++ )
+				if ( *at == L'/' || *at == L'\\' )
+					start = at + 1;
+
+			while ( start [ n ] && start [ n ] != L'.' && n < 127 ) {
+
+				stem [ n ] = start [ n ];
+				n++;
+
+			}
+
+			const wchar_t* match = stem;
+
+			for ( const pbr_material& item : model_pbr )
+				if ( !item.match.empty ( ) && base::contains_folded ( name, item.match.get ( ) ) )
+					match = item.match.get ( );
+
+			model_shader_op ( L"show", match, nullptr, -1, -1, 0, nullptr, 0.0, 0.0, note );
+			model_save_note = base::text ( note.text ( ) );
+
+		}
+
+		tip ( shader_id, L"Open this material's shader nodes under the viewport: textures, noise, ramps and maths that drive its colour, roughness, metal and glow in renders", shader_box );
+		y += 34.0f;
+
+	}
 
 	if ( picked.block < 0 || picked.block >= model.blocks.count ( ) || !model.blocks [ static_cast < size_t > ( picked.block ) ].structured || picked.node < 0 ) {
 
