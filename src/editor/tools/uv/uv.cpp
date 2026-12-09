@@ -235,6 +235,7 @@ bool models::editor::model_unwrap ( int32_t mesh, int32_t call, float margin, ba
 	model_rebuild ( );
 	model_uv_mesh = mesh;
 	model_uv_call = call;
+	model_uv_keep_pins ( mesh, note );
 
 	return true;
 
@@ -411,6 +412,29 @@ void models::editor::draw_model_uvs ( math::rect area ) {
 	c.fill ( math::rect ( area.x, area.y, area.w, 1.0f ), 0.0f, ink ( tone::LINE ) );
 	heading.add ( L"UVs, mesh " ).number ( model_uv_mesh ).add ( L" call " ).number ( model_uv_call );
 	c.text ( heading.text ( ), render::font::SMALL_STRONG, math::vec2 ( area.x + 12.0f, area.y + 18.0f ), ink ( tone::INK ), render::align::LEFT, 160.0f );
+	const wchar_t* uv_ops [ 5 ] = { L"align_u", L"align_v", L"stitch", L"pin", L"unpin" };
+	const wchar_t* uv_labels [ 5 ] = { L"Align U", L"Align V", L"Stitch seam", L"Pin", L"Unpin all" };
+	const wchar_t* uv_tips [ 5 ] = { L"Line the selected vertices up on their average U", L"Line the selected vertices up on their average V", L"Give selected vertices at the same 3D point one shared UV, closing the seam between their charts", L"Keep the selected vertices' UVs: the next unwrap fits their charts back onto them", L"Forget every pin" };
+	base::writer uv_note;
+
+	for ( int32_t b = 0; b < 5; b++ ) {
+
+		uint64_t uv_id = make_id ( "model_uv_op", b );
+		math::rect uv_box ( area.x + 12.0f, area.y + 36.0f + static_cast < float > ( b ) * 30.0f, 156.0f, 26.0f );
+
+		if ( button ( uv_id, uv_box, uv_labels [ b ], 0, false ) )
+			model_uv_edit ( uv_ops [ b ], uv_note );
+
+		tip ( uv_id, uv_tips [ b ], uv_box );
+
+	}
+
+	if ( !model_uv_pins.empty ( ) )
+		c.text ( base::writer ( ).number ( model_uv_pins.count ( ) ).add ( L" pinned" ).text ( ), render::font::TINY, math::vec2 ( area.x + 12.0f, area.y + 196.0f ), ink ( tone::INK_FAINT ) );
+
+	if ( uv_note.size ( ) )
+		model_save_note = base::text ( uv_note.text ( ) );
+
 	c.fill ( square, 0.0f, ink ( tone::BASE ) );
 	c.outline ( square, 0.0f, ink ( tone::BASE ), 1.0f, ink ( tone::LINE ) );
 
