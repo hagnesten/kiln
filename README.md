@@ -100,6 +100,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | 3D cursor | Alt+click in the viewport places the 3D cursor on the surface under the pointer, or on the ground. The Cursor pivot chip turns and scales vertices and scene items about it, new generated objects and empties appear at it, and the Object menu has Cursor to selection, Cursor to world origin and Selection to cursor. It is saved with the project; `model_cursor` and the `cursor` console command do the same. |
 | More edits | Poke (a centre vertex in each face), collapse (Alt+M, each connected group to its centre), dissolve (Ctrl+X, remove vertices and fill the hole), connect (J, a new edge across a quad), spin (sweep faces around the vertical axis; 360 degrees closes the ring), rip (V, tear along a line of vertices), slide (Shift+V, along the edges by a fraction) and mark sharp (a hard shading edge along a line). New vertices take blended UVs, and each edit is one undo step. |
 | Selection | Linked (Ctrl+L), more (Ctrl+=) and less (Ctrl+-), shortest path between two vertices, and similar (faces facing within an angle of a selected face). All of them treat vertices split at UV seams as one. |
+| Material slots | A scene object can carry up to 16 extra materials, each with a colour, roughness and metal. The inspector's Material slots panel adds them and gives the picked one the faces pointing up, sideways or down, or all faces; `model_material_slots` also takes faces facing a direction or above or below a height. Modifiers carry slots onto the faces they make, and the viewport now shows each object's colour and every slot's colour. |
 | Edge weights | Crease and bevel weights from 0 to 1 on a scene object's edges. Subdivision keeps creased edges sharper, fully sharp at 1, and passes the weights down every level; a bevel modifier with weights at 1 chamfers only edges with a bevel weight, each by width times the weight. The inspector's Edge weights panel marks every edge sharper than an angle, or every edge, or clears them, and the viewport draws marked edges (magenta crease, blue bevel). `model_edge_weights` also takes exact edges. |
 | Generated objects | Add > Curve, NURBS surface, Text or Metaballs makes a scene object whose mesh is rebuilt from a few settings. Curves are tubes or flat ribbons through control points (Catmull-Rom or B-spline), with sides, resolution, closing and taper. NURBS surfaces are a grid of weighted control points with a chosen degree. Text is solid lettering in the interface font, holes and all, with size, depth and spacing. Metaballs melt into each other, and a negative radius carves. Curve and NURBS points can be other scene empties, so moving an empty reshapes the object. The inspector's "Generated from" panel switches the kind and edits every value; Convert to mesh (Object menu) freezes it into ordinary triangles. `model_generate` does the same over MCP. |
 | Baking | High-to-low tangent-space normal and ambient occlusion maps through the path tracer's tree, on every core, with PNG and material output. |
@@ -117,6 +118,8 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 ![The turn gizmo pivoting about the 3D cursor beside a box](docs/media/kiln-3d-cursor.png)
 
 ![The same subdivided text with and without crease weights on its sharp edges](docs/media/kiln-edge-weights.png)
+
+![Material slots: orange letter fronts on text and a blue cap on metaballs](docs/media/kiln-material-slots.png)
 
 ![Metaballs, a NURBS sheet, a tapered curve and text, with the Generated from panel](docs/media/kiln-generated-objects.png)
 
@@ -240,7 +243,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 116 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 117 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
