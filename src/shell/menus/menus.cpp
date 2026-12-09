@@ -19,7 +19,7 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"Rig", L"add_bone,@model_rename_bone,@model_reparent_bone,@model_remove_bone,@model_bind_pose,-,@model_attachment,@model_fit_hitbox,-,@model_body,@model_ik" },
 	{ L"Animation", L"new_clip,@model_key,@model_keys,@model_curve,@model_pose,-,@model_blend_clip,@model_retarget,@model_root_motion,@model_events,-,@model_clip_save,@model_clip_file,@model_graph_edit" },
 	{ L"Physics", L"@model_hull,@model_physics_mesh,@model_transform_physics,-,@model_joints,@model_joint,ragdoll" },
-	{ L"Render", L"render,turntable,-,scene_camera,scene_light,material" },
+	{ L"Render", L"render,turntable,@model_render,-,render_queue_list,render_cancel,@model_render_queue,-,scene_camera,scene_light,material" },
 	{ L"Ship", L"checks,@model_verify,-,save_vmdl,export_vpk,export_file,@model_export_gltf,@model_export_vmdl" },
 	{ L"Help", L"finder,shortcuts,tour" },
 	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list" },

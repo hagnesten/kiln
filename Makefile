@@ -269,6 +269,7 @@ SOURCES = \
 	src/editor/tools/presets/presets.cpp \
 	src/editor/tools/project/project.cpp \
 	src/editor/tools/remesh/remesh.cpp \
+	src/editor/tools/render_queue/render_queue.cpp \
 	src/editor/tools/retarget/retarget.cpp \
 	src/editor/tools/retopo/retopo.cpp \
 	src/editor/tools/save/save.cpp \
@@ -300,6 +301,7 @@ SOURCES = \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
 	src/editor/views/outliner/outliner.cpp \
 	src/editor/views/overlays/overlays.cpp \
+	src/editor/views/render_strip/render_strip.cpp \
 	src/editor/views/scene_inspector/scene_inspector.cpp \
 	src/editor/views/scene_overlay/scene_overlay.cpp \
 	src/editor/views/sculpt_tools/sculpt_tools.cpp \
@@ -639,6 +641,7 @@ HEADERS = \
 	src/editor/tools/presets/presets.h \
 	src/editor/tools/project/project.h \
 	src/editor/tools/remesh/remesh.h \
+	src/editor/tools/render_queue/render_queue.h \
 	src/editor/tools/retarget/retarget.h \
 	src/editor/tools/retopo/retopo.h \
 	src/editor/tools/save/save.h \
@@ -670,6 +673,7 @@ HEADERS = \
 	src/editor/views/modifier_panel/modifier_panel.h \
 	src/editor/views/outliner/outliner.h \
 	src/editor/views/overlays/overlays.h \
+	src/editor/views/render_strip/render_strip.h \
 	src/editor/views/scene_inspector/scene_inspector.h \
 	src/editor/views/scene_overlay/scene_overlay.h \
 	src/editor/views/sculpt_tools/sculpt_tools.h \

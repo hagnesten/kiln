@@ -895,7 +895,7 @@ bool models::studio_self_test ( base::writer& report ) {
 
 }
 
-const wchar_t* const models::studio_option_keys [ 10 ] = { L"aperture", L"focus_distance", L"shutter", L"region", L"adaptive", L"fog", L"fog_color", L"fog_height", L"passes", L"quality" };
+const wchar_t* const models::studio_option_keys [ 11 ] = { L"aperture", L"focus_distance", L"shutter", L"region", L"adaptive", L"fog", L"fog_color", L"fog_height", L"passes", L"quality", L"queue" };
 
 bool models::studio_option ( studio_request& request, const wchar_t* key, const wchar_t* value ) {
 
@@ -922,9 +922,14 @@ bool models::studio_option ( studio_request& request, const wchar_t* key, const 
 
 	}
 
-	if ( base::same_text ( key, L"passes" ) ) {
+	if ( base::same_text ( key, L"passes" ) || base::same_text ( key, L"queue" ) ) {
 
-		request.passes = base::same_text ( value, L"true" ) || base::same_text ( value, L"1" );
+		bool on = base::same_text ( value, L"true" ) || base::same_text ( value, L"1" );
+
+		if ( base::same_text ( key, L"passes" ) )
+			request.passes = on;
+		else
+			request.queue = on;
 
 		return true;
 
@@ -1017,262 +1022,6 @@ bool models::editor::model_write_passes ( const wchar_t* stem, const render::tra
 		}
 
 	}
-
-	return true;
-
-}
-
-bool models::editor::model_render ( const wchar_t* path, const studio_request& request, base::writer& note ) {
-
-	model_refresh_display ( );
-
-	if ( model_display.vertices.empty ( ) || !path || !*path ) {
-
-		note.add ( L"Open a model and give a .png, .jpg, .exr, .mp4 or folder path." );
-
-		return false;
-
-	}
-
-	if ( request.width < 16 || request.height < 16 || request.width > studio_size_limit || request.height > studio_size_limit || request.samples < 1 || request.samples > studio_sample_limit || request.frames < 1 || request.frames > studio_frame_limit ) {
-
-		note.add ( L"Size must be 16 to 4096 pixels, samples 1 to 4096 and frames 1 to 1800." );
-
-		return false;
-
-	}
-
-	bool video = base::ends_with_folded ( path, L".mp4" );
-	bool exr = base::ends_with_folded ( path, L".exr" );
-	bool jpeg = base::ends_with_folded ( path, L".jpg" ) || base::ends_with_folded ( path, L".jpeg" );
-	bool still = request.frames == 1 && ( base::ends_with_folded ( path, L".png" ) || exr || jpeg );
-
-	if ( video && ( ( request.width & 1 ) || ( request.height & 1 ) ) ) {
-
-		note.add ( L"Video sizes must be even." );
-
-		return false;
-
-	}
-
-	base::text name;
-	int32_t clip_frames = 0;
-	float fps = 30.0f;
-	bool loops = true;
-	bool clip = request.animate && model_current_clip ( name, clip_frames, fps, loops ) && clip_frames > 0;
-	render::trace_scene scene;
-	base::list < int32_t > slots;
-	base::list < float > world;
-	base::list < float > posed;
-	base::list < uint8_t > pixels;
-	render::video_writer writer;
-	int32_t triangles = 0;
-	float bounds [ 6 ] = { };
-
-	if ( video && !render::video_begin ( writer, request.width, request.height, studio_fps ) ) {
-
-		note.add ( L"The video could not be started." );
-
-		return false;
-
-	}
-
-	int32_t sim_start = model_sim_frame;
-
-	for ( int32_t f = 0; f < request.frames; f++ ) {
-
-		const base::list < float >* source = nullptr;
-
-		if ( model_sim_frames > 0 && request.frames > 1 )
-			model_sim_frame = ( sim_start + f ) % model_sim_frames;
-
-		if ( clip ) {
-
-			int32_t frame = request.first_frame + f * base::max ( request.frame_step, 1 );
-
-			frame = loops ? frame % clip_frames : base::min ( frame, clip_frames - 1 );
-			model_frame_pose ( frame, world );
-			model_refresh_display ( );
-			assets::skin_vertices ( model_display, world, posed );
-			source = &posed;
-
-		} else if ( ( model_animating ( ) || model_ik_active ) && model_skinned.count ( ) == model_display.vertices.count ( ) * stage::mesh_vertex_floats )
-			source = &model_skinned;
-
-		if ( f == 0 )
-			model_trace_materials ( request, scene, slots );
-
-		model_trace_geometry ( source, slots, scene );
-		triangles = render::trace_triangle_count ( scene );
-
-		render::trace_settings settings;
-		render::trace_camera camera;
-		float turn = request.frames > 1 ? request.turn * static_cast < float > ( f ) / static_cast < float > ( request.frames ) : 0.0f;
-
-		model_trace_frame ( request, turn, scene, bounds, f > 0, settings, camera );
-		model_camera_at ( request, f, request.frames, camera );
-
-		if ( request.shutter > 0.0f && request.frames > 1 ) {
-
-			render::trace_settings later_settings;
-			render::trace_camera later;
-			float later_turn = request.turn * ( static_cast < float > ( f ) + request.shutter ) / static_cast < float > ( request.frames );
-			int32_t steps = 16;
-
-			model_trace_frame ( request, later_turn, scene, bounds, true, later_settings, later );
-			model_camera_at ( request, f * steps + static_cast < int32_t > ( request.shutter * steps + 0.5f ), ( request.frames - 1 ) * steps + 1, later );
-			camera.moving = true;
-
-			for ( int32_t k = 0; k < 3; k++ ) {
-
-				camera.eye_end [ k ] = later.eye [ k ];
-				camera.target_end [ k ] = later.target [ k ];
-
-			}
-
-		}
-
-		camera.aperture = request.aperture;
-		camera.focus = request.focus_distance;
-		settings.region.low [ 0 ] = request.region [ 0 ];
-		settings.region.low [ 1 ] = request.region [ 1 ];
-		settings.region.high [ 0 ] = request.region [ 2 ];
-		settings.region.high [ 1 ] = request.region [ 3 ];
-		settings.adaptive = request.adaptive;
-		settings.fog_density = request.fog_density;
-		settings.fog_height = request.fog_height;
-
-		for ( int32_t k = 0; k < 3; k++ )
-			settings.fog_color [ k ] = request.fog_color [ k ];
-
-		model_scene_lights ( request, scene );
-		settings.seed = static_cast < uint64_t > ( f + 1 );
-
-		render::trace_buffers buffers;
-
-		if ( !render::trace_image ( scene, settings, camera, buffers ) ) {
-
-			note.add ( L"The render failed." );
-
-			return false;
-
-		}
-
-		render::tonemap_trace ( buffers, settings.exposure, pixels );
-
-		if ( request.passes && !video ) {
-
-			base::writer stem;
-			const wchar_t* dot = nullptr;
-
-			for ( const wchar_t* at = path; *at; at++ )
-				if ( *at == L'.' )
-					dot = at;
-
-			for ( const wchar_t* at = path; *at && ( still ? at != dot : true ); at++ )
-				stem.add ( *at );
-
-			if ( !still )
-				stem.add ( L"\\frame_" ).number ( f + 1 );
-
-			if ( !model_write_passes ( stem.text ( ), buffers, note ) )
-				return false;
-
-		}
-
-		if ( still && ( exr || jpeg ) ) {
-
-			base::list < uint8_t > file;
-			base::writer native;
-
-			if ( exr )
-				render::exr_bytes ( buffers.width, buffers.height, buffers.color.data ( ), settings.exposure, file );
-			else
-				render::jpeg_bytes ( pixels.data ( ), request.width, request.height, request.quality, file );
-
-			disk::native_path ( path, native );
-			disk::make_folders ( native.text ( ) );
-
-			if ( !disk::write_bytes ( native.text ( ), file ) ) {
-
-				note.add ( L"Could not write " ).add ( native.text ( ) );
-
-				return false;
-
-			}
-
-			continue;
-
-		}
-
-		if ( video )
-			render::video_frame ( writer, pixels.data ( ) );
-		else {
-
-			base::writer target;
-			base::writer native;
-
-			if ( still )
-				target.add ( path );
-			else {
-
-				base::writer number;
-
-				number.number ( f + 1 );
-				target.add ( path ).add ( L"\\frame_" );
-
-				for ( int32_t pad = number.size ( ); pad < 4; pad++ )
-					target.add ( L'0' );
-
-				target.add ( number.text ( ) ).add ( L".png" );
-
-			}
-
-			disk::native_path ( target.text ( ), native );
-			disk::make_folders ( native.text ( ) );
-
-			if ( !render::write_png ( native.text ( ), pixels.data ( ), request.width, request.height ) ) {
-
-				note.add ( L"Could not write " ).add ( native.text ( ) );
-
-				return false;
-
-			}
-
-		}
-
-	}
-
-	model_sim_frame = sim_start;
-
-	if ( video ) {
-
-		base::list < uint8_t > file;
-		base::writer native;
-
-		render::video_finish ( writer, file );
-		disk::native_path ( path, native );
-		disk::make_folders ( native.text ( ) );
-
-		if ( !disk::write_bytes ( native.text ( ), file ) ) {
-
-			note.add ( L"Could not write " ).add ( native.text ( ) );
-
-			return false;
-
-		}
-
-	}
-
-	if ( clip ) {
-
-		model_anim_frame = -1;
-		model_skin_pending = true;
-
-	}
-
-	note.add ( L"Rendered " ).number ( request.frames ).add ( request.frames == 1 ? L" frame" : L" frames" ).add ( L" at " ).number ( request.width ).add ( L"\x00D7" ).number ( request.height ).add ( L", " ).number ( request.samples ).add ( L" samples, " ).number ( triangles ).add ( L" triangles, " ).number ( scene.materials.count ( ) ).add ( L" materials to " ).add ( path );
-	redraw ( 2 );
 
 	return true;
 

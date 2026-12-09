@@ -278,6 +278,7 @@
     <ClCompile Include="src\editor\tools\presets\presets.cpp" />
     <ClCompile Include="src\editor\tools\project\project.cpp" />
     <ClCompile Include="src\editor\tools\remesh\remesh.cpp" />
+    <ClCompile Include="src\editor\tools\render_queue\render_queue.cpp" />
     <ClCompile Include="src\editor\tools\retarget\retarget.cpp" />
     <ClCompile Include="src\editor\tools\retopo\retopo.cpp" />
     <ClCompile Include="src\editor\tools\save\save.cpp" />
@@ -309,6 +310,7 @@
     <ClCompile Include="src\editor\views\modifier_panel\modifier_panel.cpp" />
     <ClCompile Include="src\editor\views\outliner\outliner.cpp" />
     <ClCompile Include="src\editor\views\overlays\overlays.cpp" />
+    <ClCompile Include="src\editor\views\render_strip\render_strip.cpp" />
     <ClCompile Include="src\editor\views\scene_inspector\scene_inspector.cpp" />
     <ClCompile Include="src\editor\views\scene_overlay\scene_overlay.cpp" />
     <ClCompile Include="src\editor\views\sculpt_tools\sculpt_tools.cpp" />
@@ -648,6 +650,7 @@
     <ClInclude Include="src\editor\tools\presets\presets.h" />
     <ClInclude Include="src\editor\tools\project\project.h" />
     <ClInclude Include="src\editor\tools\remesh\remesh.h" />
+    <ClInclude Include="src\editor\tools\render_queue\render_queue.h" />
     <ClInclude Include="src\editor\tools\retarget\retarget.h" />
     <ClInclude Include="src\editor\tools\retopo\retopo.h" />
     <ClInclude Include="src\editor\tools\save\save.h" />
@@ -679,6 +682,7 @@
     <ClInclude Include="src\editor\views\modifier_panel\modifier_panel.h" />
     <ClInclude Include="src\editor\views\outliner\outliner.h" />
     <ClInclude Include="src\editor\views\overlays\overlays.h" />
+    <ClInclude Include="src\editor\views\render_strip\render_strip.h" />
     <ClInclude Include="src\editor\views\scene_inspector\scene_inspector.h" />
     <ClInclude Include="src\editor\views\scene_overlay\scene_overlay.h" />
     <ClInclude Include="src\editor\views\sculpt_tools\sculpt_tools.h" />

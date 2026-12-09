@@ -90,6 +90,47 @@ namespace models {
 		float fog_height = 1e30f;
 		bool passes = false;
 		int32_t quality = 92;
+		bool queue = false;
+
+	};
+
+	struct render_entry {
+
+		base::text path;
+		studio_request request;
+
+	};
+
+	struct render_task {
+
+		bool active = false;
+		base::text path;
+		studio_request request;
+		bool video = false;
+		bool exr = false;
+		bool jpeg = false;
+		bool still = false;
+		bool clip = false;
+		bool loops = true;
+		int32_t clip_frames = 0;
+		int32_t frame = 0;
+		int32_t sim_start = 0;
+		int32_t triangles = 0;
+		float bounds [ 6 ] = { };
+		render::trace_scene scene;
+		base::list < int32_t > slots;
+		base::list < float > world;
+		base::list < float > posed;
+		base::list < uint8_t > pixels;
+		render::video_writer writer;
+		render::trace_settings settings;
+		render::trace_camera camera;
+		render::trace_buffers buffers;
+		void* thread = nullptr;
+		volatile int32_t done = 0;
+		volatile int32_t stop = 0;
+		volatile int32_t rows = 0;
+		bool traced = false;
 
 	};
 
@@ -538,6 +579,28 @@ namespace models {
 		void model_turntable_capture ( );
 
 		bool model_render ( const wchar_t* path, const studio_request& request, base::writer& note );
+
+		bool render_task_begin ( render_task& task, const wchar_t* path, const studio_request& request, base::writer& note );
+
+		void render_task_prepare ( render_task& task );
+
+		bool render_task_frame ( render_task& task, base::writer& note );
+
+		bool render_task_end ( render_task& task, base::writer& note );
+
+		bool model_render_queue ( const wchar_t* op, const wchar_t* path, const studio_request& request, int32_t index, base::writer& note );
+
+		void advance_render_queue ( );
+
+		float draw_render_queue ( math::rect area, float y );
+
+		base::list < render_entry > model_render_entries;
+
+		render_task model_render_now;
+
+		render_task model_render_sync;
+
+		base::list < base::text > model_render_log;
 
 		bool model_write_passes ( const wchar_t* stem, const render::trace_buffers& buffers, base::writer& note );
 

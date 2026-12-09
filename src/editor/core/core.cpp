@@ -879,6 +879,27 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"renderqueue" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t part [ 32 ] = { };
+		double index = -1.0;
+		studio_request unused;
+		base::writer note;
+
+		line.next ( op, 32 );
+
+		if ( line.next ( part, 32 ) )
+			base::parse_real ( part, index );
+
+		model_render_queue ( op, nullptr, unused, static_cast < int32_t > ( index ), note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"simulate" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -3537,6 +3558,31 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		platform::remove_file ( jpeg_path.text ( ) );
 		platform::remove_file ( exr_path.text ( ) );
 		platform::remove_file ( depth_path.text ( ) );
+
+		studio_request queued = tiny;
+		base::writer queued_path;
+		base::writer cancelled_path;
+		base::list < uint8_t > queued_file;
+		studio_request none;
+
+		queued.passes = false;
+		queued.queue = true;
+		queued_path.add ( format_temp ).add ( L"/kiln_self_test_queue.png" );
+		cancelled_path.add ( format_temp ).add ( L"/kiln_self_test_cancel.mp4" );
+
+		bool queue_ok = model_render ( queued_path.text ( ), queued, render_note ) && model_render_entries.count ( ) == 1;
+
+		queue_ok = queue_ok && model_render_queue ( L"wait", nullptr, none, -1, render_note ) && disk::read_bytes_from_disk ( queued_path.text ( ), queued_file ) && queued_file.count ( ) > 8 && !model_render_now.active;
+		queued.frames = 40;
+		queued.width = 64;
+		queued.height = 64;
+		queued.samples = 64;
+		queue_ok = queue_ok && model_render ( cancelled_path.text ( ), queued, render_note );
+		advance_render_queue ( );
+		queue_ok = queue_ok && model_render_now.active && model_render_queue ( L"cancel", nullptr, none, -1, render_note ) && model_render_queue ( L"wait", nullptr, none, -1, render_note );
+		queue_ok = queue_ok && !model_render_log.empty ( ) && base::contains_folded ( model_render_log.back ( ).get ( ), L"cancelled" ) && !disk::read_bytes_from_disk ( cancelled_path.text ( ), queued_file );
+		platform::remove_file ( queued_path.text ( ) );
+		verify ( queue_ok, L"queued renders run on their own threads to finished files, and cancelling stops a long video without writing it" );
 
 		const wchar_t* pass_names [ 2 ] = { L"/kiln_self_test_normal.png", L"/kiln_self_test_albedo.png" };
 

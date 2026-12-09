@@ -1,0 +1,15 @@
+#pragma once
+
+#include "editor/core/core.h"
+
+namespace models {
+
+	constexpr int32_t render_queue_limit = 64;
+
+	constexpr int32_t render_log_limit = 12;
+
+	uint32_t render_task_worker ( void* argument );
+
+	void render_target_name ( const render_task& task, base::writer& out );
+
+}

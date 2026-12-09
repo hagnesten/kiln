@@ -1,0 +1,528 @@
+#include "editor/tools/render_queue/render_queue.h"
+#include "editor/tools/studio/studio.h"
+#include "editor/shared/disk/disk.h"
+#include "assets/anim/anim.h"
+#include "render/png/png.h"
+#include "render/video/video.h"
+#include "render/exr/exr.h"
+#include "render/jpeg/jpeg.h"
+#include "platform/threads/threads.h"
+#include "base/strings/strings.h"
+#include "base/math/math.h"
+
+uint32_t models::render_task_worker ( void* argument ) {
+
+	render_task& task = *static_cast < render_task* > ( argument );
+
+	task.traced = render::trace_image ( task.scene, task.settings, task.camera, task.buffers );
+	__atomic_store_n ( &task.done, 1, __ATOMIC_RELEASE );
+
+	return 0;
+
+}
+
+void models::render_target_name ( const render_task& task, base::writer& out ) {
+
+	if ( task.still || task.video ) {
+
+		out.add ( task.path.get ( ) );
+
+		return;
+
+	}
+
+	base::writer number;
+
+	number.number ( task.frame + 1 );
+	out.add ( task.path.get ( ) ).add ( L"\\frame_" );
+
+	for ( int32_t pad = number.size ( ); pad < 4; pad++ )
+		out.add ( L'0' );
+
+	out.add ( number.text ( ) ).add ( L".png" );
+
+}
+
+bool models::editor::render_task_begin ( render_task& task, const wchar_t* path, const studio_request& request, base::writer& note ) {
+
+	model_refresh_display ( );
+	task = render_task ( );
+
+	if ( model_display.vertices.empty ( ) || !path || !*path ) {
+
+		note.add ( L"Open a model and give a .png, .jpg, .exr, .mp4 or folder path." );
+
+		return false;
+
+	}
+
+	if ( request.width < 16 || request.height < 16 || request.width > studio_size_limit || request.height > studio_size_limit || request.samples < 1 || request.samples > studio_sample_limit || request.frames < 1 || request.frames > studio_frame_limit ) {
+
+		note.add ( L"Size must be 16 to 4096 pixels, samples 1 to 4096 and frames 1 to 1800." );
+
+		return false;
+
+	}
+
+	task.path = base::text ( path );
+	task.request = request;
+	task.video = base::ends_with_folded ( path, L".mp4" );
+	task.exr = base::ends_with_folded ( path, L".exr" );
+	task.jpeg = base::ends_with_folded ( path, L".jpg" ) || base::ends_with_folded ( path, L".jpeg" );
+	task.still = request.frames == 1 && ( base::ends_with_folded ( path, L".png" ) || task.exr || task.jpeg );
+
+	if ( task.video && ( ( request.width & 1 ) || ( request.height & 1 ) ) ) {
+
+		note.add ( L"Video sizes must be even." );
+
+		return false;
+
+	}
+
+	base::text name;
+	float fps = 30.0f;
+
+	task.clip = request.animate && model_current_clip ( name, task.clip_frames, fps, task.loops ) && task.clip_frames > 0;
+
+	if ( task.video && !render::video_begin ( task.writer, request.width, request.height, studio_fps ) ) {
+
+		note.add ( L"The video could not be started." );
+
+		return false;
+
+	}
+
+	task.sim_start = model_sim_frame;
+	task.active = true;
+
+	return true;
+
+}
+
+void models::editor::render_task_prepare ( render_task& task ) {
+
+	const studio_request& request = task.request;
+	int32_t f = task.frame;
+	const base::list < float >* source = nullptr;
+
+	if ( model_sim_frames > 0 && request.frames > 1 )
+		model_sim_frame = ( task.sim_start + f ) % model_sim_frames;
+
+	if ( task.clip ) {
+
+		int32_t frame = request.first_frame + f * base::max ( request.frame_step, 1 );
+
+		frame = task.loops ? frame % task.clip_frames : base::min ( frame, task.clip_frames - 1 );
+		model_frame_pose ( frame, task.world );
+		model_refresh_display ( );
+		assets::skin_vertices ( model_display, task.world, task.posed );
+		source = &task.posed;
+
+	} else if ( ( model_animating ( ) || model_ik_active ) && model_skinned.count ( ) == model_display.vertices.count ( ) * stage::mesh_vertex_floats )
+		source = &model_skinned;
+
+	if ( f == 0 )
+		model_trace_materials ( request, task.scene, task.slots );
+
+	model_trace_geometry ( source, task.slots, task.scene );
+	task.triangles = render::trace_triangle_count ( task.scene );
+	task.settings = render::trace_settings ( );
+	task.camera = render::trace_camera ( );
+
+	float turn = request.frames > 1 ? request.turn * static_cast < float > ( f ) / static_cast < float > ( request.frames ) : 0.0f;
+
+	model_trace_frame ( request, turn, task.scene, task.bounds, f > 0, task.settings, task.camera );
+	model_camera_at ( request, f, request.frames, task.camera );
+
+	if ( request.shutter > 0.0f && request.frames > 1 ) {
+
+		render::trace_settings later_settings;
+		render::trace_camera later;
+		float later_turn = request.turn * ( static_cast < float > ( f ) + request.shutter ) / static_cast < float > ( request.frames );
+		int32_t steps = 16;
+
+		model_trace_frame ( request, later_turn, task.scene, task.bounds, true, later_settings, later );
+		model_camera_at ( request, f * steps + static_cast < int32_t > ( request.shutter * steps + 0.5f ), ( request.frames - 1 ) * steps + 1, later );
+		task.camera.moving = true;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			task.camera.eye_end [ k ] = later.eye [ k ];
+			task.camera.target_end [ k ] = later.target [ k ];
+
+		}
+
+	}
+
+	task.camera.aperture = request.aperture;
+	task.camera.focus = request.focus_distance;
+	task.settings.region.low [ 0 ] = request.region [ 0 ];
+	task.settings.region.low [ 1 ] = request.region [ 1 ];
+	task.settings.region.high [ 0 ] = request.region [ 2 ];
+	task.settings.region.high [ 1 ] = request.region [ 3 ];
+	task.settings.adaptive = request.adaptive;
+	task.settings.fog_density = request.fog_density;
+	task.settings.fog_height = request.fog_height;
+
+	for ( int32_t k = 0; k < 3; k++ )
+		task.settings.fog_color [ k ] = request.fog_color [ k ];
+
+	model_scene_lights ( request, task.scene );
+	task.settings.seed = static_cast < uint64_t > ( f + 1 );
+	task.settings.stop = &task.stop;
+	task.settings.rows_done = &task.rows;
+	task.rows = 0;
+	task.done = 0;
+	task.traced = false;
+
+}
+
+bool models::editor::render_task_frame ( render_task& task, base::writer& note ) {
+
+	const studio_request& request = task.request;
+	const wchar_t* path = task.path.get ( );
+
+	if ( !task.traced ) {
+
+		note.add ( task.stop ? L"Render cancelled." : L"The render failed." );
+
+		return false;
+
+	}
+
+	render::tonemap_trace ( task.buffers, task.settings.exposure, task.pixels );
+
+	if ( request.passes && !task.video ) {
+
+		base::writer stem;
+		const wchar_t* dot = nullptr;
+
+		for ( const wchar_t* at = path; *at; at++ )
+			if ( *at == L'.' )
+				dot = at;
+
+		for ( const wchar_t* at = path; *at && ( task.still ? at != dot : true ); at++ )
+			stem.add ( *at );
+
+		if ( !task.still )
+			stem.add ( L"\\frame_" ).number ( task.frame + 1 );
+
+		if ( !model_write_passes ( stem.text ( ), task.buffers, note ) )
+			return false;
+
+	}
+
+	if ( task.video ) {
+
+		render::video_frame ( task.writer, task.pixels.data ( ) );
+
+		return true;
+
+	}
+
+	base::writer target;
+	base::writer native;
+	base::list < uint8_t > file;
+
+	render_target_name ( task, target );
+	disk::native_path ( target.text ( ), native );
+	disk::make_folders ( native.text ( ) );
+
+	if ( task.still && ( task.exr || task.jpeg ) ) {
+
+		if ( task.exr )
+			render::exr_bytes ( task.buffers.width, task.buffers.height, task.buffers.color.data ( ), task.settings.exposure, file );
+		else
+			render::jpeg_bytes ( task.pixels.data ( ), request.width, request.height, request.quality, file );
+
+		if ( !disk::write_bytes ( native.text ( ), file ) ) {
+
+			note.add ( L"Could not write " ).add ( native.text ( ) );
+
+			return false;
+
+		}
+
+		return true;
+
+	}
+
+	if ( !render::write_png ( native.text ( ), task.pixels.data ( ), request.width, request.height ) ) {
+
+		note.add ( L"Could not write " ).add ( native.text ( ) );
+
+		return false;
+
+	}
+
+	return true;
+
+}
+
+bool models::editor::render_task_end ( render_task& task, base::writer& note ) {
+
+	const studio_request& request = task.request;
+
+	model_sim_frame = task.sim_start;
+	task.active = false;
+
+	if ( task.clip ) {
+
+		model_anim_frame = -1;
+		model_skin_pending = true;
+
+	}
+
+	if ( task.video ) {
+
+		base::list < uint8_t > file;
+		base::writer native;
+
+		render::video_finish ( task.writer, file );
+		disk::native_path ( task.path.get ( ), native );
+		disk::make_folders ( native.text ( ) );
+
+		if ( !disk::write_bytes ( native.text ( ), file ) ) {
+
+			note.add ( L"Could not write " ).add ( native.text ( ) );
+
+			return false;
+
+		}
+
+	}
+
+	note.add ( L"Rendered " ).number ( request.frames ).add ( request.frames == 1 ? L" frame" : L" frames" ).add ( L" at " ).number ( request.width ).add ( L"\x00D7" ).number ( request.height ).add ( L", " ).number ( request.samples ).add ( L" samples, " ).number ( task.triangles ).add ( L" triangles, " ).number ( task.scene.materials.count ( ) ).add ( L" materials to " ).add ( task.path.get ( ) );
+	redraw ( 2 );
+
+	return true;
+
+}
+
+bool models::editor::model_render ( const wchar_t* path, const studio_request& request, base::writer& note ) {
+
+	if ( request.queue ) {
+
+		studio_request queued = request;
+
+		queued.queue = false;
+
+		return model_render_queue ( L"add", path, queued, -1, note );
+
+	}
+
+	render_task& task = model_render_sync;
+	bool ok = render_task_begin ( task, path, request, note );
+
+	for ( ; ok && task.frame < request.frames; task.frame++ ) {
+
+		render_task_prepare ( task );
+		task.traced = render::trace_image ( task.scene, task.settings, task.camera, task.buffers );
+		ok = render_task_frame ( task, note );
+
+	}
+
+	if ( ok )
+		ok = render_task_end ( task, note );
+	else
+		model_sim_frame = task.sim_start;
+
+	task = render_task ( );
+
+	return ok;
+
+}
+
+bool models::editor::model_render_queue ( const wchar_t* op, const wchar_t* path, const studio_request& request, int32_t index, base::writer& note ) {
+
+	const wchar_t* verb = op && *op ? op : L"list";
+
+	if ( base::same_text ( verb, L"add" ) ) {
+
+		if ( !path || !*path ) {
+
+			note.add ( L"Give the file or folder to render into." );
+
+			return false;
+
+		}
+
+		if ( model_render_entries.count ( ) >= render_queue_limit ) {
+
+			note.add ( L"The queue is full." );
+
+			return false;
+
+		}
+
+		render_entry& entry = model_render_entries.emplace ( );
+
+		entry.path = base::text ( path );
+		entry.request = request;
+		note.add ( L"Queued " ).add ( path ).add ( L" as job " ).number ( model_render_entries.count ( ) ).add ( model_render_now.active ? L"; it starts when the current render ends." : L"; it starts now and runs while you keep working." );
+		redraw ( 2 );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( verb, L"cancel" ) ) {
+
+		if ( !model_render_now.active ) {
+
+			note.add ( L"Nothing is rendering." );
+
+			return false;
+
+		}
+
+		model_render_now.stop = 1;
+		note.add ( L"Cancelling " ).add ( model_render_now.path.get ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( verb, L"clear" ) ) {
+
+		int32_t dropped = model_render_entries.count ( );
+
+		model_render_entries.clear ( );
+
+		if ( model_render_now.active )
+			model_render_now.stop = 1;
+
+		note.add ( L"Cleared " ).number ( dropped ).add ( dropped == 1 ? L" waiting job" : L" waiting jobs" ).add ( model_render_now.active ? L" and cancelled the running one." : L"." );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( verb, L"remove" ) ) {
+
+		if ( index < 0 || index >= model_render_entries.count ( ) ) {
+
+			note.add ( L"Give the waiting job's index, from 0." );
+
+			return false;
+
+		}
+
+		model_render_entries.remove_at ( static_cast < size_t > ( index ) );
+		note.add ( L"Removed waiting job " ).number ( index );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( verb, L"wait" ) ) {
+
+		while ( model_render_now.active || !model_render_entries.empty ( ) )
+			advance_render_queue ( );
+
+		note.add ( L"The queue is empty." );
+
+		for ( const base::text& line : model_render_log )
+			note.add ( L"\n" ).add ( line.get ( ) );
+
+		return true;
+
+	}
+
+	if ( model_render_now.active ) {
+
+		int32_t rows = base::min ( static_cast < int32_t > ( model_render_now.rows ), model_render_now.request.height );
+
+		note.add ( L"Rendering " ).add ( model_render_now.path.get ( ) ).add ( L": frame " ).number ( model_render_now.frame + 1 ).add ( L" of " ).number ( model_render_now.request.frames ).add ( L", " ).number ( rows * 100 / base::max ( model_render_now.request.height, 1 ) ).add ( L"%" );
+
+	} else
+		note.add ( L"Nothing is rendering." );
+
+	for ( int32_t i = 0; i < model_render_entries.count ( ); i++ )
+		note.add ( L"\nWaiting " ).number ( i ).add ( L": " ).add ( model_render_entries [ static_cast < size_t > ( i ) ].path.get ( ) );
+
+	for ( const base::text& line : model_render_log )
+		note.add ( L"\nDone: " ).add ( line.get ( ) );
+
+	return true;
+
+}
+
+void models::editor::advance_render_queue ( ) {
+
+	render_task& task = model_render_now;
+
+	if ( task.active && ( task.thread || task.done ) ) {
+
+		if ( !__atomic_load_n ( &task.done, __ATOMIC_ACQUIRE ) ) {
+
+			redraw ( 2 );
+
+			return;
+
+		}
+
+		if ( task.thread )
+			platform::join_threads ( &task.thread, 1 );
+
+		task.thread = nullptr;
+		task.done = 0;
+
+		base::writer note;
+		bool ok = render_task_frame ( task, note );
+
+		task.frame++;
+
+		if ( !ok || task.frame >= task.request.frames ) {
+
+			if ( ok )
+				render_task_end ( task, note );
+			else
+				model_sim_frame = task.sim_start;
+
+			if ( model_render_log.count ( ) >= render_log_limit )
+				model_render_log.remove_at ( 0 );
+
+			model_render_log.push ( base::text ( note.text ( ) ) );
+			model_save_note = base::text ( note.text ( ) );
+			task = render_task ( );
+
+		}
+
+		redraw ( 2 );
+
+		return;
+
+	}
+
+	if ( !task.active ) {
+
+		if ( model_render_entries.empty ( ) )
+			return;
+
+		render_entry entry = model_render_entries [ 0 ];
+		base::writer note;
+
+		model_render_entries.remove_at ( 0 );
+
+		if ( !render_task_begin ( task, entry.path.get ( ), entry.request, note ) ) {
+
+			model_render_log.push ( base::text ( note.text ( ) ) );
+			model_save_note = base::text ( note.text ( ) );
+			task = render_task ( );
+
+			return;
+
+		}
+
+	}
+
+	render_task_prepare ( task );
+	task.thread = platform::start_thread ( render_task_worker, &task );
+
+	if ( !task.thread )
+		render_task_worker ( &task );
+
+	redraw ( 2 );
+
+}
