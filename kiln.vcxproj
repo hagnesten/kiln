@@ -101,6 +101,7 @@
     <ClCompile Include="src\assets\particles\particles.cpp" />
     <ClCompile Include="src\assets\phys_edit\phys_edit.cpp" />
     <ClCompile Include="src\assets\phys_mesh\phys_mesh.cpp" />
+    <ClCompile Include="src\assets\ply_io\ply_io.cpp" />
     <ClCompile Include="src\assets\poly_bevel\poly_bevel.cpp" />
     <ClCompile Include="src\assets\poly_loops\poly_loops.cpp" />
     <ClCompile Include="src\assets\quad_remesh\quad_remesh.cpp" />
@@ -117,6 +118,7 @@
     <ClCompile Include="src\assets\skeleton_edit\skeleton_edit.cpp" />
     <ClCompile Include="src\assets\smd_io\smd_io.cpp" />
     <ClCompile Include="src\assets\source2\source2.cpp" />
+    <ClCompile Include="src\assets\stl_io\stl_io.cpp" />
     <ClCompile Include="src\assets\subdivide\subdivide.cpp" />
     <ClCompile Include="src\assets\surface_nets\surface_nets.cpp" />
     <ClCompile Include="src\assets\tests\tests.cpp" />
@@ -439,6 +441,7 @@
     <ClInclude Include="src\assets\particles\particles.h" />
     <ClInclude Include="src\assets\phys_edit\phys_edit.h" />
     <ClInclude Include="src\assets\phys_mesh\phys_mesh.h" />
+    <ClInclude Include="src\assets\ply_io\ply_io.h" />
     <ClInclude Include="src\assets\poly_bevel\poly_bevel.h" />
     <ClInclude Include="src\assets\poly_loops\poly_loops.h" />
     <ClInclude Include="src\assets\quad_remesh\quad_remesh.h" />
@@ -455,6 +458,7 @@
     <ClInclude Include="src\assets\skeleton_edit\skeleton_edit.h" />
     <ClInclude Include="src\assets\smd_io\smd_io.h" />
     <ClInclude Include="src\assets\source2\source2.h" />
+    <ClInclude Include="src\assets\stl_io\stl_io.h" />
     <ClInclude Include="src\assets\subdivide\subdivide.h" />
     <ClInclude Include="src\assets\surface_nets\surface_nets.h" />
     <ClInclude Include="src\assets\tests\tests.h" />

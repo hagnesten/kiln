@@ -13,6 +13,8 @@
 #include "assets/modifiers/generate/generate.h"
 #include "assets/modifiers/reshape/reshape.h"
 #include "assets/modifiers/bevel/bevel.h"
+#include "assets/stl_io/stl_io.h"
+#include "editor/tools/importer/importer.h"
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
@@ -3087,6 +3089,43 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		model_scene_node ( L"remove", L"stacked", nullptr, stack_note );
 		verify ( stack_ok, L"an object's modifier stack evaluates live, turns off, applies into its geometry and reports modifiers it had to skip" );
+
+		base::writer format_note;
+		bool formats = model_new_empty ( L"box", 16.0f, L"models/kiln/self_test_formats.vmdl", nullptr, format_note );
+		wchar_t format_temp [ 400 ] = { };
+
+		platform::environment ( L"TEMP", format_temp, 380 );
+
+		if ( !format_temp [ 0 ] )
+			base::copy_text ( L"/tmp", format_temp, 400 );
+
+		for ( int32_t f = 0; formats && f < 2; f++ ) {
+
+			base::writer format_path;
+			assets::import_mesh read_back;
+			base::text format_problem;
+			base::list < uint32_t > lod;
+
+			format_path.add ( format_temp ).add ( f ? L"/kiln_self_test.ply" : L"/kiln_self_test.stl" );
+			formats = model_export_file ( format_path.text ( ), format_note ) && read_import_file ( format_path.text ( ), read_back, format_problem ) && read_back.triangles.count ( ) == assets::lod_triangles ( model_mesh, lod ) * 3;
+
+			float low [ 3 ] = { 1e9f, 1e9f, 1e9f };
+			float high [ 3 ] = { -1e9f, -1e9f, -1e9f };
+
+			for ( int32_t v = 0; v + 2 < read_back.positions.count ( ); v += 3 )
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					low [ k ] = base::min ( low [ k ], read_back.positions [ static_cast < size_t > ( v + k ) ] );
+					high [ k ] = base::max ( high [ k ], read_back.positions [ static_cast < size_t > ( v + k ) ] );
+
+				}
+
+			formats = formats && math::abs ( high [ 2 ] - low [ 2 ] - 16.0f ) < 0.01f && math::abs ( high [ 0 ] - low [ 0 ] - 16.0f ) < 0.01f;
+			platform::remove_file ( format_path.text ( ) );
+
+		}
+
+		verify ( formats, L"a model written as STL and PLY reads back with the same triangles and size" );
 
 		shell::finder_entry found;
 		base::list < shell::finder_input > inputs;

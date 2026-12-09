@@ -2,6 +2,8 @@
 #include "editor/tools/skeleton/skeleton.h"
 #include "assets/skeleton_edit/skeleton_edit.h"
 #include "assets/mesh_edit/mesh_edit.h"
+#include "assets/stl_io/stl_io.h"
+#include "assets/ply_io/ply_io.h"
 #include "base/files/files.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -110,7 +112,35 @@ bool models::read_import_file ( const wchar_t* path, assets::import_mesh& out, b
 
 	}
 
-	problem = base::text ( L"use a .glb, .obj, .smd or .dmx file" );
+	if ( base::ends_with_folded ( path, L".stl" ) ) {
+
+		if ( !assets::read_stl ( data, size, out ) ) {
+
+			problem = base::text ( L"not a readable .stl with triangles" );
+
+			return false;
+
+		}
+
+		return true;
+
+	}
+
+	if ( base::ends_with_folded ( path, L".ply" ) ) {
+
+		if ( !assets::read_ply ( data, size, out ) ) {
+
+			problem = base::text ( L"not a readable .ply with faces" );
+
+			return false;
+
+		}
+
+		return true;
+
+	}
+
+	problem = base::text ( L"use a .glb, .fbx, .obj, .smd, .dmx, .stl or .ply file" );
 
 	return false;
 

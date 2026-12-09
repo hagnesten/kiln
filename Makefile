@@ -92,6 +92,7 @@ SOURCES = \
 	src/assets/particles/particles.cpp \
 	src/assets/phys_edit/phys_edit.cpp \
 	src/assets/phys_mesh/phys_mesh.cpp \
+	src/assets/ply_io/ply_io.cpp \
 	src/assets/poly_bevel/poly_bevel.cpp \
 	src/assets/poly_loops/poly_loops.cpp \
 	src/assets/quad_remesh/quad_remesh.cpp \
@@ -108,6 +109,7 @@ SOURCES = \
 	src/assets/skeleton_edit/skeleton_edit.cpp \
 	src/assets/smd_io/smd_io.cpp \
 	src/assets/source2/source2.cpp \
+	src/assets/stl_io/stl_io.cpp \
 	src/assets/subdivide/subdivide.cpp \
 	src/assets/surface_nets/surface_nets.cpp \
 	src/assets/tests/tests.cpp \
@@ -430,6 +432,7 @@ HEADERS = \
 	src/assets/particles/particles.h \
 	src/assets/phys_edit/phys_edit.h \
 	src/assets/phys_mesh/phys_mesh.h \
+	src/assets/ply_io/ply_io.h \
 	src/assets/poly_bevel/poly_bevel.h \
 	src/assets/poly_loops/poly_loops.h \
 	src/assets/quad_remesh/quad_remesh.h \
@@ -446,6 +449,7 @@ HEADERS = \
 	src/assets/skeleton_edit/skeleton_edit.h \
 	src/assets/smd_io/smd_io.h \
 	src/assets/source2/source2.h \
+	src/assets/stl_io/stl_io.h \
 	src/assets/subdivide/subdivide.h \
 	src/assets/surface_nets/surface_nets.h \
 	src/assets/tests/tests.h \

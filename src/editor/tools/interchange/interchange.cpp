@@ -2,6 +2,8 @@
 #include "editor/tools/gltf_io/gltf_io.h"
 #include "assets/dmx_model/dmx_model.h"
 #include "assets/fbx_io/fbx_io.h"
+#include "assets/stl_io/stl_io.h"
+#include "assets/ply_io/ply_io.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 #include "base/files/files.h"
@@ -84,12 +86,37 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 	bool smd = path && base::ends_with_folded ( path, L".smd" );
 	bool dmx = path && base::ends_with_folded ( path, L".dmx" );
 	bool fbx = path && base::ends_with_folded ( path, L".fbx" );
+	bool stl = path && base::ends_with_folded ( path, L".stl" );
+	bool ply = path && base::ends_with_folded ( path, L".ply" );
 
-	if ( model_mesh.vertices.empty ( ) || ( !obj && !smd && !dmx && !fbx ) ) {
+	if ( model_mesh.vertices.empty ( ) || ( !obj && !smd && !dmx && !fbx && !stl && !ply ) ) {
 
-		note.add ( L"Open a model and give a .glb, .fbx, .obj, .smd or .dmx path." );
+		note.add ( L"Open a model and give a .glb, .fbx, .obj, .smd, .dmx, .stl or .ply path." );
 
 		return false;
+
+	}
+
+	if ( stl || ply ) {
+
+		base::list < uint8_t > bytes;
+
+		if ( stl )
+			assets::write_stl ( model_mesh, bytes );
+		else
+			assets::write_ply ( model_mesh, bytes );
+
+		if ( !files::write ( path, reinterpret_cast < const char* > ( bytes.data ( ) ), bytes.count ( ) ) ) {
+
+			note.add ( L"Could not write " ).add ( path ).add ( L". Check that the folder exists." );
+
+			return false;
+
+		}
+
+		note.add ( L"Exported " ).add ( path ).add ( stl ? L" as binary STL, z up: " : L" as binary PLY, y up: " ).number ( lod_corner_count ( model_mesh ) / 3 ).add ( L" triangles" );
+
+		return true;
 
 	}
 
