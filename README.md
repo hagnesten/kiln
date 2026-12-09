@@ -27,6 +27,15 @@ Ctrl+K, F3 or the search box in the title bar opens the command finder. Describe
 
 ![The command finder with the Scene light form](docs/media/kiln-finder.png)
 
+Inputs take the shape their description gives them, so nothing has to be typed from memory:
+
+- **Choices** such as "vertex, edge or face" become chips, with the default already lit.
+- **Yes or no** inputs become two chips.
+- **Numbers** show their default and change when dragged sideways; clicking one types a value.
+- **Colours** ("r g b") get a swatch that opens a shade square and a hue bar.
+
+![A colour input with its picker open](docs/media/kiln-form.png)
+
 Under the title bar, each workspace has its own menus (Model has File, Edit, View, Add, Select, Mesh, UV and Help), and every item shows its shortcut. Hovering an item explains what it does. An item that needs inputs, such as Render (F12) or Save project (Ctrl+S), opens its form in the finder with the inputs it already knows filled in.
 
 F1, or Help > Keyboard shortcuts, opens the shortcuts tab: every action with its menu and up to two shortcuts, searchable by name, menu or key. Click a shortcut and press new keys to rebind it. Backspace removes it, and a shortcut taken from another action is cleared there. Rebound keys are saved in `%APPDATA%\Kiln\keys.txt`.
