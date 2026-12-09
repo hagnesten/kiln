@@ -65,8 +65,7 @@ float models::editor::draw_generator_panel ( math::rect area, float y, int32_t o
 
 	}
 
-	c.paragraph ( generator_infos [ current ].about, render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_FAINT ) );
-	y += 34.0f;
+	y += c.paragraph ( generator_infos [ current ].about, render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_FAINT ) ) + 8.0f;
 	c.text ( current == static_cast < int32_t > ( generator_kind::TEXT ) ? L"text" : L"control empties, comma separated", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_SOFT ) );
 
 	if ( text_field ( make_id ( "model_generator_source" ), model_generator_source, math::rect ( left, y + 12.0f, right - left, scene_field_height ), current == static_cast < int32_t > ( generator_kind::TEXT ) ? L"Type the lettering" : L"Empty for built-in points", 0, render::font::SMALL ) )

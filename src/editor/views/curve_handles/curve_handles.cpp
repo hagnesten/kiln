@@ -22,6 +22,12 @@ int32_t models::generator_stride ( const scene_generator& generator, int32_t cou
 
 }
 
+bool models::curve_is_bezier ( const scene_object& item ) {
+
+	return item.generator.kind == generator_kind::CURVE && item.generator.values [ 4 ] > 1.5f && item.generator.points.count ( ) % 9 == 0 && item.generator.points.count ( ) >= 18;
+
+}
+
 int32_t models::editor::curve_handle_object ( ) {
 
 	if ( model_scene_pick.kind != scene_kind::OBJECT || model_scene_pick.index < 0 || model_scene_pick.index >= model_objects.count ( ) || model_tex_on || model_pencil_on )
@@ -101,13 +107,16 @@ void models::editor::draw_curve_handles ( math::rect view ) {
 
 		}
 
-		if ( had && item.generator.kind != generator_kind::METABALL )
-			c.line ( previous, at, 1.0f, ink ( tone::ACCENT ).fade ( 0.6f ) );
+		bool bezier = curve_is_bezier ( item );
+		bool anchor = !bezier || h % 3 == 1;
+
+		if ( had && item.generator.kind != generator_kind::METABALL && ( !bezier || h % 3 != 0 ) )
+			c.line ( previous, at, 1.0f, bezier ? ink ( tone::INK_SOFT ) : ink ( tone::ACCENT ).fade ( 0.6f ) );
 
 		bool hot = model_handle_drag == h || ( model_handle_drag < 0 && math::abs ( mouse.x - at.x ) < curve_handle_grab && math::abs ( mouse.y - at.y ) < curve_handle_grab );
-		float size = hot ? curve_handle_size + 2.0f : curve_handle_size;
+		float size = ( hot ? curve_handle_size + 2.0f : curve_handle_size ) * ( anchor ? 1.0f : 0.7f );
 
-		c.fill ( math::rect ( at.x - size, at.y - size, size * 2.0f, size * 2.0f ), 2.0f, hot ? ink ( tone::ACCENT ) : ink ( tone::INK ) );
+		c.fill ( math::rect ( at.x - size, at.y - size, size * 2.0f, size * 2.0f ), anchor ? 2.0f : size, hot ? ink ( tone::ACCENT ) : anchor ? ink ( tone::INK ) : ink ( tone::INK_SOFT ) );
 		c.outline ( math::rect ( at.x - size, at.y - size, size * 2.0f, size * 2.0f ), 2.0f, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::BASE ) );
 		previous = at;
 		had = true;
@@ -214,8 +223,22 @@ bool models::editor::curve_handle_input ( math::rect view, uint64_t viewport_id 
 
 	matrix_point ( inverse, hit, local );
 
-	for ( int32_t k = 0; k < 3; k++ )
+	bool carry = curve_is_bezier ( item ) && model_handle_drag % 3 == 1;
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		float shift = local [ k ] - item.generator.points [ static_cast < size_t > ( model_handle_drag * stride + k ) ];
+
 		item.generator.points [ static_cast < size_t > ( model_handle_drag * stride + k ) ] = local [ k ];
+
+		if ( carry ) {
+
+			item.generator.points [ static_cast < size_t > ( ( model_handle_drag - 1 ) * stride + k ) ] += shift;
+			item.generator.points [ static_cast < size_t > ( ( model_handle_drag + 1 ) * stride + k ) ] += shift;
+
+		}
+
+	}
 
 	model_object_caches.clear ( );
 	model_scene_revision++;
