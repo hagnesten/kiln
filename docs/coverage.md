@@ -34,7 +34,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Edit tools (spin, slide, dissolve, collapse, rip, poke, connect, marks, weights, select tools) | Done | Mesh and Select menus, `model_geometry`, `model_select`, `model_edge_weights` |
 | Numeric input | Done | Fields in every panel, Adjust Last Operation |
 | Curves, NURBS surfaces, text, metaballs | Done | Add menu, `model_generate`; points drag in the viewport |
-| Bezier tangent handles | Missing | Curves pass through their points |
+| Bezier curves with tangent handles | Done | Add menu, `model_generate` op bezier; handles drag in the viewport |
 | Lattices | Done | Lattice modifier |
 | Geometry nodes | Partial: no attribute fields | Inspector button, `model_geometry_nodes` |
 

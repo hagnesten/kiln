@@ -103,7 +103,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Coverage | [docs/coverage.md](docs/coverage.md) lists every Blender feature Kiln aims to match, whether it is done or partial, and where to find it. |
 | Finding your way | Find a command (Ctrl+K, F3 or the title-bar search) with workspace suggestions, recent and pinned commands and a form for every input; a skippable first-run tour; Adjust Last Operation; a searchable shortcuts tab where any shortcut can be changed. See [docs/learning](docs/learning/README.md). |
 | Live modifiers on the model | Pick the mesh in the outline and the inspector shows the model's own modifier stack: mirror, array, solidify, bevel, subdivision, decimate, remesh, displace, smooth, weld, screw, skin, wireframe and triangulate run live on its first level of detail in the viewport and in renders, while the mesh you edit stays as it is. Each can be turned off or removed; Mesh menu entries add the common ones. Saved with the project and undoable; `model_mesh_modifiers`. |
-| Control point handles | Picking a curve, NURBS surface or metaball shows its control points as handles in the viewport, joined in order; drag one and the shape follows, moving in the plane facing you. Each drag is one undo step. `model_generate` op point moves a point to exact coordinates. |
+| Control point handles | Picking a curve, NURBS surface or metaball shows its control points as handles in the viewport, joined in order; drag one and the shape follows, moving in the plane facing you. Add > Bezier curve (`model_generate` op bezier, or curve mode 2) gives each point of a curve two round tangent handles that bend it on either side; dragging the point carries its handles along. Each drag is one undo step. `model_generate` op point moves a point to exact coordinates. |
 | Geometry nodes | A picked scene object's Geometry nodes button (or Add > Geometry nodes) opens a node graph that builds its mesh before its modifiers: object, grid, cube and sphere sources; transform, join, subdivide, smooth, solidify, wireframe, noise and merge; scatter for random points on a surface and instance for a shape on every point, standing along its normal. Scatter, rocky and beads examples load from the side column, and Apply to the mesh bakes the result. Saved with the project; `model_geometry_nodes`. |
 | Object motion blur | With the render panel's shutter above 0 and more than one frame, moving scene objects blur along their path: each frame traces twelve moments across the shutter, sharing its samples, and blends them, on top of the camera's own motion blur. |
 | HDRI environment | The render panel's environment row (or Render > Light renders with an .hdr environment, `model_environment`) loads an equirectangular Radiance .hdr: it lights the model from every direction, shows behind it where rays miss, tints the floor, and turns, brightens, hides behind the model or keeps the studio lights on request. Background renders keep their own copy, and the project remembers it. |
@@ -159,6 +159,8 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 ![The model with a live array and wireframe, its stack in the inspector](docs/media/kiln-model-modifiers.png)
 
 ![A curve's control point dragged upward, the tube following it](docs/media/kiln-curve-handles.png)
+
+![A Bezier curve with a tangent handle pulled down, bending the tube](docs/media/kiln-bezier-handles.png)
 
 ![Geometry nodes: spheres scattered over the text, joined back onto it](docs/media/kiln-geometry-nodes.png)
 
