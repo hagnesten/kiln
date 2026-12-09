@@ -82,7 +82,15 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"add_bone", "model_add_bone", nullptr, L"Add a bone", { }, { } },
 	{ L"new_clip", "model_new_clip", nullptr, L"New clip", { }, { } },
 	{ L"ragdoll", "model_ragdoll", nullptr, L"Simulate the ragdoll", { }, { } },
-	{ L"unwrap", "model_uv", nullptr, L"Unwrap UVs", { 'U', false, false, false }, { } }
+	{ L"unwrap", "model_uv", nullptr, L"Unwrap UVs", { 'U', false, false, false }, { } },
+	{ L"add_empty", "model_scene_node", L"op=empty", L"Add an empty", { 'E', false, true, false }, { } },
+	{ L"duplicate_item", "model_scene_node", L"op=duplicate;name=@picked", L"Duplicate the picked item", { 'D', false, true, false }, { } },
+	{ L"instance_item", "model_scene_node", L"op=instance;name=@picked", L"Instance the picked object", { 'D', false, false, true }, { } },
+	{ L"separate", "model_scene_node", L"op=separate", L"Separate the picked faces", { 'P', false, false, false }, { } },
+	{ L"join_object", "model_scene_node", L"op=join;name=@picked;value=0 0", L"Join the picked object", { 'J', true, false, false }, { } },
+	{ L"look_through", "model_scene_node", L"op=look;name=@picked", L"Look through the picked camera", { keys::NUMPAD0, false, false, false }, { } },
+	{ L"hide_item", "model_scene_node", L"op=hide;name=@picked", L"Hide the picked item", { 'H', false, false, false }, { } },
+	{ L"scene_list", "model_scene_node", L"op=list", L"List the scene", { }, { } }
 };
 
 int32_t shell::find_key_action ( const wchar_t* id ) {
@@ -116,10 +124,10 @@ bool shell::chord_matches ( const key_chord& chord, uint32_t code, bool control,
 
 const wchar_t* shell::key_name ( uint32_t code ) {
 
-	const uint32_t codes [ 22 ] = { keys::F1, keys::F2, keys::F3, keys::F4, keys::F5, keys::F6, keys::F7, keys::F8, keys::F9, keys::F10, keys::F11, keys::F12, keys::DELETE_KEY, keys::ESCAPE, keys::TAB, keys::SPACE, keys::RETURN, keys::BACK, keys::OEM_PLUS, keys::OEM_MINUS, keys::HOME, keys::END };
-	const wchar_t* names [ 22 ] = { L"F1", L"F2", L"F3", L"F4", L"F5", L"F6", L"F7", L"F8", L"F9", L"F10", L"F11", L"F12", L"Delete", L"Esc", L"Tab", L"Space", L"Enter", L"Backspace", L"+", L"-", L"Home", L"End" };
+	const uint32_t codes [ 32 ] = { keys::F1, keys::F2, keys::F3, keys::F4, keys::F5, keys::F6, keys::F7, keys::F8, keys::F9, keys::F10, keys::F11, keys::F12, keys::DELETE_KEY, keys::ESCAPE, keys::TAB, keys::SPACE, keys::RETURN, keys::BACK, keys::OEM_PLUS, keys::OEM_MINUS, keys::HOME, keys::END, keys::NUMPAD0, keys::NUMPAD0 + 1, keys::NUMPAD0 + 2, keys::NUMPAD0 + 3, keys::NUMPAD0 + 4, keys::NUMPAD0 + 5, keys::NUMPAD0 + 6, keys::NUMPAD0 + 7, keys::NUMPAD0 + 8, keys::NUMPAD9 };
+	const wchar_t* names [ 32 ] = { L"F1", L"F2", L"F3", L"F4", L"F5", L"F6", L"F7", L"F8", L"F9", L"F10", L"F11", L"F12", L"Delete", L"Esc", L"Tab", L"Space", L"Enter", L"Backspace", L"+", L"-", L"Home", L"End", L"Numpad 0", L"Numpad 1", L"Numpad 2", L"Numpad 3", L"Numpad 4", L"Numpad 5", L"Numpad 6", L"Numpad 7", L"Numpad 8", L"Numpad 9" };
 
-	for ( int32_t i = 0; i < 22; i++ )
+	for ( int32_t i = 0; i < 32; i++ )
 		if ( codes [ i ] == code )
 			return names [ i ];
 

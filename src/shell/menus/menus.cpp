@@ -10,7 +10,7 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"File", L"new_template,new_box,new_sphere,new_cylinder,new_plane,new_cone,new_torus,-,open_file,import_new,project_open,open_archive,-,project_save,save_vmdl,export_file,export_vpk,@model_export_gltf,@model_export_vmdl" },
 	{ L"Edit", L"undo,redo,@model_history,-,@model_set,@model_autosave,@model_ab,@model_diff" },
 	{ L"View", L"view_lit,view_clay,view_wire,view_albedo,view_normals,view_uv,-,grid,bones,hitboxes,physics,-,@model_camera,@model_onion,-,theme,fullscreen" },
-	{ L"Add", L"scene_object,scene_light,scene_camera,material,-,@model_import_mesh,@model_companion" },
+	{ L"Add", L"scene_object,scene_light,scene_camera,add_empty,material,-,@model_import_mesh,@model_companion" },
 	{ L"Select", L"select_vertex,select_edge,select_face,-,select_clear,select_grow,select_loop,select_ring,@model_select" },
 	{ L"Mesh", L"gizmo_move,gizmo_rotate,gizmo_scale,gizmo_off,@model_transform_selection,-,extrude,inset,bevel,loopcut,knife,bridge,fill,split,merge,-,flip,normals,delete,-,subdivide,remesh,decimate,boolean,@model_quad_remesh,@model_shrinkwrap,@model_transform_mesh" },
 	{ L"UV", L"unwrap,bake,@model_paint" },
@@ -21,12 +21,13 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"Physics", L"@model_hull,@model_physics_mesh,@model_transform_physics,-,@model_joints,@model_joint,ragdoll" },
 	{ L"Render", L"render,turntable,-,scene_camera,scene_light,material" },
 	{ L"Ship", L"checks,@model_verify,-,save_vmdl,export_vpk,export_file,@model_export_gltf,@model_export_vmdl" },
-	{ L"Help", L"finder,shortcuts,tour" }
+	{ L"Help", L"finder,shortcuts,tour" },
+	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list" }
 };
 
 const wchar_t* const shell::workspace_menus [ 8 ] = {
-	L"File,Edit,View,Add,Render,Help",
-	L"File,Edit,View,Add,Select,Mesh,UV,Help",
+	L"File,Edit,View,Add,Object,Render,Help",
+	L"File,Edit,View,Add,Object,Select,Mesh,UV,Help",
 	L"File,Edit,View,Sculpt,Help",
 	L"File,Edit,View,Weights,Help",
 	L"File,Edit,View,Rig,Help",

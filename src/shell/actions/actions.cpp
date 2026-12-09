@@ -192,6 +192,31 @@ void shell::app::run_action ( int32_t action ) {
 
 	split_action_args ( item.args, names, values );
 
+	models::editor* editor = static_cast < models::editor* > ( tool );
+	base::writer known;
+
+	for ( int32_t k = 0; k < values.count ( ); k++ ) {
+
+		if ( !base::same_text ( values [ static_cast < size_t > ( k ) ].get ( ), L"@picked" ) )
+			continue;
+
+		const wchar_t* picked = editor->scene_name_of ( editor->model_scene_pick );
+
+		values [ static_cast < size_t > ( k ) ] = base::text ( picked ? picked : L"" );
+
+		if ( !picked || !*picked ) {
+
+			names.remove_at ( static_cast < size_t > ( k ) );
+			values.remove_at ( static_cast < size_t > ( k ) );
+			k--;
+
+		}
+
+	}
+
+	for ( int32_t k = 0; k < names.count ( ); k++ )
+		known.add ( k ? L";" : L"" ).add ( names [ static_cast < size_t > ( k ) ].get ( ) ).add ( L"=" ).add ( values [ static_cast < size_t > ( k ) ].get ( ) );
+
 	for ( const finder_input& input : finder.entries [ static_cast < size_t > ( entry ) ].inputs ) {
 
 		bool given = false;
@@ -203,9 +228,14 @@ void shell::app::run_action ( int32_t action ) {
 
 	}
 
-	if ( !complete ) {
+	bool named = false;
 
-		open_finder_at ( entry, item.args );
+	for ( const base::text& name : names )
+		named = named || base::same_text ( name.get ( ), L"name" );
+
+	if ( !complete || ( item.tool && base::same_text ( item.tool, "model_scene_node" ) && !named && !base::same_text ( values.empty ( ) ? L"" : values [ 0 ].get ( ), L"list" ) ) ) {
+
+		open_finder_at ( entry, known.text ( ) );
 
 		return;
 

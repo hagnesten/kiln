@@ -472,6 +472,18 @@ bool models::editor::model_scene_node ( const wchar_t* op, const wchar_t* name, 
 
 	if ( base::same_text ( verb, L"duplicate" ) || base::same_text ( verb, L"instance" ) ) {
 
+		base::writer fresh;
+
+		for ( int32_t n = 1; ( !value || !*value ) && n < 1000; n++ ) {
+
+			fresh.clear ( );
+			fresh.add ( name ).add ( L"_" ).number ( n );
+
+			if ( scene_find ( fresh.text ( ) ).kind == scene_kind::NONE )
+				value = fresh.text ( );
+
+		}
+
 		if ( !value || !*value || scene_find ( value ).kind != scene_kind::NONE || ( ref.kind != scene_kind::OBJECT && ref.kind != scene_kind::EMPTY ) ) {
 
 			note.add ( L"Duplicates need an object or empty and a new, unused name." );
