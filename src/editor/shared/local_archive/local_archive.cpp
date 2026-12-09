@@ -55,6 +55,9 @@ int32_t services::local_archive::picked ( ) const {
 
 bool services::local_archive::read_bytes ( const wchar_t* path, base::list < uint8_t >& out ) {
 
+	if ( edits && path && edits->edited_model ( path, out ) )
+		return true;
+
 	return extract ( find ( path ), out );
 
 }

@@ -110,6 +110,9 @@ bool shell::harness_mode ( ) {
 
 	}
 
+	if ( command_argument ( L"--archive" ) )
+		runner->open_archive ( command_argument ( L"--archive" ) );
+
 	bool handled = runner->tool->harness ( );
 
 	runner->shutdown ( );

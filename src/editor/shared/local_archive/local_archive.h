@@ -28,6 +28,7 @@ namespace services {
 		platform::mapping map;
 		assets::asset_archive files;
 		bool ready = false;
+		model_editing* edits = nullptr;
 
 	};
 
