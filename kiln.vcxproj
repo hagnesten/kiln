@@ -46,6 +46,7 @@
     <ClCompile Include="src\assets\editable_doc\editable_doc.cpp" />
     <ClCompile Include="src\assets\etc\etc.cpp" />
     <ClCompile Include="src\assets\exr\exr.cpp" />
+    <ClCompile Include="src\assets\fbx_io\fbx_io.cpp" />
     <ClCompile Include="src\assets\gltf\gltf.cpp" />
     <ClCompile Include="src\assets\gltf_anim\gltf_anim.cpp" />
     <ClCompile Include="src\assets\gltf_read\gltf_read.cpp" />
@@ -153,6 +154,7 @@
     <ClCompile Include="src\editor\harness\dump_model\dump_model.cpp" />
     <ClCompile Include="src\editor\harness\edit_all\edit_all.cpp" />
     <ClCompile Include="src\editor\harness\events_all\events_all.cpp" />
+    <ClCompile Include="src\editor\harness\fbx_all\fbx_all.cpp" />
     <ClCompile Include="src\editor\harness\geometry_all\geometry_all.cpp" />
     <ClCompile Include="src\editor\harness\gltf_all\gltf_all.cpp" />
     <ClCompile Include="src\editor\harness\graph_all\graph_all.cpp" />
@@ -334,6 +336,7 @@
     <ClInclude Include="src\assets\editable_doc\editable_doc.h" />
     <ClInclude Include="src\assets\etc\etc.h" />
     <ClInclude Include="src\assets\exr\exr.h" />
+    <ClInclude Include="src\assets\fbx_io\fbx_io.h" />
     <ClInclude Include="src\assets\gltf\gltf.h" />
     <ClInclude Include="src\assets\gltf_anim\gltf_anim.h" />
     <ClInclude Include="src\assets\gltf_read\gltf_read.h" />
@@ -448,6 +451,7 @@
     <ClInclude Include="src\editor\harness\dump_model\dump_model.h" />
     <ClInclude Include="src\editor\harness\edit_all\edit_all.h" />
     <ClInclude Include="src\editor\harness\events_all\events_all.h" />
+    <ClInclude Include="src\editor\harness\fbx_all\fbx_all.h" />
     <ClInclude Include="src\editor\harness\geometry_all\geometry_all.h" />
     <ClInclude Include="src\editor\harness\gltf_all\gltf_all.h" />
     <ClInclude Include="src\editor\harness\graph_all\graph_all.h" />

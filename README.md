@@ -1,6 +1,6 @@
 # Kiln
 
-Kiln is a 3D modeling studio for meshes and Counter-Strike 2 models. It reads and writes compiled `.vmdl_c` models directly, keeps every resource block it does not change, and writes models that the game loads. It is written in C++ without the C runtime or third-party libraries and ships as a single executable.
+Kiln is a 3D modeling studio: model, sculpt, rig, animate, bake and render meshes for stills, video and any game engine. It opens and saves FBX, glTF, OBJ, SMD and DMX, renders with its own path tracer and writes MP4, and also reads and writes compiled Counter-Strike 2 `.vmdl_c` models directly. It is written in C++ without the C runtime or third-party libraries and ships as a single executable.
 
 ![Kiln with the chicken open in the Layout workspace](docs/media/kiln-layout.png)
 
@@ -30,7 +30,9 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Voxel remesh | Rebuilds a draw call as one closed, even surface. Inside is decided by six ray-crossing votes per grid corner, the surface is meshed with surface nets, every vertex is projected onto the nearest original triangle, and UVs and skin weights carry over by barycentric interpolation. |
 | Booleans | Union, subtract and intersect between two draw calls or a call and a sphere or box, on the same distance fields as the remesher: closed results, cuts that follow the shapes exactly, attributes carried over. |
 | Body builder | Builds a skinned body around a skeleton from capsules, spheres, boxes, ellipsoids and rings that blend smoothly, then unwraps it. |
-| Mesh edits | Select, move, delete, extrude, inset, bevel, bridge, split, weld, mirror and flip, with normals and tangents recomputed in the game's compressed formats. |
+| Mesh edits | Vertex, edge and face selection, edge loops and rings, a move/turn/scale gizmo with proportional falloff, extrude, inset, rounded bevels, loop cut, knife, bridge, fill, grid fill, split, merge, mirror and flip, with normals and tangents recomputed. |
+| Baking | High-to-low tangent-space normal and ambient occlusion maps through the path tracer's tree, on every core, with PNG and material output. |
+| Multiresolution | Kept subdivision levels: sculpt on the top level, switch levels with exact undo, bake down to the level you ship. |
 | Decimation | Quadric edge collapse that keeps seams and open edges. |
 | UV unwrapping | Seam detection, flattening and chart packing, shown in a UV pane. |
 | Texture painting | Fill, masks, patterns, grime, baked ambient occlusion and relief that becomes a normal map. |
@@ -38,18 +40,18 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 
 ## Counter-Strike 2
 
-- Start a model from nothing (a box, sphere, cylinder, plane, cone or torus, or any `.glb`, `.obj`, `.smd` or `.dmx`): Kiln writes every block of the `.vmdl_c` itself, with no game files needed.
+- Start a model from nothing (a box, sphere, cylinder, plane, cone or torus, or any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx`): Kiln writes every block of the `.vmdl_c` itself, with no game files needed.
 - Open `game\csgo\pak01_dir.vpk` (Ctrl+Shift+O) to browse every model, or start from a prop, character, rifle, knife, creature or civilian template.
 - Edit meshes, materials, skeletons, weights, hitboxes, physics, attachments, animations, animation graphs and events.
 - Save as `.vmdl_c` at the model's game path. The saved file is read back and compared block by block.
 - Pack models and clips into a `.vpk` that mounts like game content, or write ModelDoc `.vmdl` source with its meshes as `.glb`.
 - Meshopt vertex and index buffers, compressed normals and tangents, KV3 in all its encodings and convex hulls are read and written by Kiln itself.
 
-Other formats: glTF 2.0 (`.glb`), Wavefront OBJ, Valve SMD and DMX (keyvalues2 text and binary), for both import and export.
+Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, Valve SMD and DMX (keyvalues2 text and binary), for both import and export.
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 87 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 92 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, rendering, checks and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }

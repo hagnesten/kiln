@@ -3,6 +3,7 @@
 #include "editor/core/core.h"
 #include "assets/mesh_import/mesh_import.h"
 #include "assets/dmx_model/dmx_model.h"
+#include "assets/fbx_io/fbx_io.h"
 
 namespace models {
 

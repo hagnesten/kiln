@@ -1,6 +1,7 @@
 #include "editor/tools/interchange/interchange.h"
 #include "editor/tools/gltf_io/gltf_io.h"
 #include "assets/dmx_model/dmx_model.h"
+#include "assets/fbx_io/fbx_io.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 #include "base/files/files.h"
@@ -82,12 +83,35 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 	bool obj = path && base::ends_with_folded ( path, L".obj" );
 	bool smd = path && base::ends_with_folded ( path, L".smd" );
 	bool dmx = path && base::ends_with_folded ( path, L".dmx" );
+	bool fbx = path && base::ends_with_folded ( path, L".fbx" );
 
-	if ( model_mesh.vertices.empty ( ) || ( !obj && !smd && !dmx ) ) {
+	if ( model_mesh.vertices.empty ( ) || ( !obj && !smd && !dmx && !fbx ) ) {
 
-		note.add ( L"Open a model and give a .glb, .obj, .smd or .dmx path." );
+		note.add ( L"Open a model and give a .glb, .fbx, .obj, .smd or .dmx path." );
 
 		return false;
+
+	}
+
+	if ( fbx ) {
+
+		assets::fbx_document document;
+		base::list < uint8_t > bytes;
+
+		assets::model_to_fbx ( model_mesh, model_game_path.get ( ), document );
+		assets::write_fbx ( document, bytes );
+
+		if ( !files::write ( path, reinterpret_cast < const char* > ( bytes.data ( ) ), bytes.count ( ) ) ) {
+
+			note.add ( L"Could not write " ).add ( path ).add ( L". Check that the folder exists." );
+
+			return false;
+
+		}
+
+		note.add ( L"Exported " ).add ( path ).add ( L" as binary FBX 7.4: " ).number ( model_mesh.vertices.count ( ) ).add ( L" vertices, " ).number ( lod_corner_count ( model_mesh ) / 3 ).add ( L" triangles" );
+
+		return true;
 
 	}
 

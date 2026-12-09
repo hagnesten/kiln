@@ -308,7 +308,7 @@ void shell::pick_file ( bool archive_only ) {
 		return;
 
 	COMDLG_FILTERSPEC archives [ 2 ] = { { L"Game archives", L"*_dir.vpk;*.vpk" }, { L"All files", L"*.*" } };
-	COMDLG_FILTERSPEC models [ 3 ] = { { L"Models and meshes", L"*.vmdl_c;*.vmdl;*.glb;*.gltf;*.obj;*.smd;*.dmx" }, { L"Game archives", L"*_dir.vpk;*.vpk" }, { L"All files", L"*.*" } };
+	COMDLG_FILTERSPEC models [ 3 ] = { { L"Models and meshes", L"*.vmdl_c;*.vmdl;*.glb;*.gltf;*.fbx;*.obj;*.smd;*.dmx" }, { L"Game archives", L"*_dir.vpk;*.vpk" }, { L"All files", L"*.*" } };
 	IShellItem* picked = nullptr;
 
 	if ( archive_only )

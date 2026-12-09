@@ -27,6 +27,7 @@ bool shell::app::setup ( render::gpu* device ) {
 		return false;
 
 	tool->attach ( *this );
+	archive.edits = static_cast < models::editor* > ( tool );
 
 	return true;
 
@@ -36,6 +37,7 @@ void shell::app::shutdown ( ) {
 
 	if ( tool ) {
 
+		archive.edits = nullptr;
 		tool->detach ( );
 		delete tool;
 		tool = nullptr;
@@ -611,7 +613,7 @@ bool shell::app::open_path ( const wchar_t* path ) {
 	if ( tool && tool->claims ( path ) )
 		return tool->open ( path );
 
-	const wchar_t* meshes [ 5 ] = { L".glb", L".gltf", L".obj", L".smd", L".dmx" };
+	const wchar_t* meshes [ 6 ] = { L".glb", L".gltf", L".fbx", L".obj", L".smd", L".dmx" };
 
 	for ( const wchar_t* ending : meshes )
 		if ( base::ends_with_folded ( path, ending ) && tool ) {

@@ -40,6 +40,25 @@ bool models::read_import_file ( const wchar_t* path, assets::import_mesh& out, b
 
 	}
 
+	if ( base::ends_with_folded ( path, L".fbx" ) ) {
+
+		assets::fbx_document document;
+
+		if ( !assets::read_fbx ( data, size, document, problem ) )
+			return false;
+
+		if ( !assets::import_from_fbx ( document, out ) ) {
+
+			problem = base::text ( L"the .fbx has no mesh with polygons" );
+
+			return false;
+
+		}
+
+		return true;
+
+	}
+
 	if ( base::ends_with_folded ( path, L".obj" ) ) {
 
 		assets::obj_scene scene;

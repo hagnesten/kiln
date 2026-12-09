@@ -30,6 +30,8 @@ namespace models {
 
 	constexpr int32_t plugin_command_count = 1;
 
+	constexpr int32_t self_test_room = 16384;
+
 	struct vertex_span {
 
 		int32_t mesh = -1;
