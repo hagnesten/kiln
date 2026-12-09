@@ -15,7 +15,7 @@ Kiln covers mesh editing, sculpting, retopology, baking, UVs, rigging, weights, 
 - **Modifiers:** scene objects have a live stack of nineteen modifiers, but the model's own meshes do not.
 - **Procedural modeling:** no node-based geometry, curves, NURBS, text or metaballs.
 - **Materials:** PBR values and painted canvases, but no node shader editor, glass, subsurface scattering, volumes or layered materials.
-- **Rendering:** no depth of field, motion blur, hair or volumetrics, and no real-time PBR viewport mode.
+- **Rendering:** depth of field, camera motion blur, fog, five light kinds, passes, regions, adaptive sampling and EXR/JPEG output are in. Still missing: object motion blur, GPU tracing, a render queue, and a real-time PBR viewport mode.
 - **Simulation:** ragdolls only. No cloth, fluids, smoke, particles or soft bodies.
 - **Painting:** texture painting is script-driven (fills, masks, decals, grime). There are no interactive paint brushes on the canvas.
 - **Animation:** keys, curves, layers and retargeting, but no constraints beyond IK, no drivers, no NLA strips and no shape-key editor.

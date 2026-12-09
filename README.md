@@ -96,7 +96,8 @@ A `.kiln` project holds the whole working state in one file: the model, painted 
 
 - **Materials:** plain PBR values (colour, roughness, metal, sheen, emission) set on any material whose name contains a match.
 - **Objects:** any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx` placed in the scene with a position, turn and scale, its own colour and roughness. Objects show in the viewport and render next to the model.
-- **Lights:** area lights with a position, target, colour, power and size, used instead of or next to the studio lights.
+- **Lights:** area, disk, point, spot (cone and soft edge) and sun lights with a position, target, colour and power, used instead of or next to the studio lights.
+- **Renders:** depth of field, camera motion blur, fog, render regions, adaptive sampling, depth, normal and albedo passes, and PNG, JPEG, 32-bit EXR and MP4 output.
 - **Cameras:** named cameras with an eye, target and field of view. A render can use one camera, or fly a smooth path through several over its frames for video.
 - **Templates:** the start page builds a biped character, a four-legged animal or a lit scene from nothing, each with a material, cameras and a key light ready to render.
 - **Hierarchy:** objects, cameras, lights and empties form a tree, and children follow their parent's move, turn and scale. Every item can be hidden, locked and put in a named collection. Instances are linked copies that share one set of triangles.
@@ -105,6 +106,8 @@ A `.kiln` project holds the whole working state in one file: the model, painted 
 The outliner lists the scene under the model, with eye and lock toggles on each row. Picking an item opens its fields in the inspector (name, parent, collection, position, turn, scale, colour, light power and size, camera field), and Enter applies a field. With nothing else selected, the move, rotate and scale gizmo moves the picked item, and the Object menu duplicates, instances, hides, joins and separates. Cameras show as frustums in the viewport, lights as squares facing their target, and empties as three axes. Look through (Numpad 0) puts the viewport where a camera is.
 
 ![A scene with an emissive torus, an imported object and two scene lights](docs/media/scene-wide.png)
+
+![Depth of field, fog, a spot light and a sun, written as JPEG](docs/media/kiln-render-lens.jpg)
 
 ![The scene in the outliner, a light in the inspector and a camera frustum](docs/media/kiln-scene-outliner.png)
 

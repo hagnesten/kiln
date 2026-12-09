@@ -459,6 +459,13 @@ Keys:
 - `yaw`, `pitch`, `zoom` and `field` (degrees) for the camera;
 - `exposure`;
 - `theme=dark|light`;
+- `aperture` (lens radius in model units) and `focus_distance` for depth of field;
+- `shutter` (share of a frame) for camera motion blur in turntables and camera paths;
+- `region=x0,y0,x1,y1` to trace only part of the frame;
+- `adaptive` to stop sampling a pixel once its noise falls below that share;
+- `fog`, `fog_color=r,g,b` and `fog_height` for a scattering volume lit by the scene lights;
+- `passes=true` to also write `_depth`, `_normal` and `_albedo` images;
+- a `.jpg` path (with `quality`) or an `.exr` path (32-bit float, linear light) instead of `.png`;
 - `camera=<name>` to render from a scene camera, or `cameras=a,b,c` to fly a Catmull-Rom path through them over the frames (eye, target and field are all interpolated, and the path starts and ends exactly on the first and last camera);
 - `lights=studio|scene|both`.
 
