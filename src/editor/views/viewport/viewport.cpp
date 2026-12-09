@@ -321,6 +321,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	draw_model_markers ( view );
 	draw_weight_marks ( view );
 	draw_selection_marks ( view );
+	draw_edge_marks ( view );
 	draw_cursor_mark ( view );
 	draw_transform_gizmo ( view );
 
