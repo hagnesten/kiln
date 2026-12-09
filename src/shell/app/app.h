@@ -97,6 +97,8 @@ namespace shell {
 
 		void draw_start ( math::rect area );
 
+		void draw_about ( math::rect area );
+
 		void apply_workspace ( int32_t index );
 
 		void draw_tip ( );
@@ -260,6 +262,7 @@ namespace shell {
 		bool fixed_step = false;
 		bool fullscreen = false;
 		bool zoomed = false;
+		bool about_open = false;
 		int32_t pending = 2;
 		double clock = 0.0;
 		double last = -1.0;

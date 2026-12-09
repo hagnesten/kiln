@@ -316,6 +316,7 @@
     <ClCompile Include="src\runtime\memory\memory.cpp" />
     <ClCompile Include="src\runtime\rounding\rounding.cpp" />
     <ClCompile Include="src\runtime\startup\startup.cpp" />
+    <ClCompile Include="src\shell\about\about.cpp" />
     <ClCompile Include="src\shell\app\app.cpp" />
     <ClCompile Include="src\shell\bridge\bridge.cpp" />
     <ClCompile Include="src\shell\capture\capture.cpp" />
@@ -630,6 +631,7 @@
     <ClInclude Include="src\runtime\memory\memory.h" />
     <ClInclude Include="src\runtime\rounding\rounding.h" />
     <ClInclude Include="src\runtime\startup\startup.h" />
+    <ClInclude Include="src\shell\about\about.h" />
     <ClInclude Include="src\shell\api\api.h" />
     <ClInclude Include="src\shell\app\app.h" />
     <ClInclude Include="src\shell\bridge\bridge.h" />

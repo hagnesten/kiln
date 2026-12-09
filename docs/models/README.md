@@ -6,7 +6,7 @@ Kiln opens, edits and writes Counter-Strike 2 models (`.vmdl_c`) directly: every
 
 1. Open `game\csgo\pak01_dir.vpk` with the archive button in the top bar (Ctrl+Shift+O), or start Kiln with `--archive <path>`.
 2. Pick a template on the start page, or browse the archive's models and open one.
-3. Switch workspaces in the top bar: Layout, Model, Sculpt, Weights, Rig, Animate, Physics and Ship each set up the viewport and panels for that job.
+3. Switch workspaces in the top bar: Layout, Model, Sculpt, Weights, Rig, Animate, Physics and Ship each set up the viewport and panels for that job. Each workspace keeps its own panel layout (saved as `model-layout-N.txt`), camera, selection mode, gizmo and shading; a workspace not yet visited starts from its own default panels.
 
 Most CS2 agent models (`characters/models/ctm_*`, `tm_*`) in `pak01` are 24-vertex placeholder cubes. Weapons, props and creatures such as the chicken are full models.
 
@@ -557,6 +557,8 @@ Standalone CS2 clips (`.vnmclip_c`, the animation-graph format) also play. `mode
 | `modelshrinkwrap <mesh> <call> <offset> <target>` | Moves the draw call's vertices onto another surface. |
 | `modelselectmode <vertex\|edge\|face>` | Sets the selection mode and filters the current selection. |
 | `modelgizmo <off\|move\|rotate\|scale>` | Shows the transform gizmo on the selection. |
+| `workspace <name>` | Switches the workspace, storing the current one's panels, camera, selection mode, gizmo and shading and restoring the target's. |
+| `about [open\|close]` | Opens or closes the About view. |
 | `modeltransform <x> <y> <z> <rx> <ry> <rz> <scale> [<radius>] [<snap>]` | Moves, turns and scales the selection, with proportional falloff and grid snapping. |
 | `modelimportmesh <path> [<mesh>] [<call>] [noskeleton]` | Imports new geometry from a `.glb`, `.obj`, `.smd` or `.dmx` into a draw call. |
 | `modelphysmesh <row> [rebuild or selection]` | Rebuilds a physics mesh's tree, or builds the mesh from the selected faces. |

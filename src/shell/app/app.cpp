@@ -104,7 +104,9 @@ void shell::app::frame ( double seconds ) {
 
 		models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
 
-		if ( editor && !editor->model_open && !editor->model_browsing )
+		if ( about_open )
+			draw_about ( work_area );
+		else if ( editor && !editor->model_open && !editor->model_browsing )
 			draw_start ( work_area );
 		else if ( tool )
 			tool->draw ( work_area );
@@ -473,7 +475,15 @@ void shell::app::handle_keys ( ) {
 		if ( focused_field && edit_keys ( *focused_field, code ) )
 			continue;
 
-		if ( tool && tool->key ( code ) )
+		if ( about_open && code == 0x1B ) {
+
+			about_open = false;
+
+			continue;
+
+		}
+
+		if ( !about_open && tool && tool->key ( code ) )
 			continue;
 
 		if ( key_control && key_shift && code == 'L' ) {
@@ -560,6 +570,19 @@ bool shell::app::text_command ( const wchar_t* word, const wchar_t* rest ) {
 	if ( base::same_text ( word, L"workspace" ) ) {
 
 		apply_workspace ( find_workspace ( rest ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"about" ) ) {
+
+		plugin::words line = { rest };
+		wchar_t name [ 32 ] = { };
+
+		line.next ( name, 32 );
+		about_open = !base::same_text ( name, L"close" );
+		pending = base::max ( pending, 2 );
 
 		return true;
 

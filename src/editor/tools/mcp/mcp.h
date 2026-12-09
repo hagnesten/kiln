@@ -1,11 +1,11 @@
-#pragma once
+﻿#pragma once
 
 #include "editor/core/core.h"
 #include "editor/shared/mcp_args/mcp_args.h"
 
 namespace models {
 
-	constexpr int32_t model_mcp_count = 95;
+	constexpr int32_t model_mcp_count = 96;
 
 	constexpr int32_t model_mcp_list_limit = 400;
 

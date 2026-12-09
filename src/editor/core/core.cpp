@@ -2504,6 +2504,13 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 	model_select_mode = 0;
 	model_gizmo_mode = 0;
 
+	plugin::mcp_argument about_args [ 1 ] = { { L"show", L"open" } };
+	wchar_t about_reply [ 512 ] = { };
+	bool about_ok = mcp_call ( 95, about_args, 1, about_reply, 512 ) && base::find_folded ( about_reply, L"Made by" ) >= 0 && base::find_folded ( about_reply, L"96 MCP tools" ) >= 0 && model_about_request == 1;
+
+	model_about_request = -1;
+	verify ( about_ok, L"model_about reports version, build, author and tool count, and asks the window to open About" );
+
 	base::writer studio_why;
 	bool studio_ok = studio_self_test ( studio_why );
 

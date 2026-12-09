@@ -1,0 +1,21 @@
+size 1920 1080
+theme dark
+about open
+frames 8
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100
+about close
+modelnewempty torus 48
+frames 8
+shot model_dark_1100
+about open
+frames 6
+shot model_about_dark_1100
