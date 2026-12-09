@@ -1048,7 +1048,7 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) ) {
+	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) ) {
 
 		wchar_t op [ 32 ] = { };
 		const wchar_t* at = rest ? rest : L"";
@@ -1086,7 +1086,9 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 		};
 
-		if ( base::same_text ( word, L"shader" ) )
+		if ( base::same_text ( word, L"paintbrush" ) )
+			model_paint_brush ( op, field ( L"mode" ), field ( L"color" ), number ( L"radius", 0.0 ), number ( L"strength", -1.0 ), number ( L"hardness", -1.0 ), field ( L"clone" ), field ( L"at" ), note );
+		else if ( base::same_text ( word, L"shader" ) )
 			model_shader_op ( op, field ( L"material" ), field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
 		else
 			model_compositor_op ( op, field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
@@ -4051,6 +4053,96 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		shaded = shaded && math::abs ( shade_result.color [ 0 ] - 1.5f ) < 1e-4f && shade_result.has [ assets::shader_output_normal ] && shade_result.normal [ 0 ] < -0.001f && shade_result.normal [ 2 ] > 0.9f;
 		bump_graph.nodes [ static_cast < size_t > ( bump_ramp ) ].values [ 0 ] = 2.0f;
 		shaded = shaded && assets::shader_compile ( bump_graph, bump_program ) && assets::shader_run ( bump_program, bump_point, shade_result ) && math::abs ( shade_result.normal [ 2 ] - 1.0f ) < 1e-4f;
+
+		assets::paint_surface brush_surface;
+		assets::paint_canvas brush_canvas;
+		float brush_quad [ 12 ] = { 0.0f, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 10.0f, 10.0f, 0.0f, 0.0f, 10.0f, 0.0f };
+		float brush_uv [ 8 ] = { 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f };
+		uint32_t brush_tris [ 6 ] = { 0, 1, 2, 0, 2, 3 };
+
+		for ( int32_t v = 0; v < 4; v++ ) {
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				brush_surface.positions.push ( brush_quad [ v * 3 + k ] );
+				brush_surface.normals.push ( k == 2 ? 1.0f : 0.0f );
+
+			}
+
+			brush_surface.uvs.push ( brush_uv [ v * 2 ] );
+			brush_surface.uvs.push ( brush_uv [ v * 2 + 1 ] );
+			brush_surface.bones.push ( -1 );
+
+		}
+
+		for ( uint32_t index : brush_tris )
+			brush_surface.triangles.push ( index );
+
+		bool brushed = assets::build_paint_canvas ( brush_surface, 64, brush_canvas );
+
+		assets::set_paint_base ( brush_canvas, nullptr, 0, 0 );
+		brush_canvas.color.clear ( );
+		assets::brush_ready ( brush_canvas );
+
+		assets::paint_brush brush_test;
+		assets::brush_stamp brush_stamp_test;
+		size_t brush_middle = static_cast < size_t > ( 32 * 64 + 32 ) * 3;
+		size_t brush_corner = static_cast < size_t > ( 2 * 64 + 2 ) * 3;
+
+		brush_test.color [ 0 ] = 1.0f;
+		brush_test.color [ 1 ] = 0.0f;
+		brush_test.color [ 2 ] = 0.0f;
+		brush_test.radius = 2.0f;
+		brush_test.strength = 1.0f;
+		brush_test.hardness = 0.9f;
+		brush_stamp_test.center [ 0 ] = 5.0f;
+		brush_stamp_test.center [ 1 ] = 5.0f;
+		brush_stamp_test.normal [ 2 ] = -1.0f;
+		brushed = brushed && assets::paint_dab ( brush_canvas, brush_test, brush_stamp_test ) == 0;
+		brush_stamp_test.normal [ 2 ] = 1.0f;
+		brushed = brushed && assets::paint_dab ( brush_canvas, brush_test, brush_stamp_test ) > 50 && math::abs ( brush_canvas.color [ brush_middle ] - 1.0f ) < 1e-3f && brush_canvas.color [ brush_middle + 1 ] < 1e-3f && math::abs ( brush_canvas.color [ brush_corner + 1 ] - 1.0f ) < 1e-3f;
+
+		brush_test.mode = assets::brush_mode::SMEAR;
+		brushed = brushed && assets::paint_dab ( brush_canvas, brush_test, brush_stamp_test ) == 0;
+		brush_stamp_test.has_previous = true;
+		brush_stamp_test.previous [ 0 ] = 5.0f;
+		brush_stamp_test.previous [ 1 ] = 5.0f;
+		brush_stamp_test.center [ 0 ] = 7.5f;
+		brushed = brushed && assets::paint_dab ( brush_canvas, brush_test, brush_stamp_test ) > 0 && brush_canvas.color [ static_cast < size_t > ( 32 * 64 + 48 ) * 3 + 1 ] < 0.5f;
+
+		brush_test.mode = assets::brush_mode::ERASE;
+		brush_stamp_test.has_previous = false;
+		brush_stamp_test.center [ 0 ] = 5.0f;
+		brush_test.radius = 6.0f;
+		brushed = brushed && assets::paint_dab ( brush_canvas, brush_test, brush_stamp_test ) > 0 && math::abs ( brush_canvas.color [ brush_middle + 1 ] - 1.0f ) < 1e-3f;
+
+		brush_test.mode = assets::brush_mode::DRAW;
+		brush_test.radius = 4.0f;
+		brush_stamp_test.uv = true;
+		brush_stamp_test.center [ 0 ] = 0.25f;
+		brush_stamp_test.center [ 1 ] = 0.25f;
+		brushed = brushed && assets::paint_dab ( brush_canvas, brush_test, brush_stamp_test ) > 0 && brush_canvas.color [ static_cast < size_t > ( 16 * 64 + 16 ) * 3 + 1 ] < 1e-3f;
+
+		brush_test.mode = assets::brush_mode::CLONE;
+		brush_test.clone [ 0 ] = -32;
+		brush_test.clone [ 1 ] = -32;
+		brush_stamp_test.center [ 0 ] = 0.75f;
+		brush_stamp_test.center [ 1 ] = 0.75f;
+		brushed = brushed && assets::paint_dab ( brush_canvas, brush_test, brush_stamp_test ) > 0 && brush_canvas.color [ static_cast < size_t > ( 48 * 64 + 48 ) * 3 + 1 ] < 1e-3f;
+
+		float brush_before = brush_canvas.color [ static_cast < size_t > ( 48 * 64 + 48 ) * 3 + 1 ];
+
+		brush_test.mode = assets::brush_mode::SOFTEN;
+		brush_stamp_test.center [ 0 ] = 0.75f + 4.0f / 64.0f;
+		brushed = brushed && assets::paint_dab ( brush_canvas, brush_test, brush_stamp_test ) > 0 && brush_canvas.color [ static_cast < size_t > ( 48 * 64 + 52 ) * 3 + 1 ] > brush_before;
+
+		base::writer brush_note;
+		assets::paint_brush brush_kept = model_tex_brush;
+
+		brushed = brushed && model_paint_brush ( L"set", L"smear", L"ff8000", 3.0, 0.5, 0.2, L"10 4", nullptr, brush_note ) && model_tex_brush.mode == assets::brush_mode::SMEAR && math::abs ( model_tex_brush.color [ 1 ] - render::srgb_to_linear ( 128.0f / 255.0f ) ) < 1e-3f && model_tex_brush.clone [ 1 ] == 4;
+		brushed = brushed && !model_paint_brush ( L"set", L"spray", nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, brush_note ) && model_paint_brush ( L"modes", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, brush_note );
+		model_tex_brush = brush_kept;
+		verify ( brushed, L"texture brushes paint only surfaces facing the stroke, draw, smear along the stroke, erase back to the texture, paint flat in UV space, clone from an offset and soften edges, and the brush settings parse colours, modes and clone offsets" );
 
 		base::writer shade_note;
 		render::trace_scene shade_scene;
