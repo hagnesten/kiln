@@ -45,7 +45,7 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 - Edit meshes, materials, skeletons, weights, hitboxes, physics, attachments, animations, animation graphs and events.
 - Save as `.vmdl_c` at the model's game path. The saved file is read back and compared block by block.
 - Pack models and clips into a `.vpk` that mounts like game content, or write ModelDoc `.vmdl` source with its meshes as `.glb`.
-- Meshopt vertex and index buffers, compressed normals and tangents, KV3 in all its encodings and convex hulls are read and written by Kiln itself.
+- Meshopt vertex and index buffers, compressed normals and tangents, KV3 in all its encodings and convex hulls are read and written by Kiln itself. Binary KV3 is written as version 5, the layout the game ships: a string and side buffer, a main buffer with member counts, values and types, blob sizes and the 0xFFEEDD00 end marker, LZ4 buffers, and blobs in 16 KB LZ4 frames.
 
 Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, Valve SMD and DMX (keyvalues2 text and binary), for both import and export.
 

@@ -158,6 +158,11 @@ bool harness::model_dump_mode ( plugin::host& owner ) {
 
 		append ( report, base::writer ( ).add ( L"version " ).number ( doc.version ).add ( L" bytes " ).number ( bytes.count ( ) ) );
 
+		base::writer whole;
+
+		whole.add ( folder ).add ( L"\\file.bin" );
+		files::write ( whole.text ( ), reinterpret_cast < const char* > ( bytes.data ( ) ), bytes.count ( ) );
+
 		for ( int32_t b = 0; b < doc.blocks.count ( ); b++ ) {
 
 			const assets::editable_block& block = doc.blocks [ static_cast < size_t > ( b ) ];
