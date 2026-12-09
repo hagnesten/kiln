@@ -1045,6 +1045,49 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"pencil" ) ) {
+
+		wchar_t op [ 32 ] = { };
+		const wchar_t* at = rest ? rest : L"";
+		int32_t n = 0;
+		base::list < base::text > keys;
+		base::list < base::text > found;
+		base::writer note;
+
+		while ( *at == L' ' )
+			at++;
+
+		while ( *at && *at != L' ' && n < 31 )
+			op [ n++ ] = *at++;
+
+		shell::console_split_args ( at, keys, found );
+
+		auto field = [ & ] ( const wchar_t* key ) -> const wchar_t* {
+
+			for ( int32_t k = 0; k < keys.count ( ); k++ )
+				if ( base::same_text ( keys [ static_cast < size_t > ( k ) ].get ( ), key ) )
+					return found [ static_cast < size_t > ( k ) ].get ( );
+
+			return nullptr;
+
+		};
+
+		double thickness = 0.0;
+		double index = -1.0;
+
+		if ( field ( L"thickness" ) )
+			base::parse_real ( field ( L"thickness" ), thickness );
+
+		if ( field ( L"index" ) )
+			base::parse_real ( field ( L"index" ), index );
+
+		model_pencil ( op, field ( L"points" ), field ( L"layer" ), field ( L"color" ), thickness, static_cast < int32_t > ( index ), note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"editobject" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -4818,6 +4861,49 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_gizmo_mode = 0;
 			model_selection.clear ( );
 			model_scene_node ( L"remove", L"edit_probe", nullptr, edit_note );
+			base::writer pencil_note;
+			bool penciled = model_pencil ( L"on", nullptr, nullptr, nullptr, 0.0, -1, pencil_note ) && model_pencil_on && model_pencil ( L"set", nullptr, L"Lines", L"1a1a1e", 0.5, -1, pencil_note ) && model_pencil ( L"draw", L"0 0 10; 10 0 10; 20 5 10", nullptr, nullptr, 0.0, -1, pencil_note ) && model_strokes.count ( ) == 1 && pencil_shown ( 0 ) && math::abs ( model_strokes [ 0 ].color [ 0 ] - 0x1a / 255.0f ) < 1e-3f;
+
+			penciled = penciled && model_pencil ( L"keyed", nullptr, nullptr, nullptr, 0.0, -1, pencil_note ) && model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 10.0, pencil_note ) && model_pencil ( L"draw", L"0 0 20; 5 0 25", L"anim", nullptr, 0.0, -1, pencil_note );
+			penciled = penciled && model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 20.0, pencil_note ) && model_pencil ( L"draw", L"0 0 20; -5 0 25", L"anim", nullptr, 0.0, -1, pencil_note ) && model_strokes.count ( ) == 3;
+			penciled = penciled && model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 15.0, pencil_note ) && pencil_shown ( 0 ) && pencil_shown ( 1 ) && !pencil_shown ( 2 );
+			penciled = penciled && model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 25.0, pencil_note ) && pencil_shown ( 0 ) && !pencil_shown ( 1 ) && pencil_shown ( 2 );
+			penciled = penciled && model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 5.0, pencil_note ) && !pencil_shown ( 1 ) && !pencil_shown ( 2 ) && model_pencil ( L"unkeyed", nullptr, nullptr, nullptr, 0.0, -1, pencil_note );
+
+			math::rect sheet_view ( 0.0f, 0.0f, 800.0f, 600.0f );
+			float sheet_point [ 3 ] = { };
+			math::vec2 sheet_back;
+
+			model_cursor ( L"origin", nullptr, pencil_note );
+			stage::prepare_frame ( model_camera, sheet_view, 1.0f, model_frame );
+
+			float sheet_view_point [ 3 ] = { 0.0f, 0.0f, 0.0f };
+
+			penciled = penciled && pencil_point_from_screen ( math::vec2 ( 310.0f, 240.0f ), sheet_view, sheet_point );
+			sheet_view_point [ 0 ] = sheet_point [ 0 ];
+			sheet_view_point [ 1 ] = sheet_point [ 2 ];
+			sheet_view_point [ 2 ] = -sheet_point [ 1 ];
+			penciled = penciled && stage::project_point ( model_frame, sheet_view, sheet_view_point, sheet_back ) && math::abs ( sheet_back.x - 310.0f ) < 1.0f && math::abs ( sheet_back.y - 240.0f ) < 1.0f;
+
+			wchar_t pencil_temp [ 400 ] = { };
+
+			platform::environment ( L"TEMP", pencil_temp, 380 );
+
+			if ( !pencil_temp [ 0 ] )
+				base::copy_text ( L"/tmp", pencil_temp, 400 );
+
+			base::writer pencil_project;
+
+			pencil_project.add ( pencil_temp ).add ( L"/kiln_self_test_pencil.kiln" );
+			penciled = penciled && model_project_save ( pencil_project.text ( ), pencil_note ) && model_project_open ( pencil_project.text ( ), pencil_note ) && model_strokes.count ( ) == 3 && model_strokes [ 2 ].frame == 20 && model_strokes [ 0 ].points.count ( ) == 9;
+			platform::remove_file ( pencil_project.text ( ) );
+			penciled = penciled && model_pencil ( L"convert", nullptr, nullptr, nullptr, 0.0, -1, pencil_note ) && scene_find ( L"pencil_1" ).kind == scene_kind::OBJECT && model_objects [ static_cast < size_t > ( scene_find ( L"pencil_1" ).index ) ].triangles.count ( ) > 0;
+			penciled = penciled && !model_pencil ( L"draw", L"1 2", nullptr, nullptr, 0.0, -1, pencil_note ) && !model_pencil ( L"erase", nullptr, nullptr, nullptr, 0.0, 9, pencil_note ) && model_pencil ( L"erase", nullptr, nullptr, nullptr, 0.0, 0, pencil_note ) && model_strokes.count ( ) == 2;
+			penciled = penciled && model_pencil ( L"clear", nullptr, L"anim", nullptr, 0.0, -1, pencil_note ) && model_strokes.empty ( ) && model_pencil ( L"off", nullptr, nullptr, nullptr, 0.0, -1, pencil_note ) && !model_pencil_on;
+			model_scene_node ( L"remove", L"pencil_1", nullptr, pencil_note );
+			model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 0.0, pencil_note );
+			verify ( penciled, L"the grease pencil draws strokes, keys them to frames so a layer shows its latest drawing, puts screen points on the sheet under the pointer, saves them, turns them into a mesh, and erases them" );
+
 			verify ( edited, L"a scene object's mesh opens for editing where it stands, takes model edits, goes back on done with its place kept, drops edits on cancel, and the model that was open comes back" );
 
 			verify ( rigged, L"bone constraints copy a location, bend a two-bone IK chain onto its target with the joint toward the pole, track, follow as a child, stay inside a box, and refuse bad input" );
