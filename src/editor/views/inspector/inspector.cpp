@@ -108,7 +108,7 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 	inspector_scroll.offset += ( inspector_scroll.target - inspector_scroll.offset ) * 0.35f;
 	c.push_clip ( area );
 
-	float y = area.y + 10.0f - inspector_scroll.offset;
+	float y = draw_render_queue ( area, area.y + 10.0f - inspector_scroll.offset );
 
 	if ( scene_links_of ( model_scene_pick ) ) {
 
