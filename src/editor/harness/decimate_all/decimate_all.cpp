@@ -36,6 +36,8 @@ bool harness::model_decimate_all_mode ( plugin::host& owner ) {
 	double mean_sum = 0.0;
 	base::text worst_path;
 	int64_t compacted = 0;
+	int64_t removed_vertices = 0;
+	int64_t kept_buffers = 0;
 	int64_t normals_checked = 0;
 
 	if ( !platform::map_file ( archive_path, false, map ) || !assets::open_archive_view ( map.data, map.size, L"decimate", archive ) ) {
@@ -95,7 +97,7 @@ bool harness::model_decimate_all_mode ( plugin::host& owner ) {
 			failure = L"the open edges changed, so a hole opened or closed";
 		else if ( !assets::save_editable_doc ( doc, saved ) || !assets::load_editable_doc ( saved.data ( ), static_cast < uint64_t > ( saved.count ( ) ), reloaded ) || !assets::compare_editable_docs ( doc, reloaded, compared ) )
 			failure = L"the model does not reload identically";
-		else if ( !assets::load_vmdl ( saved.data ( ), static_cast < uint64_t > ( saved.count ( ) ), shrunk, shrunk_problem ) || shrunk.vertices.count ( ) != original.vertices.count ( ) || shrunk.indices.count ( ) != original.indices.count ( ) - totals.compacted * 3 )
+		else if ( !assets::load_vmdl ( saved.data ( ), static_cast < uint64_t > ( saved.count ( ) ), shrunk, shrunk_problem ) || static_cast < int64_t > ( shrunk.vertices.count ( ) ) != static_cast < int64_t > ( original.vertices.count ( ) ) - totals.removed_vertices || shrunk.indices.count ( ) != original.indices.count ( ) - totals.compacted * 3 )
 			failure = L"the decimated mesh does not load with the same buffers";
 		else if ( models::count_live_triangles ( shrunk ) != models::count_live_triangles ( original ) - ( totals.before - totals.after ) )
 			failure = L"the drawn triangle count is not what was decimated";
@@ -169,6 +171,8 @@ bool harness::model_decimate_all_mode ( plugin::host& owner ) {
 		}
 
 		compacted += totals.compacted;
+		removed_vertices += totals.removed_vertices;
+		kept_buffers += totals.kept_buffers;
 		before += totals.before;
 		after += totals.after;
 		if ( totals.max_error > worst ) {
@@ -187,7 +191,7 @@ bool harness::model_decimate_all_mode ( plugin::host& owner ) {
 	}
 
 	append ( report, base::writer ( ).add ( L"worst error in " ).add ( worst_path.get ( ) ) );
-	append ( report, base::writer ( ).add ( L"models " ).number ( models ).add ( L" with meshes " ).number ( meshes ).add ( L" decimated to half " ).number ( decimated ).add ( L" with fewer triangles, the same open edges, an identical reload, the right drawn count and an exact undo " ).number ( passed ).add ( L" nothing collapsible (all seams or open edges) " ).number ( untouched ).add ( L" triangles " ).number ( before ).add ( L" to " ).number ( after ).add ( L" removed from the index buffers " ).number ( compacted ).add ( L" recomputed normals checked against the new surface " ).number ( normals_checked ).add ( L" worst error " ).fixed ( worst, 3 ).add ( L" units, average of mean errors " ).fixed ( decimated ? mean_sum / decimated : 0.0, 4 ) );
+	append ( report, base::writer ( ).add ( L"models " ).number ( models ).add ( L" with meshes " ).number ( meshes ).add ( L" decimated to half " ).number ( decimated ).add ( L" with fewer triangles, the same open edges, an identical reload, the right drawn count and an exact undo " ).number ( passed ).add ( L" nothing collapsible (all seams or open edges) " ).number ( untouched ).add ( L" triangles " ).number ( before ).add ( L" to " ).number ( after ).add ( L" removed from the index buffers " ).number ( compacted ).add ( L" unused vertices dropped from the vertex buffers " ).number ( removed_vertices ).add ( L" buffers left whole (morph, meshlet or multi-stream draw calls) " ).number ( kept_buffers ).add ( L" recomputed normals checked against the new surface " ).number ( normals_checked ).add ( L" worst error " ).fixed ( worst, 3 ).add ( L" units, average of mean errors " ).fixed ( decimated ? mean_sum / decimated : 0.0, 4 ) );
 	write_text ( out_path, report );
 
 	return true;

@@ -1,6 +1,7 @@
 #include "editor/tools/decimate/decimate.h"
 #include "assets/mesh_edit/mesh_edit.h"
 #include "assets/normals/normals.h"
+#include "assets/vertex_compact/vertex_compact.h"
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 
@@ -184,6 +185,71 @@ bool models::decimate_doc ( assets::editable_doc& doc, int32_t mesh, float keep,
 	for ( int32_t k = 0; k < out.changed_meshes.count ( ); k++ ) {
 
 		int32_t m = out.changed_meshes [ static_cast < size_t > ( k ) ];
+		int32_t buffer = out.changed_buffers [ static_cast < size_t > ( k ) ];
+		base::list < assets::topology_call > calls;
+
+		if ( !assets::read_topology_calls ( doc, m, calls ) )
+			continue;
+
+		for ( const assets::topology_call& call : calls ) {
+
+			if ( call.vertex_buffer != buffer )
+				continue;
+
+			base::list < int32_t > blocks;
+
+			if ( step && assets::topology_blocks ( doc, call, blocks ) ) {
+
+				for ( int32_t block : blocks ) {
+
+					bool known = false;
+
+					for ( const doc_history::doc_raw& raw : step->raws )
+						known = known || raw.block == block;
+
+					if ( !known ) {
+
+						doc_history::doc_raw& made = step->raws.emplace ( );
+
+						made.block = block;
+						made.before = doc.blocks [ static_cast < size_t > ( block ) ].raw;
+
+					}
+
+				}
+
+				bool tree_known = false;
+
+				for ( const doc_history::doc_tree& tree : step->trees )
+					tree_known = tree_known || tree.block == call.data_block;
+
+				if ( !tree_known ) {
+
+					doc_history::doc_tree& made = step->trees.emplace ( );
+
+					made.block = call.data_block;
+					made.before = doc.blocks [ static_cast < size_t > ( call.data_block ) ].tree;
+
+				}
+
+			}
+
+		}
+
+		base::list < int32_t > touched;
+		assets::compact_report compacted;
+		base::text problem;
+
+		if ( assets::compact_vertex_buffer ( doc, m, buffer, touched, compacted, problem ) )
+			out.removed_vertices += compacted.removed;
+		else
+			out.kept_buffers++;
+
+	}
+
+	for ( int32_t k = 0; k < out.changed_meshes.count ( ); k++ ) {
+
+		int32_t m = out.changed_meshes [ static_cast < size_t > ( k ) ];
 		base::list < assets::topology_call > calls;
 
 		if ( !assets::read_topology_calls ( doc, m, calls ) )
@@ -290,7 +356,7 @@ bool models::editor::model_decimate ( int32_t mesh, float keep, base::writer& no
 
 	}
 
-	note.add ( L"Decimated " ).number ( totals.before ).add ( L" to " ).number ( totals.after ).add ( L" triangles, error max " ).fixed ( totals.max_error, 2 ).add ( L", mean " ).fixed ( totals.mean_error, 3 ).add ( L"; " ).number ( totals.normals ).add ( L" normals recomputed" );
+	note.add ( L"Decimated " ).number ( totals.before ).add ( L" to " ).number ( totals.after ).add ( L" triangles, error max " ).fixed ( totals.max_error, 2 ).add ( L", mean " ).fixed ( totals.mean_error, 3 ).add ( L"; " ).number ( totals.normals ).add ( L" normals recomputed; " ).number ( totals.removed_vertices ).add ( L" unused vertices dropped" );
 	step.label = base::text ( base::writer ( ).add ( L"Decimate to " ).number ( totals.after ).add ( L" triangles" ).text ( ) );
 	model_steps.commit ( model, static_cast < doc_history::doc_step&& > ( step ) );
 	model_rebuild ( );
