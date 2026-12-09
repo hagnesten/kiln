@@ -10,7 +10,7 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"File", L"new_template,new_box,new_sphere,new_cylinder,new_plane,new_cone,new_torus,-,open_file,import_new,project_open,open_archive,-,project_save,save_vmdl,export_file,export_vpk,@model_export_gltf,@model_export_vmdl" },
 	{ L"Edit", L"undo,redo,@model_history,-,@model_set,@model_autosave,@model_ab,@model_diff" },
 	{ L"View", L"view_lit,view_clay,view_wire,view_albedo,view_normals,view_uv,-,grid,bones,hitboxes,physics,-,@model_camera,@model_onion,-,theme,fullscreen" },
-	{ L"Add", L"scene_object,scene_light,scene_camera,add_empty,material,-,@model_import_mesh,@model_companion" },
+	{ L"Add", L"scene_object,scene_light,scene_camera,add_empty,material,-,add_curve,add_nurbs,add_text,add_metaball,@model_generate,-,@model_import_mesh,@model_companion" },
 	{ L"Select", L"select_vertex,select_edge,select_face,-,select_clear,select_grow,select_less,select_linked,select_loop,select_ring,select_similar,select_path,@model_select" },
 	{ L"Mesh", L"gizmo_move,gizmo_rotate,gizmo_scale,gizmo_off,@model_transform_selection,-,extrude,inset,bevel,loopcut,knife,bridge,fill,split,merge,-,poke,collapse,dissolve,connect,spin,rip,slide,mark_sharp,refine,-,flip,normals,delete,-,subdivide,remesh,decimate,boolean,@model_quad_remesh,@model_shrinkwrap,@model_transform_mesh" },
 	{ L"UV", L"unwrap,bake,@model_paint" },
@@ -22,7 +22,7 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"Render", L"render,turntable,@model_render,-,render_queue_list,render_cancel,@model_render_queue,-,scene_camera,scene_light,material" },
 	{ L"Ship", L"checks,@model_verify,-,save_vmdl,export_vpk,export_file,@model_export_gltf,@model_export_vmdl" },
 	{ L"Help", L"finder,shortcuts,console,tour" },
-	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list,-,key_location,key_rotation,key_scale,@model_scene_animate" },
+	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list,convert_mesh,-,key_location,key_rotation,key_scale,@model_scene_animate" },
 	{ L"Simulate", L"sim_rigid,sim_passive,sim_cloth,sim_soft,sim_particles,sim_hair,sim_fluid,sim_smoke,sim_none,-,field_wind,field_vortex,field_attract,field_turbulence,-,sim_bake,sim_play,sim_stop,sim_clear,sim_list,@model_simulate" }
 };
 
