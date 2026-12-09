@@ -110,6 +110,7 @@ namespace models {
 
 	struct render_task {
 
+		assets::hdr_image sky;
 		bool active = false;
 		base::text path;
 		studio_request request;
@@ -805,6 +806,22 @@ namespace models {
 		bool model_render_fields_ready = false;
 
 		base::list < render_entry > model_render_entries;
+
+		assets::hdr_image model_sky;
+
+		base::text model_sky_path;
+
+		float model_sky_turn = 0.0f;
+
+		float model_sky_strength = 1.0f;
+
+		bool model_sky_shown = true;
+
+		bool model_sky_studio = false;
+
+		plugin::field model_sky_field;
+
+		bool model_environment ( const wchar_t* op, const wchar_t* path, double strength, double turn, const wchar_t* shown, const wchar_t* studio, base::writer& note );
 
 		render_task model_render_now;
 

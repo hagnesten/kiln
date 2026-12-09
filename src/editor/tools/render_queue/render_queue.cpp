@@ -171,6 +171,13 @@ void models::editor::render_task_prepare ( render_task& task ) {
 	for ( int32_t k = 0; k < 3; k++ )
 		task.settings.fog_color [ k ] = request.fog_color [ k ];
 
+	if ( task.settings.sky_image ) {
+
+		task.sky = *task.settings.sky_image;
+		task.settings.sky_image = &task.sky;
+
+	}
+
 	model_scene_lights ( request, task.scene );
 	task.settings.seed = static_cast < uint64_t > ( f + 1 );
 	task.settings.stop = &task.stop;

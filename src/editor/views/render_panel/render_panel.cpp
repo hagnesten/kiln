@@ -283,6 +283,25 @@ float models::editor::draw_render_settings ( math::rect area, float y ) {
 	}
 
 	y += render_chip + 12.0f;
+	c.text ( L"environment", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_SOFT ) );
+	c.text ( model_sky.width > 0 ? L"lights the render" : L"studio sky", render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
+	y += 14.0f;
+
+	float env_w = right - left - 128.0f;
+	uint64_t env_load = make_id ( "model_env_load" );
+	uint64_t env_clear = make_id ( "model_env_clear" );
+
+	text_field ( make_id ( "model_env_path" ), model_sky_field, math::rect ( left, y, env_w, 26.0f ), model_sky.width > 0 ? model_sky_path.get ( ) : L"An equirectangular .hdr", icons::FOLDER, render::font::SMALL );
+
+	if ( button ( env_load, math::rect ( left + env_w + 4.0f, y, 60.0f, 26.0f ), L"Load", 0, false ) && model_sky_field.length )
+		model_environment ( L"load", model_sky_field.text, 0.0, -1e30, nullptr, nullptr, note );
+
+	if ( button ( env_clear, math::rect ( right - 60.0f, y, 60.0f, 26.0f ), L"Clear", 0, false ) )
+		model_environment ( L"clear", nullptr, 0.0, -1e30, nullptr, nullptr, note );
+
+	tip ( env_load, L"Light renders with this image of a real place: its sky and surroundings shine on the model and show behind it", math::rect ( left + env_w + 4.0f, y, 60.0f, 26.0f ) );
+	tip ( env_clear, L"Go back to the studio sky and lights", math::rect ( right - 60.0f, y, 60.0f, 26.0f ) );
+	y += 34.0f;
 
 	float bw = math::floor ( ( right - left - 4.0f ) * 0.5f );
 	uint64_t now_id = make_id ( "model_render_now" );

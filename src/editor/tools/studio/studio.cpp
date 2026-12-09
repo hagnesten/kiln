@@ -618,6 +618,21 @@ void models::editor::model_trace_frame ( const studio_request& request, float tu
 
 	}
 
+	if ( model_sky.width > 0 ) {
+
+		float below [ 3 ];
+
+		settings.sky_image = &model_sky;
+		settings.sky_turn = math::radians ( model_sky_turn );
+		settings.sky_strength = model_sky_strength;
+		settings.sky_shown = model_sky_shown;
+		assets::hdr_average ( model_sky, -1.0f, -0.05f, below );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			settings.ground_color [ k ] = base::min ( 0.9f, below [ k ] * model_sky_strength * 0.6f + 0.05f );
+
+	}
+
 	settings.ground_roughness = 0.82f;
 	scene.lights.clear ( );
 
@@ -627,7 +642,7 @@ void models::editor::model_trace_frame ( const studio_request& request, float tu
 	const float strengths [ 3 ] = { 3.4f, request.light ? 1.1f : 0.55f, 4.2f };
 	const float reaches [ 3 ] = { 2.4f, 2.8f, 2.2f };
 
-	for ( int32_t l = 0; l < 3; l++ ) {
+	for ( int32_t l = 0; l < 3 && ( model_sky.width <= 0 || model_sky_studio ); l++ ) {
 
 		float light_yaw = yaw + math::radians ( angles [ l ] [ 0 ] );
 		float light_pitch = math::radians ( angles [ l ] [ 1 ] );

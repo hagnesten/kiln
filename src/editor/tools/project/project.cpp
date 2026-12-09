@@ -288,6 +288,15 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 	if ( owner.model_compositor_ready && !compositor_is_plain ( owner.model_compositor ) )
 		write_project_graph ( out, root, L"compositor_nodes", L"compositor_links", owner.model_compositor, assets::comp_kinds );
 
+	if ( owner.model_sky.width > 0 && !owner.model_sky_path.empty ( ) ) {
+
+		float sky [ 4 ] = { owner.model_sky_strength, owner.model_sky_turn, owner.model_sky_shown ? 1.0f : 0.0f, owner.model_sky_studio ? 1.0f : 0.0f };
+
+		project_text ( out, root, L"environment", owner.model_sky_path.get ( ) );
+		project_vector ( out, root, L"environment_settings", sky, 4 );
+
+	}
+
 	if ( !owner.model_modifiers.empty ( ) ) {
 
 		int32_t stack = project_add ( out, root, assets::kv3_kind::ARRAY, L"model_modifiers" );
@@ -646,6 +655,19 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 	model_node_pick = -1;
 
 	read_project_graph ( tree, tree.root, L"compositor_nodes", L"compositor_links", model_compositor, assets::comp_kinds, assets::comp_kind_count );
+
+	model_sky = assets::hdr_image ( );
+	model_sky_path = base::text ( );
+
+	if ( assets::tree_string ( tree, tree.root, L"environment" ) ) {
+
+		float sky [ 4 ] = { 1.0f, 0.0f, 1.0f, 0.0f };
+		base::writer sky_note;
+
+		read_project_vector ( tree, tree.root, L"environment_settings", sky, 4 );
+		model_environment ( L"load", assets::tree_string ( tree, tree.root, L"environment" ), sky [ 0 ], sky [ 1 ], sky [ 2 ] > 0.5f ? L"on" : L"off", sky [ 3 ] > 0.5f ? L"on" : L"off", sky_note );
+
+	}
 
 	model_modifiers.clear ( );
 	model_modifiers_revision++;
