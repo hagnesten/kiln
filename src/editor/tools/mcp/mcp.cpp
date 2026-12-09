@@ -140,7 +140,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_shader", "Shader nodes for a material: a node graph the path tracer runs at every point it hits, feeding the material's colour, roughness, metallic, emission and normal. Nodes: coordinates (position, UV or normal), value, color, checker, noise, wave, gradient, voronoi, ramp, mix, math, facing (rims), mapping (offset and scale a vector), bump (dents from a height, into the output's normal) and output; an open output input keeps the material's own value. material picks the material by its match text and makes it if it is new. preset loads an example (marble, checker, rust, rim, hammered) by kind; add, set, move, link, unlink, remove and list edit the graph like model_compositor; clear removes the shader; materials lists which materials have one; show opens it in the node editor under the viewport. Saved with the project.", "op:list (default), kinds, materials, show, hide, toggle, add, set, move, link, unlink, remove, preset, reset or clear|material:Material match text, such as scene/torus|kind:Node kind for add, or the preset name|node#:Node number (the source for link)|target#:Node number to link into or unlink|socket#:Input number of the target, default 0|values:Numbers in the node's field order|x#:Where to place a new node|y#:Where to place a new node" },
 	{ "model_paint_brush", "Interactive texture painting with brushes on the model's first painted material (a 1024 canvas is made if it has none). on turns painting on: dragging on the model in the viewport paints where the mouse hits the surface, with a ring showing the size; off gives the viewport back. set changes the brush: mode draw (the colour), erase (back to the texture underneath), soften (blur), smear (drag colour along the stroke) or clone (copy from clone x y texels away), plus colour, radius in model units, strength and hardness from 0 to 1. dab paints once at x y z on the model, or u v from 0 to 1 to paint the texture flat; dabs in a row form a stroke until lift. The canvas is saved with the project and renders with it.", "op:state (default), on, off, toggle, set, dab, lift or modes|mode:draw, erase, soften, smear or clone|color:Hex like cc3319 or r g b from 0 to 1|radius#:Brush radius in model units (in 64ths of the image for u v dabs)|strength#:0 to 1|hardness#:0 soft to 1 hard edge|clone:x y texel offset clone copies from|at:x y z on the model, or u v" },
 	{ "model_scene_history", "The scene's undo history: changes to scene objects, lights, cameras, empties, materials and shaders, grease pencil, animation channels, constraints, strips, markers, poses, bone constraints, the compositor, the 3D cursor and painted textures are recorded as steps beside the model's own edits, so Ctrl+Z (model_undo) steps back through both in the order they happened. Each tool call or finished mouse action is one step. list shows the steps; undo and redo step through both histories; clear forgets the scene steps.", "op:list (default), undo, redo or clear" },
-	{ "model_uv_edit", "UV tools on the selected vertices: align_u or align_v lines their U or V up on the average; stitch closes a UV seam, giving vertices at the same 3D point on both sides of it one shared UV; pin remembers the selected vertices' UVs so the next unwrap (model_uv op unwrap) fits each chart holding pins back onto them by moving, turning and scaling it; unpin forgets the pins; pins counts them. Each change is one undo step.", "op:pins (default), align_u, align_v, stitch, pin or unpin" }
+	{ "model_uv_edit", "UV tools on the selected vertices: align_u or align_v lines their U or V up on the average; stitch closes a UV seam, giving vertices at the same 3D point on both sides of it one shared UV; pin remembers the selected vertices' UVs so the next unwrap (model_uv op unwrap) fits each chart holding pins back onto them by moving, turning and scaling it; unpin forgets the pins; pins counts them. Each change is one undo step.", "op:pins (default), align_u, align_v, stitch, pin or unpin" },
+	{ "model_addons", "Add-ons: .addon text files in the add-ons folder (Kiln's settings folder, addons) that become commands of their own in the finder and console as addon_<name>. A file has name:, about:, menu: and input: name default description lines, then one command per line: any model_ tool with key=value arguments or any script command, with $input for an input's value, {expression} for maths, and repeat N command for loops with $i counting up. list shows them, folder reads another folder, reload reads it again, run runs one with values as key=value pairs, enable and disable turn one on or off.", "op:list (default), folder, reload, run, enable or disable|name:Add-on name for run, enable and disable|folder:Folder of .addon files for folder|values:key=value inputs for run" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -332,7 +333,7 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 
 	}
 
-	bool journaled = index != 8 && index != 9 && index != 122;
+	bool journaled = !model_journal_hold && index != 8 && index != 9 && index != 122;
 
 	if ( journaled )
 		model_scene_watch ( nullptr );
@@ -2228,6 +2229,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				ok = model_quad_remesh ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"resolution", 64.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"relax", 30.0 ) ), note );
 			else
 				ok = model_shrinkwrap ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), mcp_args::mcp_text ( args, count, L"target" ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"offset", 0.0 ) ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 124: {
+
+			base::writer note;
+
+			ok = model_addon_tool ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"name" ), mcp_args::mcp_text ( args, count, L"folder" ), mcp_args::mcp_text ( args, count, L"values" ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

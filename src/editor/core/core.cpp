@@ -37,6 +37,7 @@
 #include "assets/compositor/compositor.h"
 #include "assets/shader_nodes/shader_nodes.h"
 #include "editor/tools/shader_ops/shader_ops.h"
+#include "editor/tools/addons/addons.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
@@ -226,7 +227,7 @@ bool models::editor::key ( uint32_t code ) {
 
 bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
-	bool journaled = !base::same_text ( word, L"modelundo" ) && !base::same_text ( word, L"modelredo" ) && !base::same_text ( word, L"scenehistory" );
+	bool journaled = !model_journal_hold && !base::same_text ( word, L"modelundo" ) && !base::same_text ( word, L"modelredo" ) && !base::same_text ( word, L"scenehistory" );
 
 	if ( journaled )
 		model_scene_watch ( nullptr );
@@ -1064,7 +1065,7 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) ) {
+	if ( base::same_text ( word, L"compositor" ) || base::same_text ( word, L"shader" ) || base::same_text ( word, L"paintbrush" ) || base::same_text ( word, L"addon" ) ) {
 
 		wchar_t op [ 32 ] = { };
 		const wchar_t* at = rest ? rest : L"";
@@ -1102,7 +1103,9 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 		};
 
-		if ( base::same_text ( word, L"paintbrush" ) )
+		if ( base::same_text ( word, L"addon" ) )
+			model_addon_tool ( op, field ( L"name" ), field ( L"folder" ), field ( L"values" ), note );
+		else if ( base::same_text ( word, L"paintbrush" ) )
 			model_paint_brush ( op, field ( L"mode" ), field ( L"color" ), number ( L"radius", 0.0 ), number ( L"strength", -1.0 ), number ( L"hardness", -1.0 ), field ( L"clone" ), field ( L"at" ), note );
 		else if ( base::same_text ( word, L"shader" ) )
 			model_shader_op ( op, field ( L"material" ), field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
@@ -4190,6 +4193,54 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		brushed = brushed && !model_paint_brush ( L"set", L"spray", nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, brush_note ) && model_paint_brush ( L"modes", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, brush_note );
 		model_tex_brush = brush_kept;
 		verify ( brushed, L"texture brushes paint only surfaces facing the stroke, draw, smear along the stroke, erase back to the texture, paint flat in UV space, clone from an offset and soften edges, and the brush settings parse colours, modes and clone offsets" );
+
+		base::writer addon_folder;
+		base::writer addon_file;
+		base::writer addon_note;
+		wchar_t addon_temp [ 512 ] = { };
+		const char* addon_text = "name: Probe ring\nabout: Places empties in a row\nmenu: Add\ninput: count 3 How many empties\ninput: gap 10 Space between them\nrepeat $count scenenode empty addon_probe_$i {i*gap} 0 0\n";
+		base::list < uint8_t > addon_bytes;
+
+		if ( platform::environment ( L"TEMP", addon_temp, 480 ) <= 0 )
+			base::copy_text ( L"/tmp", addon_temp, 512 );
+		addon_folder.add ( addon_temp ).add ( L"/kiln-addon-test" );
+		addon_file.add ( addon_folder.text ( ) ).add ( L"/probe.addon" );
+
+		for ( const char* at = addon_text; *at; at++ )
+			addon_bytes.push ( static_cast < uint8_t > ( *at ) );
+
+		disk::make_folders ( addon_file.text ( ) );
+
+		bool addons_ok = disk::write_bytes ( addon_file.text ( ), addon_bytes ) && model_addon_load ( addon_folder.text ( ), addon_note ) && find_addon ( L"Probe ring" ) >= 0;
+		plugin::mcp_argument addon_args [ 2 ] = { { L"count", L"4" }, { L"gap", L"5" } };
+
+		model_scene_resync ( );
+
+		int32_t addon_steps = model_scene_undo.count ( );
+
+		addons_ok = addons_ok && model_addon_run ( find_addon ( L"Probe ring" ), addon_args, 2, addon_note );
+		addons_ok = addons_ok && model_scene_undo.count ( ) == addon_steps + 1;
+
+		const scene_empty* addon_last = nullptr;
+
+		for ( const scene_empty& empty : model_empties )
+			if ( base::same_text ( empty.name.get ( ), L"addon_probe_3" ) )
+				addon_last = &empty;
+
+		addons_ok = addons_ok && addon_last && math::abs ( addon_last->position [ 0 ] - 15.0f ) < 1e-3f;
+		addons_ok = addons_ok && model_addon_tool ( L"disable", L"Probe ring", nullptr, nullptr, addon_note ) && !model_addon_tool ( L"run", L"Probe ring", nullptr, nullptr, addon_note ) && model_addon_tool ( L"list", nullptr, nullptr, nullptr, addon_note ) && base::contains_folded ( addon_note.text ( ), L"(off)" );
+
+		for ( int32_t k = 0; k < 4; k++ )
+			model_scene_node ( L"remove", base::writer ( ).add ( L"addon_probe_" ).number ( k ).text ( ), nullptr, addon_note );
+
+		addon_entry addon_bad;
+		base::list < uint8_t > addon_empty;
+
+		addons_ok = addons_ok && !parse_addon ( L"x.addon", addon_empty, addon_bad );
+		model_addons.clear ( );
+		model_addons_loaded = false;
+		model_addon_folder = base::text ( );
+		verify ( addons_ok, L"add-ons load from a folder, run with inputs, loops and maths as real commands, refuse to run when turned off, and empty files are rejected" );
 
 		int32_t journal_undo = model_scene_undo.count ( );
 		int32_t journal_lights = model_lights.count ( );
