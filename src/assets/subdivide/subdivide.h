@@ -17,6 +17,6 @@ namespace assets {
 
 	};
 
-	bool loop_subdivide ( const topology_mesh& mesh, topology_edit& out, subdivide_report& report, base::text& problem );
+	bool loop_subdivide ( const topology_mesh& mesh, topology_edit& out, subdivide_report& report, base::text& problem, const base::list < float >* marks = nullptr, base::list < float >* next_marks = nullptr );
 
 }

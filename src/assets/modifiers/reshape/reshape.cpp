@@ -101,10 +101,13 @@ bool assets::subdivide_mesh ( mod_mesh& mesh, int32_t levels, base::text& proble
 
 		}
 
-		if ( !loop_subdivide ( source, edit, report, problem ) )
+		base::list < float > next_marks;
+
+		if ( !loop_subdivide ( source, edit, report, problem, &mesh.edge_marks, &next_marks ) )
 			return false;
 
 		from_edit ( mesh, edit );
+		mesh.edge_marks = static_cast < base::list < float >&& > ( next_marks );
 
 	}
 

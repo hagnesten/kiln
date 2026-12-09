@@ -44,6 +44,7 @@ namespace assets {
 		base::list < float > normals;
 		base::list < float > uvs;
 		base::list < uint32_t > triangles;
+		base::list < float > edge_marks;
 
 	};
 

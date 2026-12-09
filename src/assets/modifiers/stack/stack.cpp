@@ -12,9 +12,9 @@ const assets::modifier_info assets::modifier_infos [ modifier_kind_count ] = {
 	{ L"mirror", L"Adds a mirrored copy across the object's own x, y or z plane and welds the seam.", { L"axis", L"merge", nullptr, nullptr, nullptr, nullptr }, { 0.0f, 0.001f, 0, 0, 0, 0 }, nullptr },
 	{ L"array", L"Repeats the mesh a number of times, each copy shifted by the offset.", { L"count", L"offset x", L"offset y", L"offset z", nullptr, nullptr }, { 3.0f, 10.0f, 0.0f, 0.0f, 0, 0 }, nullptr },
 	{ L"solidify", L"Gives a surface thickness: an inner shell along the normals, joined at open edges.", { L"thickness", nullptr, nullptr, nullptr, nullptr, nullptr }, { 1.0f, 0, 0, 0, 0, 0 }, nullptr },
-	{ L"bevel", L"Chamfers every edge whose faces meet at more than the angle, with corner caps.", { L"width", L"angle", nullptr, nullptr, nullptr, nullptr }, { 0.5f, 30.0f, 0, 0, 0, 0 }, nullptr },
+	{ L"bevel", L"Chamfers every edge whose faces meet at more than the angle, with corner caps. With weights at 1, only edges given a bevel weight are chamfered, each by width times its weight.", { L"width", L"angle", L"weights", nullptr, nullptr, nullptr }, { 0.5f, 30.0f, 0.0f, 0, 0, 0 }, nullptr },
 	{ L"boolean", L"Combines with another object: 0 union, 1 subtract, 2 intersect, through a voxel grid.", { L"operation", L"resolution", nullptr, nullptr, nullptr, nullptr }, { 1.0f, 96.0f, 0, 0, 0, 0 }, L"object to combine with" },
-	{ L"subdivision", L"Loop subdivision: smooths and refines every triangle into four, one to three times.", { L"levels", nullptr, nullptr, nullptr, nullptr, nullptr }, { 1.0f, 0, 0, 0, 0, 0 }, nullptr },
+	{ L"subdivision", L"Loop subdivision: smooths and refines every triangle into four, one to three times. Edges with a crease weight stay sharper, fully sharp at 1.", { L"levels", nullptr, nullptr, nullptr, nullptr, nullptr }, { 1.0f, 0, 0, 0, 0, 0 }, nullptr },
 	{ L"decimate", L"Quadric edge collapse down to a share of the triangles.", { L"keep", nullptr, nullptr, nullptr, nullptr, nullptr }, { 0.5f, 0, 0, 0, 0, 0 }, nullptr },
 	{ L"remesh", L"Rebuilds the mesh as one even, closed voxel surface.", { L"resolution", L"smooth", nullptr, nullptr, nullptr, nullptr }, { 96.0f, 0.0f, 0, 0, 0, 0 }, nullptr },
 	{ L"shrinkwrap", L"Moves every vertex onto the nearest point of another object, plus an offset.", { L"offset", nullptr, nullptr, nullptr, nullptr, nullptr }, { 0.0f, 0, 0, 0, 0, 0 }, L"object to wrap onto" },
@@ -57,7 +57,7 @@ bool assets::run_modifier ( mod_mesh& mesh, const modifier_spec& spec, const mod
 		case modifier_kind::SOLIDIFY: solidify_mesh ( mesh, v [ 0 ] ); return true;
 		case modifier_kind::BEVEL:
 
-			if ( !bevel_mesh ( mesh, v [ 0 ], v [ 1 ] ) ) {
+			if ( !bevel_mesh ( mesh, v [ 0 ], v [ 1 ], v [ 2 ] > 0.5f ) ) {
 
 				problem = base::text ( L"bevel needs a width above 0" );
 
@@ -181,6 +181,9 @@ int32_t assets::evaluate_stack ( mod_mesh& mesh, const base::list < modifier_spe
 			continue;
 
 		}
+
+		if ( mesh.edge_marks.empty ( ) )
+			mesh.edge_marks = before.edge_marks;
 
 		applied++;
 

@@ -1,4 +1,5 @@
 #include "assets/modifiers/bevel/bevel.h"
+#include "assets/edge_marks/edge_marks.h"
 #include "assets/modifiers/basic/basic.h"
 #include "base/math/math.h"
 #include "base/sort/sort.h"
@@ -16,10 +17,12 @@ int32_t assets::corner_root ( base::list < int32_t >& parent, int32_t at ) {
 
 }
 
-bool assets::bevel_mesh ( mod_mesh& mesh, float width, float angle ) {
+bool assets::bevel_mesh ( mod_mesh& mesh, float width, float angle, bool weighted ) {
 
 	if ( width <= 0.0f || mesh.triangles.count ( ) < 3 )
 		return false;
+
+	base::list < float > marks = mesh.edge_marks;
 
 	mesh.uvs.clear ( );
 	weld_mesh ( mesh, bevel_weld );
@@ -81,15 +84,27 @@ bool assets::bevel_mesh ( mod_mesh& mesh, float width, float angle ) {
 	float limit = math::cos ( math::radians ( base::clamp ( angle, 0.0f, 179.0f ) ) );
 	base::list < int32_t > twin;
 	base::list < uint8_t > sharp;
+	base::list < float > amount;
 
 	for ( int32_t h = 0; h < faces * 3; h++ ) {
 
 		int32_t f = h / 3;
 		int32_t e = h % 3;
 		int32_t other = find_edge ( corner_vertex ( f * 3 + ( e + 1 ) % 3 ), corner_vertex ( f * 3 + e ) );
+		float weight = 1.0f;
+
+		if ( weighted && other >= 0 ) {
+
+			uint32_t from = corner_vertex ( f * 3 + e );
+			uint32_t to = corner_vertex ( f * 3 + ( e + 1 ) % 3 );
+
+			weight = edge_mark_value ( marks, mesh.positions.data ( ) + from * 3, mesh.positions.data ( ) + to * 3, edge_mark_bevel );
+
+		}
 
 		twin.push ( other );
-		sharp.push ( other >= 0 && math::dot ( normals [ static_cast < size_t > ( f ) ], normals [ static_cast < size_t > ( other / 3 ) ] ) < limit ? 1 : 0 );
+		amount.push ( weight );
+		sharp.push ( other >= 0 && ( weighted ? weight > 0.0f : math::dot ( normals [ static_cast < size_t > ( f ) ], normals [ static_cast < size_t > ( other / 3 ) ] ) < limit ) ? 1 : 0 );
 
 	}
 
@@ -150,7 +165,7 @@ bool assets::bevel_mesh ( mod_mesh& mesh, float width, float angle ) {
 
 			int32_t root = corner_root ( parent, corner );
 
-			shift [ static_cast < size_t > ( root ) ] = shift [ static_cast < size_t > ( root ) ] + inward * width;
+			shift [ static_cast < size_t > ( root ) ] = shift [ static_cast < size_t > ( root ) ] + inward * ( width * amount [ static_cast < size_t > ( h ) ] );
 
 		}
 

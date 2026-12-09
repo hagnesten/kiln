@@ -1,8 +1,9 @@
 #include "assets/subdivide/subdivide.h"
+#include "assets/edge_marks/edge_marks.h"
 #include "base/sort/sort.h"
 #include "base/math/math.h"
 
-bool assets::loop_subdivide ( const topology_mesh& mesh, topology_edit& out, subdivide_report& report, base::text& problem ) {
+bool assets::loop_subdivide ( const topology_mesh& mesh, topology_edit& out, subdivide_report& report, base::text& problem, const base::list < float >* marks, base::list < float >* next_marks ) {
 
 	out = topology_edit ( );
 	report = subdivide_report ( );
@@ -185,17 +186,33 @@ bool assets::loop_subdivide ( const topology_mesh& mesh, topology_edit& out, sub
 	base::list < int32_t > neighbor_count;
 	base::list < float > crease_sum;
 	base::list < int32_t > crease_count;
+	base::list < float > crease_weight;
+	base::list < float > edge_weight;
+	base::list < float > edge_bevel;
+	bool marked = marks && !marks->empty ( );
 
 	neighbor_sum.fill ( static_cast < size_t > ( welds ) * 3, 0.0f );
 	neighbor_count.fill ( static_cast < size_t > ( welds ), 0 );
 	crease_sum.fill ( static_cast < size_t > ( welds ) * 3, 0.0f );
 	crease_count.fill ( static_cast < size_t > ( welds ), 0 );
+	crease_weight.fill ( static_cast < size_t > ( welds ), 0.0f );
+
+	for ( int32_t e = 0; e < keys.count ( ); e++ ) {
+
+		const float* pa = welded.data ( ) + static_cast < size_t > ( keys [ static_cast < size_t > ( e ) ] >> 32 ) * 3;
+		const float* pb = welded.data ( ) + static_cast < size_t > ( keys [ static_cast < size_t > ( e ) ] & 0xFFFFFFFFull ) * 3;
+
+		edge_weight.push ( faces [ static_cast < size_t > ( e ) ] != 2 ? 1.0f : marked ? edge_mark_value ( *marks, pa, pb, edge_mark_crease ) : 0.0f );
+		edge_bevel.push ( marked ? edge_mark_value ( *marks, pa, pb, edge_mark_bevel ) : 0.0f );
+
+	}
 
 	for ( int32_t e = 0; e < keys.count ( ); e++ ) {
 
 		int32_t a = static_cast < int32_t > ( keys [ static_cast < size_t > ( e ) ] >> 32 );
 		int32_t b = static_cast < int32_t > ( keys [ static_cast < size_t > ( e ) ] & 0xFFFFFFFFull );
-		bool crease = faces [ static_cast < size_t > ( e ) ] != 2;
+		float weight = edge_weight [ static_cast < size_t > ( e ) ];
+		bool crease = weight > 0.0f;
 		int32_t ends [ 2 ] = { a, b };
 
 		report.open_edges += faces [ static_cast < size_t > ( e ) ] == 1 ? 1 : 0;
@@ -218,6 +235,7 @@ bool assets::loop_subdivide ( const topology_mesh& mesh, topology_edit& out, sub
 				crease_sum [ static_cast < size_t > ( here ) * 3 + k ] += welded [ static_cast < size_t > ( there ) * 3 + k ];
 
 			crease_count [ static_cast < size_t > ( here ) ]++;
+			crease_weight [ static_cast < size_t > ( here ) ] += weight;
 
 		}
 
@@ -233,27 +251,34 @@ bool assets::loop_subdivide ( const topology_mesh& mesh, topology_edit& out, sub
 		float* q = moved.data ( ) + static_cast < size_t > ( w ) * 3;
 		int32_t creases = crease_count [ static_cast < size_t > ( w ) ];
 		int32_t n = neighbor_count [ static_cast < size_t > ( w ) ];
+		float smooth [ 3 ] = { p [ 0 ], p [ 1 ], p [ 2 ] };
+		float sharp [ 3 ] = { p [ 0 ], p [ 1 ], p [ 2 ] };
+		float blend = creases > 0 ? base::min ( crease_weight [ static_cast < size_t > ( w ) ] / static_cast < float > ( creases ), 1.0f ) : 0.0f;
 
-		if ( creases == 2 ) {
-
-			for ( int32_t k = 0; k < 3; k++ )
-				q [ k ] = 0.75f * p [ k ] + 0.125f * crease_sum [ static_cast < size_t > ( w ) * 3 + k ];
-
-		} else if ( creases > 0 || n < 3 ) {
-
-			report.corners++;
-
-			for ( int32_t k = 0; k < 3; k++ )
-				q [ k ] = p [ k ];
-
-		} else {
+		if ( n >= 3 ) {
 
 			float beta = n == 3 ? 3.0f / 16.0f : 3.0f / ( 8.0f * static_cast < float > ( n ) );
 
 			for ( int32_t k = 0; k < 3; k++ )
-				q [ k ] = ( 1.0f - static_cast < float > ( n ) * beta ) * p [ k ] + beta * neighbor_sum [ static_cast < size_t > ( w ) * 3 + k ];
+				smooth [ k ] = ( 1.0f - static_cast < float > ( n ) * beta ) * p [ k ] + beta * neighbor_sum [ static_cast < size_t > ( w ) * 3 + k ];
 
 		}
+
+		if ( creases == 2 )
+			for ( int32_t k = 0; k < 3; k++ )
+				sharp [ k ] = 0.75f * p [ k ] + 0.125f * crease_sum [ static_cast < size_t > ( w ) * 3 + k ];
+		else if ( creases > 0 )
+			report.corners++;
+
+		if ( n < 3 ) {
+
+			report.corners += creases == 0 ? 1 : 0;
+			blend = 1.0f;
+
+		}
+
+		for ( int32_t k = 0; k < 3; k++ )
+			q [ k ] = smooth [ k ] + ( sharp [ k ] - smooth [ k ] ) * blend;
 
 	}
 
@@ -325,11 +350,35 @@ bool assets::loop_subdivide ( const topology_mesh& mesh, topology_edit& out, sub
 
 				float pc = welded [ static_cast < size_t > ( opposite_a [ static_cast < size_t > ( e ) ] ) * 3 + k ];
 				float pd = welded [ static_cast < size_t > ( opposite_b [ static_cast < size_t > ( e ) ] ) * 3 + k ];
+				float weight = edge_weight [ static_cast < size_t > ( e ) ];
+				float smooth = 0.375f * ( pa + pb ) + 0.125f * ( pc + pd );
 
-				point [ k ] = 0.375f * ( pa + pb ) + 0.125f * ( pc + pd );
+				point [ k ] = smooth + ( 0.5f * ( pa + pb ) - smooth ) * weight;
 
 			} else
 				point [ k ] = 0.5f * ( pa + pb );
+
+		}
+
+		if ( next_marks && e >= 0 && faces [ static_cast < size_t > ( e ) ] == 2 && ( edge_weight [ static_cast < size_t > ( e ) ] > 0.0f || edge_bevel [ static_cast < size_t > ( e ) ] > 0.0f ) ) {
+
+			const float* ends [ 2 ] = { moved.data ( ) + static_cast < size_t > ( wa ) * 3, moved.data ( ) + static_cast < size_t > ( wb ) * 3 };
+
+			for ( const float* end : ends ) {
+
+				if ( find_edge_mark ( *next_marks, end, point ) >= 0 )
+					continue;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					next_marks->push ( end [ k ] );
+
+				for ( int32_t k = 0; k < 3; k++ )
+					next_marks->push ( point [ k ] );
+
+				next_marks->push ( edge_weight [ static_cast < size_t > ( e ) ] );
+				next_marks->push ( edge_bevel [ static_cast < size_t > ( e ) ] );
+
+			}
 
 		}
 

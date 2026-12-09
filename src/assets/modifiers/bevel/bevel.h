@@ -8,6 +8,6 @@ namespace assets {
 
 	int32_t corner_root ( base::list < int32_t >& parent, int32_t at );
 
-	bool bevel_mesh ( mod_mesh& mesh, float width, float angle );
+	bool bevel_mesh ( mod_mesh& mesh, float width, float angle, bool weighted );
 
 }

@@ -45,6 +45,7 @@
     <ClCompile Include="src\assets\dmx_anim\dmx_anim.cpp" />
     <ClCompile Include="src\assets\dmx_model\dmx_model.cpp" />
     <ClCompile Include="src\assets\dxt_encode\dxt_encode.cpp" />
+    <ClCompile Include="src\assets\edge_marks\edge_marks.cpp" />
     <ClCompile Include="src\assets\editable_doc\editable_doc.cpp" />
     <ClCompile Include="src\assets\etc\etc.cpp" />
     <ClCompile Include="src\assets\expression\expression.cpp" />
@@ -256,6 +257,7 @@
     <ClCompile Include="src\editor\tools\decimate\decimate.cpp" />
     <ClCompile Include="src\editor\tools\diff\diff.cpp" />
     <ClCompile Include="src\editor\tools\document\document.cpp" />
+    <ClCompile Include="src\editor\tools\edge_weights\edge_weights.cpp" />
     <ClCompile Include="src\editor\tools\edits\edits.cpp" />
     <ClCompile Include="src\editor\tools\effects\effects.cpp" />
     <ClCompile Include="src\editor\tools\fork\fork.cpp" />
@@ -318,6 +320,7 @@
     <ClCompile Include="src\editor\tools\workspace_state\workspace_state.cpp" />
     <ClCompile Include="src\editor\views\browser\browser.cpp" />
     <ClCompile Include="src\editor\views\cursor_mark\cursor_mark.cpp" />
+    <ClCompile Include="src\editor\views\edge_panel\edge_panel.cpp" />
     <ClCompile Include="src\editor\views\editor\editor.cpp" />
     <ClCompile Include="src\editor\views\generator_panel\generator_panel.cpp" />
     <ClCompile Include="src\editor\views\gizmo\gizmo.cpp" />
@@ -428,6 +431,7 @@
     <ClInclude Include="src\assets\dmx_anim\dmx_anim.h" />
     <ClInclude Include="src\assets\dmx_model\dmx_model.h" />
     <ClInclude Include="src\assets\dxt_encode\dxt_encode.h" />
+    <ClInclude Include="src\assets\edge_marks\edge_marks.h" />
     <ClInclude Include="src\assets\editable_doc\editable_doc.h" />
     <ClInclude Include="src\assets\etc\etc.h" />
     <ClInclude Include="src\assets\expression\expression.h" />
@@ -651,6 +655,7 @@
     <ClInclude Include="src\editor\tools\decimate\decimate.h" />
     <ClInclude Include="src\editor\tools\diff\diff.h" />
     <ClInclude Include="src\editor\tools\document\document.h" />
+    <ClInclude Include="src\editor\tools\edge_weights\edge_weights.h" />
     <ClInclude Include="src\editor\tools\edits\edits.h" />
     <ClInclude Include="src\editor\tools\effects\effects.h" />
     <ClInclude Include="src\editor\tools\fork\fork.h" />
@@ -713,6 +718,7 @@
     <ClInclude Include="src\editor\tools\workspace_state\workspace_state.h" />
     <ClInclude Include="src\editor\views\browser\browser.h" />
     <ClInclude Include="src\editor\views\cursor_mark\cursor_mark.h" />
+    <ClInclude Include="src\editor\views\edge_panel\edge_panel.h" />
     <ClInclude Include="src\editor\views\editor\editor.h" />
     <ClInclude Include="src\editor\views\generator_panel\generator_panel.h" />
     <ClInclude Include="src\editor\views\gizmo\gizmo.h" />

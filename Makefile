@@ -36,6 +36,7 @@ SOURCES = \
 	src/assets/dmx_anim/dmx_anim.cpp \
 	src/assets/dmx_model/dmx_model.cpp \
 	src/assets/dxt_encode/dxt_encode.cpp \
+	src/assets/edge_marks/edge_marks.cpp \
 	src/assets/editable_doc/editable_doc.cpp \
 	src/assets/etc/etc.cpp \
 	src/assets/expression/expression.cpp \
@@ -247,6 +248,7 @@ SOURCES = \
 	src/editor/tools/decimate/decimate.cpp \
 	src/editor/tools/diff/diff.cpp \
 	src/editor/tools/document/document.cpp \
+	src/editor/tools/edge_weights/edge_weights.cpp \
 	src/editor/tools/edits/edits.cpp \
 	src/editor/tools/effects/effects.cpp \
 	src/editor/tools/fork/fork.cpp \
@@ -309,6 +311,7 @@ SOURCES = \
 	src/editor/tools/workspace_state/workspace_state.cpp \
 	src/editor/views/browser/browser.cpp \
 	src/editor/views/cursor_mark/cursor_mark.cpp \
+	src/editor/views/edge_panel/edge_panel.cpp \
 	src/editor/views/editor/editor.cpp \
 	src/editor/views/generator_panel/generator_panel.cpp \
 	src/editor/views/gizmo/gizmo.cpp \
@@ -419,6 +422,7 @@ HEADERS = \
 	src/assets/dmx_anim/dmx_anim.h \
 	src/assets/dmx_model/dmx_model.h \
 	src/assets/dxt_encode/dxt_encode.h \
+	src/assets/edge_marks/edge_marks.h \
 	src/assets/editable_doc/editable_doc.h \
 	src/assets/etc/etc.h \
 	src/assets/expression/expression.h \
@@ -642,6 +646,7 @@ HEADERS = \
 	src/editor/tools/decimate/decimate.h \
 	src/editor/tools/diff/diff.h \
 	src/editor/tools/document/document.h \
+	src/editor/tools/edge_weights/edge_weights.h \
 	src/editor/tools/edits/edits.h \
 	src/editor/tools/effects/effects.h \
 	src/editor/tools/fork/fork.h \
@@ -704,6 +709,7 @@ HEADERS = \
 	src/editor/tools/workspace_state/workspace_state.h \
 	src/editor/views/browser/browser.h \
 	src/editor/views/cursor_mark/cursor_mark.h \
+	src/editor/views/edge_panel/edge_panel.h \
 	src/editor/views/editor/editor.h \
 	src/editor/views/generator_panel/generator_panel.h \
 	src/editor/views/gizmo/gizmo.h \
