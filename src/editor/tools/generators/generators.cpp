@@ -11,7 +11,7 @@
 
 const models::generator_info models::generator_infos [ generator_kind_count ] = {
 	{ L"none", L"An ordinary mesh object", { }, { } },
-	{ L"curve", L"A smooth tube through control points; radius 0 gives a flat ribbon of width 0", { L"radius", L"sides", L"resolution", L"closed", L"bspline", L"taper" }, { 1.0f, 8.0f, 12.0f, 0.0f, 0.0f, 1.0f } },
+	{ L"curve", L"A smooth tube along control points: mode 0 passes through them, 1 follows a B-spline, 2 is a Bezier curve whose points each carry two tangent handles; radius 0 gives a flat ribbon of width 0", { L"radius", L"sides", L"resolution", L"closed", L"mode", L"taper" }, { 1.0f, 8.0f, 12.0f, 0.0f, 0.0f, 1.0f } },
 	{ L"nurbs", L"A smooth NURBS surface over a grid of control points, columns by rows; a fourth number per point is its weight", { L"columns", L"rows", L"resolution", L"degree" }, { 4.0f, 4.0f, 24.0f, 3.0f } },
 	{ L"text", L"Solid 3D lettering in the interface font", { L"size", L"depth", L"steps", L"spacing" }, { 10.0f, 2.0f, 4.0f, 0.0f } },
 	{ L"metaball", L"Blobs that melt into each other; each ball is x y z radius, and a negative radius carves", { L"threshold", L"cell" }, { 1.0f, 0.5f } }
@@ -287,8 +287,27 @@ bool models::editor::build_generated ( const scene_generator& generator, const b
 
 	switch ( generator.kind ) {
 
-		case generator_kind::CURVE:
+		case generator_kind::CURVE: {
+
+			if ( v [ 4 ] > 1.5f ) {
+
+				base::list < float > knots;
+				base::list < float > path;
+
+				if ( points.count ( ) % 9 == 0 && points.count ( ) >= 18 )
+					knots = points;
+				else
+					assets::bezier_from_anchors ( points, v [ 3 ] > 0.5f, knots );
+
+				assets::bezier_polyline ( knots, v [ 3 ] > 0.5f, static_cast < int32_t > ( v [ 2 ] ), path );
+
+				return assets::curve_tube ( path, v [ 0 ], static_cast < int32_t > ( v [ 1 ] ), 1, v [ 3 ] > 0.5f, false, v [ 5 ], out );
+
+			}
+
 			return assets::curve_tube ( points, v [ 0 ], static_cast < int32_t > ( v [ 1 ] ), static_cast < int32_t > ( v [ 2 ] ), v [ 3 ] > 0.5f, v [ 4 ] > 0.5f, v [ 5 ], out );
+
+		}
 
 		case generator_kind::NURBS: {
 
@@ -443,6 +462,36 @@ bool models::editor::model_generate ( const wchar_t* op, const wchar_t* name, co
 
 	}
 
+	if ( base::same_text ( verb, L"bezier" ) ) {
+
+		if ( item.generator.kind != generator_kind::CURVE || !item.generator.source.empty ( ) ) {
+
+			note.add ( L"Only a curve with its own control points turns into a Bezier curve." );
+
+			return false;
+
+		}
+
+		if ( item.generator.points.empty ( ) )
+			generator_defaults ( item.generator.kind, item.generator.points );
+
+		if ( item.generator.values [ 4 ] < 1.5f ) {
+
+			base::list < float > knots;
+
+			assets::bezier_from_anchors ( item.generator.points, item.generator.values [ 3 ] > 0.5f, knots );
+			item.generator.points = knots;
+			item.generator.values [ 4 ] = 2.0f;
+
+		}
+
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		note.add ( item.name.get ( ) ).add ( L" is a Bezier curve: each point has two tangent handles that bend the curve on either side" );
+
+		return true;
+
+	}
 	if ( base::same_text ( verb, L"point" ) ) {
 
 		float read [ 4 ] = { -1.0f, 0.0f, 0.0f, 0.0f };
@@ -491,7 +540,7 @@ bool models::editor::model_generate ( const wchar_t* op, const wchar_t* name, co
 	}
 	if ( !base::same_text ( verb, L"set" ) ) {
 
-		note.add ( L"Generate ops: kinds, add, set, point, convert." );
+		note.add ( L"Generate ops: kinds, add, set, point, bezier, convert." );
 
 		return false;
 
