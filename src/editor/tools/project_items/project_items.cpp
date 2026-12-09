@@ -75,6 +75,7 @@ void models::read_project_object ( const assets::kv3_tree& tree, int32_t item, s
 	read_project_floats ( tree, item, L"normals", made.normals );
 	read_project_floats ( tree, item, L"uvs", made.uvs );
 	read_project_indices ( tree, item, L"triangles", made.triangles );
+	read_project_floats ( tree, item, L"edge_marks", made.edge_marks );
 	made.source = base::text ( shared ? shared : L"" );
 	made.library = base::text ( library ? library : L"" );
 	made.library_name = base::text ( library_name ? library_name : L"" );
@@ -192,6 +193,9 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 	project_floats ( out, item, L"uvs", object.uvs );
 	project_indices ( out, item, L"triangles", object.triangles );
 	project_text ( out, item, L"source", object.source.get ( ) );
+
+	if ( !object.edge_marks.empty ( ) )
+		project_floats ( out, item, L"edge_marks", object.edge_marks );
 
 	int32_t stack = project_add ( out, item, assets::kv3_kind::ARRAY, L"modifiers" );
 

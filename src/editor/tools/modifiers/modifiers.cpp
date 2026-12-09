@@ -199,6 +199,7 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 	if ( item.generator.kind != generator_kind::NONE )
 		generator_mesh ( object, cache.mesh, &key );
 	hash_bytes ( key, owner->positions.data ( ), static_cast < size_t > ( base::min ( owner->positions.count ( ), 3072 ) ) * sizeof ( float ) );
+	hash_bytes ( key, owner->edge_marks.data ( ), static_cast < size_t > ( owner->edge_marks.count ( ) ) * sizeof ( float ) );
 	modifier_inputs ( object, inputs, key );
 
 	if ( item.sim.kind != assets::sim_kind::NONE ) {
@@ -221,6 +222,7 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 	} else
 		geometry_mesh ( *owner, cache.mesh );
 
+	cache.mesh.edge_marks = owner->edge_marks;
 	cache.problem = base::text ( L"" );
 
 	if ( !item.modifiers.empty ( ) )

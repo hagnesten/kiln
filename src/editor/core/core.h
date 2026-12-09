@@ -310,6 +310,20 @@ namespace models {
 
 		void draw_cursor_mark ( math::rect view );
 
+		bool model_edge_marks ( const wchar_t* op, const wchar_t* name, const wchar_t* kind, double value, double angle, const wchar_t* edges, base::writer& note );
+
+		bool object_base_mesh ( int32_t object, assets::mod_mesh& out );
+
+		float draw_edge_panel ( math::rect area, float y, int32_t object );
+
+		void draw_edge_marks ( math::rect view );
+
+		int32_t model_edge_kind = 0;
+
+		plugin::field model_edge_value;
+
+		plugin::field model_edge_angle;
+
 		float model_gizmo_step = 1.0f;
 
 		wchar_t model_gizmo_typed [ 24 ] = { };

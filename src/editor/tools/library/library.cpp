@@ -48,6 +48,7 @@ void models::library_take_data ( const scene_object& from, scene_object& into ) 
 	into.generator = from.generator;
 	into.shapes = from.shapes;
 	into.sim = from.sim;
+	into.edge_marks = from.edge_marks;
 
 }
 

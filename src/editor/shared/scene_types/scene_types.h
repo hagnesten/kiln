@@ -161,6 +161,7 @@ namespace models {
 		scene_generator generator;
 		base::text library;
 		base::text library_name;
+		base::list < float > edge_marks;
 
 	};
 
