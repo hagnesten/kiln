@@ -64,7 +64,7 @@ bool models::editor::model_blend_clip ( const wchar_t* other_path, float weight,
 
 	}
 
-	if ( mask_bone && *mask_bone && ( !read_archive_file ( *archive, source.skeleton.get ( ), skeleton_bytes ) || !assets::load_nm_skeleton ( skeleton_bytes.data ( ), static_cast < uint64_t > ( skeleton_bytes.count ( ) ), skeleton ) || !assets::subtree_mask ( skeleton, mask_bone, mask ) || mask.count ( ) != source.tracks.count ( ) ) ) {
+	if ( mask_bone && *mask_bone && ( !model_nm_skeleton ( source.skeleton.get ( ), skeleton ) || !assets::subtree_mask ( skeleton, mask_bone, mask ) || mask.count ( ) != source.tracks.count ( ) ) ) {
 
 		note.add ( L"No bone " ).add ( mask_bone ).add ( L" in the clip's skeleton." );
 

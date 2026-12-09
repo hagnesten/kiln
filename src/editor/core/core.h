@@ -462,6 +462,18 @@ namespace models {
 
 		assets::editable_doc model_game_doc;
 
+		assets::nm_skeleton model_native_skeleton;
+
+		assets::editable_doc model_native_skeleton_doc;
+
+		bool model_native_skeleton_set = false;
+
+		bool model_nm_skeleton ( const wchar_t* path, assets::nm_skeleton& out );
+
+		bool model_new_native_clip ( int32_t frames, float fps, base::writer& note );
+
+		bool model_write_native_skeleton ( const wchar_t* folder, base::writer& note );
+
 		bool model_rotate_clip_bone ( int32_t bone, const float* axis, float degrees );
 
 		bool model_save_clip ( const wchar_t* folder, base::writer& note );

@@ -43,23 +43,23 @@ void models::retarget_game_path ( const wchar_t* template_path, const wchar_t* s
 
 bool models::editor::model_new_clip ( int32_t frames, float fps, base::writer& note ) {
 
-	services::archive_access* archive = archive_service ( );
+	if ( !model_game_active || model_game_part < 0 )
+		return model_new_native_clip ( frames, fps, note );
 
-	if ( !model_game_active || model_game_part < 0 || !archive || frames < 2 || frames > 100000 || fps <= 0.0f ) {
+	if ( frames < 2 || frames > 100000 || fps <= 0.0f ) {
 
-		note.add ( L"Play any game clip of this model's skeleton first; it is used as the template. Give at least 2 frames." );
+		note.add ( L"Give at least 2 frames and a positive frame rate." );
 
 		return false;
 
 	}
 
 	assets::nm_clip_data& part = model_game_clip.parts [ static_cast < size_t > ( model_game_part ) ];
-	base::list < uint8_t > skeleton_bytes;
 	assets::nm_skeleton skeleton;
 	base::list < assets::nm_transform > rest;
 	base::list < assets::nm_transform > poses;
 
-	if ( read_archive_file ( *archive, part.skeleton.get ( ), skeleton_bytes ) && assets::load_nm_skeleton ( skeleton_bytes.data ( ), static_cast < uint64_t > ( skeleton_bytes.count ( ) ), skeleton ) && skeleton.reference.count ( ) == part.tracks.count ( ) )
+	if ( model_nm_skeleton ( part.skeleton.get ( ), skeleton ) && skeleton.reference.count ( ) == part.tracks.count ( ) )
 		rest = skeleton.reference;
 	else if ( !assets::sample_nm_part ( part, 0, rest ) ) {
 

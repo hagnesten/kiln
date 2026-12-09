@@ -9,6 +9,5 @@ Kiln's aim is a general-purpose professional modeler with more mesh tools than B
 
 ## Open from the model editor
 
-- importing animations;
 - dropping vertices that decimation leaves unused;
 - matching the game's exact orthographic coverage for physics meshes; one morph mesh whose grid is full.

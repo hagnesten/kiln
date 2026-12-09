@@ -1,4 +1,5 @@
 #include "editor/tools/clip_files/clip_files.h"
+#include "assets/nm_build/nm_build.h"
 #include "editor/tools/game_clips/game_clips.h"
 #include "editor/tools/save/save.h"
 #include "editor/shared/disk/disk.h"
@@ -32,21 +33,32 @@ void models::import_game_path ( const wchar_t* source_path, base::writer& out ) 
 
 bool models::editor::model_clip_file ( const wchar_t* op, const wchar_t* path, const wchar_t* folder, base::writer& note ) {
 
-	services::archive_access* archive = archive_service ( );
+	if ( !path || !*path ) {
 
-	if ( !model_game_active || model_game_part < 0 || !archive || !path || !*path ) {
-
-		note.add ( L"Play a game clip first and give an .smd, .glb or .dmx path." );
+		note.add ( L"Give an .smd, .glb or .dmx path." );
 
 		return false;
 
 	}
 
+	if ( !model_game_active || model_game_part < 0 ) {
+
+		base::writer made;
+
+		if ( !model_new_native_clip ( 2, assets::nm_default_fps, made ) ) {
+
+			note.add ( L"Play a game clip first, or open a model with bones so Kiln can make the clip's skeleton itself." );
+
+			return false;
+
+		}
+
+	}
+
 	const assets::nm_clip_data& part = model_game_clip.parts [ static_cast < size_t > ( model_game_part ) ];
-	base::list < uint8_t > skeleton_bytes;
 	assets::nm_skeleton skeleton;
 
-	if ( !read_archive_file ( *archive, part.skeleton.get ( ), skeleton_bytes ) || !assets::load_nm_skeleton ( skeleton_bytes.data ( ), static_cast < uint64_t > ( skeleton_bytes.count ( ) ), skeleton ) || skeleton.bones.count ( ) != part.tracks.count ( ) ) {
+	if ( !model_nm_skeleton ( part.skeleton.get ( ), skeleton ) || skeleton.bones.count ( ) != part.tracks.count ( ) ) {
 
 		note.add ( L"The clip's skeleton could not be read." );
 
@@ -196,6 +208,6 @@ bool models::editor::model_clip_file ( const wchar_t* op, const wchar_t* path, c
 
 	note.add ( L"Imported " ).number ( frame_count ).add ( L" frames, " ).number ( matched ).add ( L" of " ).number ( part.tracks.count ( ) ).add ( L" bones matched, written to " ).add ( out_path.text ( ) );
 
-	return true;
+	return model_write_native_skeleton ( folder, note );
 
 }

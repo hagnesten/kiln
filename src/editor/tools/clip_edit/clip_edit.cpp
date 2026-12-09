@@ -149,8 +149,12 @@ bool models::editor::model_save_clip ( const wchar_t* folder, base::writer& note
 
 	}
 
-	note.add ( L"Wrote " ).add ( path.text ( ) ).add ( L"; reloaded " ).number ( frames ).add ( L" frames, " ).number ( differing ).add ( L" track rotations differ." );
+	note.add ( L"Wrote " ).add ( path.text ( ) ).add ( L"; reloaded " ).number ( frames ).add ( L" frames, " ).number ( differing ).add ( L" track rotations differ" );
 
-	return differing == 0;
+	bool skeleton_ok = model_write_native_skeleton ( folder, note );
+
+	note.add ( L"." );
+
+	return differing == 0 && skeleton_ok;
 
 }

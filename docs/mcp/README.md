@@ -93,7 +93,7 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_physics_mesh` | `row`, `from` | Rebuilds a physics mesh's tree, or builds the mesh from the selected faces. |
 | `model_root_motion` | `op` (report, scale, offset, flatten), `x`, `y`, `z` | Reports or edits the game clip's root motion, recomputing delta and velocities. |
 | `model_events` | `op` (list, add, move, remove), `index`, `id`, `start`, `duration` | Lists or edits the game clip's events; times are fractions of the clip. |
-| `model_clip_file` | `op` (export, import), `path`, `folder` | Exports the game clip as an SMD, glTF (`.glb`) or DMX animation, or imports one by bone name into a new `.vnmclip_c`. |
+| `model_clip_file` | `op` (export, import), `path`, `folder` | Exports the game clip as an SMD, glTF (`.glb`) or DMX animation, or imports one by bone name into a new `.vnmclip_c`; on a model with no clip playing the clip goes onto a skeleton Kiln writes for the model. |
 | `model_uv` | `op` (show, unwrap, move, off), `mesh`, `call`, `margin`, `method` (box or angle), `du`, `dv`, `scale`, `turn` | UV pane; box-projection or angle-based unwrap with split seams; moving the selected UVs and shelf packing. |
 | `model_graph_edit` | `op` (fields, text, set, resource, save), `node`, `field`, `value`, `index`, `folder` | Lists and edits graph node fields, prints a node as KV3, swaps clips, and saves `.vnmgraph_c`. |
 | `model_curve` | `bone`, `op` (report, set, show, off), `frame`, `channel`, `degrees` | Reports a bone's rotation curves, keys one channel, or opens and closes the curve pane. |
@@ -109,7 +109,7 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_fork` | `path` | Gives the open model a new game path, so saves never touch the original. |
 | `model_turntable` | `path`, `frames` (72) | Turns the camera once around the model and writes 640×360 PNG frames to a folder or an `.mp4`. |
 | `model_camera` | `mode`, `fov` (68), `x`, `y`, `z` | Switches the viewport to the viewmodel camera at the given eye point, or back to the orbit camera. |
-| `model_new_clip` | `frames`, `fps` (30) | Starts a new clip for the model's skeleton in the reference pose, ready for keys. |
+| `model_new_clip` | `frames`, `fps` (30) | Starts a new clip for the model's skeleton in the reference pose, ready for keys. With no game clip playing, Kiln writes its own `.vnmskel_c` for the model's bones and a `.vnmclip_c` on it, so no archive is needed. |
 | `model_retarget` | `template`, `folder` | Bakes the playing game clip onto the skeleton of the template clip and writes it as a new `.vnmclip_c`. |
 | `model_joints` | | Every physics joint with its bones, limits and anchor. |
 | `model_joint` | `op`, `index`, `body1`, `body2`, `swing`, `twist_min`, `twist_max` | `limits`, `add` or `remove` a physics joint; angles in degrees. |

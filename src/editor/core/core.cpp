@@ -45,6 +45,7 @@
 #include "editor/harness/sculpt_bench/sculpt_bench.h"
 #include "editor/harness/uv_angle_all/uv_angle_all.h"
 #include "editor/harness/graph_nodes_all/graph_nodes_all.h"
+#include "editor/harness/native_clips_all/native_clips_all.h"
 #include "editor/tools/retopo/retopo.h"
 #include "assets/sculpt/sculpt.h"
 #include "editor/harness/sculpt_all/sculpt_all.h"
@@ -77,6 +78,7 @@
 #include "editor/views/inspector/inspector.h"
 #include "editor/tools/hitbox/hitbox.h"
 #include "assets/nm_anim/nm_anim.h"
+#include "assets/nm_build/nm_build.h"
 #include "assets/ik/ik.h"
 #include "base/math/math.h"
 #include "base/writer/writer.h"
@@ -1910,6 +1912,51 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 	{
 
+		assets::nm_skeleton chain;
+		assets::editable_doc skeleton_doc;
+		assets::editable_doc clip_doc;
+		base::list < uint8_t > skeleton_bytes;
+		base::list < uint8_t > clip_bytes;
+		assets::nm_skeleton skeleton_back;
+		assets::nm_clip clip_back;
+		base::list < assets::nm_transform > poses;
+		base::list < assets::nm_transform > sampled;
+		base::text problem;
+
+		chain.id = base::text ( L"animation/skeletons/kiln/self_test.vnmskel" );
+
+		for ( int32_t b = 0; b < 3; b++ ) {
+
+			assets::nm_transform& value = chain.reference.emplace ( );
+
+			value.translation [ 2 ] = b ? 10.0f : 0.0f;
+			chain.bones.push ( base::text ( b == 0 ? L"root" : b == 1 ? L"spine" : L"head" ) );
+			chain.parents.push ( b - 1 );
+
+		}
+
+		for ( int32_t f = 0; f < 5; f++ )
+			for ( int32_t b = 0; b < 3; b++ ) {
+
+				assets::nm_transform value = chain.reference [ static_cast < size_t > ( b ) ];
+				float half = b == 1 ? static_cast < float > ( f ) * 0.1f : 0.0f;
+
+				value.rotation [ 0 ] = math::sin ( half );
+				value.rotation [ 3 ] = math::cos ( half );
+				poses.push ( value );
+
+			}
+
+		bool built = assets::build_nm_skeleton_doc ( chain, skeleton_doc, problem ) && assets::build_nm_clip_doc ( chain.id.get ( ), 3, poses, 5, 30.0f, clip_doc, problem );
+		bool reloaded = built && assets::save_editable_doc ( skeleton_doc, skeleton_bytes ) && assets::save_editable_doc ( clip_doc, clip_bytes ) && assets::load_nm_skeleton ( skeleton_bytes.data ( ), static_cast < uint64_t > ( skeleton_bytes.count ( ) ), skeleton_back ) && assets::load_nm_clip ( clip_bytes.data ( ), static_cast < uint64_t > ( clip_bytes.count ( ) ), clip_back ) && !clip_back.parts.empty ( );
+		bool same = reloaded && skeleton_back.bones.count ( ) == 3 && skeleton_back.parents [ 2 ] == 1 && clip_back.parts [ 0 ].frames == 5 && assets::sample_nm_part ( clip_back.parts [ 0 ], 4, sampled ) && sampled.count ( ) == 3 && math::abs ( sampled [ 1 ].rotation [ 0 ] - math::sin ( 0.4f ) ) < 1e-3f && base::same_text ( clip_back.parts [ 0 ].skeleton.get ( ), chain.id.get ( ) );
+
+		verify ( same, L"a skeleton and clip written from nothing reload with their bones, frames and keyed rotation" );
+
+	}
+
+	{
+
 		bool packed_ok = true;
 		bool pair_ok = true;
 		float worst = 0.0f;
@@ -2555,7 +2602,7 @@ bool models::editor::harness ( ) {
 
 	}
 
-	return owner && ( harness::model_roundtrip_mode ( *owner ) || harness::model_edit_all_mode ( *owner ) || harness::anim_roundtrip_mode ( *owner ) || harness::model_mesh_all_mode ( *owner ) || harness::model_skin_all_mode ( *owner ) || harness::model_graph_all_mode ( *owner ) || harness::model_physics_all_mode ( *owner ) || harness::model_meshopt_all_mode ( *owner ) || harness::model_skeleton_all_mode ( *owner ) || harness::model_weights_all_mode ( *owner ) || harness::model_hull_all_mode ( *owner ) || harness::model_joints_all_mode ( *owner ) || harness::model_gltf_all_mode ( *owner ) || harness::anim_keys_all_mode ( *owner ) || harness::anim_retarget_all_mode ( *owner ) || harness::model_vmdl_all_mode ( *owner ) || harness::model_vpk_all_mode ( *owner ) || harness::model_checks_all_mode ( *owner ) || harness::model_geometry_all_mode ( *owner ) || harness::model_normals_all_mode ( *owner ) || harness::model_brush_all_mode ( *owner ) || harness::model_import_all_mode ( *owner ) || harness::model_dmx_all_mode ( *owner ) || harness::model_phys_mesh_all_mode ( *owner ) || harness::model_interchange_all_mode ( *owner ) || harness::model_presets_all_mode ( *owner ) || harness::model_decimate_all_mode ( *owner ) || harness::model_aim_all_mode ( *owner ) || harness::anim_events_all_mode ( *owner ) || harness::anim_blend_all_mode ( *owner ) || harness::model_companion_all_mode ( *owner ) || harness::model_rig_presets_all_mode ( *owner ) || harness::anim_curves_all_mode ( *owner ) || harness::model_graph_edit_all_mode ( *owner ) || harness::model_uv_all_mode ( *owner ) || harness::anim_import_all_mode ( *owner ) || harness::model_subdivide_all_mode ( *owner ) || harness::model_sculpt_all_mode ( *owner ) || harness::model_remesh_all_mode ( *owner ) || harness::model_boolean_all_mode ( *owner ) || harness::model_dump_mode ( *owner ) || harness::hull_probe_mode ( *owner ) || harness::model_build_all_mode ( *owner ) || harness::model_poly_all_mode ( *owner ) || harness::model_transform_all_mode ( *owner ) || harness::model_modeling_all_mode ( *owner ) || harness::model_bake_all_mode ( *owner ) || harness::model_multires_all_mode ( *owner ) || harness::model_fbx_all_mode ( *owner ) || harness::model_retopo_all_mode ( *owner ) || harness::model_sculpt_bench_mode ( *owner ) || harness::model_uv_angle_all_mode ( *owner ) || harness::model_graph_nodes_all_mode ( *owner ) );
+	return owner && ( harness::model_roundtrip_mode ( *owner ) || harness::model_edit_all_mode ( *owner ) || harness::anim_roundtrip_mode ( *owner ) || harness::model_mesh_all_mode ( *owner ) || harness::model_skin_all_mode ( *owner ) || harness::model_graph_all_mode ( *owner ) || harness::model_physics_all_mode ( *owner ) || harness::model_meshopt_all_mode ( *owner ) || harness::model_skeleton_all_mode ( *owner ) || harness::model_weights_all_mode ( *owner ) || harness::model_hull_all_mode ( *owner ) || harness::model_joints_all_mode ( *owner ) || harness::model_gltf_all_mode ( *owner ) || harness::anim_keys_all_mode ( *owner ) || harness::anim_retarget_all_mode ( *owner ) || harness::model_vmdl_all_mode ( *owner ) || harness::model_vpk_all_mode ( *owner ) || harness::model_checks_all_mode ( *owner ) || harness::model_geometry_all_mode ( *owner ) || harness::model_normals_all_mode ( *owner ) || harness::model_brush_all_mode ( *owner ) || harness::model_import_all_mode ( *owner ) || harness::model_dmx_all_mode ( *owner ) || harness::model_phys_mesh_all_mode ( *owner ) || harness::model_interchange_all_mode ( *owner ) || harness::model_presets_all_mode ( *owner ) || harness::model_decimate_all_mode ( *owner ) || harness::model_aim_all_mode ( *owner ) || harness::anim_events_all_mode ( *owner ) || harness::anim_blend_all_mode ( *owner ) || harness::model_companion_all_mode ( *owner ) || harness::model_rig_presets_all_mode ( *owner ) || harness::anim_curves_all_mode ( *owner ) || harness::model_graph_edit_all_mode ( *owner ) || harness::model_uv_all_mode ( *owner ) || harness::anim_import_all_mode ( *owner ) || harness::model_subdivide_all_mode ( *owner ) || harness::model_sculpt_all_mode ( *owner ) || harness::model_remesh_all_mode ( *owner ) || harness::model_boolean_all_mode ( *owner ) || harness::model_dump_mode ( *owner ) || harness::hull_probe_mode ( *owner ) || harness::model_build_all_mode ( *owner ) || harness::model_poly_all_mode ( *owner ) || harness::model_transform_all_mode ( *owner ) || harness::model_modeling_all_mode ( *owner ) || harness::model_bake_all_mode ( *owner ) || harness::model_multires_all_mode ( *owner ) || harness::model_fbx_all_mode ( *owner ) || harness::model_retopo_all_mode ( *owner ) || harness::model_sculpt_bench_mode ( *owner ) || harness::model_uv_angle_all_mode ( *owner ) || harness::model_graph_nodes_all_mode ( *owner ) || harness::native_clips_all_mode ( *owner ) );
 
 #else
 
