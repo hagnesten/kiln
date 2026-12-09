@@ -279,6 +279,7 @@ SOURCES = \
 	src/editor/views/graph/graph.cpp \
 	src/editor/views/grid/grid.cpp \
 	src/editor/views/inspector/inspector.cpp \
+	src/editor/views/modifier_panel/modifier_panel.cpp \
 	src/editor/views/outliner/outliner.cpp \
 	src/editor/views/overlays/overlays.cpp \
 	src/editor/views/scene_inspector/scene_inspector.cpp \
@@ -625,6 +626,7 @@ HEADERS = \
 	src/editor/views/graph/graph.h \
 	src/editor/views/grid/grid.h \
 	src/editor/views/inspector/inspector.h \
+	src/editor/views/modifier_panel/modifier_panel.h \
 	src/editor/views/outliner/outliner.h \
 	src/editor/views/overlays/overlays.h \
 	src/editor/views/scene_inspector/scene_inspector.h \

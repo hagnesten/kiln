@@ -645,6 +645,12 @@ namespace models {
 
 		base::list < object_cache > model_object_caches;
 
+		plugin::field model_modifier_fields [ assets::modifier_stack_limit * ( assets::modifier_value_count + 1 ) ];
+
+		int32_t model_modifier_fields_for = -1;
+
+		int32_t model_modifier_fields_revision = -1;
+
 		scene_ref model_scene_pick;
 
 		plugin::field model_scene_fields [ scene_field_room ];
@@ -676,6 +682,10 @@ namespace models {
 		void scene_fields_apply ( int32_t which, base::writer& note );
 
 		float draw_scene_inspector ( math::rect area, float y );
+
+		void modifier_fields_fill ( int32_t object );
+
+		float draw_modifier_panel ( math::rect area, float y, int32_t object );
 
 		void build_scene_overlay ( );
 
