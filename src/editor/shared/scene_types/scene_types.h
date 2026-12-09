@@ -108,6 +108,29 @@ namespace models {
 
 	};
 
+	enum class generator_kind : int32_t {
+
+		NONE,
+		CURVE,
+		NURBS,
+		TEXT,
+		METABALL
+
+	};
+
+	constexpr int32_t generator_kind_count = 5;
+
+	constexpr int32_t generator_value_count = 6;
+
+	struct scene_generator {
+
+		generator_kind kind = generator_kind::NONE;
+		base::text source;
+		base::list < float > points;
+		float values [ generator_value_count ] = { };
+
+	};
+
 	struct scene_shape {
 
 		base::text name;
@@ -135,6 +158,7 @@ namespace models {
 		assets::sim_settings sim;
 		assets::sim_cache baked;
 		base::list < scene_shape > shapes;
+		scene_generator generator;
 
 	};
 

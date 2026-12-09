@@ -50,7 +50,13 @@ void models::editor::sim_plain_mesh ( int32_t object, assets::mod_mesh& out ) {
 	uint64_t key = 0;
 	base::text problem;
 
-	geometry_mesh ( *scene_geometry ( item ), out );
+	if ( item.generator.kind != generator_kind::NONE ) {
+
+		out = assets::mod_mesh ( );
+		generator_mesh ( object, out, nullptr );
+
+	} else
+		geometry_mesh ( *scene_geometry ( item ), out );
 
 	if ( !item.modifiers.empty ( ) ) {
 

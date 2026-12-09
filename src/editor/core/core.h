@@ -9,6 +9,7 @@
 #include "render/video/video.h"
 #include "render/trace/scene/scene.h"
 #include "render/trace/film/film.h"
+#include "render/typeface/typeface.h"
 #include "editor/shared/layout/layout.h"
 #include "assets/editable_doc/editable_doc.h"
 #include "assets/model_outline/model_outline.h"
@@ -616,6 +617,26 @@ namespace models {
 		void advance_render_queue ( );
 
 		bool model_script ( const wchar_t* text, base::list < wchar_t >& out );
+
+		bool generator_mesh ( int32_t object, assets::mod_mesh& out, uint64_t* key );
+
+		bool text_outline ( const wchar_t* text, float size, int32_t steps, base::list < float >& points, base::list < int32_t >& ends );
+
+		bool model_generate ( const wchar_t* op, const wchar_t* name, const wchar_t* kind, const wchar_t* source, const wchar_t* values, const wchar_t* points, base::writer& note );
+
+		render::typeface model_text_face;
+
+		float draw_generator_panel ( math::rect area, float y, int32_t object );
+
+		plugin::field model_generator_source;
+
+		plugin::field model_generator_fields [ generator_value_count ];
+
+		int32_t model_generator_for = -1;
+
+		int32_t model_generator_revision = -1;
+
+		bool model_text_face_tried = false;
 
 		base::list < scene_channel > model_channels;
 

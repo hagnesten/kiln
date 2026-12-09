@@ -195,6 +195,9 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 
 	for ( const scene_shape& shape : owner->shapes )
 		hash_bytes ( key, &shape.weight, sizeof ( shape.weight ) );
+
+	if ( item.generator.kind != generator_kind::NONE )
+		generator_mesh ( object, cache.mesh, &key );
 	hash_bytes ( key, owner->positions.data ( ), static_cast < size_t > ( base::min ( owner->positions.count ( ), 3072 ) ) * sizeof ( float ) );
 	modifier_inputs ( object, inputs, key );
 
@@ -210,7 +213,14 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 	if ( cache.valid && cache.key == key )
 		return cache.mesh;
 
-	geometry_mesh ( *owner, cache.mesh );
+	if ( item.generator.kind != generator_kind::NONE ) {
+
+		cache.mesh = assets::mod_mesh ( );
+		generator_mesh ( object, cache.mesh, nullptr );
+
+	} else
+		geometry_mesh ( *owner, cache.mesh );
+
 	cache.problem = base::text ( L"" );
 
 	if ( !item.modifiers.empty ( ) )
