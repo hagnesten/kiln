@@ -2,6 +2,28 @@
 #include "editor/shared/disk/disk.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
+#include "base/math/math.h"
+
+void models::editor::model_sky_stage ( ) {
+
+	if ( model_sky_staged != model_sky_revision ) {
+
+		model_stage.sky_levels.clear ( );
+
+		if ( model_sky.width > 0 )
+			assets::hdr_levels ( model_sky, model_stage.sky_levels );
+
+		model_stage.sky_revision++;
+		model_sky_staged = model_sky_revision;
+
+	}
+
+	model_stage.sky_look [ 0 ] = model_sky_strength;
+	model_stage.sky_look [ 1 ] = math::radians ( model_sky_turn );
+	model_stage.sky_look [ 2 ] = model_sky_shown ? 1.0f : 0.0f;
+	model_stage.sky_look [ 3 ] = model_sky_studio ? 1.0f : 0.0f;
+
+}
 
 bool models::editor::model_environment ( const wchar_t* op, const wchar_t* path, double strength, double turn, const wchar_t* shown, const wchar_t* studio, base::writer& note ) {
 
@@ -42,6 +64,7 @@ bool models::editor::model_environment ( const wchar_t* op, const wchar_t* path,
 
 		model_sky = assets::hdr_image ( );
 		model_sky_path = base::text ( );
+		model_sky_revision++;
 		note.add ( L"Renders use the studio sky again" );
 		redraw ( 2 );
 
@@ -75,6 +98,7 @@ bool models::editor::model_environment ( const wchar_t* op, const wchar_t* path,
 
 		model_sky = static_cast < assets::hdr_image&& > ( loaded );
 		model_sky_path = base::text ( path );
+		model_sky_revision++;
 
 	}
 

@@ -326,6 +326,10 @@ namespace plugin {
 
 		virtual void scene_material_flags ( int32_t material, int32_t flags ) = 0;
 
+		virtual bool scene_environment ( const float* levels, int32_t count ) = 0;
+
+		virtual void scene_environment_look ( const float* settings ) = 0;
+
 		virtual void scene_shadow_bounds ( const float* center, float radius, bool enabled ) = 0;
 
 		virtual void scene_show_mesh ( bool shown ) = 0;

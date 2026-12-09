@@ -184,6 +184,7 @@ void stage::model_scene::forget ( ) {
 	textures_uploaded = -1;
 	mesh_uploaded = -1;
 	lines_uploaded = -1;
+	sky_uploaded = -1;
 
 }
 
@@ -194,6 +195,7 @@ void stage::model_scene::render ( plugin::host& gpu, const void* owner, const as
 		textures_uploaded = -1;
 		mesh_uploaded = -1;
 		lines_uploaded = -1;
+		sky_uploaded = -1;
 
 		if ( effects )
 			effects->uploaded = -1;
@@ -277,6 +279,14 @@ void stage::model_scene::render ( plugin::host& gpu, const void* owner, const as
 
 	}
 
+	if ( sky_uploaded != sky_revision ) {
+
+		gpu.scene_environment ( sky_levels.empty ( ) ? nullptr : sky_levels.data ( ), sky_levels.count ( ) );
+		sky_uploaded = sky_revision;
+
+	}
+
+	gpu.scene_environment_look ( sky_levels.empty ( ) ? nullptr : sky_look );
 	gpu.scene_parts ( triples.data ( ), triples.count ( ) / 3 );
 	gpu.scene_render ( frame.matrix, frame.light, frame.eye, frame.width, frame.height, background );
 

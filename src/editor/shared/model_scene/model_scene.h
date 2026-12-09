@@ -59,6 +59,10 @@ namespace stage {
 		int32_t mesh_uploaded = -1;
 		int32_t mesh_uploads = 0;
 		int32_t lines_uploaded = -1;
+		base::list < float > sky_levels;
+		float sky_look [ 4 ] = { };
+		int32_t sky_revision = 0;
+		int32_t sky_uploaded = -1;
 
 	};
 

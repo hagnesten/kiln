@@ -724,6 +724,7 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 
 	model_sky = assets::hdr_image ( );
 	model_sky_path = base::text ( );
+	model_sky_revision++;
 
 	if ( assets::tree_string ( tree, tree.root, L"environment" ) ) {
 

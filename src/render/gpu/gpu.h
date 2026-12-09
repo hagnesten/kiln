@@ -166,6 +166,10 @@ namespace render {
 
 		void scene_shadow_bounds ( const float* center, float radius, bool enabled );
 
+		bool scene_environment ( const float* levels, int32_t count );
+
+		void scene_environment_look ( const float* settings );
+
 		bool particle_texture ( int32_t slot, const uint8_t* data, int32_t texture_width, int32_t texture_height, int32_t format );
 
 		bool particle_upload ( const float* vertices, int32_t count, const int32_t* batches, int32_t batch_count );
@@ -300,6 +304,10 @@ namespace render {
 		ID3D11BlendState* particle_mod = nullptr;
 		ID3D11DepthStencilState* particle_depth = nullptr;
 		float scene_bounds [ 4 ] = { };
+		float scene_sky [ 4 ] = { };
+		ID3D11Texture2D* scene_sky_texture = nullptr;
+		ID3D11ShaderResourceView* scene_sky_view = nullptr;
+		ID3D11PixelShader* sky_ps = nullptr;
 		int32_t scene_flags [ scene_material_slots ] = { };
 		ID3D11SamplerState* scene_sampler = nullptr;
 		surface scene_target;
@@ -347,6 +355,8 @@ namespace render {
 		float eye [ 4 ];
 		float options [ 4 ];
 		float shadow [ 16 ];
+		float sky [ 4 ];
+		float inverse [ 16 ];
 
 	};
 

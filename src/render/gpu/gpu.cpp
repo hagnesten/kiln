@@ -2,6 +2,8 @@
 #include "render/camera/camera.h"
 #include "render/canvas/canvas.h"
 #include "base/strings/strings.h"
+#include "base/math/math.h"
+#include "assets/hdr/hdr.h"
 
 #if defined ( _WIN32 )
 
@@ -211,6 +213,9 @@ bool render::gpu::make_shaders ( ) {
 		return false;
 
 	if ( !resource ( 108, data, size ) || FAILED ( device->CreatePixelShader ( data, size, nullptr, &scene_ps ) ) )
+		return false;
+
+	if ( !resource ( 111, data, size ) || FAILED ( device->CreatePixelShader ( data, size, nullptr, &sky_ps ) ) )
 		return false;
 
 	if ( !resource ( 109, data, size ) || FAILED ( device->CreateVertexShader ( data, size, nullptr, &particle_vs ) ) )
@@ -663,6 +668,9 @@ void render::gpu::shutdown ( ) {
 	drop ( scene_sampler );
 	drop ( scene_layout );
 	drop ( scene_ps );
+	drop ( sky_ps );
+	drop ( scene_sky_view );
+	drop ( scene_sky_texture );
 	drop ( scene_vs );
 	scene_index_count = 0;
 	drop ( picture_view );
@@ -1021,6 +1029,56 @@ void render::gpu::scene_material_flags ( int32_t material, int32_t flags ) {
 
 	if ( material >= 0 && material < scene_material_slots )
 		scene_flags [ material ] = flags;
+
+}
+
+bool render::gpu::scene_environment ( const float* levels, int32_t count ) {
+
+	drop ( scene_sky_view );
+	drop ( scene_sky_texture );
+
+	int32_t w = assets::hdr_level_width;
+	int32_t h = assets::hdr_level_width / 2;
+	int32_t needed = 0;
+
+	for ( int32_t l = 0; l < assets::hdr_level_count; l++ )
+		needed += ( w >> l ) * ( h >> l ) * 4;
+
+	if ( !device || !levels || count < needed )
+		return false;
+
+	D3D11_TEXTURE2D_DESC desc = { };
+	D3D11_SUBRESOURCE_DATA sources [ assets::hdr_level_count ] = { };
+	const float* at = levels;
+
+	desc.Width = static_cast < UINT > ( w );
+	desc.Height = static_cast < UINT > ( h );
+	desc.MipLevels = assets::hdr_level_count;
+	desc.ArraySize = 1;
+	desc.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+	desc.SampleDesc.Count = 1;
+	desc.Usage = D3D11_USAGE_IMMUTABLE;
+	desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+	for ( int32_t l = 0; l < assets::hdr_level_count; l++ ) {
+
+		sources [ l ].pSysMem = at;
+		sources [ l ].SysMemPitch = static_cast < UINT > ( ( w >> l ) * 16 );
+		at += ( w >> l ) * ( h >> l ) * 4;
+
+	}
+
+	if ( FAILED ( device->CreateTexture2D ( &desc, sources, &scene_sky_texture ) ) )
+		return false;
+
+	return SUCCEEDED ( device->CreateShaderResourceView ( scene_sky_texture, nullptr, &scene_sky_view ) );
+
+}
+
+void render::gpu::scene_environment_look ( const float* settings ) {
+
+	for ( int32_t k = 0; k < 4; k++ )
+		scene_sky [ k ] = settings ? settings [ k ] : 0.0f;
 
 }
 
@@ -1466,6 +1524,9 @@ bool render::gpu::scene_render ( const float* matrix, const float* light, const 
 	if ( shadowed )
 		light_matrix ( light, scene_bounds, scene_bounds [ 3 ], shadow_matrix );
 
+	float sky_inverse [ 16 ] = { };
+	bool sky_shown = scene_sky_view && sky_ps && scene_sky [ 0 ] > 0.0f && scene_sky [ 2 ] > 0.5f && math::invert_matrix ( matrix, sky_inverse );
+
 	auto set_constants = [ & ] ( bool textured, bool unlit, int32_t flags ) -> bool {
 
 		D3D11_MAPPED_SUBRESOURCE mapped = { };
@@ -1495,6 +1556,13 @@ bool render::gpu::scene_render ( const float* matrix, const float* light, const 
 		constants->options [ 1 ] = unlit ? 1.0f : 0.0f;
 		constants->options [ 2 ] = static_cast < float > ( scene_render_mode );
 		constants->options [ 3 ] = static_cast < float > ( flags );
+
+		for ( int32_t k = 0; k < 4; k++ )
+			constants->sky [ k ] = scene_sky_view ? scene_sky [ k ] : 0.0f;
+
+		for ( int32_t i = 0; i < 16; i++ )
+			constants->inverse [ i ] = sky_inverse [ i ];
+
 		context->Unmap ( scene_constants, 0 );
 
 		return true;
@@ -1575,6 +1643,27 @@ bool render::gpu::scene_render ( const float* matrix, const float* light, const 
 
 	if ( shadowed )
 		context->PSSetShaderResources ( 4, 1, &scene_shadow_view );
+
+	ID3D11ShaderResourceView* sky_view = scene_sky_view;
+
+	context->PSSetShaderResources ( 5, 1, &sky_view );
+	context->PSSetSamplers ( 2, 1, &sampler );
+
+	if ( sky_shown && scene_render_mode == 0 && set_constants ( false, false, 0 ) ) {
+
+		context->OMSetDepthStencilState ( scene_overlay_state, 0 );
+		context->RSSetState ( raster );
+		context->IASetInputLayout ( nullptr );
+		context->VSSetShader ( full_vs, nullptr, 0 );
+		context->PSSetShader ( sky_ps, nullptr, 0 );
+		context->Draw ( 3, 0 );
+		context->RSSetState ( wire ? scene_wire_raster : scene_raster );
+		context->OMSetDepthStencilState ( overdraw ? scene_overlay_state : scene_depth_state, 0 );
+		context->IASetInputLayout ( scene_layout );
+		context->VSSetShader ( scene_vs, nullptr, 0 );
+		context->PSSetShader ( scene_ps, nullptr, 0 );
+
+	}
 
 	auto bind_material = [ & ] ( int32_t material ) -> int32_t {
 

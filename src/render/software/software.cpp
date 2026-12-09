@@ -696,6 +696,33 @@ void render::gpu::scene_material_flags ( int32_t material, int32_t flags ) {
 
 }
 
+bool render::gpu::scene_environment ( const float* levels, int32_t count ) {
+
+	scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	scene_data.sky_levels.clear ( );
+
+	if ( !levels || count <= 0 )
+		return false;
+
+	scene_data.sky_levels.resize ( static_cast < size_t > ( count ) );
+
+	for ( int32_t i = 0; i < count; i++ )
+		scene_data.sky_levels [ static_cast < size_t > ( i ) ] = levels [ i ];
+
+	return true;
+
+}
+
+void render::gpu::scene_environment_look ( const float* settings ) {
+
+	scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	for ( int32_t k = 0; k < 4; k++ )
+		scene_data.sky [ k ] = settings ? settings [ k ] : 0.0f;
+
+}
+
 bool render::gpu::particle_texture ( int32_t slot, const uint8_t* data, int32_t texture_width, int32_t texture_height, int32_t format ) {
 
 	return slot >= 0 && data && texture_width > 0 && texture_height > 0 && format > 0 && false;

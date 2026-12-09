@@ -252,6 +252,19 @@ void shell::app::scene_material_flags ( int32_t material, int32_t flags ) {
 
 }
 
+bool shell::app::scene_environment ( const float* levels, int32_t count ) {
+
+	return gpu && gpu->scene_environment ( levels, count );
+
+}
+
+void shell::app::scene_environment_look ( const float* settings ) {
+
+	if ( gpu )
+		gpu->scene_environment_look ( settings );
+
+}
+
 void shell::app::scene_shadow_bounds ( const float* center, float radius, bool enabled ) {
 
 	if ( gpu )

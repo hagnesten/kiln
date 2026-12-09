@@ -306,6 +306,10 @@ namespace shell {
 
 		void scene_material_flags ( int32_t material, int32_t flags ) override;
 
+		bool scene_environment ( const float* levels, int32_t count ) override;
+
+		void scene_environment_look ( const float* settings ) override;
+
 		void scene_shadow_bounds ( const float* center, float radius, bool enabled ) override;
 
 		void scene_show_mesh ( bool shown_mesh ) override;

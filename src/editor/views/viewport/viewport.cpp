@@ -680,6 +680,7 @@ void models::editor::render_scene ( ) {
 
 	base::list < float > no_lines;
 
+	model_sky_stage ( );
 	model_stage.render ( *gpu, this, model_display, model_display_revision, 1u, model_mesh.default_groups, model_frame, ink ( tone::SUNKEN ), model_turning ? no_lines : model_lines, model_turning ? -1 - model_lines_revision : model_lines_revision, model_effect.entries.empty ( ) ? nullptr : &model_effect_stage, &quads, &batches );
 
 	if ( ( model_animating ( ) || model_ik_active || model_constrained ) && model_stage.mesh_uploads != uploads_before ) {

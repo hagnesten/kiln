@@ -932,6 +932,10 @@
       <ShaderType>Vertex</ShaderType>
       <EntryPointName>vs_scene</EntryPointName>
     </FxCompile>
+    <FxCompile Include="src\render\shaders\sky_ps.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>ps_sky</EntryPointName>
+    </FxCompile>
     <FxCompile Include="src\render\shaders\ui_ps.hlsl">
       <ShaderType>Pixel</ShaderType>
       <EntryPointName>ps_main</EntryPointName>

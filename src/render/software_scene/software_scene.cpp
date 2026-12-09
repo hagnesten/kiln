@@ -3,6 +3,7 @@
 #include "assets/bc6h/bc6h.h"
 #include "platform/parallel/parallel.h"
 #include "base/math/math.h"
+#include "assets/hdr/hdr.h"
 
 bool render::decode_scene_texture ( const uint8_t* data, int32_t width, int32_t height, int32_t format, scene_image& out ) {
 
@@ -175,6 +176,65 @@ void render::scene_tone_map ( float* color ) {
 		color [ k ] = math::pow ( c, 1.0f / 2.2f );
 
 	}
+
+}
+
+void render::paint_scene_sky ( scene_store& store, const float* matrix ) {
+
+	float inverse [ 16 ];
+
+	if ( store.sky [ 0 ] <= 0.0f || store.sky [ 2 ] < 0.5f || store.sky_levels.empty ( ) || !math::invert_matrix ( matrix, inverse ) )
+		return;
+
+	auto rows = [ & ] ( int32_t begin, int32_t end ) {
+
+		for ( int32_t y = begin; y < end; y++ )
+			for ( int32_t x = 0; x < store.width; x++ ) {
+
+				float ndc [ 2 ] = { ( static_cast < float > ( x ) + 0.5f ) / static_cast < float > ( store.width ) * 2.0f - 1.0f, 1.0f - ( static_cast < float > ( y ) + 0.5f ) / static_cast < float > ( store.height ) * 2.0f };
+				float ends [ 2 ] [ 4 ];
+
+				for ( int32_t e = 0; e < 2; e++ )
+					for ( int32_t j = 0; j < 4; j++ )
+						ends [ e ] [ j ] = ndc [ 0 ] * inverse [ j ] + ndc [ 1 ] * inverse [ 4 + j ] + static_cast < float > ( e ) * inverse [ 8 + j ] + inverse [ 12 + j ];
+
+				float direction [ 3 ];
+				float length = 0.0f;
+
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					direction [ k ] = ends [ 1 ] [ k ] / ends [ 1 ] [ 3 ] - ends [ 0 ] [ k ] / ends [ 0 ] [ 3 ];
+					length += direction [ k ] * direction [ k ];
+
+				}
+
+				length = math::sqrt ( length );
+
+				if ( length < 1e-12f )
+					continue;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					direction [ k ] /= length;
+
+				float seen [ 3 ];
+
+				assets::hdr_level_sample ( store.sky_levels, direction, store.sky [ 1 ], 1.0f, seen );
+
+				for ( int32_t k = 0; k < 3; k++ )
+					seen [ k ] *= store.sky [ 0 ];
+
+				scene_tone_map ( seen );
+
+				uint8_t* pixel = store.bgra.data ( ) + ( static_cast < size_t > ( y ) * static_cast < size_t > ( store.width ) + static_cast < size_t > ( x ) ) * 4;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					pixel [ 2 - k ] = static_cast < uint8_t > ( math::saturate ( seen [ k ] ) * 255.0f + 0.5f );
+
+			}
+
+	};
+
+	platform::parallel_for ( store.height, 8, rows );
 
 }
 
@@ -406,12 +466,36 @@ void render::shade_scene_pixel ( const scene_store& store, const scene_frame& fr
 	float reflected [ 3 ] = { along * n [ 0 ] - view [ 0 ], along * n [ 1 ] - view [ 1 ], along * n [ 2 ] - view [ 2 ] };
 	float sky_diffuse [ 3 ];
 	float sky_specular [ 3 ];
+	float diffuse_weight = 0.55f;
+	float specular_weight = 0.8f;
 
-	scene_sky ( n, 1.0f, sky_diffuse );
-	scene_sky ( reflected, roughness, sky_specular );
+	if ( store.sky [ 0 ] > 0.0f && !store.sky_levels.empty ( ) ) {
+
+		assets::hdr_level_sample ( store.sky_levels, n, store.sky [ 1 ], static_cast < float > ( assets::hdr_level_count - 2 ), sky_diffuse );
+		assets::hdr_level_sample ( store.sky_levels, reflected, store.sky [ 1 ], roughness * static_cast < float > ( assets::hdr_level_count - 2 ), sky_specular );
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			sky_diffuse [ k ] *= store.sky [ 0 ];
+			sky_specular [ k ] *= store.sky [ 0 ];
+
+			if ( store.sky [ 3 ] < 0.5f )
+				color [ k ] = 0.0f;
+
+		}
+
+		diffuse_weight = 1.0f;
+		specular_weight = 1.0f;
+
+	} else {
+
+		scene_sky ( n, 1.0f, sky_diffuse );
+		scene_sky ( reflected, roughness, sky_specular );
+
+	}
 
 	for ( int32_t k = 0; k < 3; k++ )
-		out [ k ] = color [ k ] + ( sky_diffuse [ k ] * albedo [ k ] * ( 1.0f - metalness ) * 0.55f + sky_specular [ k ] * ( f0 [ k ] * scale + bias ) * 0.8f ) * occlusion;
+		out [ k ] = color [ k ] + ( sky_diffuse [ k ] * albedo [ k ] * ( 1.0f - metalness ) * diffuse_weight + sky_specular [ k ] * ( f0 [ k ] * scale + bias ) * specular_weight ) * occlusion;
 
 	scene_tone_map ( out );
 
@@ -800,6 +884,8 @@ bool render::render_software_scene ( scene_store& store, const float* matrix, co
 		store.depth [ static_cast < size_t > ( i ) ] = 1.0f;
 
 	}
+
+	paint_scene_sky ( store, matrix );
 
 	scene_frame frame;
 

@@ -1,4 +1,5 @@
 #include "editor/core/core.h"
+#include "render/software_scene/software_scene.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/body/body.h"
 #include "editor/views/grid/grid.h"
@@ -4616,6 +4617,67 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_sky_turn = 0.0f;
 		model_sky_shown = true;
 		verify ( skied, L".hdr environment images read and write, light the sky by direction with their strength, show where rays miss, and load and clear through the environment tool" );
+
+		base::list < float > sky_levels;
+		float sky_level_seen [ 3 ];
+		size_t sky_level_floats = 0;
+
+		for ( int32_t l = 0; l < assets::hdr_level_count; l++ )
+			sky_level_floats += static_cast < size_t > ( assets::hdr_level_width >> l ) * static_cast < size_t > ( assets::hdr_level_width >> ( l + 1 ) ) * 4;
+
+		assets::hdr_levels ( sky_back, sky_levels );
+		assets::hdr_level_sample ( sky_levels, sky_up, 0.0f, 0.0f, sky_level_seen );
+
+		bool viewport_sky = sky_levels.size ( ) == sky_level_floats && math::abs ( sky_level_seen [ 2 ] - 4.0f ) < 0.2f;
+
+		assets::hdr_level_sample ( sky_levels, sky_down, 0.0f, 5.0f, sky_level_seen );
+		viewport_sky = viewport_sky && sky_level_seen [ 2 ] < 1.0f;
+
+		render::scene_store sky_store;
+		float sky_matrix [ 16 ] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+		float sky_light_dir [ 3 ] = { 0.3f, 0.4f, 0.8f };
+		float sky_eye [ 3 ] = { 0.0f, 0.0f, 5.0f };
+
+		sky_store.sky_levels = sky_levels;
+		sky_store.sky [ 0 ] = 1.0f;
+		sky_store.sky [ 2 ] = 1.0f;
+		render::render_software_scene ( sky_store, sky_matrix, sky_light_dir, sky_eye, 8, 8, render::color ( 0.0f, 0.0f, 0.0f, 1.0f ) );
+		viewport_sky = viewport_sky && sky_store.bgra.count ( ) == 256 && sky_store.bgra [ 0 ] > 200 && sky_store.bgra [ 0 ] > sky_store.bgra [ 2 ];
+
+		float sky_world [ 3 ] = { };
+		float sky_normal [ 3 ] = { 0.0f, 0.0f, 1.0f };
+		float sky_uv [ 2 ] = { };
+		float sky_tangent [ 3 ] = { 1.0f, 0.0f, 0.0f };
+		float sky_bitangent [ 3 ] = { 0.0f, 1.0f, 0.0f };
+		float sky_lit [ 3 ];
+		float sky_plain [ 3 ];
+		render::scene_frame sky_frame;
+
+		sky_frame.matrix = sky_matrix;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			sky_frame.light [ k ] = sky_light_dir [ k ];
+			sky_frame.eye [ k ] = sky_eye [ k ];
+
+		}
+
+		render::shade_scene_pixel ( sky_store, sky_frame, -1, sky_world, sky_normal, sky_uv, true, sky_tangent, sky_bitangent, sky_lit );
+		sky_store.sky [ 0 ] = 0.0f;
+		render::shade_scene_pixel ( sky_store, sky_frame, -1, sky_world, sky_normal, sky_uv, true, sky_tangent, sky_bitangent, sky_plain );
+		viewport_sky = viewport_sky && sky_lit [ 2 ] > sky_lit [ 0 ] && math::abs ( sky_lit [ 2 ] - sky_plain [ 2 ] ) > 0.01f;
+
+		int32_t staged_revision = model_stage.sky_revision;
+
+		model_sky = sky_back;
+		model_sky_revision++;
+		model_sky_stage ( );
+		viewport_sky = viewport_sky && model_stage.sky_levels.size ( ) == sky_level_floats && model_stage.sky_revision == staged_revision + 1 && model_stage.sky_look [ 0 ] == 1.0f;
+		model_sky = assets::hdr_image ( );
+		model_sky_revision++;
+		model_sky_stage ( );
+		viewport_sky = viewport_sky && model_stage.sky_levels.empty ( );
+		verify ( viewport_sky, L"the viewport lights the Lit view from the loaded .hdr: prefiltered levels for rough and sharp reflections, the image behind the model, and the studio sky back when it is cleared" );
 
 		int32_t journal_undo = model_scene_undo.count ( );
 		int32_t journal_lights = model_lights.count ( );

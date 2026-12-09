@@ -821,6 +821,12 @@ namespace models {
 
 		bool model_sky_studio = false;
 
+		int32_t model_sky_revision = 0;
+
+		int32_t model_sky_staged = -1;
+
+		void model_sky_stage ( );
+
 		plugin::field model_sky_field;
 
 		bool model_environment ( const wchar_t* op, const wchar_t* path, double strength, double turn, const wchar_t* shown, const wchar_t* studio, base::writer& note );

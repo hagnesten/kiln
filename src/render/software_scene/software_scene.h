@@ -45,6 +45,8 @@ namespace render {
 		base::list < float > extra;
 		base::list < uint32_t > triangles;
 		base::list < int32_t > triangle_material;
+		base::list < float > sky_levels;
+		float sky [ 4 ] = { };
 
 	};
 
@@ -64,6 +66,8 @@ namespace render {
 	void scene_sky ( const float* direction, float blur, float* out );
 
 	void scene_tone_map ( float* color );
+
+	void paint_scene_sky ( scene_store& store, const float* matrix );
 
 	void project_scene_vertex ( const float* matrix, const float* position, float* clip );
 

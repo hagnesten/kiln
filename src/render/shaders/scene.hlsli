@@ -5,6 +5,8 @@ cbuffer scene : register ( b0 ) {
 	float4 eye;
 	float4 options;
 	row_major float4x4 shadow_projection;
+	float4 sky;
+	row_major float4x4 inverse_view_projection;
 
 };
 
@@ -31,8 +33,12 @@ Texture2D normal_texture : register ( t1 );
 Texture2D material_texture : register ( t2 );
 Texture2D occlusion_texture : register ( t3 );
 Texture2D shadow_texture : register ( t4 );
+Texture2D sky_texture : register ( t5 );
 SamplerState wrap_sampler : register ( s0 );
 SamplerComparisonState shadow_sampler : register ( s1 );
+SamplerState sky_sampler : register ( s2 );
+
+static const float SKY_LEVELS = 7.0;
 
 struct scene_in {
 
@@ -78,6 +84,22 @@ float3 sky_light ( float3 direction, float blur ) {
 	return lerp ( sky, horizon, band * 0.35 );
 
 }
+
+float3 sky_image ( float3 direction, float level ) {
+
+	float u = 0.5 + ( atan2 ( direction.y, direction.x ) + sky.y ) / ( 2.0 * PI );
+	float v = acos ( clamp ( direction.z, -1.0, 1.0 ) ) / PI;
+
+	return sky_texture.SampleLevel ( sky_sampler, float2 ( frac ( u ), v ), level ).rgb * sky.x;
+
+}
+
+struct sky_in {
+
+	float4 position : SV_Position;
+	float2 uv : TEXCOORD0;
+
+};
 
 float shadow_term ( float4 position ) {
 
@@ -239,11 +261,37 @@ float4 ps_scene ( scene_out input, bool front : SV_IsFrontFace ) : SV_Target {
 	float a004 = min ( r.x * r.x, exp2 ( -9.28 * nv ) ) * r.x + r.y;
 	float2 scale_bias = float2 ( -1.04, 1.04 ) * a004 + r.zw;
 	float3 reflected = reflect ( -v, n );
+
+	if ( sky.x > 0.0 ) {
+
+		if ( sky.w < 0.5 )
+			color = 0.0;
+
+		float3 lit_diffuse = sky_image ( n, SKY_LEVELS - 2.0 ) * albedo * ( 1.0 - metalness );
+		float3 lit_specular = sky_image ( reflected, roughness * ( SKY_LEVELS - 2.0 ) ) * ( f0 * scale_bias.x + scale_bias.y );
+
+		color += ( lit_diffuse + lit_specular ) * occlusion;
+
+		return float4 ( tone_map ( color ), 1.0 );
+
+	}
+
 	float3 ambient_diffuse = sky_light ( n, 1.0 ) * albedo * ( 1.0 - metalness );
 	float3 ambient_specular = sky_light ( reflected, roughness ) * ( f0 * scale_bias.x + scale_bias.y );
 
 	color += ( ambient_diffuse * 0.55 + ambient_specular * 0.8 ) * occlusion;
 
 	return float4 ( tone_map ( color ), 1.0 );
+
+}
+
+float4 ps_sky ( sky_in input ) : SV_Target {
+
+	float2 ndc = input.uv * float2 ( 2.0, -2.0 ) + float2 ( -1.0, 1.0 );
+	float4 near_point = mul ( float4 ( ndc, 0.0, 1.0 ), inverse_view_projection );
+	float4 far_point = mul ( float4 ( ndc, 1.0, 1.0 ), inverse_view_projection );
+	float3 direction = normalize ( far_point.xyz / far_point.w - near_point.xyz / near_point.w );
+
+	return float4 ( tone_map ( sky_image ( direction, 1.0 ) ), 1.0 );
 
 }

@@ -467,6 +467,7 @@ void stage::particle_stage::render ( assets::particle_scene& scene, particle_pla
 		gpu->scene_show_mesh ( false );
 	gpu->scene_lines ( overlay.data ( ), overlay.count ( ) / stage::overlay_floats );
 	gpu->particle_upload ( vertices.data ( ), vertices.count ( ) / assets::particle_vertex_floats, batches.data ( ), batches.count ( ) / assets::particle_batch_ints );
+	gpu->scene_environment_look ( nullptr );
 	gpu->scene_render ( frame.matrix, frame.light, frame.eye, frame.width, frame.height, background );
 	kit->redraw ( 2 );
 
