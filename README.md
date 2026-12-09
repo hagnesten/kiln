@@ -113,6 +113,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Decimation | Quadric edge collapse that keeps seams and open edges. |
 | UV unwrapping | Seam detection, flattening and chart packing, shown in a UV pane. |
 | Texture painting | Fill, masks, patterns, grime, baked ambient occlusion and relief that becomes a normal map. |
+| Shape keys and strips | A picked scene object's inspector lists its shape keys with 0, 0.5 and 1 weights and a Key button for the current frame, and makes new ones that inflate, squash or twist it. Below, Keys into action gathers its keys into a named action and Strip at this frame places that action as an NLA strip, which the timeline shows as its own row. Animation > Shape key entries and Sculpt > Dyntopo on and off are in the menus and the finder. |
 | Undo history | Ctrl+Z steps back through everything in the order it happened: model edits and scene changes alike (objects, lights, cameras, empties, materials and shaders, grease pencil, animation channels, constraints, strips, markers, poses, bone constraints, the compositor, the 3D cursor and painted texels). A finished drag or a tool call is one step. The History panel lists both, with scene steps marked by an icon and undone ones greyed until redone; Edit > Undo history and `model_scene_history` list them too. |
 | Paint brushes | UV > Texture paint turns the viewport into a brush: drag on the model to paint its texture where the mouse meets the surface, with a ring showing the brush size. Modes draw, erase (back to the texture underneath), soften, smear (drags colour along the stroke) and clone (copies from an offset); colour, radius, strength and hardness sit in the inspector. Only surfaces facing the stroke take paint. `model_paint_brush` also paints by coordinates, or flat in UV space. |
 | Rendering | An offline path tracer for studio renders and turntables written as H.264 MP4. |
@@ -130,6 +131,8 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 ![Editing a scene object's mesh in place, with the Done and Cancel bar](docs/media/kiln-object-edit.png)
 
 ![Grease pencil strokes drawn around and over the torus](docs/media/kiln-grease-pencil.png)
+
+![Shape keys and an action strip on a text object, with each step in the history](docs/media/kiln-shape-keys.png)
 
 ![The History panel after two undos: the shader change and the blue stroke are greyed, ready to redo](docs/media/kiln-undo-history.png)
 
