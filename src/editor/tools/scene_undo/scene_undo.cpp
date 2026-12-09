@@ -19,6 +19,7 @@ void models::editor::model_scene_live ( scene_view& out ) {
 	out.compositor = &model_compositor;
 	out.compositor_ready = model_compositor_ready;
 	out.cursor = model_cursor_point;
+	out.model_modifiers = &model_modifiers;
 
 }
 
@@ -38,6 +39,7 @@ void models::editor::model_scene_capture ( scene_state& out ) {
 	out.bone_constraints = model_bone_constraints;
 	out.compositor = model_compositor;
 	out.compositor_ready = model_compositor_ready;
+	out.model_modifiers = model_modifiers;
 
 	for ( int32_t k = 0; k < 3; k++ )
 		out.cursor [ k ] = model_cursor_point [ k ];
@@ -60,6 +62,8 @@ void models::editor::model_scene_restore ( const scene_state& state ) {
 	model_bone_constraints = state.bone_constraints;
 	model_compositor = state.compositor;
 	model_compositor_ready = state.compositor_ready;
+	model_modifiers = state.model_modifiers;
+	model_modifiers_revision++;
 
 	for ( int32_t k = 0; k < 3; k++ )
 		model_cursor_point [ k ] = state.cursor [ k ];

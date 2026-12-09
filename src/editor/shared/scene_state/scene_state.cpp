@@ -66,6 +66,7 @@ void models::view_of_state ( const scene_state& state, scene_view& out ) {
 	out.compositor = &state.compositor;
 	out.compositor_ready = state.compositor_ready;
 	out.cursor = state.cursor;
+	out.model_modifiers = &state.model_modifiers;
 
 }
 
@@ -362,6 +363,16 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 	graph ( *state.compositor );
 	h.whole ( state.compositor_ready ? 1 : 0 );
 	h.floats ( state.cursor, 3 );
+
+	for ( int32_t m = 0; state.model_modifiers && m < state.model_modifiers->count ( ); m++ ) {
+
+		const assets::modifier_spec& spec = ( *state.model_modifiers ) [ static_cast < size_t > ( m ) ];
+
+		h.whole ( static_cast < int32_t > ( spec.kind ) );
+		h.whole ( spec.enabled ? 1 : 0 );
+		h.floats ( spec.values, assets::modifier_value_count );
+
+	}
 
 	return h.value;
 

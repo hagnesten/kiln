@@ -24,6 +24,7 @@ namespace models {
 		assets::node_graph compositor;
 		bool compositor_ready = false;
 		float cursor [ 3 ] = { };
+		base::list < assets::modifier_spec > model_modifiers;
 
 	};
 
@@ -80,6 +81,7 @@ namespace models {
 		const assets::node_graph* compositor = nullptr;
 		bool compositor_ready = false;
 		const float* cursor = nullptr;
+		const base::list < assets::modifier_spec >* model_modifiers = nullptr;
 
 	};
 

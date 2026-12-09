@@ -288,6 +288,21 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 	if ( owner.model_compositor_ready && !compositor_is_plain ( owner.model_compositor ) )
 		write_project_graph ( out, root, L"compositor_nodes", L"compositor_links", owner.model_compositor, assets::comp_kinds );
 
+	if ( !owner.model_modifiers.empty ( ) ) {
+
+		int32_t stack = project_add ( out, root, assets::kv3_kind::ARRAY, L"model_modifiers" );
+
+		for ( const assets::modifier_spec& spec : owner.model_modifiers ) {
+
+			int32_t entry = project_add ( out, stack, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, entry, L"kind", assets::modifier_infos [ static_cast < int32_t > ( spec.kind ) ].name );
+			project_vector ( out, entry, L"values", spec.values, assets::modifier_value_count );
+			project_number ( out, entry, L"enabled", spec.enabled ? 1.0 : 0.0 );
+
+		}
+
+	}
 	if ( !owner.model_seq.strips.empty ( ) ) {
 
 		float size [ 3 ] = { static_cast < float > ( owner.model_seq.width ), static_cast < float > ( owner.model_seq.height ), static_cast < float > ( owner.model_seq.fps ) };
@@ -632,6 +647,24 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 
 	read_project_graph ( tree, tree.root, L"compositor_nodes", L"compositor_links", model_compositor, assets::comp_kinds, assets::comp_kind_count );
 
+	model_modifiers.clear ( );
+	model_modifiers_revision++;
+
+	for ( int32_t m = 0; m < project_list_count ( tree, L"model_modifiers" ); m++ ) {
+
+		int32_t item = project_list_item ( tree, L"model_modifiers", m );
+		int32_t kind = assets::find_modifier_kind ( assets::tree_string ( tree, item, L"kind" ) );
+
+		if ( kind < 0 )
+			continue;
+
+		assets::modifier_spec& spec = model_modifiers.emplace ( );
+
+		spec.kind = static_cast < assets::modifier_kind > ( kind );
+		read_project_vector ( tree, item, L"values", spec.values, assets::modifier_value_count );
+		spec.enabled = assets::tree_number ( tree, item, L"enabled", 1.0 ) > 0.5;
+
+	}
 	model_seq = assets::seq_project ( );
 	model_seq_pick = -1;
 	model_seq_cache.clear ( );
