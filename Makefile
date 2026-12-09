@@ -298,6 +298,7 @@ SOURCES = \
 	src/editor/views/scene_overlay/scene_overlay.cpp \
 	src/editor/views/sculpt_tools/sculpt_tools.cpp \
 	src/editor/views/selection/selection.cpp \
+	src/editor/views/sim_panel/sim_panel.cpp \
 	src/editor/views/skeleton/skeleton.cpp \
 	src/editor/views/timeline/timeline.cpp \
 	src/editor/views/transform_gizmo/transform_gizmo.cpp \
@@ -661,6 +662,7 @@ HEADERS = \
 	src/editor/views/scene_overlay/scene_overlay.h \
 	src/editor/views/sculpt_tools/sculpt_tools.h \
 	src/editor/views/selection/selection.h \
+	src/editor/views/sim_panel/sim_panel.h \
 	src/editor/views/skeleton/skeleton.h \
 	src/editor/views/timeline/timeline.h \
 	src/editor/views/transform_gizmo/transform_gizmo.h \

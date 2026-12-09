@@ -744,6 +744,16 @@ namespace models {
 
 		int32_t model_sim_serial = 0;
 
+		float draw_sim_panel ( math::rect area, float y, scene_ref ref );
+
+		void sim_fields_fill ( scene_ref ref );
+
+		plugin::field model_sim_fields [ assets::sim_value_count ];
+
+		scene_ref model_sim_fields_for;
+
+		int32_t model_sim_fields_revision = -1;
+
 		int32_t model_sim_frame = 0;
 
 		int32_t model_sim_frames = 0;
