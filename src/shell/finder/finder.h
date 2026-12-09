@@ -12,6 +12,8 @@ namespace shell {
 
 	constexpr int32_t finder_favourite_room = 32;
 
+	constexpr int32_t finder_summary_room = 160;
+
 	constexpr float finder_width = 780.0f;
 
 	constexpr float finder_height = 580.0f;
@@ -63,6 +65,8 @@ namespace shell {
 		plugin::scroller list_scroll;
 		plugin::scroller form_scroll;
 		float list_height = 0.0f;
+		int32_t want_entry = -1;
+		base::text prefill;
 		int32_t recent [ finder_recent_room ] = { -1, -1, -1, -1, -1, -1, -1, -1 };
 		base::list < int32_t > favourites;
 

@@ -330,14 +330,17 @@
     <ClCompile Include="src\runtime\memory\memory.cpp" />
     <ClCompile Include="src\runtime\rounding\rounding.cpp" />
     <ClCompile Include="src\runtime\startup\startup.cpp" />
+    <ClCompile Include="src\shell\actions\actions.cpp" />
     <ClCompile Include="src\shell\app\app.cpp" />
     <ClCompile Include="src\shell\bridge\bridge.cpp" />
     <ClCompile Include="src\shell\capture\capture.cpp" />
     <ClCompile Include="src\shell\chrome\chrome.cpp" />
     <ClCompile Include="src\shell\finder\finder.cpp" />
     <ClCompile Include="src\shell\icon\icon.cpp" />
+    <ClCompile Include="src\shell\keymap\keymap.cpp" />
     <ClCompile Include="src\shell\kit\kit.cpp" />
     <ClCompile Include="src\shell\mcp\mcp.cpp" />
+    <ClCompile Include="src\shell\menus\menus.cpp" />
     <ClCompile Include="src\shell\start\start.cpp" />
     <ClCompile Include="src\shell\theme\theme.cpp" />
     <ClCompile Include="src\shell\widgets\widgets.cpp" />
@@ -661,6 +664,7 @@
     <ClInclude Include="src\runtime\memory\memory.h" />
     <ClInclude Include="src\runtime\rounding\rounding.h" />
     <ClInclude Include="src\runtime\startup\startup.h" />
+    <ClInclude Include="src\shell\actions\actions.h" />
     <ClInclude Include="src\shell\api\api.h" />
     <ClInclude Include="src\shell\app\app.h" />
     <ClInclude Include="src\shell\bridge\bridge.h" />
@@ -668,8 +672,10 @@
     <ClInclude Include="src\shell\chrome\chrome.h" />
     <ClInclude Include="src\shell\finder\finder.h" />
     <ClInclude Include="src\shell\icon\icon.h" />
+    <ClInclude Include="src\shell\keymap\keymap.h" />
     <ClInclude Include="src\shell\kit\kit.h" />
     <ClInclude Include="src\shell\mcp\mcp.h" />
+    <ClInclude Include="src\shell\menus\menus.h" />
     <ClInclude Include="src\shell\start\start.h" />
     <ClInclude Include="src\shell\style\icons\icons.h" />
     <ClInclude Include="src\shell\style\metrics\metrics.h" />

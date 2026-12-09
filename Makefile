@@ -321,14 +321,17 @@ SOURCES = \
 	src/runtime/memory/memory.cpp \
 	src/runtime/rounding/rounding.cpp \
 	src/runtime/startup/startup.cpp \
+	src/shell/actions/actions.cpp \
 	src/shell/app/app.cpp \
 	src/shell/bridge/bridge.cpp \
 	src/shell/capture/capture.cpp \
 	src/shell/chrome/chrome.cpp \
 	src/shell/finder/finder.cpp \
 	src/shell/icon/icon.cpp \
+	src/shell/keymap/keymap.cpp \
 	src/shell/kit/kit.cpp \
 	src/shell/mcp/mcp.cpp \
+	src/shell/menus/menus.cpp \
 	src/shell/start/start.cpp \
 	src/shell/theme/theme.cpp \
 	src/shell/widgets/widgets.cpp \
@@ -652,6 +655,7 @@ HEADERS = \
 	src/runtime/memory/memory.h \
 	src/runtime/rounding/rounding.h \
 	src/runtime/startup/startup.h \
+	src/shell/actions/actions.h \
 	src/shell/api/api.h \
 	src/shell/app/app.h \
 	src/shell/bridge/bridge.h \
@@ -659,8 +663,10 @@ HEADERS = \
 	src/shell/chrome/chrome.h \
 	src/shell/finder/finder.h \
 	src/shell/icon/icon.h \
+	src/shell/keymap/keymap.h \
 	src/shell/kit/kit.h \
 	src/shell/mcp/mcp.h \
+	src/shell/menus/menus.h \
 	src/shell/start/start.h \
 	src/shell/style/icons/icons.h \
 	src/shell/style/metrics/metrics.h \

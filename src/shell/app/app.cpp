@@ -3,6 +3,7 @@
 #include "shell/widgets/widgets.h"
 #include "shell/workspaces/workspaces.h"
 #include "shell/kit/kit.h"
+#include "shell/menus/menus.h"
 #include "editor/core/core.h"
 #include "base/writer/writer.h"
 #include "platform/keys/keys.h"
@@ -93,7 +94,8 @@ void shell::app::frame ( double seconds ) {
 
 	title_area = math::rect ( 0.0f, 0.0f, w, theme::header_height );
 	status_area = math::rect ( 0.0f, h - theme::status_height, w, theme::status_height );
-	work_area = math::rect ( 0.0f, title_area.bottom ( ), w, status_area.y - title_area.bottom ( ) );
+	menu_area = math::rect ( 0.0f, title_area.bottom ( ), w, menu_bar_height );
+	work_area = math::rect ( 0.0f, menu_area.bottom ( ), w, status_area.y - menu_area.bottom ( ) );
 
 	canvas.begin ( gpu, dpi, math::vec2 ( 0.0f, 0.0f ), static_cast < float > ( clock ) );
 	canvas.fill ( math::rect ( 0.0f, 0.0f, w, h ), 0.0f, ink ( plugin::tone::BASE ) );
@@ -110,6 +112,8 @@ void shell::app::frame ( double seconds ) {
 			tool->draw ( work_area );
 
 		draw_chrome ( );
+		draw_menu_bar ( menu_area );
+		draw_menu_drop ( );
 
 		if ( finder.open )
 			draw_finder ( );
@@ -473,6 +477,14 @@ void shell::app::handle_keys ( ) {
 
 	for ( uint32_t code : keys ) {
 
+		if ( menu_open >= 0 && code == keys::ESCAPE ) {
+
+			menu_open = -1;
+
+			continue;
+
+		}
+
 		if ( finder_key ( code ) )
 			continue;
 
@@ -485,30 +497,8 @@ void shell::app::handle_keys ( ) {
 		if ( tool && tool->key ( code ) )
 			continue;
 
-		if ( key_control && key_shift && code == 'L' ) {
-
-			set_light ( !light );
-
+		if ( keymap_key ( code ) )
 			continue;
-
-		}
-
-		if ( key_control && code == 'O' ) {
-
-			pending_request = key_shift ? request::OPEN_ARCHIVE : request::OPEN_FILE;
-
-			continue;
-
-		}
-
-		if ( code == keys::F11 ) {
-
-			fullscreen = !fullscreen;
-			pending_request = fullscreen ? request::FULLSCREEN : request::WINDOWED;
-
-			continue;
-
-		}
 
 		if ( code == keys::ESCAPE && focused_field ) {
 

@@ -1,0 +1,266 @@
+#include "shell/menus/menus.h"
+#include "shell/app/app.h"
+#include "shell/theme/theme.h"
+#include "shell/workspaces/workspaces.h"
+#include "shell/actions/actions.h"
+#include "base/strings/strings.h"
+#include "base/math/math.h"
+
+const shell::app_menu shell::app_menus [ menu_count ] = {
+	{ L"File", L"new_template,new_box,new_sphere,new_cylinder,new_plane,new_cone,new_torus,-,open_file,import_new,project_open,open_archive,-,project_save,save_vmdl,export_file,export_vpk,@model_export_gltf,@model_export_vmdl" },
+	{ L"Edit", L"undo,redo,@model_history,-,@model_set,@model_autosave,@model_ab,@model_diff" },
+	{ L"View", L"view_lit,view_clay,view_wire,view_albedo,view_normals,view_uv,-,grid,bones,hitboxes,physics,-,@model_camera,@model_onion,-,theme,fullscreen" },
+	{ L"Add", L"scene_object,scene_light,scene_camera,material,-,@model_import_mesh,@model_companion" },
+	{ L"Select", L"select_vertex,select_edge,select_face,-,select_clear,select_grow,select_loop,select_ring,@model_select" },
+	{ L"Mesh", L"gizmo_move,gizmo_rotate,gizmo_scale,gizmo_off,@model_transform_selection,-,extrude,inset,bevel,loopcut,knife,bridge,fill,split,merge,-,flip,normals,delete,-,subdivide,remesh,decimate,boolean,@model_quad_remesh,@model_shrinkwrap,@model_transform_mesh" },
+	{ L"UV", L"unwrap,bake,@model_paint" },
+	{ L"Sculpt", L"@model_sculpt,multires,remesh,subdivide,bake" },
+	{ L"Weights", L"@model_weights,@model_bone_weights,@model_bind_vertices,@model_brush" },
+	{ L"Rig", L"add_bone,@model_rename_bone,@model_reparent_bone,@model_remove_bone,@model_bind_pose,-,@model_attachment,@model_fit_hitbox,-,@model_body,@model_ik" },
+	{ L"Animation", L"new_clip,@model_key,@model_keys,@model_curve,@model_pose,-,@model_blend_clip,@model_retarget,@model_root_motion,@model_events,-,@model_clip_save,@model_clip_file,@model_graph_edit" },
+	{ L"Physics", L"@model_hull,@model_physics_mesh,@model_transform_physics,-,@model_joints,@model_joint,ragdoll" },
+	{ L"Render", L"render,turntable,-,scene_camera,scene_light,material" },
+	{ L"Ship", L"checks,@model_verify,-,save_vmdl,export_vpk,export_file,@model_export_gltf,@model_export_vmdl" },
+	{ L"Help", L"finder,shortcuts,tour" }
+};
+
+const wchar_t* const shell::workspace_menus [ 8 ] = {
+	L"File,Edit,View,Add,Render,Help",
+	L"File,Edit,View,Add,Select,Mesh,UV,Help",
+	L"File,Edit,View,Sculpt,Help",
+	L"File,Edit,View,Weights,Help",
+	L"File,Edit,View,Rig,Help",
+	L"File,Edit,View,Animation,Help",
+	L"File,Edit,View,Physics,Help",
+	L"File,Edit,View,Ship,Render,Help"
+};
+
+int32_t shell::menu_items ( const wchar_t* items, wchar_t out [ menu_item_room ] [ 64 ] ) {
+
+	int32_t count = 0;
+	const wchar_t* at = items ? items : L"";
+
+	while ( *at && count < menu_item_room ) {
+
+		int32_t n = 0;
+
+		while ( *at && *at != L',' && n < 63 )
+			out [ count ] [ n++ ] = *at++;
+
+		out [ count ] [ n ] = 0;
+
+		if ( *at == L',' )
+			at++;
+
+		if ( n )
+			count++;
+
+	}
+
+	return count;
+
+}
+
+int32_t shell::find_menu ( const wchar_t* title ) {
+
+	for ( int32_t i = 0; title && i < menu_count; i++ )
+		if ( base::same_text ( app_menus [ i ].title, title ) )
+			return i;
+
+	return -1;
+
+}
+
+int32_t shell::app::menu_tool_entry ( const wchar_t* item ) {
+
+	char narrow [ 64 ] = { };
+	int32_t n = 0;
+
+	for ( const wchar_t* at = item + 1; *at && n < 63; at++ )
+		narrow [ n++ ] = static_cast < char > ( *at );
+
+	return finder_entry_of ( narrow );
+
+}
+
+void shell::app::menu_activate ( const wchar_t* item ) {
+
+	menu_open = -1;
+
+	if ( item [ 0 ] == L'@' ) {
+
+		int32_t entry = menu_tool_entry ( item );
+
+		if ( entry < 0 )
+			return;
+
+		if ( finder.entries [ static_cast < size_t > ( entry ) ].inputs.empty ( ) ) {
+
+			base::text reply;
+
+			call_tool ( entry, nullptr, 0, reply );
+
+		} else
+			open_finder_at ( entry, nullptr );
+
+		return;
+
+	}
+
+	run_action ( find_key_action ( item ) );
+
+}
+
+void shell::app::draw_menu_bar ( math::rect bar ) {
+
+	wchar_t titles [ menu_item_room ] [ 64 ];
+	int32_t count = menu_items ( workspace_menus [ base::clamp ( current_workspace, 0, 7 ) ], titles );
+	float x = bar.x + 6.0f;
+
+	canvas.fill ( bar, 0.0f, ink ( plugin::tone::SUNKEN ) );
+	canvas.fill ( math::rect ( bar.x, bar.bottom ( ) - 1.0f, bar.w, 1.0f ), 0.0f, ink ( plugin::tone::LINE ) );
+
+	for ( int32_t i = 0; i < count; i++ ) {
+
+		int32_t menu = find_menu ( titles [ i ] );
+
+		if ( menu < 0 )
+			continue;
+
+		float label_w = math::ceil ( canvas.measure ( app_menus [ menu ].title, render::font::UI ) );
+		math::rect cell ( x, bar.y + 2.0f, label_w + 20.0f, bar.h - 4.0f );
+		uint64_t id = make_id ( "menu_title", menu );
+		plugin::widget& item = state ( id );
+
+		if ( interact ( id, cell, item ) )
+			menu_open = menu_open == menu ? -1 : menu;
+
+		if ( menu_open >= 0 && menu_open != menu && item.hover > 0.5f )
+			menu_open = menu;
+
+		if ( menu_open == menu )
+			menu_anchor = cell;
+
+		if ( menu_open == menu || item.hover > 0.5f )
+			canvas.fill ( cell, theme::radius, ink ( menu_open == menu ? plugin::tone::RAISED : plugin::tone::HOVER ) );
+
+		canvas.text ( app_menus [ menu ].title, render::font::UI, cell.center ( ), menu_open == menu ? ink ( plugin::tone::INK ) : ink ( plugin::tone::INK_SOFT ), render::align::CENTER );
+		x = cell.right ( ) + 2.0f;
+
+	}
+
+}
+
+void shell::app::draw_menu_drop ( ) {
+
+	if ( menu_open < 0 || menu_open >= menu_count )
+		return;
+
+	wchar_t items [ menu_item_room ] [ 64 ];
+	int32_t count = menu_items ( app_menus [ menu_open ].items, items );
+	const wchar_t* labels [ menu_item_room ] = { };
+	base::writer shortcuts [ menu_item_room ];
+	const wchar_t* tips [ menu_item_room ] = { };
+	float width = 240.0f;
+	float height = 8.0f;
+
+	for ( int32_t i = 0; i < count; i++ ) {
+
+		if ( items [ i ] [ 0 ] == L'-' ) {
+
+			height += menu_gap;
+
+			continue;
+
+		}
+
+		if ( items [ i ] [ 0 ] == L'@' ) {
+
+			int32_t entry = menu_tool_entry ( items [ i ] );
+
+			labels [ i ] = entry >= 0 ? finder.entries [ static_cast < size_t > ( entry ) ].title.get ( ) : items [ i ];
+			tips [ i ] = entry >= 0 ? finder.entries [ static_cast < size_t > ( entry ) ].summary.get ( ) : nullptr;
+
+		} else {
+
+			int32_t action = find_key_action ( items [ i ] );
+
+			labels [ i ] = action >= 0 ? key_actions [ action ].label : items [ i ];
+			action_shortcut ( action, shortcuts [ i ] );
+
+			int32_t entry = action >= 0 && key_actions [ action ].tool ? finder_entry_of ( key_actions [ action ].tool ) : -1;
+
+			tips [ i ] = entry >= 0 ? finder.entries [ static_cast < size_t > ( entry ) ].summary.get ( ) : nullptr;
+
+		}
+
+		width = base::max ( width, math::ceil ( canvas.measure ( labels [ i ], render::font::UI ) + canvas.measure ( shortcuts [ i ].text ( ), render::font::SMALL ) ) + 64.0f );
+		height += menu_row;
+
+	}
+
+	math::rect scrim ( 0.0f, menu_anchor.bottom ( ) + 2.0f, w, h - menu_anchor.bottom ( ) - 2.0f );
+	uint64_t scrim_id = make_id ( "menu_scrim" );
+
+	if ( interact ( scrim_id, scrim, state ( scrim_id ) ) ) {
+
+		menu_open = -1;
+
+		return;
+
+	}
+
+	math::rect drop ( base::min ( menu_anchor.x, w - width - 8.0f ), menu_anchor.bottom ( ) + 3.0f, width, base::min ( height, h - menu_anchor.bottom ( ) - 12.0f ) );
+	uint64_t drop_id = make_id ( "menu_drop" );
+
+	interact ( drop_id, drop, state ( drop_id ) );
+	canvas.outline ( drop, 6.0f, ink ( plugin::tone::PANEL ), 1.0f, ink ( plugin::tone::LINE_STRONG ) );
+	canvas.push_clip ( drop );
+
+	float y = drop.y + 4.0f;
+
+	for ( int32_t i = 0; i < count; i++ ) {
+
+		if ( items [ i ] [ 0 ] == L'-' ) {
+
+			canvas.fill ( math::rect ( drop.x + 10.0f, y + menu_gap * 0.5f, drop.w - 20.0f, 1.0f ), 0.0f, ink ( plugin::tone::LINE ) );
+			y += menu_gap;
+
+			continue;
+
+		}
+
+		math::rect row ( drop.x + 4.0f, y, drop.w - 8.0f, menu_row );
+		uint64_t id = make_id ( "menu_item", menu_open * menu_item_room + i );
+		plugin::widget& item = state ( id );
+		bool clicked = interact ( id, row, item );
+
+		if ( item.hover > 0.5f ) {
+
+			canvas.fill ( row, theme::radius, ink ( plugin::tone::HOVER ) );
+			wanted_cursor = plugin::pointer::HAND;
+
+		}
+
+		canvas.text ( labels [ i ], render::font::UI, math::vec2 ( row.x + 10.0f, row.center ( ).y ), ink ( plugin::tone::INK ) );
+		canvas.text ( shortcuts [ i ].text ( ), render::font::SMALL, math::vec2 ( row.right ( ) - 10.0f, row.center ( ).y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
+
+		if ( tips [ i ] )
+			tip ( id, tips [ i ], row );
+
+		y += menu_row;
+
+		if ( clicked ) {
+
+			canvas.pop_clip ( );
+			menu_activate ( items [ i ] );
+
+			return;
+
+		}
+
+	}
+
+	canvas.pop_clip ( );
+
+}

@@ -1,0 +1,256 @@
+#include "shell/actions/actions.h"
+#include "shell/app/app.h"
+#include "editor/core/core.h"
+#include "base/strings/strings.h"
+
+void shell::split_action_args ( const wchar_t* args, base::list < base::text >& names, base::list < base::text >& values ) {
+
+	names.clear ( );
+	values.clear ( );
+
+	const wchar_t* at = args ? args : L"";
+
+	while ( *at && names.count ( ) < action_arg_room ) {
+
+		wchar_t name [ 64 ] = { };
+		wchar_t value [ 256 ] = { };
+		int32_t n = 0;
+
+		while ( *at && *at != L'=' && *at != L';' && n < 63 )
+			name [ n++ ] = *at++;
+
+		n = 0;
+
+		if ( *at == L'=' ) {
+
+			at++;
+
+			while ( *at && *at != L';' && n < 255 )
+				value [ n++ ] = *at++;
+
+		}
+
+		if ( *at == L';' )
+			at++;
+
+		if ( !name [ 0 ] )
+			continue;
+
+		names.push ( base::text ( name ) );
+		values.push ( base::text ( value ) );
+
+	}
+
+}
+
+void shell::app::reset_bindings ( ) {
+
+	for ( int32_t i = 0; i < key_action_count; i++ ) {
+
+		bindings [ i ] [ 0 ] = key_actions [ i ].first;
+		bindings [ i ] [ 1 ] = key_actions [ i ].second;
+
+	}
+
+	bindings_ready = true;
+
+}
+
+int32_t shell::app::finder_entry_of ( const char* name ) {
+
+	if ( !finder.built )
+		build_finder ( );
+
+	base::text wide;
+
+	finder_wide ( name, wide );
+
+	for ( int32_t e = 0; e < finder.entries.count ( ); e++ )
+		if ( base::same_text ( finder.entries [ static_cast < size_t > ( e ) ].name.get ( ), wide.get ( ) ) )
+			return e;
+
+	return -1;
+
+}
+
+bool shell::app::call_tool ( int32_t entry, const plugin::mcp_argument* args, int32_t count, base::text& reply ) {
+
+	if ( !tool || entry < 0 || entry >= finder.entries.count ( ) )
+		return false;
+
+	base::list < wchar_t > buffer;
+
+	buffer.resize ( plugin::mcp_reply_room );
+	buffer [ 0 ] = 0;
+
+	bool ok = tool->mcp_call ( finder.entries [ static_cast < size_t > ( entry ) ].index, args, count, buffer.data ( ), buffer.count ( ) );
+	models::editor* editor = static_cast < models::editor* > ( tool );
+
+	if ( editor->model_workspace_request >= 0 ) {
+
+		apply_workspace ( editor->model_workspace_request );
+		editor->model_workspace_request = -1;
+
+	}
+
+	reply = base::text ( buffer [ 0 ] ? buffer.data ( ) : ( ok ? L"Done." : L"The command failed." ) );
+	log ( ok ? plugin::note::GOOD : plugin::note::FAIL, reply.get ( ) );
+	pending = base::max ( pending, 3 );
+
+	return ok;
+
+}
+
+void shell::app::open_finder_at ( int32_t entry, const wchar_t* args ) {
+
+	if ( entry < 0 || entry >= finder.entries.count ( ) )
+		return;
+
+	open_finder ( finder.entries [ static_cast < size_t > ( entry ) ].title.get ( ) );
+	finder.want_entry = entry;
+	finder.prefill = base::text ( args ? args : L"" );
+
+}
+
+void shell::app::run_action ( int32_t action ) {
+
+	if ( action < 0 || action >= key_action_count || !key_actions [ action ].id )
+		return;
+
+	const key_action& item = key_actions [ action ];
+
+	if ( !item.tool ) {
+
+		switch ( key_app_action ( item.id ) ) {
+
+			case app_action::FINDER:
+				if ( finder.open )
+					close_finder ( );
+				else
+					open_finder ( nullptr );
+				break;
+
+			case app_action::OPEN_FILE:
+				pending_request = request::OPEN_FILE;
+				break;
+
+			case app_action::OPEN_ARCHIVE:
+				pending_request = request::OPEN_ARCHIVE;
+				break;
+
+			case app_action::THEME:
+				set_light ( !light );
+				break;
+
+			case app_action::FULLSCREEN:
+				fullscreen = !fullscreen;
+				pending_request = fullscreen ? request::FULLSCREEN : request::WINDOWED;
+				break;
+
+			case app_action::SHORTCUTS:
+				shortcuts_open = !shortcuts_open;
+				break;
+
+			case app_action::TOUR:
+				tour_step = 0;
+				break;
+
+			default:
+				break;
+
+		}
+
+		pending = base::max ( pending, 3 );
+
+		return;
+
+	}
+
+	int32_t entry = finder_entry_of ( item.tool );
+
+	if ( entry < 0 )
+		return;
+
+	base::list < base::text > names;
+	base::list < base::text > values;
+	base::list < plugin::mcp_argument > passed;
+	bool complete = true;
+
+	split_action_args ( item.args, names, values );
+
+	for ( const finder_input& input : finder.entries [ static_cast < size_t > ( entry ) ].inputs ) {
+
+		bool given = false;
+
+		for ( const base::text& name : names )
+			given = given || base::same_text ( name.get ( ), input.name.get ( ) );
+
+		complete = complete && ( given || !input.needed );
+
+	}
+
+	if ( !complete ) {
+
+		open_finder_at ( entry, item.args );
+
+		return;
+
+	}
+
+	for ( int32_t k = 0; k < names.count ( ); k++ )
+		passed.push ( plugin::mcp_argument { names [ static_cast < size_t > ( k ) ].get ( ), values [ static_cast < size_t > ( k ) ].get ( ) } );
+
+	base::text reply;
+
+	call_tool ( entry, passed.data ( ), passed.count ( ), reply );
+
+}
+
+int32_t shell::app::action_for_key ( uint32_t code ) {
+
+	if ( !bindings_ready )
+		reset_bindings ( );
+
+	for ( int32_t i = 0; i < key_action_count; i++ )
+		for ( int32_t k = 0; k < 2; k++ )
+			if ( chord_matches ( bindings [ i ] [ k ], code, key_control, key_shift, key_alt ) )
+				return i;
+
+	return -1;
+
+}
+
+bool shell::app::keymap_key ( uint32_t code ) {
+
+	int32_t action = action_for_key ( code );
+
+	if ( action < 0 )
+		return false;
+
+	if ( focused_field && ( key_actions [ action ].tool || ( !key_control && !key_alt && !( code >= keys_function_first && code <= keys_function_last ) ) ) )
+		return false;
+
+	run_action ( action );
+
+	return true;
+
+}
+
+void shell::app::action_shortcut ( int32_t action, base::writer& out ) {
+
+	if ( !bindings_ready )
+		reset_bindings ( );
+
+	if ( action < 0 || action >= key_action_count )
+		return;
+
+	chord_text ( bindings [ action ] [ 0 ], out );
+
+	if ( bindings [ action ] [ 1 ].code ) {
+
+		out.add ( L"  " );
+		chord_text ( bindings [ action ] [ 1 ], out );
+
+	}
+
+}

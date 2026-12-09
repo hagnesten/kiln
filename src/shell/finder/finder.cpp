@@ -3,6 +3,7 @@
 #include "shell/theme/theme.h"
 #include "shell/workspaces/workspaces.h"
 #include "shell/style/icons/icons.h"
+#include "shell/actions/actions.h"
 #include "editor/core/core.h"
 #include "platform/keys/keys.h"
 #include "base/utf8/utf8.h"
@@ -116,21 +117,32 @@ void shell::finder_title ( const char* name, base::text& out ) {
 
 void shell::finder_summary ( const wchar_t* about, base::text& out ) {
 
-	base::writer made;
+	wchar_t made [ finder_summary_room + 2 ] = { };
 	int32_t n = 0;
+	int32_t last_space = -1;
+	const wchar_t* at = about ? about : L"";
 
-	for ( const wchar_t* at = about ? about : L""; *at && n < 160; at++, n++ ) {
+	for ( ; *at && n < finder_summary_room; at++ ) {
 
 		if ( *at == L'.' && ( at [ 1 ] == L' ' || !at [ 1 ] ) )
 			break;
 
-		wchar_t single [ 2 ] = { *at, 0 };
+		if ( *at == L' ' )
+			last_space = n;
 
-		made.add ( single );
+		made [ n++ ] = *at;
 
 	}
 
-	out = base::text ( made.text ( ) );
+	if ( n >= finder_summary_room && *at && *at != L'.' ) {
+
+		n = last_space > 0 ? last_space : n;
+		made [ n++ ] = L'\x2026';
+
+	}
+
+	made [ n ] = 0;
+	out = base::text ( made );
 
 }
 
@@ -337,6 +349,10 @@ void shell::app::filter_finder ( ) {
 	for ( int32_t shown : finder.shown )
 		finder.tags.push ( pinned ( shown ) ? 2 : 0 );
 
+	for ( int32_t i = 0; finder.want_entry >= 0 && i < finder.shown.count ( ); i++ )
+		if ( finder.shown [ static_cast < size_t > ( i ) ] == finder.want_entry )
+			finder.pick = i;
+
 }
 
 void shell::app::open_finder ( const wchar_t* query ) {
@@ -389,28 +405,14 @@ bool shell::app::run_finder ( ) {
 
 	const finder_entry& entry = finder.entries [ static_cast < size_t > ( finder.form ) ];
 	base::list < plugin::mcp_argument > passed;
-	base::list < wchar_t > buffer;
 
 	for ( int32_t k = 0; k < entry.inputs.count ( ) && k < finder_input_room; k++ )
 		if ( finder.values [ k ].length > 0 )
 			passed.push ( plugin::mcp_argument { entry.inputs [ static_cast < size_t > ( k ) ].name.get ( ), finder.values [ k ].text } );
 
-	buffer.resize ( plugin::mcp_reply_room );
-	buffer [ 0 ] = 0;
+	bool ok = call_tool ( finder.form, passed.data ( ), passed.count ( ), finder.reply );
 
-	bool ok = tool->mcp_call ( entry.index, passed.data ( ), passed.count ( ), buffer.data ( ), buffer.count ( ) );
-	models::editor* editor = static_cast < models::editor* > ( tool );
-
-	if ( editor->model_workspace_request >= 0 ) {
-
-		apply_workspace ( editor->model_workspace_request );
-		editor->model_workspace_request = -1;
-
-	}
-
-	finder.reply = base::text ( buffer [ 0 ] ? buffer.data ( ) : ( ok ? L"Done." : L"The command failed." ) );
 	finder.reply_ok = ok;
-	log ( ok ? plugin::note::GOOD : plugin::note::FAIL, finder.reply.get ( ) );
 
 	int32_t kept = finder.form;
 
@@ -456,7 +458,9 @@ void shell::app::finder_pin ( int32_t entry ) {
 
 bool shell::app::finder_key ( uint32_t code ) {
 
-	if ( ( key_control && code == 'K' ) || code == keys::F3 ) {
+	int32_t action = action_for_key ( code );
+
+	if ( action >= 0 && key_app_action ( key_actions [ action ].id ) == app_action::FINDER ) {
 
 		if ( finder.open )
 			close_finder ( );
@@ -670,6 +674,31 @@ void shell::app::draw_finder ( ) {
 
 	const finder_entry& entry = finder.entries [ static_cast < size_t > ( finder.form ) ];
 	bool run = false;
+
+	if ( finder.want_entry >= 0 && finder.want_entry == finder.form ) {
+
+		base::list < base::text > names;
+		base::list < base::text > given;
+		int32_t first_empty = -1;
+
+		split_action_args ( finder.prefill.get ( ), names, given );
+
+		for ( int32_t k = 0; k < entry.inputs.count ( ) && k < finder_input_room; k++ ) {
+
+			for ( int32_t a = 0; a < names.count ( ); a++ )
+				if ( base::same_text ( names [ static_cast < size_t > ( a ) ].get ( ), entry.inputs [ static_cast < size_t > ( k ) ].name.get ( ) ) )
+					set_field_text ( finder.values [ k ], given [ static_cast < size_t > ( a ) ].get ( ) );
+
+			if ( first_empty < 0 && !finder.values [ k ].length && entry.inputs [ static_cast < size_t > ( k ) ].needed )
+				first_empty = k;
+
+		}
+
+		finder.focus_value = first_empty >= 0 ? first_empty : ( entry.inputs.empty ( ) ? -1 : 0 );
+		finder.want_entry = -1;
+		finder.prefill = base::text ( L"" );
+
+	}
 
 	if ( entered && ( entry.inputs.empty ( ) || finder.values [ 0 ].length > 0 ) )
 		run = true;

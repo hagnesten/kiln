@@ -84,8 +84,8 @@ uint32_t shell::key_code ( const wchar_t* name, bool& control, bool& shift, bool
 
 	}
 
-	const wchar_t* names [ ] = { L"left", L"right", L"up", L"down", L"escape", L"enter", L"pagedown", L"pageup", L"home", L"end", L"f1", L"f2", L"f5", L"f11", L"tab", L"back", L"delete", L"space" };
-	const uint32_t codes [ ] = { keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN, keys::ESCAPE, keys::RETURN, keys::NEXT, keys::PRIOR, keys::HOME, keys::END, keys::F1, keys::F2, keys::F5, keys::F11, keys::TAB, keys::BACK, keys::DELETE_KEY, keys::SPACE };
+	const wchar_t* names [ ] = { L"left", L"right", L"up", L"down", L"escape", L"enter", L"pagedown", L"pageup", L"home", L"end", L"f1", L"f2", L"f3", L"f4", L"f5", L"f6", L"f7", L"f8", L"f9", L"f10", L"f11", L"f12", L"tab", L"back", L"delete", L"space", L"plus", L"minus" };
+	const uint32_t codes [ ] = { keys::LEFT, keys::RIGHT, keys::UP, keys::DOWN, keys::ESCAPE, keys::RETURN, keys::NEXT, keys::PRIOR, keys::HOME, keys::END, keys::F1, keys::F2, keys::F3, keys::F4, keys::F5, keys::F6, keys::F7, keys::F8, keys::F9, keys::F10, keys::F11, keys::F12, keys::TAB, keys::BACK, keys::DELETE_KEY, keys::SPACE, keys::OEM_PLUS, keys::OEM_MINUS };
 
 	for ( int32_t i = 0; i < static_cast < int32_t > ( sizeof ( codes ) / sizeof ( codes [ 0 ] ) ); i++ )
 		if ( base::same_text ( name, names [ i ] ) )

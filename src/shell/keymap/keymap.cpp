@@ -1,0 +1,158 @@
+#include "shell/keymap/keymap.h"
+#include "platform/keys/keys.h"
+#include "base/strings/strings.h"
+
+const shell::key_action shell::key_actions [ key_action_count ] = {
+	{ L"finder", nullptr, nullptr, L"Find a command", { 'K', true, false, false }, { keys::F3, false, false, false } },
+	{ L"shortcuts", nullptr, nullptr, L"Keyboard shortcuts", { keys::F1, false, false, false }, { } },
+	{ L"tour", nullptr, nullptr, L"Take the tour", { }, { } },
+	{ L"open_file", nullptr, nullptr, L"Open a file", { 'O', true, false, false }, { } },
+	{ L"open_archive", nullptr, nullptr, L"Open a game archive", { 'O', true, true, false }, { } },
+	{ L"theme", nullptr, nullptr, L"Switch light and dark", { 'L', true, true, false }, { } },
+	{ L"fullscreen", nullptr, nullptr, L"Full screen", { keys::F11, false, false, false }, { } },
+	{ L"undo", "model_undo", nullptr, L"Undo", { 'Z', true, false, false }, { } },
+	{ L"redo", "model_redo", nullptr, L"Redo", { 'Z', true, true, false }, { 'Y', true, false, false } },
+	{ L"new_template", "model_starter", nullptr, L"New from a template", { 'N', true, false, false }, { } },
+	{ L"new_box", "model_new_empty", L"shape=box", L"New box", { }, { } },
+	{ L"new_sphere", "model_new_empty", L"shape=sphere", L"New sphere", { }, { } },
+	{ L"new_cylinder", "model_new_empty", L"shape=cylinder", L"New cylinder", { }, { } },
+	{ L"new_plane", "model_new_empty", L"shape=plane", L"New plane", { }, { } },
+	{ L"new_cone", "model_new_empty", L"shape=cone", L"New cone", { }, { } },
+	{ L"new_torus", "model_new_empty", L"shape=torus", L"New torus", { }, { } },
+	{ L"import_new", "model_import_new", nullptr, L"Import a mesh as a new model", { 'I', true, false, false }, { } },
+	{ L"project_save", "model_project", L"op=save", L"Save project", { 'S', true, false, false }, { } },
+	{ L"project_open", "model_project", L"op=open", L"Open project", { 'O', true, false, true }, { } },
+	{ L"save_vmdl", "model_save", nullptr, L"Save as .vmdl_c", { }, { } },
+	{ L"export_file", "model_export_file", nullptr, L"Export a mesh file", { 'E', true, false, false }, { } },
+	{ L"export_vpk", "model_save_vpk", nullptr, L"Pack into a VPK", { }, { } },
+	{ L"render", "model_render", nullptr, L"Render", { keys::F12, false, false, false }, { } },
+	{ L"turntable", "model_turntable", nullptr, L"Render a turntable", { }, { } },
+	{ L"checks", "model_checks", nullptr, L"Check the model", { }, { } },
+	{ L"select_vertex", "model_select_mode", L"mode=vertex", L"Vertex select", { '1', false, false, false }, { } },
+	{ L"select_edge", "model_select_mode", L"mode=edge", L"Edge select", { '2', false, false, false }, { } },
+	{ L"select_face", "model_select_mode", L"mode=face", L"Face select", { '3', false, false, false }, { } },
+	{ L"select_clear", "model_select", L"rule=clear", L"Select none", { 'A', false, false, true }, { } },
+	{ L"select_grow", "model_select", L"rule=grow", L"Grow the selection", { keys::OEM_PLUS, true, false, false }, { } },
+	{ L"select_loop", "model_select", L"rule=loop", L"Select an edge loop", { }, { } },
+	{ L"select_ring", "model_select", L"rule=ring", L"Select an edge ring", { }, { } },
+	{ L"gizmo_move", "model_gizmo", L"mode=move", L"Move", { 'G', false, false, false }, { } },
+	{ L"gizmo_rotate", "model_gizmo", L"mode=rotate", L"Rotate", { 'R', false, false, false }, { } },
+	{ L"gizmo_scale", "model_gizmo", L"mode=scale", L"Scale", { 'S', false, false, false }, { } },
+	{ L"gizmo_off", "model_gizmo", L"mode=off", L"Hide the gizmo", { 'Q', false, false, false }, { } },
+	{ L"extrude", "model_geometry", L"op=extrude", L"Extrude", { 'E', false, false, false }, { } },
+	{ L"inset", "model_geometry", L"op=inset", L"Inset faces", { 'I', false, false, false }, { } },
+	{ L"bevel", "model_geometry", L"op=bevel", L"Bevel", { 'B', true, false, false }, { } },
+	{ L"loopcut", "model_geometry", L"op=loopcut", L"Loop cut", { 'R', true, false, false }, { } },
+	{ L"knife", "model_geometry", L"op=knife", L"Knife", { 'K', false, false, false }, { } },
+	{ L"merge", "model_geometry", L"op=merge", L"Merge vertices", { 'M', false, false, false }, { } },
+	{ L"fill", "model_geometry", L"op=fill", L"Fill a hole", { 'F', false, false, false }, { } },
+	{ L"bridge", "model_geometry", L"op=bridge", L"Bridge edge loops", { }, { } },
+	{ L"split", "model_geometry", L"op=split", L"Split off", { 'Y', false, false, false }, { } },
+	{ L"flip", "model_geometry", L"op=flip", L"Flip normals", { 'N', false, false, true }, { } },
+	{ L"normals", "model_geometry", L"op=normals", L"Recalculate normals", { 'N', false, true, false }, { } },
+	{ L"delete", "model_delete_faces", nullptr, L"Delete faces", { 'X', false, false, false }, { keys::DELETE_KEY, false, false, false } },
+	{ L"subdivide", "model_subdivide", nullptr, L"Subdivide", { }, { } },
+	{ L"view_lit", "model_view", L"mode=lit", L"Lit shading", { '1', false, false, true }, { } },
+	{ L"view_clay", "model_view", L"mode=clay", L"Clay shading", { '2', false, false, true }, { } },
+	{ L"view_wire", "model_view", L"mode=wireframe", L"Wireframe", { '3', false, false, true }, { } },
+	{ L"view_albedo", "model_view", L"mode=albedo", L"Albedo only", { '4', false, false, true }, { } },
+	{ L"view_normals", "model_view", L"mode=normals", L"Normals", { '5', false, false, true }, { } },
+	{ L"view_uv", "model_view", L"mode=uv", L"UV checker", { '6', false, false, true }, { } },
+	{ L"grid", "model_overlay", L"name=grid;value=toggle", L"Floor grid", { 'G', false, true, false }, { } },
+	{ L"bones", "model_overlay", L"name=bones;value=toggle", L"Bones", { 'B', false, true, false }, { } },
+	{ L"hitboxes", "model_overlay", L"name=hitboxes;value=toggle", L"Hitboxes", { 'H', false, true, false }, { } },
+	{ L"physics", "model_overlay", L"name=physics;value=toggle", L"Physics shapes", { 'P', false, true, false }, { } },
+	{ L"ws_layout", "model_workspace", L"name=Layout", L"Layout workspace", { '1', true, false, false }, { } },
+	{ L"ws_model", "model_workspace", L"name=Model", L"Model workspace", { '2', true, false, false }, { } },
+	{ L"ws_sculpt", "model_workspace", L"name=Sculpt", L"Sculpt workspace", { '3', true, false, false }, { } },
+	{ L"ws_weights", "model_workspace", L"name=Weights", L"Weights workspace", { '4', true, false, false }, { } },
+	{ L"ws_rig", "model_workspace", L"name=Rig", L"Rig workspace", { '5', true, false, false }, { } },
+	{ L"ws_animate", "model_workspace", L"name=Animate", L"Animate workspace", { '6', true, false, false }, { } },
+	{ L"ws_physics", "model_workspace", L"name=Physics", L"Physics workspace", { '7', true, false, false }, { } },
+	{ L"ws_ship", "model_workspace", L"name=Ship", L"Ship workspace", { '8', true, false, false }, { } },
+	{ L"scene_light", "model_scene_light", L"op=add", L"Add a light", { 'L', false, true, false }, { } },
+	{ L"scene_camera", "model_scene_camera", L"op=add", L"Add a camera", { 'C', false, true, false }, { } },
+	{ L"scene_object", "model_scene_object", L"op=add", L"Add a mesh object", { 'A', false, true, false }, { } },
+	{ L"material", "model_material", L"op=set", L"Set a material", { }, { } },
+	{ L"remesh", "model_remesh", nullptr, L"Voxel remesh", { 'R', true, false, true }, { } },
+	{ L"decimate", "model_decimate", nullptr, L"Decimate", { }, { } },
+	{ L"boolean", "model_boolean", nullptr, L"Boolean", { }, { } },
+	{ L"bake", "model_bake", nullptr, L"Bake normals and occlusion", { }, { } },
+	{ L"multires", "model_multires", nullptr, L"Multiresolution", { }, { } },
+	{ L"add_bone", "model_add_bone", nullptr, L"Add a bone", { }, { } },
+	{ L"new_clip", "model_new_clip", nullptr, L"New clip", { }, { } },
+	{ L"ragdoll", "model_ragdoll", nullptr, L"Simulate the ragdoll", { }, { } },
+	{ L"unwrap", "model_uv", nullptr, L"Unwrap UVs", { 'U', false, false, false }, { } }
+};
+
+int32_t shell::find_key_action ( const wchar_t* id ) {
+
+	for ( int32_t i = 0; id && i < key_action_count; i++ )
+		if ( key_actions [ i ].id && base::same_text ( key_actions [ i ].id, id ) )
+			return i;
+
+	return -1;
+
+}
+
+shell::app_action shell::key_app_action ( const wchar_t* id ) {
+
+	const wchar_t* names [ 7 ] = { L"finder", L"open_file", L"open_archive", L"theme", L"fullscreen", L"shortcuts", L"tour" };
+	const app_action kinds [ 7 ] = { app_action::FINDER, app_action::OPEN_FILE, app_action::OPEN_ARCHIVE, app_action::THEME, app_action::FULLSCREEN, app_action::SHORTCUTS, app_action::TOUR };
+
+	for ( int32_t i = 0; id && i < 7; i++ )
+		if ( base::same_text ( id, names [ i ] ) )
+			return kinds [ i ];
+
+	return app_action::NONE;
+
+}
+
+bool shell::chord_matches ( const key_chord& chord, uint32_t code, bool control, bool shift, bool alt ) {
+
+	return chord.code && chord.code == code && chord.control == control && chord.shift == shift && chord.alt == alt;
+
+}
+
+const wchar_t* shell::key_name ( uint32_t code ) {
+
+	const uint32_t codes [ 22 ] = { keys::F1, keys::F2, keys::F3, keys::F4, keys::F5, keys::F6, keys::F7, keys::F8, keys::F9, keys::F10, keys::F11, keys::F12, keys::DELETE_KEY, keys::ESCAPE, keys::TAB, keys::SPACE, keys::RETURN, keys::BACK, keys::OEM_PLUS, keys::OEM_MINUS, keys::HOME, keys::END };
+	const wchar_t* names [ 22 ] = { L"F1", L"F2", L"F3", L"F4", L"F5", L"F6", L"F7", L"F8", L"F9", L"F10", L"F11", L"F12", L"Delete", L"Esc", L"Tab", L"Space", L"Enter", L"Backspace", L"+", L"-", L"Home", L"End" };
+
+	for ( int32_t i = 0; i < 22; i++ )
+		if ( codes [ i ] == code )
+			return names [ i ];
+
+	return nullptr;
+
+}
+
+void shell::chord_text ( const key_chord& chord, base::writer& out ) {
+
+	if ( !chord.code )
+		return;
+
+	if ( chord.control )
+		out.add ( L"Ctrl+" );
+
+	if ( chord.shift )
+		out.add ( L"Shift+" );
+
+	if ( chord.alt )
+		out.add ( L"Alt+" );
+
+	const wchar_t* named = key_name ( chord.code );
+
+	if ( named ) {
+
+		out.add ( named );
+
+		return;
+
+	}
+
+	wchar_t single [ 2 ] = { static_cast < wchar_t > ( chord.code ), 0 };
+
+	out.add ( single );
+
+}

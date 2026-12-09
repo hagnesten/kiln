@@ -4,6 +4,8 @@
 #include "editor/views/grid/grid.h"
 #include "editor/tools/mcp/mcp.h"
 #include "shell/finder/finder.h"
+#include "shell/keymap/keymap.h"
+#include "shell/menus/menus.h"
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
@@ -155,18 +157,7 @@ bool models::editor::key ( uint32_t code ) {
 
 	sync ( );
 
-	if ( key_control && !key_alt && ( code == 'Z' || code == 'Y' ) && !owner->editing ( ) ) {
-
-		if ( code == 'Z' && !key_shift )
-			model_undo ( );
-		else
-			model_redo ( );
-
-		return true;
-
-	}
-
-	return false;
+	return code == 0;
 
 }
 
@@ -2939,6 +2930,85 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		}
 
 		verify ( findable, L"the command finder titles, scores and lists every command with its inputs" );
+
+		bool mapped = true;
+		base::writer culprit;
+
+		for ( int32_t a = 0; a < shell::key_action_count; a++ ) {
+
+			const shell::key_action& action = shell::key_actions [ a ];
+			bool tool_found = !action.tool;
+			bool was = mapped;
+
+			mapped = mapped && action.id && action.label;
+
+			for ( int32_t k = 0; action.tool && k < model_mcp_count; k++ )
+				tool_found = tool_found || base::same_text ( model_mcp_tools [ k ].name, action.tool );
+
+			mapped = mapped && tool_found && ( action.tool || shell::key_app_action ( action.id ) != shell::app_action::NONE );
+
+			if ( was && !mapped )
+				culprit.add ( L" (action " ).add ( action.id ? action.id : L"?" ).add ( L")" );
+
+			for ( int32_t b = 0; mapped && b < shell::key_action_count; b++ )
+				for ( int32_t x = 0; x < 2; x++ )
+					for ( int32_t y = 0; y < 2; y++ ) {
+
+						const shell::key_chord& one = x ? action.second : action.first;
+						const shell::key_chord& two = y ? shell::key_actions [ b ].second : shell::key_actions [ b ].first;
+
+						if ( ( a != b || x != y ) && one.code && shell::chord_matches ( two, one.code, one.control, one.shift, one.alt ) ) {
+
+							mapped = false;
+							culprit.add ( L" (shortcut of " ).add ( action.id ).add ( L" and " ).add ( shell::key_actions [ b ].id ).add ( L")" );
+
+						}
+
+					}
+
+		}
+
+		for ( int32_t m = 0; mapped && m < shell::menu_count; m++ ) {
+
+			wchar_t items [ shell::menu_item_room ] [ 64 ];
+			int32_t count = shell::menu_items ( shell::app_menus [ m ].items, items );
+
+			for ( int32_t i = 0; i < count; i++ ) {
+
+				bool resolved = items [ i ] [ 0 ] == L'-' || shell::find_key_action ( items [ i ] ) >= 0;
+
+				for ( int32_t k = 0; !resolved && items [ i ] [ 0 ] == L'@' && k < model_mcp_count; k++ ) {
+
+					base::text wide;
+
+					shell::finder_wide ( model_mcp_tools [ k ].name, wide );
+					resolved = base::same_text ( wide.get ( ), items [ i ] + 1 );
+
+				}
+
+				if ( mapped && !resolved )
+					culprit.add ( L" (menu item " ).add ( items [ i ] ).add ( L")" );
+
+				mapped = mapped && resolved;
+
+			}
+
+		}
+
+		for ( int32_t ws = 0; mapped && ws < 8; ws++ ) {
+
+			wchar_t titles [ shell::menu_item_room ] [ 64 ];
+			int32_t count = shell::menu_items ( shell::workspace_menus [ ws ], titles );
+
+			for ( int32_t i = 0; i < count; i++ )
+				mapped = mapped && shell::find_menu ( titles [ i ] ) >= 0;
+
+		}
+
+		base::writer mapped_text;
+
+		mapped_text.add ( L"every shortcut is unique, every action and menu item names a real command, and every workspace menu exists" ).add ( culprit.text ( ) );
+		verify ( mapped, mapped_text.text ( ) );
 
 	}
 

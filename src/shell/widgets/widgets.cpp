@@ -549,15 +549,27 @@ void shell::app::draw_tip ( ) {
 		return;
 
 	float text_w = canvas.measure ( tip_text, render::font::SMALL );
-	float bw = text_w + 14.0f;
-	float bh = 20.0f;
+	bool wrapped = text_w > tip_wrap_width;
+	float inner_w = wrapped ? tip_wrap_width : text_w;
+	float text_h = wrapped ? canvas.paragraph ( tip_text, render::font::SMALL, math::vec2 ( 0.0f, 0.0f ), inner_w, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ) ) : 0.0f;
+	float bw = math::ceil ( inner_w ) + 14.0f;
+	float bh = wrapped ? math::ceil ( text_h ) + 10.0f : 20.0f;
 	float x = math::round ( base::clamp ( tip_anchor.center ( ).x - bw * 0.5f, 6.0f, w - bw - 6.0f ) );
 	float y = math::round ( tip_anchor.bottom ( ) + 4.0f );
 
-	if ( y + bh > h - 4.0f )
+	if ( tip_anchor.w >= tip_side_width && tip_anchor.right ( ) + bw + 10.0f < w ) {
+
+		x = math::round ( tip_anchor.right ( ) + 8.0f );
+		y = math::round ( base::min ( tip_anchor.y, h - bh - 4.0f ) );
+
+	} else if ( y + bh > h - 4.0f )
 		y = math::round ( tip_anchor.y - bh - 4.0f );
 
 	canvas.outline ( math::rect ( x, y, bw, bh ), theme::radius, ink ( plugin::tone::RAISED ), 1.0f, ink ( plugin::tone::LINE_STRONG ) );
-	canvas.text ( tip_text, render::font::SMALL, math::vec2 ( x + 7.0f, y + bh * 0.5f ), ink ( plugin::tone::INK ) );
+
+	if ( wrapped )
+		canvas.paragraph ( tip_text, render::font::SMALL, math::vec2 ( x + 7.0f, y + 5.0f ), inner_w, ink ( plugin::tone::INK ) );
+	else
+		canvas.text ( tip_text, render::font::SMALL, math::vec2 ( x + 7.0f, y + bh * 0.5f ), ink ( plugin::tone::INK ) );
 
 }

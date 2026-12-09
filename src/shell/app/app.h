@@ -2,6 +2,8 @@
 
 #include "shell/api/api.h"
 #include "shell/finder/finder.h"
+#include "shell/keymap/keymap.h"
+#include "base/writer/writer.h"
 #include "render/gpu/gpu.h"
 #include "render/canvas/canvas.h"
 #include "editor/shared/local_archive/local_archive.h"
@@ -119,6 +121,30 @@ namespace shell {
 		void draw_finder ( );
 
 		void draw_finder_button ( math::rect area );
+
+		void reset_bindings ( );
+
+		int32_t finder_entry_of ( const char* name );
+
+		bool call_tool ( int32_t entry, const plugin::mcp_argument* args, int32_t count, base::text& reply );
+
+		void open_finder_at ( int32_t entry, const wchar_t* args );
+
+		void run_action ( int32_t action );
+
+		int32_t action_for_key ( uint32_t code );
+
+		bool keymap_key ( uint32_t code );
+
+		void action_shortcut ( int32_t action, base::writer& out );
+
+		int32_t menu_tool_entry ( const wchar_t* item );
+
+		void menu_activate ( const wchar_t* item );
+
+		void draw_menu_bar ( math::rect bar );
+
+		void draw_menu_drop ( );
 
 		void draw_tip ( );
 
@@ -338,6 +364,13 @@ namespace shell {
 		math::rect work_area;
 		mutable plugin::input live;
 		finder_state finder;
+		key_chord bindings [ key_action_count ] [ 2 ];
+		bool bindings_ready = false;
+		bool shortcuts_open = false;
+		int32_t tour_step = -1;
+		int32_t menu_open = -1;
+		math::rect menu_anchor;
+		math::rect menu_area;
 
 	};
 
