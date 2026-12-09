@@ -2664,11 +2664,27 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 	if ( base::same_text ( word, L"modelfit" ) )
 		return model_fit_hitbox ( outline_pick ) || true;
 
+	if ( base::same_text ( word, L"scenehistory" ) ) {
+
+		base::writer note;
+
+		const wchar_t* at = rest ? rest : L"";
+
+		while ( *at == L' ' )
+			at++;
+
+		model_scene_history ( at, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"modelundo" ) )
-		return model_undo ( ) || true;
+		return model_undo_any ( ) || true;
 
 	if ( base::same_text ( word, L"modelredo" ) )
-		return model_redo ( ) || true;
+		return model_redo_any ( ) || true;
 
 	if ( base::same_text ( word, L"modelset" ) && rest && outline_pick >= 0 && outline_pick < model_outline.count ( ) ) {
 
@@ -4143,6 +4159,52 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		brushed = brushed && !model_paint_brush ( L"set", L"spray", nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, brush_note ) && model_paint_brush ( L"modes", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, brush_note );
 		model_tex_brush = brush_kept;
 		verify ( brushed, L"texture brushes paint only surfaces facing the stroke, draw, smear along the stroke, erase back to the texture, paint flat in UV space, clone from an offset and soften edges, and the brush settings parse colours, modes and clone offsets" );
+
+		int32_t journal_undo = model_scene_undo.count ( );
+		int32_t journal_lights = model_lights.count ( );
+		int32_t journal_canvases = model_canvases.count ( );
+
+		model_scene_resync ( );
+
+		bool journaled = !model_scene_watch ( L"nothing" );
+		scene_light journal_light;
+
+		journal_light.name = base::text ( L"journal_light" );
+		model_lights.push ( journal_light );
+		journaled = journaled && model_scene_watch ( L"Add journal light" ) && model_scene_undo.count ( ) == journal_undo + 1;
+		model_lights [ static_cast < size_t > ( journal_lights ) ].power = 9.0f;
+		journaled = journaled && model_scene_watch ( L"Brighten journal light" );
+		journaled = journaled && model_undo_any ( ) && model_lights.count ( ) == journal_lights + 1 && model_lights [ static_cast < size_t > ( journal_lights ) ].power == 3.0f;
+		journaled = journaled && model_undo_any ( ) && model_lights.count ( ) == journal_lights;
+		journaled = journaled && model_redo_any ( ) && model_redo_any ( ) && model_lights.count ( ) == journal_lights + 1 && model_lights [ static_cast < size_t > ( journal_lights ) ].power == 9.0f;
+
+		assets::paint_canvas journal_canvas;
+
+		journal_canvas.size = 4;
+		journal_canvas.color.fill ( 48, 0.5f );
+		model_canvases.push ( journal_canvas );
+		model_scene_resync ( );
+		model_canvases [ static_cast < size_t > ( journal_canvases ) ].color [ 6 ] = 1.0f;
+		model_canvas_revision++;
+		journaled = journaled && model_scene_watch ( L"Paint journal canvas" ) && model_scene_undo [ static_cast < size_t > ( model_scene_undo.count ( ) - 1 ) ].patches.count ( ) == 1 && model_scene_undo [ static_cast < size_t > ( model_scene_undo.count ( ) - 1 ) ].patches [ 0 ].texels.count ( ) == 1;
+		journaled = journaled && model_undo_any ( ) && model_canvases [ static_cast < size_t > ( journal_canvases ) ].color [ 6 ] == 0.5f && model_redo_any ( ) && model_canvases [ static_cast < size_t > ( journal_canvases ) ].color [ 6 ] == 1.0f;
+
+		base::writer journal_note;
+
+		journaled = journaled && model_scene_history ( L"list", journal_note ) && base::contains_folded ( journal_note.text ( ), L"Brighten journal light" );
+
+		while ( model_canvases.count ( ) > journal_canvases )
+			model_canvases.pop ( );
+
+		while ( model_lights.count ( ) > journal_lights )
+			model_lights.pop ( );
+
+		while ( model_scene_undo.count ( ) > journal_undo )
+			model_scene_undo.pop ( );
+
+		model_scene_redo.clear ( );
+		model_scene_resync ( );
+		verify ( journaled, L"scene changes become undo steps beside model edits: adding and changing a light and painting texels undo and redo in order, unchanged scenes record nothing, and the history lists each step" );
 
 		base::writer shade_note;
 		render::trace_scene shade_scene;

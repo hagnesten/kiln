@@ -142,6 +142,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"brush_soften", "model_paint_brush", L"op=set mode=soften", L"Paint brush: soften", { }, { } },
 	{ L"brush_smear", "model_paint_brush", L"op=set mode=smear", L"Paint brush: smear", { }, { } },
 	{ L"brush_clone", "model_paint_brush", L"op=set mode=clone", L"Paint brush: clone", { }, { } },
+	{ L"history_list", "model_scene_history", L"op=list", L"Undo history", { }, { } },
 	{ L"pencil_draw", "model_pencil", L"op=toggle", L"Draw with the grease pencil", { }, { } },
 	{ L"pencil_mesh", "model_pencil", L"op=convert", L"Turn pencil strokes into a mesh", { }, { } },
 	{ L"pencil_clear", "model_pencil", L"op=clear", L"Clear pencil strokes", { }, { } },
