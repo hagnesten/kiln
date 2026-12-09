@@ -731,6 +731,247 @@ int32_t assets::rip_vertices ( const topology_mesh& mesh, const base::list < uin
 
 }
 
+int32_t assets::refine_faces ( const topology_mesh& mesh, const base::list < uint8_t >& faces, float longest, topology_edit& out, base::text& problem ) {
+
+	out = topology_edit ( );
+
+	if ( !( longest > 0.0f ) ) {
+
+		problem = base::text ( L"give the longest edge to keep, in units" );
+
+		return 0;
+
+	}
+
+	topology_mesh work;
+	base::list < uint8_t > picked;
+	base::list < int32_t > origin;
+	int32_t splits = 0;
+	float limit = longest * longest;
+
+	work.positions = mesh.positions;
+	work.triangles = mesh.triangles;
+	work.vertex_count = mesh.vertex_count;
+
+	for ( int32_t f = 0; f < mesh.triangles.count ( ) / 3; f++ )
+		picked.push ( f < faces.count ( ) && faces [ static_cast < size_t > ( f ) ] ? 1 : 0 );
+
+	for ( int32_t v = 0; v < mesh.vertex_count; v++ )
+		origin.push ( v );
+
+	for ( int32_t pass = 0; pass < refine_pass_limit; pass++ ) {
+
+		base::list < int32_t > canon;
+		base::list < uint64_t > split_keys;
+		int32_t face_count = work.triangles.count ( ) / 3;
+
+		canonical_vertices ( work, canon );
+
+		auto length2 = [ & ] ( uint32_t a, uint32_t b ) {
+
+			const float* p = work.positions.data ( ) + a * 3;
+			const float* q = work.positions.data ( ) + b * 3;
+
+			return ( p [ 0 ] - q [ 0 ] ) * ( p [ 0 ] - q [ 0 ] ) + ( p [ 1 ] - q [ 1 ] ) * ( p [ 1 ] - q [ 1 ] ) + ( p [ 2 ] - q [ 2 ] ) * ( p [ 2 ] - q [ 2 ] );
+
+		};
+
+		for ( int32_t f = 0; f < face_count; f++ ) {
+
+			if ( !picked [ static_cast < size_t > ( f ) ] )
+				continue;
+
+			const uint32_t* c = work.triangles.data ( ) + f * 3;
+			int32_t best = -1;
+			float best_length = limit;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				float l = length2 ( c [ k ], c [ ( k + 1 ) % 3 ] );
+
+				if ( l > best_length ) {
+
+					best_length = l;
+					best = k;
+
+				}
+
+			}
+
+			if ( best >= 0 )
+				split_keys.push ( edge_key ( canon [ c [ best ] ], canon [ c [ ( best + 1 ) % 3 ] ] ) );
+
+		}
+
+		if ( split_keys.empty ( ) || work.vertex_count >= refine_vertex_limit )
+			break;
+
+		base::sort ( split_keys.data ( ), split_keys.count ( ), [ ] ( uint64_t a, uint64_t b ) { return a < b; } );
+
+		auto marked = [ & ] ( uint64_t key ) {
+
+			int32_t low = 0;
+			int32_t high = split_keys.count ( );
+
+			while ( low < high ) {
+
+				int32_t middle = ( low + high ) / 2;
+
+				if ( split_keys [ static_cast < size_t > ( middle ) ] < key )
+					low = middle + 1;
+				else
+					high = middle;
+
+			}
+
+			return low < split_keys.count ( ) && split_keys [ static_cast < size_t > ( low ) ] == key;
+
+		};
+
+		base::list < uint64_t > made_keys;
+		base::list < uint32_t > made_index;
+		uint64_t room = 1024;
+
+		while ( room < static_cast < uint64_t > ( split_keys.count ( ) ) * 8 )
+			room <<= 1;
+
+		made_keys.fill ( static_cast < size_t > ( room ), ~0ull );
+		made_index.fill ( static_cast < size_t > ( room ), 0 );
+
+		auto midpoint = [ & ] ( uint32_t a, uint32_t b ) {
+
+			uint64_t key = static_cast < uint64_t > ( base::min ( a, b ) ) << 32 | base::max ( a, b );
+			uint64_t slot = ( key * 0x9E3779B97F4A7C15ull ) >> 20 & ( room - 1 );
+
+			while ( made_keys [ static_cast < size_t > ( slot ) ] != ~0ull ) {
+
+				if ( made_keys [ static_cast < size_t > ( slot ) ] == key )
+					return made_index [ static_cast < size_t > ( slot ) ];
+
+				slot = ( slot + 1 ) & ( room - 1 );
+
+			}
+
+			uint32_t index = static_cast < uint32_t > ( work.vertex_count++ );
+			float p [ 3 ];
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				p [ k ] = ( work.positions [ static_cast < size_t > ( a * 3 + k ) ] + work.positions [ static_cast < size_t > ( b * 3 + k ) ] ) * 0.5f;
+				work.positions.push ( p [ k ] );
+
+			}
+
+			int32_t from_a = origin [ a ];
+			int32_t from_b = origin [ b ];
+
+			add_blended_vertex ( out, from_a, p, from_b, 0.5f, -1, 0.0f );
+			origin.push ( from_a );
+			made_keys [ static_cast < size_t > ( slot ) ] = key;
+			made_index [ static_cast < size_t > ( slot ) ] = index;
+			splits++;
+
+			return index;
+
+		};
+
+		base::list < uint32_t > next;
+		base::list < uint8_t > next_picked;
+
+		for ( int32_t f = 0; f < face_count; f++ ) {
+
+			const uint32_t c [ 3 ] = { work.triangles [ static_cast < size_t > ( f * 3 ) ], work.triangles [ static_cast < size_t > ( f * 3 + 1 ) ], work.triangles [ static_cast < size_t > ( f * 3 + 2 ) ] };
+			bool cut [ 3 ];
+			int32_t cuts = 0;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				cut [ k ] = marked ( edge_key ( canon [ c [ k ] ], canon [ c [ ( k + 1 ) % 3 ] ] ) );
+				cuts += cut [ k ] ? 1 : 0;
+
+			}
+
+			uint8_t flag = picked [ static_cast < size_t > ( f ) ];
+
+			auto emit = [ & ] ( uint32_t a, uint32_t b, uint32_t d ) {
+
+				next.push ( a );
+				next.push ( b );
+				next.push ( d );
+				next_picked.push ( flag );
+
+			};
+
+			if ( cuts == 0 ) {
+
+				emit ( c [ 0 ], c [ 1 ], c [ 2 ] );
+
+				continue;
+
+			}
+
+			if ( cuts == 3 ) {
+
+				uint32_t m0 = midpoint ( c [ 0 ], c [ 1 ] );
+				uint32_t m1 = midpoint ( c [ 1 ], c [ 2 ] );
+				uint32_t m2 = midpoint ( c [ 2 ], c [ 0 ] );
+
+				emit ( c [ 0 ], m0, m2 );
+				emit ( m0, c [ 1 ], m1 );
+				emit ( m2, m1, c [ 2 ] );
+				emit ( m0, m1, m2 );
+
+				continue;
+
+			}
+
+			if ( cuts == 1 ) {
+
+				int32_t k = cut [ 0 ] ? 0 : cut [ 1 ] ? 1 : 2;
+				uint32_t a = c [ k ];
+				uint32_t b = c [ ( k + 1 ) % 3 ];
+				uint32_t d = c [ ( k + 2 ) % 3 ];
+				uint32_t m = midpoint ( a, b );
+
+				emit ( a, m, d );
+				emit ( m, b, d );
+
+				continue;
+
+			}
+
+			int32_t keep = !cut [ 0 ] ? 0 : !cut [ 1 ] ? 1 : 2;
+			uint32_t a = c [ keep ];
+			uint32_t b = c [ ( keep + 1 ) % 3 ];
+			uint32_t d = c [ ( keep + 2 ) % 3 ];
+			uint32_t m1 = midpoint ( b, d );
+			uint32_t m2 = midpoint ( d, a );
+
+			emit ( a, b, m1 );
+			emit ( a, m1, m2 );
+			emit ( m2, m1, d );
+
+		}
+
+		work.triangles = next;
+		picked = next_picked;
+
+	}
+
+	if ( !splits ) {
+
+		problem = base::text ( L"every selected edge is already shorter than that" );
+
+		return 0;
+
+	}
+
+	out.triangles = work.triangles;
+
+	return splits;
+
+}
+
 int32_t assets::slide_vertices ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, float amount, topology_edit& out, base::text& problem ) {
 
 	out = topology_edit ( );

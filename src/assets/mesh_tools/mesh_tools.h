@@ -22,6 +22,12 @@ namespace assets {
 
 	int32_t rip_vertices ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, topology_edit& out, base::text& problem );
 
+	constexpr int32_t refine_pass_limit = 6;
+
+	constexpr int32_t refine_vertex_limit = 400000;
+
+	int32_t refine_faces ( const topology_mesh& mesh, const base::list < uint8_t >& faces, float longest, topology_edit& out, base::text& problem );
+
 	int32_t slide_vertices ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, float amount, topology_edit& out, base::text& problem );
 
 }

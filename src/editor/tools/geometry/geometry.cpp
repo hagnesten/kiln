@@ -9,7 +9,7 @@
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill", L"poke", L"collapse", L"dissolve", L"connect", L"spin", L"rip", L"slide", L"sharp" };
+const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill", L"poke", L"collapse", L"dissolve", L"connect", L"spin", L"rip", L"slide", L"sharp", L"refine" };
 
 int32_t models::geometry_op_index ( const wchar_t* name ) {
 
@@ -42,6 +42,9 @@ double models::geometry_default_amount ( const wchar_t* name ) {
 
 	if ( base::same_text ( op, L"slide" ) )
 		return 0.5;
+
+	if ( base::same_text ( op, L"refine" ) )
+		return 1.0;
 
 	int32_t index = geometry_op_index ( op );
 
@@ -142,6 +145,9 @@ int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh,
 
 		case geometry_slide_op:
 			return assets::slide_vertices ( mesh, target.vertices, amount, out, problem );
+
+		case geometry_refine_op:
+			return assets::refine_faces ( mesh, target.faces, amount, out, problem );
 
 		default:
 			return 0;
