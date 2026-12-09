@@ -1,4 +1,5 @@
 #include "assets/modifiers/stack/stack.h"
+#include "assets/face_slots/face_slots.h"
 #include "assets/modifiers/basic/basic.h"
 #include "assets/modifiers/generate/generate.h"
 #include "assets/modifiers/deform/deform.h"
@@ -184,6 +185,15 @@ int32_t assets::evaluate_stack ( mod_mesh& mesh, const base::list < modifier_spe
 
 		if ( mesh.edge_marks.empty ( ) )
 			mesh.edge_marks = before.edge_marks;
+
+		if ( face_slots_used ( before ) && mesh.face_slots.count ( ) != mesh.triangles.count ( ) / 3 ) {
+
+			base::list < float > centers;
+
+			face_centers ( before, centers );
+			transfer_face_slots ( centers, before.face_slots, mesh );
+
+		}
 
 		applied++;
 

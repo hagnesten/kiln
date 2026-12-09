@@ -41,6 +41,7 @@ SOURCES = \
 	src/assets/etc/etc.cpp \
 	src/assets/expression/expression.cpp \
 	src/assets/exr/exr.cpp \
+	src/assets/face_slots/face_slots.cpp \
 	src/assets/fbx_io/fbx_io.cpp \
 	src/assets/generators/curve_mesh/curve_mesh.cpp \
 	src/assets/generators/meta_mesh/meta_mesh.cpp \
@@ -268,6 +269,7 @@ SOURCES = \
 	src/editor/tools/joints/joints.cpp \
 	src/editor/tools/keying/keying.cpp \
 	src/editor/tools/library/library.cpp \
+	src/editor/tools/material_slots/material_slots.cpp \
 	src/editor/tools/mcp/mcp.cpp \
 	src/editor/tools/mesh/mesh.cpp \
 	src/editor/tools/modifiers/modifiers.cpp \
@@ -336,6 +338,7 @@ SOURCES = \
 	src/editor/views/selection/selection.cpp \
 	src/editor/views/sim_panel/sim_panel.cpp \
 	src/editor/views/skeleton/skeleton.cpp \
+	src/editor/views/slot_panel/slot_panel.cpp \
 	src/editor/views/timeline/timeline.cpp \
 	src/editor/views/transform_gizmo/transform_gizmo.cpp \
 	src/editor/views/view_set/view_set.cpp \
@@ -432,6 +435,7 @@ HEADERS = \
 	src/assets/etc/etc.h \
 	src/assets/expression/expression.h \
 	src/assets/exr/exr.h \
+	src/assets/face_slots/face_slots.h \
 	src/assets/fbx_io/fbx_io.h \
 	src/assets/generators/curve_mesh/curve_mesh.h \
 	src/assets/generators/meta_mesh/meta_mesh.h \
@@ -671,6 +675,7 @@ HEADERS = \
 	src/editor/tools/joints/joints.h \
 	src/editor/tools/keying/keying.h \
 	src/editor/tools/library/library.h \
+	src/editor/tools/material_slots/material_slots.h \
 	src/editor/tools/mcp/mcp.h \
 	src/editor/tools/mesh/mesh.h \
 	src/editor/tools/modifiers/modifiers.h \
@@ -739,6 +744,7 @@ HEADERS = \
 	src/editor/views/selection/selection.h \
 	src/editor/views/sim_panel/sim_panel.h \
 	src/editor/views/skeleton/skeleton.h \
+	src/editor/views/slot_panel/slot_panel.h \
 	src/editor/views/timeline/timeline.h \
 	src/editor/views/transform_gizmo/transform_gizmo.h \
 	src/editor/views/view_set/view_set.h \
