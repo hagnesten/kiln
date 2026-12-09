@@ -1,0 +1,868 @@
+#include "assets/mesh_tools/mesh_tools.h"
+#include "assets/mesh_ops/mesh_ops.h"
+#include "assets/poly_loops/poly_loops.h"
+#include "base/sort/sort.h"
+#include "base/math/math.h"
+
+void assets::add_blended_vertex ( topology_edit& out, int32_t source, const float* position, int32_t with, float weight, int32_t third, float third_weight ) {
+
+	out.sources.push ( source );
+
+	for ( int32_t k = 0; k < 3; k++ )
+		out.positions.push ( position [ k ] );
+
+	out.blend_with.push ( with < 0 ? source : with );
+	out.blend_weight.push ( with < 0 ? 0.0f : weight );
+	out.blend_third.push ( third < 0 ? source : third );
+	out.blend_third_weight.push ( third < 0 ? 0.0f : third_weight );
+
+}
+
+void assets::vertex_neighbours ( const topology_mesh& mesh, const base::list < int32_t >& canon, base::list < int32_t >& starts, base::list < int32_t >& links ) {
+
+	base::list < uint64_t > pairs;
+
+	for ( int32_t t = 0; t + 2 < mesh.triangles.count ( ); t += 3 )
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			int32_t a = canon [ mesh.triangles [ static_cast < size_t > ( t + k ) ] ];
+			int32_t b = canon [ mesh.triangles [ static_cast < size_t > ( t + ( k + 1 ) % 3 ) ] ];
+
+			if ( a == b )
+				continue;
+
+			pairs.push ( static_cast < uint64_t > ( static_cast < uint32_t > ( a ) ) << 32 | static_cast < uint32_t > ( b ) );
+			pairs.push ( static_cast < uint64_t > ( static_cast < uint32_t > ( b ) ) << 32 | static_cast < uint32_t > ( a ) );
+
+		}
+
+	base::sort ( pairs.data ( ), pairs.count ( ), [ ] ( uint64_t a, uint64_t b ) { return a < b; } );
+	starts.clear ( );
+	links.clear ( );
+	starts.fill ( static_cast < size_t > ( mesh.vertex_count + 1 ), 0 );
+
+	for ( int32_t i = 0; i < pairs.count ( ); i++ ) {
+
+		if ( i > 0 && pairs [ static_cast < size_t > ( i ) ] == pairs [ static_cast < size_t > ( i - 1 ) ] )
+			continue;
+
+		int32_t from = static_cast < int32_t > ( pairs [ static_cast < size_t > ( i ) ] >> 32 );
+
+		starts [ static_cast < size_t > ( from + 1 ) ]++;
+		links.push ( static_cast < int32_t > ( pairs [ static_cast < size_t > ( i ) ] & 0xFFFFFFFFu ) );
+
+	}
+
+	for ( int32_t v = 0; v < mesh.vertex_count; v++ )
+		starts [ static_cast < size_t > ( v + 1 ) ] += starts [ static_cast < size_t > ( v ) ];
+
+}
+
+int32_t assets::poke_faces ( const topology_mesh& mesh, const base::list < uint8_t >& faces, topology_edit& out ) {
+
+	out = topology_edit ( );
+
+	int32_t poked = 0;
+	int32_t face_count = mesh.triangles.count ( ) / 3;
+
+	for ( int32_t f = 0; f < face_count; f++ ) {
+
+		const uint32_t* corner = mesh.triangles.data ( ) + f * 3;
+
+		if ( f >= faces.count ( ) || !faces [ static_cast < size_t > ( f ) ] ) {
+
+			for ( int32_t k = 0; k < 3; k++ )
+				out.triangles.push ( corner [ k ] );
+
+			continue;
+
+		}
+
+		float center [ 3 ] = { };
+
+		for ( int32_t c = 0; c < 3; c++ )
+			for ( int32_t k = 0; k < 3; k++ )
+				center [ k ] += mesh.positions [ static_cast < size_t > ( corner [ c ] * 3 + k ) ] / 3.0f;
+
+		uint32_t middle = static_cast < uint32_t > ( mesh.vertex_count + out.sources.count ( ) );
+
+		add_blended_vertex ( out, static_cast < int32_t > ( corner [ 0 ] ), center, static_cast < int32_t > ( corner [ 1 ] ), 1.0f / 3.0f, static_cast < int32_t > ( corner [ 2 ] ), 1.0f / 3.0f );
+
+		for ( int32_t c = 0; c < 3; c++ ) {
+
+			out.triangles.push ( corner [ c ] );
+			out.triangles.push ( corner [ ( c + 1 ) % 3 ] );
+			out.triangles.push ( middle );
+
+		}
+
+		poked++;
+
+	}
+
+	return poked;
+
+}
+
+int32_t assets::collapse_vertices ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, topology_edit& out ) {
+
+	out = topology_edit ( );
+
+	base::list < int32_t > canon;
+	base::list < int32_t > starts;
+	base::list < int32_t > links;
+	base::list < int32_t > group;
+	base::list < int32_t > queue;
+	base::list < float > centers;
+	base::list < int32_t > sizes;
+
+	canonical_vertices ( mesh, canon );
+	vertex_neighbours ( mesh, canon, starts, links );
+	group.fill ( static_cast < size_t > ( mesh.vertex_count ), -1 );
+
+	base::list < uint8_t > chosen;
+
+	chosen.fill ( static_cast < size_t > ( mesh.vertex_count ), 0 );
+
+	for ( int32_t v = 0; v < mesh.vertex_count && v < vertices.count ( ); v++ )
+		if ( vertices [ static_cast < size_t > ( v ) ] )
+			chosen [ static_cast < size_t > ( canon [ static_cast < size_t > ( v ) ] ) ] = 1;
+
+	int32_t groups = 0;
+
+	for ( int32_t c = 0; c < mesh.vertex_count; c++ ) {
+
+		if ( !chosen [ static_cast < size_t > ( c ) ] || group [ static_cast < size_t > ( c ) ] >= 0 )
+			continue;
+
+		queue.clear ( );
+		queue.push ( c );
+		group [ static_cast < size_t > ( c ) ] = groups;
+
+		for ( int32_t q = 0; q < queue.count ( ); q++ ) {
+
+			int32_t at = queue [ static_cast < size_t > ( q ) ];
+
+			for ( int32_t l = starts [ static_cast < size_t > ( at ) ]; l < starts [ static_cast < size_t > ( at + 1 ) ]; l++ ) {
+
+				int32_t next = links [ static_cast < size_t > ( l ) ];
+
+				if ( chosen [ static_cast < size_t > ( next ) ] && group [ static_cast < size_t > ( next ) ] < 0 ) {
+
+					group [ static_cast < size_t > ( next ) ] = groups;
+					queue.push ( next );
+
+				}
+
+			}
+
+		}
+
+		groups++;
+
+	}
+
+	if ( !groups )
+		return 0;
+
+	centers.fill ( static_cast < size_t > ( groups * 3 ), 0.0f );
+	sizes.fill ( static_cast < size_t > ( groups ), 0 );
+
+	for ( int32_t c = 0; c < mesh.vertex_count; c++ ) {
+
+		int32_t g = group [ static_cast < size_t > ( c ) ];
+
+		if ( g < 0 || canon [ static_cast < size_t > ( c ) ] != c )
+			continue;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			centers [ static_cast < size_t > ( g * 3 + k ) ] += mesh.positions [ static_cast < size_t > ( c * 3 + k ) ];
+
+		sizes [ static_cast < size_t > ( g ) ]++;
+
+	}
+
+	for ( int32_t g = 0; g < groups; g++ )
+		for ( int32_t k = 0; k < 3; k++ )
+			centers [ static_cast < size_t > ( g * 3 + k ) ] /= static_cast < float > ( base::max ( sizes [ static_cast < size_t > ( g ) ], 1 ) );
+
+	base::list < int32_t > moved;
+
+	moved.fill ( static_cast < size_t > ( mesh.vertex_count ), -1 );
+
+	for ( int32_t v = 0; v < mesh.vertex_count; v++ ) {
+
+		int32_t g = group [ static_cast < size_t > ( canon [ static_cast < size_t > ( v ) ] ) ];
+
+		if ( g < 0 )
+			continue;
+
+		moved [ static_cast < size_t > ( v ) ] = mesh.vertex_count + out.sources.count ( );
+		add_blended_vertex ( out, v, centers.data ( ) + g * 3, -1, 0.0f, -1, 0.0f );
+
+	}
+
+	for ( int32_t t = 0; t + 2 < mesh.triangles.count ( ); t += 3 ) {
+
+		int32_t ids [ 3 ];
+		uint32_t corners [ 3 ];
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			uint32_t v = mesh.triangles [ static_cast < size_t > ( t + k ) ];
+
+			ids [ k ] = group [ static_cast < size_t > ( canon [ v ] ) ] >= 0 ? -1 - group [ static_cast < size_t > ( canon [ v ] ) ] : canon [ v ];
+			corners [ k ] = moved [ v ] >= 0 ? static_cast < uint32_t > ( moved [ v ] ) : v;
+
+		}
+
+		if ( ids [ 0 ] == ids [ 1 ] || ids [ 1 ] == ids [ 2 ] || ids [ 0 ] == ids [ 2 ] )
+			continue;
+
+		for ( uint32_t corner : corners )
+			out.triangles.push ( corner );
+
+	}
+
+	return groups;
+
+}
+
+int32_t assets::dissolve_vertices ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, topology_edit& out, base::text& problem ) {
+
+	out = topology_edit ( );
+
+	base::list < int32_t > canon;
+	base::list < uint8_t > chosen;
+	base::list < uint8_t > border;
+	topology_mesh opened;
+	int32_t removed = 0;
+
+	canonical_vertices ( mesh, canon );
+	chosen.fill ( static_cast < size_t > ( mesh.vertex_count ), 0 );
+	border.fill ( static_cast < size_t > ( mesh.vertex_count ), 0 );
+
+	for ( int32_t v = 0; v < mesh.vertex_count && v < vertices.count ( ); v++ )
+		if ( vertices [ static_cast < size_t > ( v ) ] )
+			chosen [ static_cast < size_t > ( canon [ static_cast < size_t > ( v ) ] ) ] = 1;
+
+	opened.positions = mesh.positions;
+	opened.vertex_count = mesh.vertex_count;
+
+	for ( int32_t t = 0; t + 2 < mesh.triangles.count ( ); t += 3 ) {
+
+		bool touches = false;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			touches = touches || chosen [ static_cast < size_t > ( canon [ mesh.triangles [ static_cast < size_t > ( t + k ) ] ] ) ];
+
+		if ( !touches ) {
+
+			for ( int32_t k = 0; k < 3; k++ )
+				opened.triangles.push ( mesh.triangles [ static_cast < size_t > ( t + k ) ] );
+
+			continue;
+
+		}
+
+		removed++;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			uint32_t v = mesh.triangles [ static_cast < size_t > ( t + k ) ];
+
+			if ( !chosen [ static_cast < size_t > ( canon [ v ] ) ] )
+				border [ v ] = 1;
+
+		}
+
+	}
+
+	if ( !removed ) {
+
+		problem = base::text ( L"no face uses the selected vertices" );
+
+		return 0;
+
+	}
+
+	if ( fill_holes ( opened, border, out, problem ) <= 0 ) {
+
+		out = topology_edit ( );
+		out.triangles = opened.triangles;
+
+	}
+
+	return removed;
+
+}
+
+int32_t assets::connect_vertices ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, topology_edit& out, base::text& problem ) {
+
+	out = topology_edit ( );
+
+	base::list < int32_t > canon;
+	int32_t ends [ 2 ] = { -1, -1 };
+	int32_t found = 0;
+
+	canonical_vertices ( mesh, canon );
+
+	for ( int32_t v = 0; v < mesh.vertex_count && v < vertices.count ( ); v++ ) {
+
+		if ( !vertices [ static_cast < size_t > ( v ) ] )
+			continue;
+
+		int32_t c = canon [ static_cast < size_t > ( v ) ];
+
+		if ( found > 0 && ( ends [ 0 ] == c || ( found > 1 && ends [ 1 ] == c ) ) )
+			continue;
+
+		if ( found < 2 )
+			ends [ found ] = c;
+
+		found++;
+
+	}
+
+	if ( found != 2 ) {
+
+		problem = base::text ( L"select exactly two vertices across a face" );
+
+		return 0;
+
+	}
+
+	int32_t face_count = mesh.triangles.count ( ) / 3;
+
+	auto corner_of = [ & ] ( int32_t f, int32_t c ) {
+
+		for ( int32_t k = 0; k < 3; k++ )
+			if ( canon [ mesh.triangles [ static_cast < size_t > ( f * 3 + k ) ] ] == c )
+				return k;
+
+		return -1;
+
+	};
+
+	for ( int32_t f = 0; f < face_count; f++ )
+		if ( corner_of ( f, ends [ 0 ] ) >= 0 && corner_of ( f, ends [ 1 ] ) >= 0 ) {
+
+			problem = base::text ( L"the two vertices are already joined by an edge" );
+
+			return 0;
+
+		}
+
+	for ( int32_t f = 0; f < face_count; f++ ) {
+
+		int32_t ka = corner_of ( f, ends [ 0 ] );
+
+		if ( ka < 0 )
+			continue;
+
+		uint32_t a = mesh.triangles [ static_cast < size_t > ( f * 3 + ka ) ];
+		uint32_t x = mesh.triangles [ static_cast < size_t > ( f * 3 + ( ka + 1 ) % 3 ) ];
+		uint32_t y = mesh.triangles [ static_cast < size_t > ( f * 3 + ( ka + 2 ) % 3 ) ];
+
+		for ( int32_t g = 0; g < face_count; g++ ) {
+
+			int32_t kb = corner_of ( g, ends [ 1 ] );
+
+			if ( g == f || kb < 0 )
+				continue;
+
+			int32_t kx = corner_of ( g, canon [ x ] );
+			int32_t ky = corner_of ( g, canon [ y ] );
+
+			if ( kx < 0 || ky < 0 )
+				continue;
+
+			uint32_t b = mesh.triangles [ static_cast < size_t > ( g * 3 + kb ) ];
+
+			for ( int32_t t = 0; t < face_count; t++ ) {
+
+				if ( t == f || t == g ) {
+
+					if ( t == f ) {
+
+						out.triangles.push ( a );
+						out.triangles.push ( x );
+						out.triangles.push ( b );
+						out.triangles.push ( a );
+						out.triangles.push ( b );
+						out.triangles.push ( y );
+
+					}
+
+					continue;
+
+				}
+
+				for ( int32_t k = 0; k < 3; k++ )
+					out.triangles.push ( mesh.triangles [ static_cast < size_t > ( t * 3 + k ) ] );
+
+			}
+
+			return 1;
+
+		}
+
+	}
+
+	problem = base::text ( L"the two vertices do not share a quad; connect works across two triangles that form a quad" );
+
+	return 0;
+
+}
+
+int32_t assets::spin_faces ( const topology_mesh& mesh, const base::list < uint8_t >& faces, float degrees, int32_t axis, int32_t steps, topology_edit& out, base::text& problem ) {
+
+	out = topology_edit ( );
+	axis = base::clamp ( axis, 0, 2 );
+	steps = base::clamp ( steps, 1, spin_step_limit );
+
+	base::list < int32_t > canon;
+	base::list < int32_t > used;
+	base::list < uint64_t > edges;
+	int32_t face_count = mesh.triangles.count ( ) / 3;
+	float normal [ 3 ] = { };
+	float centroid [ 3 ] = { };
+	int32_t picked = 0;
+
+	canonical_vertices ( mesh, canon );
+	used.fill ( static_cast < size_t > ( mesh.vertex_count ), -1 );
+
+	for ( int32_t f = 0; f < face_count && f < faces.count ( ); f++ ) {
+
+		if ( !faces [ static_cast < size_t > ( f ) ] )
+			continue;
+
+		const uint32_t* c = mesh.triangles.data ( ) + f * 3;
+		const float* p0 = mesh.positions.data ( ) + c [ 0 ] * 3;
+		const float* p1 = mesh.positions.data ( ) + c [ 1 ] * 3;
+		const float* p2 = mesh.positions.data ( ) + c [ 2 ] * 3;
+		float u [ 3 ] = { p1 [ 0 ] - p0 [ 0 ], p1 [ 1 ] - p0 [ 1 ], p1 [ 2 ] - p0 [ 2 ] };
+		float v [ 3 ] = { p2 [ 0 ] - p0 [ 0 ], p2 [ 1 ] - p0 [ 1 ], p2 [ 2 ] - p0 [ 2 ] };
+
+		normal [ 0 ] += u [ 1 ] * v [ 2 ] - u [ 2 ] * v [ 1 ];
+		normal [ 1 ] += u [ 2 ] * v [ 0 ] - u [ 0 ] * v [ 2 ];
+		normal [ 2 ] += u [ 0 ] * v [ 1 ] - u [ 1 ] * v [ 0 ];
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			used [ c [ k ] ] = 0;
+
+			for ( int32_t a = 0; a < 3; a++ )
+				centroid [ a ] += mesh.positions [ static_cast < size_t > ( c [ k ] * 3 + a ) ] / 3.0f;
+
+			int32_t a = canon [ c [ k ] ];
+			int32_t b = canon [ c [ ( k + 1 ) % 3 ] ];
+
+			edges.push ( edge_key ( a, b ) );
+
+		}
+
+		picked++;
+
+	}
+
+	if ( !picked ) {
+
+		problem = base::text ( L"select the faces to spin" );
+
+		return 0;
+
+	}
+
+	for ( int32_t k = 0; k < 3; k++ )
+		centroid [ k ] /= static_cast < float > ( picked );
+
+	base::sort ( edges.data ( ), edges.count ( ), [ ] ( uint64_t a, uint64_t b ) { return a < b; } );
+
+	bool full = math::abs ( math::abs ( degrees ) - 360.0f ) < 1e-3f;
+	int32_t rings = full ? steps : steps + 1;
+	base::list < int32_t > members;
+
+	for ( int32_t v = 0; v < mesh.vertex_count; v++ )
+		if ( used [ static_cast < size_t > ( v ) ] >= 0 ) {
+
+			used [ static_cast < size_t > ( v ) ] = members.count ( );
+			members.push ( v );
+
+		}
+
+	auto rotate = [ & ] ( const float* p, float angle, float* o ) {
+
+		float s = math::sin ( angle );
+		float c = math::cos ( angle );
+		int32_t i = ( axis + 1 ) % 3;
+		int32_t j = ( axis + 2 ) % 3;
+
+		o [ axis ] = p [ axis ];
+		o [ i ] = p [ i ] * c - p [ j ] * s;
+		o [ j ] = p [ i ] * s + p [ j ] * c;
+
+	};
+
+	float step_angle = degrees * 3.14159265f / 180.0f / static_cast < float > ( steps );
+	float ahead [ 3 ];
+
+	rotate ( centroid, step_angle * 0.25f, ahead );
+
+	float sweep = ( ahead [ 0 ] - centroid [ 0 ] ) * normal [ 0 ] + ( ahead [ 1 ] - centroid [ 1 ] ) * normal [ 1 ] + ( ahead [ 2 ] - centroid [ 2 ] ) * normal [ 2 ];
+	bool flip = sweep < 0.0f;
+
+	auto ring_index = [ & ] ( int32_t ring, uint32_t v ) {
+
+		if ( ring == 0 || ( full && ring == steps ) )
+			return v;
+
+		return static_cast < uint32_t > ( mesh.vertex_count + ( ring - 1 ) * members.count ( ) + used [ v ] );
+
+	};
+
+	for ( int32_t ring = 1; ring < rings; ring++ )
+		for ( int32_t m : members ) {
+
+			float turned [ 3 ];
+
+			rotate ( mesh.positions.data ( ) + m * 3, step_angle * static_cast < float > ( ring ), turned );
+			add_blended_vertex ( out, m, turned, -1, 0.0f, -1, 0.0f );
+
+		}
+
+	auto push = [ & ] ( uint32_t a, uint32_t b, uint32_t c, bool reverse ) {
+
+		out.triangles.push ( a );
+		out.triangles.push ( reverse ? c : b );
+		out.triangles.push ( reverse ? b : c );
+
+	};
+
+	for ( int32_t f = 0; f < face_count; f++ ) {
+
+		const uint32_t* c = mesh.triangles.data ( ) + f * 3;
+		bool selected = f < faces.count ( ) && faces [ static_cast < size_t > ( f ) ];
+
+		if ( !selected ) {
+
+			push ( c [ 0 ], c [ 1 ], c [ 2 ], false );
+
+			continue;
+
+		}
+
+		if ( !full ) {
+
+			push ( c [ 0 ], c [ 1 ], c [ 2 ], !flip );
+			push ( ring_index ( steps, c [ 0 ] ), ring_index ( steps, c [ 1 ] ), ring_index ( steps, c [ 2 ] ), flip );
+
+		}
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			uint32_t u = c [ k ];
+			uint32_t w = c [ ( k + 1 ) % 3 ];
+			uint64_t key = edge_key ( canon [ u ], canon [ w ] );
+			int32_t at = 0;
+			int32_t uses = 0;
+
+			while ( at < edges.count ( ) && edges [ static_cast < size_t > ( at ) ] < key )
+				at++;
+
+			while ( at < edges.count ( ) && edges [ static_cast < size_t > ( at ) ] == key ) {
+
+				uses++;
+				at++;
+
+			}
+
+			if ( uses != 1 )
+				continue;
+
+			for ( int32_t ring = 0; ring < steps; ring++ ) {
+
+				push ( ring_index ( ring, u ), ring_index ( ring, w ), ring_index ( ring + 1, w ), flip );
+				push ( ring_index ( ring, u ), ring_index ( ring + 1, w ), ring_index ( ring + 1, u ), flip );
+
+			}
+
+		}
+
+	}
+
+	return steps;
+
+}
+
+int32_t assets::rip_vertices ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, topology_edit& out, base::text& problem ) {
+
+	out = topology_edit ( );
+
+	base::list < int32_t > canon;
+	base::list < uint8_t > chosen;
+	int32_t face_count = mesh.triangles.count ( ) / 3;
+	int32_t split = 0;
+
+	canonical_vertices ( mesh, canon );
+	chosen.fill ( static_cast < size_t > ( mesh.vertex_count ), 0 );
+
+	for ( int32_t v = 0; v < mesh.vertex_count && v < vertices.count ( ); v++ )
+		if ( vertices [ static_cast < size_t > ( v ) ] )
+			chosen [ static_cast < size_t > ( canon [ static_cast < size_t > ( v ) ] ) ] = 1;
+
+	for ( uint32_t value : mesh.triangles )
+		out.triangles.push ( value );
+
+	for ( int32_t c = 0; c < mesh.vertex_count; c++ ) {
+
+		if ( !chosen [ static_cast < size_t > ( c ) ] || canon [ static_cast < size_t > ( c ) ] != c )
+			continue;
+
+		base::list < int32_t > around;
+		base::list < int32_t > parent;
+
+		for ( int32_t f = 0; f < face_count; f++ )
+			for ( int32_t k = 0; k < 3; k++ )
+				if ( canon [ mesh.triangles [ static_cast < size_t > ( f * 3 + k ) ] ] == c ) {
+
+					around.push ( f );
+					parent.push ( around.count ( ) - 1 );
+
+					break;
+
+				}
+
+		auto root = [ & ] ( int32_t i ) {
+
+			while ( parent [ static_cast < size_t > ( i ) ] != i )
+				i = parent [ static_cast < size_t > ( i ) ] = parent [ static_cast < size_t > ( parent [ static_cast < size_t > ( i ) ] ) ];
+
+			return i;
+
+		};
+
+		for ( int32_t i = 0; i < around.count ( ); i++ )
+			for ( int32_t j = i + 1; j < around.count ( ); j++ ) {
+
+				int32_t shared = 0;
+				bool cut = false;
+
+				for ( int32_t a = 0; a < 3; a++ )
+					for ( int32_t b = 0; b < 3; b++ ) {
+
+						int32_t ca = canon [ mesh.triangles [ static_cast < size_t > ( around [ static_cast < size_t > ( i ) ] * 3 + a ) ] ];
+						int32_t cb = canon [ mesh.triangles [ static_cast < size_t > ( around [ static_cast < size_t > ( j ) ] * 3 + b ) ] ];
+
+						if ( ca == cb && ca != c ) {
+
+							shared++;
+							cut = cut || chosen [ static_cast < size_t > ( ca ) ];
+
+						}
+
+					}
+
+				if ( shared >= 1 && !cut )
+					parent [ static_cast < size_t > ( root ( i ) ) ] = root ( j );
+
+			}
+
+		int32_t first_root = around.empty ( ) ? -1 : root ( 0 );
+		base::list < int32_t > roots;
+		base::list < int32_t > made_from;
+		base::list < int32_t > made_root;
+		base::list < int32_t > made_index;
+
+		for ( int32_t i = 0; i < around.count ( ); i++ ) {
+
+			int32_t r = root ( i );
+
+			if ( r == first_root )
+				continue;
+
+			bool known = false;
+
+			for ( int32_t seen : roots )
+				known = known || seen == r;
+
+			if ( !known )
+				roots.push ( r );
+
+			int32_t f = around [ static_cast < size_t > ( i ) ];
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				uint32_t v = mesh.triangles [ static_cast < size_t > ( f * 3 + k ) ];
+
+				if ( canon [ v ] != c )
+					continue;
+
+				int32_t index = -1;
+
+				for ( int32_t m = 0; m < made_from.count ( ) && index < 0; m++ )
+					if ( made_from [ static_cast < size_t > ( m ) ] == static_cast < int32_t > ( v ) && made_root [ static_cast < size_t > ( m ) ] == r )
+						index = made_index [ static_cast < size_t > ( m ) ];
+
+				if ( index < 0 ) {
+
+					index = mesh.vertex_count + out.sources.count ( );
+					add_blended_vertex ( out, static_cast < int32_t > ( v ), mesh.positions.data ( ) + v * 3, -1, 0.0f, -1, 0.0f );
+					made_from.push ( static_cast < int32_t > ( v ) );
+					made_root.push ( r );
+					made_index.push ( index );
+
+				}
+
+				out.triangles [ static_cast < size_t > ( f * 3 + k ) ] = static_cast < uint32_t > ( index );
+
+			}
+
+		}
+
+		split += roots.count ( );
+
+	}
+
+	if ( !split )
+		problem = base::text ( L"nothing to tear: select a line of at least two connected vertices across the surface" );
+
+	return split;
+
+}
+
+int32_t assets::slide_vertices ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, float amount, topology_edit& out, base::text& problem ) {
+
+	out = topology_edit ( );
+
+	base::list < int32_t > canon;
+	base::list < int32_t > starts;
+	base::list < int32_t > links;
+	base::list < uint8_t > chosen;
+	base::list < int32_t > reps;
+
+	canonical_vertices ( mesh, canon );
+	vertex_neighbours ( mesh, canon, starts, links );
+	chosen.fill ( static_cast < size_t > ( mesh.vertex_count ), 0 );
+
+	for ( int32_t v = 0; v < mesh.vertex_count && v < vertices.count ( ); v++ )
+		if ( vertices [ static_cast < size_t > ( v ) ] && !chosen [ static_cast < size_t > ( canon [ static_cast < size_t > ( v ) ] ) ] ) {
+
+			chosen [ static_cast < size_t > ( canon [ static_cast < size_t > ( v ) ] ) ] = 1;
+			reps.push ( canon [ static_cast < size_t > ( v ) ] );
+
+		}
+
+	if ( reps.empty ( ) ) {
+
+		problem = base::text ( L"select the vertices to slide" );
+
+		return 0;
+
+	}
+
+	const float* p = mesh.positions.data ( );
+	float along [ 3 ] = { 1.0f, 0.0f, 0.0f };
+	float far = -1.0f;
+
+	for ( int32_t a : reps )
+		for ( int32_t b : reps ) {
+
+			float d [ 3 ] = { p [ b * 3 ] - p [ a * 3 ], p [ b * 3 + 1 ] - p [ a * 3 + 1 ], p [ b * 3 + 2 ] - p [ a * 3 + 2 ] };
+			float length = d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ];
+
+			if ( length > far ) {
+
+				far = length;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					along [ k ] = d [ k ];
+
+			}
+
+		}
+
+	float normal [ 3 ] = { };
+
+	for ( int32_t t = 0; t + 2 < mesh.triangles.count ( ); t += 3 ) {
+
+		const uint32_t* c = mesh.triangles.data ( ) + t;
+
+		if ( !chosen [ static_cast < size_t > ( canon [ c [ 0 ] ] ) ] && !chosen [ static_cast < size_t > ( canon [ c [ 1 ] ] ) ] && !chosen [ static_cast < size_t > ( canon [ c [ 2 ] ] ) ] )
+			continue;
+
+		float u [ 3 ] = { p [ c [ 1 ] * 3 ] - p [ c [ 0 ] * 3 ], p [ c [ 1 ] * 3 + 1 ] - p [ c [ 0 ] * 3 + 1 ], p [ c [ 1 ] * 3 + 2 ] - p [ c [ 0 ] * 3 + 2 ] };
+		float v [ 3 ] = { p [ c [ 2 ] * 3 ] - p [ c [ 0 ] * 3 ], p [ c [ 2 ] * 3 + 1 ] - p [ c [ 0 ] * 3 + 1 ], p [ c [ 2 ] * 3 + 2 ] - p [ c [ 0 ] * 3 + 2 ] };
+
+		normal [ 0 ] += u [ 1 ] * v [ 2 ] - u [ 2 ] * v [ 1 ];
+		normal [ 1 ] += u [ 2 ] * v [ 0 ] - u [ 0 ] * v [ 2 ];
+		normal [ 2 ] += u [ 0 ] * v [ 1 ] - u [ 1 ] * v [ 0 ];
+
+	}
+
+	float side [ 3 ] = { along [ 1 ] * normal [ 2 ] - along [ 2 ] * normal [ 1 ], along [ 2 ] * normal [ 0 ] - along [ 0 ] * normal [ 2 ], along [ 0 ] * normal [ 1 ] - along [ 1 ] * normal [ 0 ] };
+	float sign = amount < 0.0f ? -1.0f : 1.0f;
+	float share = base::min ( math::abs ( amount ), 1.0f );
+	base::list < float > target;
+	int32_t moved = 0;
+
+	target.fill ( static_cast < size_t > ( mesh.vertex_count * 3 ), 0.0f );
+
+	for ( int32_t c : reps ) {
+
+		int32_t best = -1;
+		float best_dot = -1e30f;
+
+		for ( int32_t l = starts [ static_cast < size_t > ( c ) ]; l < starts [ static_cast < size_t > ( c + 1 ) ]; l++ ) {
+
+			int32_t w = links [ static_cast < size_t > ( l ) ];
+
+			if ( chosen [ static_cast < size_t > ( w ) ] )
+				continue;
+
+			float d [ 3 ] = { p [ w * 3 ] - p [ c * 3 ], p [ w * 3 + 1 ] - p [ c * 3 + 1 ], p [ w * 3 + 2 ] - p [ c * 3 + 2 ] };
+			float length = math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
+			float score = length > 1e-9f ? ( d [ 0 ] * side [ 0 ] + d [ 1 ] * side [ 1 ] + d [ 2 ] * side [ 2 ] ) * sign / length : -1e30f;
+
+			if ( score > best_dot ) {
+
+				best_dot = score;
+				best = w;
+
+			}
+
+		}
+
+		for ( int32_t k = 0; k < 3; k++ )
+			target [ static_cast < size_t > ( c * 3 + k ) ] = best >= 0 ? p [ c * 3 + k ] + ( p [ best * 3 + k ] - p [ c * 3 + k ] ) * share : p [ c * 3 + k ];
+
+		moved += best >= 0 ? 1 : 0;
+
+	}
+
+	if ( !moved ) {
+
+		problem = base::text ( L"no unselected edge to slide along" );
+
+		return 0;
+
+	}
+
+	base::list < int32_t > copy;
+
+	copy.fill ( static_cast < size_t > ( mesh.vertex_count ), -1 );
+
+	for ( int32_t v = 0; v < mesh.vertex_count; v++ )
+		if ( chosen [ static_cast < size_t > ( canon [ static_cast < size_t > ( v ) ] ) ] ) {
+
+			copy [ static_cast < size_t > ( v ) ] = mesh.vertex_count + out.sources.count ( );
+			add_blended_vertex ( out, v, target.data ( ) + canon [ static_cast < size_t > ( v ) ] * 3, -1, 0.0f, -1, 0.0f );
+
+		}
+
+	for ( uint32_t v : mesh.triangles )
+		out.triangles.push ( copy [ v ] >= 0 ? static_cast < uint32_t > ( copy [ v ] ) : v );
+
+	return moved;
+
+}
