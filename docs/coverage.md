@@ -47,7 +47,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Volumes inside objects | Done | `model_material` volume |
 | Material slots per face | Done | Object inspector, `model_material_slots` |
 | Real-time PBR viewport | Done | Lit view shows Material panel values |
-| HDRI lighting | Partial: renders only | Render panel, `model_environment` |
+| HDRI lighting | Done | Render panel, `model_environment`; the Lit view uses it too |
 
 ## Texturing
 
