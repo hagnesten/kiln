@@ -4193,13 +4193,39 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		brush_stamp_test.center [ 0 ] = 0.75f + 4.0f / 64.0f;
 		brushed = brushed && assets::paint_dab ( brush_canvas, brush_test, brush_stamp_test ) > 0 && brush_canvas.color [ static_cast < size_t > ( 48 * 64 + 52 ) * 3 + 1 ] > brush_before;
 
+		assets::paint_brush stencil_brush;
+		assets::brush_stamp stencil_stamp;
+		size_t stencil_at = static_cast < size_t > ( 8 * 64 + 8 ) * 3;
+
+		stencil_brush.mode = assets::brush_mode::STENCIL;
+		stencil_brush.strength = 1.0f;
+		stencil_brush.hardness = 0.9f;
+		stencil_brush.radius = 4.0f;
+		stencil_stamp.uv = true;
+		stencil_stamp.center [ 0 ] = 8.5f / 64.0f;
+		stencil_stamp.center [ 1 ] = 8.5f / 64.0f;
+
+		float stencil_before = brush_canvas.color [ stencil_at + 2 ];
+
+		brushed = brushed && assets::paint_dab ( brush_canvas, stencil_brush, stencil_stamp ) > 0 && brush_canvas.mask [ 8 * 64 + 8 ] < 0.01f && brush_canvas.color [ stencil_at + 2 ] == stencil_before;
+		stencil_brush.mode = assets::brush_mode::DRAW;
+		stencil_brush.color [ 2 ] = 1.0f - stencil_before;
+		assets::paint_dab ( brush_canvas, stencil_brush, stencil_stamp );
+		brushed = brushed && math::abs ( brush_canvas.color [ stencil_at + 2 ] - stencil_before ) < 0.02f;
+
+		for ( float& value : brush_canvas.mask )
+			value = 1.0f - value;
+
+		assets::paint_dab ( brush_canvas, stencil_brush, stencil_stamp );
+		brushed = brushed && math::abs ( brush_canvas.color [ stencil_at + 2 ] - stencil_brush.color [ 2 ] ) < 0.02f;
+
 		base::writer brush_note;
 		assets::paint_brush brush_kept = model_tex_brush;
 
 		brushed = brushed && model_paint_brush ( L"set", L"smear", L"ff8000", 3.0, 0.5, 0.2, L"10 4", nullptr, brush_note ) && model_tex_brush.mode == assets::brush_mode::SMEAR && math::abs ( model_tex_brush.color [ 1 ] - render::srgb_to_linear ( 128.0f / 255.0f ) ) < 1e-3f && model_tex_brush.clone [ 1 ] == 4;
 		brushed = brushed && !model_paint_brush ( L"set", L"spray", nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, brush_note ) && model_paint_brush ( L"modes", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, brush_note );
 		model_tex_brush = brush_kept;
-		verify ( brushed, L"texture brushes paint only surfaces facing the stroke, draw, smear along the stroke, erase back to the texture, paint flat in UV space, clone from an offset and soften edges, and the brush settings parse colours, modes and clone offsets" );
+		verify ( brushed, L"texture brushes paint only surfaces facing the stroke, draw, smear along the stroke, erase back to the texture, paint flat in UV space, clone from an offset and soften edges, a stencil protects texels until it is inverted, and the brush settings parse colours, modes and clone offsets" );
 
 		base::writer addon_folder;
 		base::writer addon_file;
