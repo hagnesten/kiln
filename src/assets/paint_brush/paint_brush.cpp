@@ -3,14 +3,15 @@
 #include "base/strings/strings.h"
 #include "base/utility/utility.h"
 
-const wchar_t* const assets::brush_mode_names [ brush_mode_count ] = { L"draw", L"erase", L"soften", L"smear", L"clone" };
+const wchar_t* const assets::brush_mode_names [ brush_mode_count ] = { L"draw", L"erase", L"soften", L"smear", L"clone", L"stencil" };
 
 const wchar_t* const assets::brush_mode_about [ brush_mode_count ] = {
 	L"Paints the brush colour",
 	L"Brings back the texture underneath",
 	L"Blurs colours under the brush together",
 	L"Drags colour along the stroke",
-	L"Copies colour from elsewhere in the texture, offset by clone x and y texels"
+	L"Copies colour from elsewhere in the texture, offset by clone x and y texels",
+	L"Paints a stencil that protects the texture from the other brushes; the stencil shows pink while painting"
 };
 
 int32_t assets::brush_find_mode ( const wchar_t* name ) {
@@ -154,6 +155,24 @@ int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, cons
 		if ( w <= 0.0f )
 			continue;
 
+		if ( brush.mode == brush_mode::STENCIL ) {
+
+			if ( canvas.mask.size ( ) != texels )
+				canvas.mask.fill ( texels, 1.0f );
+
+			canvas.mask [ at ] *= 1.0f - w;
+			touched.push ( -1 );
+
+			continue;
+
+		}
+
+		if ( canvas.mask.size ( ) == texels )
+			w *= canvas.mask [ at ];
+
+		if ( w <= 0.0f )
+			continue;
+
 		const float* now = canvas.color.data ( ) + at * 3;
 		float want [ 3 ] = { now [ 0 ], now [ 1 ], now [ 2 ] };
 		int32_t x = static_cast < int32_t > ( at % static_cast < size_t > ( size ) );
@@ -209,6 +228,9 @@ int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, cons
 					want [ k ] = smearing ? smear [ k ] : now [ k ];
 				break;
 
+			case brush_mode::STENCIL:
+				break;
+
 			case brush_mode::CLONE: {
 
 				int32_t sx = ( ( x + brush.clone [ 0 ] ) % size + size ) % size;
@@ -231,7 +253,7 @@ int32_t assets::paint_dab ( paint_canvas& canvas, const paint_brush& brush, cons
 
 	}
 
-	for ( int32_t i = 0; i < touched.count ( ); i++ )
+	for ( int32_t i = 0; i < touched.count ( ) && brush.mode != brush_mode::STENCIL; i++ )
 		for ( int32_t k = 0; k < 3; k++ )
 			canvas.color [ static_cast < size_t > ( touched [ static_cast < size_t > ( i ) ] ) * 3 + static_cast < size_t > ( k ) ] = made [ static_cast < size_t > ( i * 3 + k ) ];
 

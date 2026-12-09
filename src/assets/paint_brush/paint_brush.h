@@ -10,11 +10,12 @@ namespace assets {
 		ERASE,
 		SOFTEN,
 		SMEAR,
-		CLONE
+		CLONE,
+		STENCIL
 
 	};
 
-	constexpr int32_t brush_mode_count = 5;
+	constexpr int32_t brush_mode_count = 6;
 
 	extern const wchar_t* const brush_mode_names [ brush_mode_count ];
 
