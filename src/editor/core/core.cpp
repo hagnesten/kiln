@@ -39,6 +39,7 @@
 #include "editor/tools/shader_ops/shader_ops.h"
 #include "editor/tools/addons/addons.h"
 #include "editor/tools/scene/scene.h"
+#include "editor/views/curve_handles/curve_handles.h"
 #include "assets/geometry_nodes/geometry_nodes.h"
 #include "editor/tools/sequencer_ops/sequencer_ops.h"
 #include "render/png/png.h"
@@ -4504,6 +4505,35 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		bool volumed = volume_light [ 0 ] [ 0 ] > 0.0 && math::abs ( static_cast < float > ( volume_light [ 0 ] [ 0 ] - volume_light [ 0 ] [ 1 ] ) ) < static_cast < float > ( volume_light [ 0 ] [ 0 ] * 0.2 ) && volume_light [ 1 ] [ 1 ] < volume_light [ 1 ] [ 0 ] * 0.7 && volume_light [ 1 ] [ 0 ] > 0.0;
 
 		verify ( volumed, L"a medium inside a clear object scatters light and colours it by its volume colour, while an empty clear object lets light through unchanged" );
+
+		script ( L"generate", L"add name=curve_probe kind=curve" );
+
+		scene_ref curve_ref = scene_find ( L"curve_probe" );
+		bool curved = curve_ref.kind == scene_kind::OBJECT;
+
+		if ( curved ) {
+
+			scene_object& curve_item = model_objects [ static_cast < size_t > ( curve_ref.index ) ];
+
+			script ( L"generate", L"point name=curve_probe values=\"1 5 6 7\"" );
+			curved = curve_item.generator.points.count ( ) >= 6 && generator_stride ( curve_item.generator, curve_item.generator.points.count ( ) ) == 3 && curve_item.generator.points [ 3 ] == 5.0f && curve_item.generator.points [ 4 ] == 6.0f && curve_item.generator.points [ 5 ] == 7.0f;
+
+			float curve_high = -1e30f;
+			const assets::mod_mesh& curve_mesh = scene_mesh ( curve_ref.index );
+
+			for ( int32_t p = 2; p < curve_mesh.positions.count ( ); p += 3 )
+				curve_high = base::max ( curve_high, curve_mesh.positions [ static_cast < size_t > ( p ) ] );
+
+			curved = curved && curve_high > 6.0f;
+
+			base::writer curve_note;
+
+			curved = curved && !model_generate ( L"point", L"curve_probe", nullptr, nullptr, L"99 0 0 0", nullptr, curve_note );
+			model_scene_node ( L"remove", L"curve_probe", nullptr, curve_note );
+
+		}
+
+		verify ( curved, L"a curve's control point moves by number to exact coordinates, the curve's mesh follows it, and points that do not exist are refused" );
 
 		int32_t journal_undo = model_scene_undo.count ( );
 		int32_t journal_lights = model_lights.count ( );
