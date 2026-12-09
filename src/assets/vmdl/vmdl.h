@@ -34,6 +34,7 @@ namespace assets {
 		float uv [ 2 ] = { };
 		uint16_t bones [ 4 ] = { };
 		float weights [ 4 ] = { };
+		float color [ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 	};
 

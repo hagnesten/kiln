@@ -168,6 +168,8 @@ namespace render {
 
 		bool scene_environment ( const float* levels, int32_t count );
 
+		bool scene_vertex_colors ( const float* colors, int32_t vertex_count );
+
 		void scene_environment_look ( const float* settings );
 
 		bool particle_texture ( int32_t slot, const uint8_t* data, int32_t texture_width, int32_t texture_height, int32_t format );
@@ -308,6 +310,7 @@ namespace render {
 		ID3D11Texture2D* scene_sky_texture = nullptr;
 		ID3D11ShaderResourceView* scene_sky_view = nullptr;
 		ID3D11PixelShader* sky_ps = nullptr;
+		ID3D11Buffer* scene_tints = nullptr;
 		int32_t scene_flags [ scene_material_slots ] = { };
 		ID3D11SamplerState* scene_sampler = nullptr;
 		surface scene_target;
@@ -357,6 +360,7 @@ namespace render {
 		float shadow [ 16 ];
 		float sky [ 4 ];
 		float inverse [ 16 ];
+		float paint [ 4 ];
 
 	};
 

@@ -308,6 +308,8 @@ namespace shell {
 
 		bool scene_environment ( const float* levels, int32_t count ) override;
 
+		bool scene_vertex_colors ( const float* colors, int32_t vertex_count ) override;
+
 		void scene_environment_look ( const float* settings ) override;
 
 		void scene_shadow_bounds ( const float* center, float radius, bool enabled ) override;

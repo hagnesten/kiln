@@ -509,6 +509,7 @@ bool render::gpu::scene_mesh ( const float* vertices, int32_t vertex_count, cons
 
 	scene_data.vertices.clear ( );
 	scene_data.indices.clear ( );
+	scene_data.tints.clear ( );
 
 	if ( !vertices || !indices || vertex_count <= 0 || index_count <= 0 )
 		return false;
@@ -518,6 +519,24 @@ bool render::gpu::scene_mesh ( const float* vertices, int32_t vertex_count, cons
 
 	for ( int32_t i = 0; i < index_count; i++ )
 		scene_data.indices.push ( indices [ i ] );
+
+	return true;
+
+}
+
+bool render::gpu::scene_vertex_colors ( const float* colors, int32_t vertex_count ) {
+
+	scene_store& scene_data = software_store_of ( raster_state ).scene;
+
+	scene_data.tints.clear ( );
+
+	if ( !colors || vertex_count <= 0 )
+		return false;
+
+	scene_data.tints.resize ( static_cast < size_t > ( vertex_count ) * 4 );
+
+	for ( size_t i = 0; i < scene_data.tints.size ( ); i++ )
+		scene_data.tints [ i ] = colors [ i ];
 
 	return true;
 

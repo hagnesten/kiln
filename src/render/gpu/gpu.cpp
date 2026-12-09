@@ -206,10 +206,11 @@ bool render::gpu::make_shaders ( ) {
 	D3D11_INPUT_ELEMENT_DESC scene_elements [ ] = {
 		{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
 		{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 24, D3D11_INPUT_PER_VERTEX_DATA, 0 }
+		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 24, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+		{ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 }
 	};
 
-	if ( FAILED ( device->CreateInputLayout ( scene_elements, 3, data, size, &scene_layout ) ) )
+	if ( FAILED ( device->CreateInputLayout ( scene_elements, 4, data, size, &scene_layout ) ) )
 		return false;
 
 	if ( !resource ( 108, data, size ) || FAILED ( device->CreatePixelShader ( data, size, nullptr, &scene_ps ) ) )
@@ -671,6 +672,7 @@ void render::gpu::shutdown ( ) {
 	drop ( sky_ps );
 	drop ( scene_sky_view );
 	drop ( scene_sky_texture );
+	drop ( scene_tints );
 	drop ( scene_vs );
 	scene_index_count = 0;
 	drop ( picture_view );
@@ -1108,6 +1110,7 @@ bool render::gpu::scene_mesh ( const float* vertices, int32_t vertex_count, cons
 
 	drop ( scene_vertices );
 	drop ( scene_indices );
+	drop ( scene_tints );
 	scene_index_count = 0;
 
 	if ( !device || vertex_count <= 0 || index_count <= 0 )
@@ -1139,6 +1142,25 @@ bool render::gpu::scene_mesh ( const float* vertices, int32_t vertex_count, cons
 	scene_index_count = index_count;
 
 	return true;
+
+}
+
+bool render::gpu::scene_vertex_colors ( const float* colors, int32_t vertex_count ) {
+
+	drop ( scene_tints );
+
+	if ( !device || !colors || vertex_count <= 0 )
+		return false;
+
+	D3D11_BUFFER_DESC desc = { };
+	D3D11_SUBRESOURCE_DATA initial = { };
+
+	desc.ByteWidth = static_cast < UINT > ( vertex_count ) * 4 * sizeof ( float );
+	desc.Usage = D3D11_USAGE_DEFAULT;
+	desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+	initial.pSysMem = colors;
+
+	return SUCCEEDED ( device->CreateBuffer ( &desc, &initial, &scene_tints ) );
 
 }
 
@@ -1563,6 +1585,9 @@ bool render::gpu::scene_render ( const float* matrix, const float* light, const 
 		for ( int32_t i = 0; i < 16; i++ )
 			constants->inverse [ i ] = sky_inverse [ i ];
 
+		constants->paint [ 0 ] = scene_tints ? 1.0f : 0.0f;
+		constants->paint [ 1 ] = constants->paint [ 2 ] = constants->paint [ 3 ] = 0.0f;
+
 		context->Unmap ( scene_constants, 0 );
 
 		return true;
@@ -1573,8 +1598,12 @@ bool render::gpu::scene_render ( const float* matrix, const float* light, const 
 	D3D11_VIEWPORT viewport = { 0.0f, 0.0f, static_cast < float > ( target_width ), static_cast < float > ( target_height ), 0.0f, 1.0f };
 	UINT stride = 8 * sizeof ( float );
 	UINT offset = 0;
+	UINT tint_stride = 4 * sizeof ( float );
+	ID3D11Buffer* tints = scene_tints;
 	float factor [ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	ID3D11ShaderResourceView* no_shadow = nullptr;
+
+	context->IASetVertexBuffers ( 1, 1, &tints, &tint_stride, &offset );
 
 	context->PSSetShaderResources ( 4, 1, &no_shadow );
 

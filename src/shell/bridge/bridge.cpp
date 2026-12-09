@@ -258,6 +258,12 @@ bool shell::app::scene_environment ( const float* levels, int32_t count ) {
 
 }
 
+bool shell::app::scene_vertex_colors ( const float* colors, int32_t vertex_count ) {
+
+	return gpu && gpu->scene_vertex_colors ( colors, vertex_count );
+
+}
+
 void shell::app::scene_environment_look ( const float* settings ) {
 
 	if ( gpu )
