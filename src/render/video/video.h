@@ -26,6 +26,9 @@ namespace render {
 		base::list < uint8_t > blue;
 		base::list < uint8_t > red;
 		h264_encoder encoder;
+		base::list < int16_t > audio;
+		int32_t audio_rate = 0;
+		int32_t audio_channels = 0;
 
 	};
 
@@ -40,6 +43,10 @@ namespace render {
 	void video_pcm_frame ( video_writer& video, base::list < uint8_t >& nal );
 
 	void video_frame ( video_writer& video, const uint8_t* bgra );
+
+	void video_audio ( video_writer& video, const base::list < int16_t >& samples, int32_t rate, int32_t channels );
+
+	void video_audio_track ( const video_writer& video, uint32_t audio_at, uint32_t movie_duration, base::list < uint8_t >& out );
 
 	void video_finish ( const video_writer& video, base::list < uint8_t >& out );
 

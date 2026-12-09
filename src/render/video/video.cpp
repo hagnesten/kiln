@@ -219,6 +219,145 @@ void render::box_matrix ( base::list < uint8_t >& out ) {
 
 }
 
+void render::video_audio ( video_writer& video, const base::list < int16_t >& samples, int32_t rate, int32_t channels ) {
+
+	video.audio = samples;
+	video.audio_rate = rate;
+	video.audio_channels = channels;
+
+}
+
+void render::video_audio_track ( const video_writer& video, uint32_t audio_at, uint32_t movie_duration, base::list < uint8_t >& out ) {
+
+	uint32_t frames = static_cast < uint32_t > ( video.audio.count ( ) / video.audio_channels );
+	size_t trak = box_open ( out, "trak" );
+	size_t tkhd = box_open ( out, "tkhd" );
+
+	box_u32 ( out, 3 );
+	box_u32 ( out, 0 );
+	box_u32 ( out, 0 );
+	box_u32 ( out, 2 );
+	box_u32 ( out, 0 );
+	box_u32 ( out, movie_duration );
+	box_u32 ( out, 0 );
+	box_u32 ( out, 0 );
+	box_u16 ( out, 0 );
+	box_u16 ( out, 1 );
+	box_u16 ( out, 0x0100 );
+	box_u16 ( out, 0 );
+	box_matrix ( out );
+	box_u32 ( out, 0 );
+	box_u32 ( out, 0 );
+	box_close ( out, tkhd );
+
+	size_t mdia = box_open ( out, "mdia" );
+	size_t mdhd = box_open ( out, "mdhd" );
+
+	box_u32 ( out, 0 );
+	box_u32 ( out, 0 );
+	box_u32 ( out, 0 );
+	box_u32 ( out, static_cast < uint32_t > ( video.audio_rate ) );
+	box_u32 ( out, frames );
+	box_u16 ( out, 0x55C4 );
+	box_u16 ( out, 0 );
+	box_close ( out, mdhd );
+
+	size_t hdlr = box_open ( out, "hdlr" );
+	const char* handler_name = "SoundHandler";
+
+	box_u32 ( out, 0 );
+	box_u32 ( out, 0 );
+	box_tag ( out, "soun" );
+	box_u32 ( out, 0 );
+	box_u32 ( out, 0 );
+	box_u32 ( out, 0 );
+
+	for ( const char* at = handler_name; *at; at++ )
+		out.push ( static_cast < uint8_t > ( *at ) );
+
+	out.push ( 0 );
+	box_close ( out, hdlr );
+
+	size_t minf = box_open ( out, "minf" );
+	size_t smhd = box_open ( out, "smhd" );
+
+	box_u32 ( out, 0 );
+	box_u16 ( out, 0 );
+	box_u16 ( out, 0 );
+	box_close ( out, smhd );
+
+	size_t dinf = box_open ( out, "dinf" );
+	size_t dref = box_open ( out, "dref" );
+
+	box_u32 ( out, 0 );
+	box_u32 ( out, 1 );
+
+	size_t url = box_open ( out, "url " );
+
+	box_u32 ( out, 1 );
+	box_close ( out, url );
+	box_close ( out, dref );
+	box_close ( out, dinf );
+
+	size_t stbl = box_open ( out, "stbl" );
+	size_t stsd = box_open ( out, "stsd" );
+
+	box_u32 ( out, 0 );
+	box_u32 ( out, 1 );
+
+	size_t entry = box_open ( out, "sowt" );
+
+	box_u32 ( out, 0 );
+	box_u16 ( out, 0 );
+	box_u16 ( out, 1 );
+	box_u16 ( out, 0 );
+	box_u16 ( out, 0 );
+	box_u32 ( out, 0 );
+	box_u16 ( out, static_cast < uint32_t > ( video.audio_channels ) );
+	box_u16 ( out, 16 );
+	box_u16 ( out, 0 );
+	box_u16 ( out, 0 );
+	box_u32 ( out, static_cast < uint32_t > ( video.audio_rate ) << 16 );
+	box_close ( out, entry );
+	box_close ( out, stsd );
+
+	size_t stts = box_open ( out, "stts" );
+
+	box_u32 ( out, 0 );
+	box_u32 ( out, 1 );
+	box_u32 ( out, frames );
+	box_u32 ( out, 1 );
+	box_close ( out, stts );
+
+	size_t stsc = box_open ( out, "stsc" );
+
+	box_u32 ( out, 0 );
+	box_u32 ( out, 1 );
+	box_u32 ( out, 1 );
+	box_u32 ( out, frames );
+	box_u32 ( out, 1 );
+	box_close ( out, stsc );
+
+	size_t stsz = box_open ( out, "stsz" );
+
+	box_u32 ( out, 0 );
+	box_u32 ( out, static_cast < uint32_t > ( video.audio_channels * 2 ) );
+	box_u32 ( out, frames );
+	box_close ( out, stsz );
+
+	size_t stco = box_open ( out, "stco" );
+
+	box_u32 ( out, 0 );
+	box_u32 ( out, 1 );
+	box_u32 ( out, audio_at );
+	box_close ( out, stco );
+	box_close ( out, stbl );
+	box_close ( out, minf );
+	box_close ( out, mdia );
+	box_close ( out, trak );
+
+}
+
 void render::video_finish ( const video_writer& video, base::list < uint8_t >& out ) {
 
 	uint32_t frames = static_cast < uint32_t > ( video.sizes.count ( ) );
@@ -245,7 +384,22 @@ void render::video_finish ( const video_writer& video, base::list < uint8_t >& o
 	for ( uint8_t value : video.media )
 		out.push ( value );
 
+	uint32_t audio_at = static_cast < uint32_t > ( out.size ( ) );
+	bool sound = video.audio_channels > 0 && video.audio_rate > 0 && !video.audio.empty ( );
+
+	for ( int32_t i = 0; sound && i < video.audio.count ( ); i++ ) {
+
+		uint16_t value = static_cast < uint16_t > ( video.audio [ static_cast < size_t > ( i ) ] );
+
+		out.push ( static_cast < uint8_t > ( value ) );
+		out.push ( static_cast < uint8_t > ( value >> 8 ) );
+
+	}
+
 	box_close ( out, mdat );
+
+	uint32_t audio_duration = sound ? static_cast < uint32_t > ( static_cast < uint64_t > ( video.audio.count ( ) / video.audio_channels ) * video_timescale / static_cast < uint64_t > ( video.audio_rate ) ) : 0;
+	uint32_t movie_duration = duration > audio_duration ? duration : audio_duration;
 
 	size_t moov = box_open ( out, "moov" );
 	size_t mvhd = box_open ( out, "mvhd" );
@@ -254,7 +408,7 @@ void render::video_finish ( const video_writer& video, base::list < uint8_t >& o
 	box_u32 ( out, 0 );
 	box_u32 ( out, 0 );
 	box_u32 ( out, video_timescale );
-	box_u32 ( out, duration );
+	box_u32 ( out, movie_duration );
 	box_u32 ( out, 0x00010000u );
 	box_u16 ( out, 0x0100 );
 	box_u16 ( out, 0 );
@@ -265,7 +419,7 @@ void render::video_finish ( const video_writer& video, base::list < uint8_t >& o
 	for ( int32_t i = 0; i < 6; i++ )
 		box_u32 ( out, 0 );
 
-	box_u32 ( out, 2 );
+	box_u32 ( out, sound ? 3 : 2 );
 	box_close ( out, mvhd );
 
 	size_t trak = box_open ( out, "trak" );
@@ -439,6 +593,10 @@ void render::video_finish ( const video_writer& video, base::list < uint8_t >& o
 	box_close ( out, minf );
 	box_close ( out, mdia );
 	box_close ( out, trak );
+
+	if ( sound )
+		video_audio_track ( video, audio_at, audio_duration, out );
+
 	box_close ( out, moov );
 
 }
