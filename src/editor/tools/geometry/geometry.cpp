@@ -254,6 +254,21 @@ int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < ver
 
 			}
 
+			int32_t morph = call.morphs ? assets::morph_block_of ( doc, call.mesh ) : -1;
+			bool morph_seen = morph < 0;
+
+			for ( const doc_history::doc_tree& tree : step->trees )
+				morph_seen = morph_seen || tree.block == morph;
+
+			if ( !morph_seen ) {
+
+				doc_history::doc_tree& tree = step->trees.emplace ( );
+
+				tree.block = morph;
+				tree.before = doc.blocks [ static_cast < size_t > ( morph ) ].tree;
+
+			}
+
 		}
 
 		if ( op == geometry_normals_op ) {

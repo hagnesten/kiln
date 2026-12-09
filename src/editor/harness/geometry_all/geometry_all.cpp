@@ -37,6 +37,7 @@ bool harness::model_geometry_all_mode ( plugin::host& owner ) {
 	int32_t morph_tested = 0;
 	int32_t morph_edited = 0;
 	int32_t morph_refused = 0;
+	int32_t morph_grown = 0;
 	int32_t morph_listed = 0;
 	int32_t op_listed [ models::geometry_classic_count ] = { };
 	int64_t op_runs [ models::geometry_classic_count ] = { };
@@ -177,8 +178,12 @@ bool harness::model_geometry_all_mode ( plugin::host& owner ) {
 
 				if ( result <= 0 ) {
 
-					if ( problem.get ( ) && base::contains_folded ( problem.get ( ), L"morph" ) )
+					if ( problem.get ( ) && base::contains_folded ( problem.get ( ), L"morph" ) ) {
+
 						morph_refused++;
+						append ( report, base::writer ( ).add ( L"morph refused " ).add ( entry.path.get ( ) ).add ( L" " ).add ( problem.get ( ) ) );
+
+					}
 					else
 						morph_failure = L"a morph mesh edit failed without a morph reason";
 
@@ -190,8 +195,24 @@ bool harness::model_geometry_all_mode ( plugin::host& owner ) {
 					doc_history::history history;
 					base::list < uint8_t > restored;
 
-					if ( morph_block >= 0 && morph_block < work.blocks.count ( ) && work.blocks [ static_cast < size_t > ( morph_block ) ].structured )
-						assets::kv3_write_text ( work.blocks [ static_cast < size_t > ( morph_block ) ].tree, morph_after );
+					if ( morph_block >= 0 && morph_block < work.blocks.count ( ) && work.blocks [ static_cast < size_t > ( morph_block ) ].structured ) {
+
+						assets::kv3_tree grown = work.blocks [ static_cast < size_t > ( morph_block ) ].tree;
+						const assets::kv3_tree& original = doc.blocks [ static_cast < size_t > ( morph_block ) ].tree;
+						int32_t height = assets::tree_child ( grown, grown.root, L"m_nHeight" );
+						double old_height = assets::tree_number ( original, original.root, L"m_nHeight", 0.0 );
+						double new_height = assets::tree_number ( grown, grown.root, L"m_nHeight", 0.0 );
+
+						if ( height >= 0 && new_height > old_height ) {
+
+							morph_grown++;
+							assets::tree_set_number ( grown, height, old_height );
+
+						}
+
+						assets::kv3_write_text ( grown, morph_after );
+
+					}
 
 					if ( morph_after.count ( ) != morph_before.count ( ) )
 						morph_failure = L"the morph block changed";
@@ -595,7 +616,7 @@ bool harness::model_geometry_all_mode ( plugin::host& owner ) {
 
 	base::writer line;
 
-	line.add ( L"models " ).number ( models ).add ( L" tested " ).number ( tested ).add ( L" all nine operations, reload counts and exact undo " ).number ( passed ).add ( L" skipped: meshlets " ).number ( skipped_meshlets ).add ( L" morphs " ).number ( skipped_morphs ).add ( L" other " ).number ( skipped_other ).add ( L" welds refused because they would empty a draw call " ).number ( refused ).add ( L" morph meshes tried " ).number ( morph_tested ).add ( L" extruded with the morph block unchanged, an identical reload and an exact undo " ).number ( morph_edited ).add ( L" refused for morph numbering " ).number ( morph_refused ).add ( L" vertices added " ).number ( vertices_added ).add ( L" written normals checked " ).number ( normals_checked ).add ( L" triangles changed " ).number ( triangles_added );
+	line.add ( L"models " ).number ( models ).add ( L" tested " ).number ( tested ).add ( L" all nine operations, reload counts and exact undo " ).number ( passed ).add ( L" skipped: meshlets " ).number ( skipped_meshlets ).add ( L" morphs " ).number ( skipped_morphs ).add ( L" other " ).number ( skipped_other ).add ( L" welds refused because they would empty a draw call " ).number ( refused ).add ( L" morph meshes tried " ).number ( morph_tested ).add ( L" extruded with the morph block unchanged, an identical reload and an exact undo " ).number ( morph_edited ).add ( L" of them with the morph grid grown by rows " ).number ( morph_grown ).add ( L" refused for morph numbering " ).number ( morph_refused ).add ( L" vertices added " ).number ( vertices_added ).add ( L" written normals checked " ).number ( normals_checked ).add ( L" triangles changed " ).number ( triangles_added );
 
 	for ( int32_t op = 0; op < models::geometry_classic_count; op++ )
 		line.add ( L" | " ).add ( models::geometry_op_names [ op ] ).add ( L" " ).number ( op_ok [ op ] ).add ( L"/" ).number ( op_runs [ op ] );

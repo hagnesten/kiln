@@ -169,23 +169,37 @@ bool assets::topology_blocks ( const editable_doc& doc, const topology_call& cal
 
 }
 
-bool assets::morph_room ( const editable_doc& doc, const topology_call& call, int32_t added, base::text& problem ) {
+int32_t assets::morph_block_of ( const editable_doc& doc, int32_t mesh ) {
 
 	int32_t control = control_block ( doc );
 
 	if ( control < 0 )
-		return false;
+		return -2;
 
 	const kv3_tree& ctrl = doc.blocks [ static_cast < size_t > ( control ) ].tree;
 	int32_t meshes = tree_child ( ctrl, ctrl.root, L"embedded_meshes" );
 
-	if ( meshes < 0 || call.mesh < 0 || call.mesh >= ctrl.items [ static_cast < size_t > ( meshes ) ].children.count ( ) )
-		return false;
+	if ( meshes < 0 || mesh < 0 || mesh >= ctrl.items [ static_cast < size_t > ( meshes ) ].children.count ( ) )
+		return -2;
 
-	int32_t embedded = ctrl.items [ static_cast < size_t > ( meshes ) ].children [ static_cast < size_t > ( call.mesh ) ];
+	int32_t embedded = ctrl.items [ static_cast < size_t > ( meshes ) ].children [ static_cast < size_t > ( mesh ) ];
 	int32_t block = static_cast < int32_t > ( tree_number ( ctrl, embedded, L"m_nMorphBlock", tree_number ( ctrl, embedded, L"morph_block", -1.0 ) ) );
 
-	if ( block < 0 || block >= doc.blocks.count ( ) || !doc.blocks [ static_cast < size_t > ( block ) ].structured )
+	return block >= 0 && block < doc.blocks.count ( ) && doc.blocks [ static_cast < size_t > ( block ) ].structured ? block : -1;
+
+}
+
+bool assets::morph_room ( const editable_doc& doc, const topology_call& call, int32_t added, int32_t& grow_block, int32_t& grow_height, base::text& problem ) {
+
+	grow_block = -1;
+	grow_height = 0;
+
+	int32_t block = morph_block_of ( doc, call.mesh );
+
+	if ( block == -2 )
+		return false;
+
+	if ( block < 0 )
 		return true;
 
 	const kv3_tree& morph = doc.blocks [ static_cast < size_t > ( block ) ].tree;
@@ -219,9 +233,19 @@ bool assets::morph_room ( const editable_doc& doc, const topology_call& call, in
 
 	if ( total > cells ) {
 
-		problem = base::text ( L"the morph grid has no room for that many new vertices" );
+		int64_t width = static_cast < int64_t > ( tree_number ( morph, morph.root, L"m_nWidth", 0.0 ) );
+		int64_t rows = ( total + width - 1 ) / width;
 
-		return false;
+		if ( width <= 0 || rows > morph_grid_limit || tree_child ( morph, morph.root, L"m_nHeight" ) < 0 ) {
+
+			problem = base::text ( L"the morph grid cannot grow to hold that many new vertices" );
+
+			return false;
+
+		}
+
+		grow_block = block;
+		grow_height = static_cast < int32_t > ( rows );
 
 	}
 
@@ -244,7 +268,10 @@ bool assets::apply_topology ( editable_doc& doc, const topology_call& call, cons
 	if ( call.meshlets )
 		return fail ( L"this draw call is split into meshlets, which topology edits do not rebuild yet" );
 
-	if ( call.morphs && !morph_room ( doc, call, edit.sources.count ( ), problem ) )
+	int32_t grow_block = -1;
+	int32_t grow_height = 0;
+
+	if ( call.morphs && !morph_room ( doc, call, edit.sources.count ( ), grow_block, grow_height, problem ) )
 		return false;
 
 	if ( edit.positions.count ( ) != edit.sources.count ( ) * 3 || edit.triangles.count ( ) % 3 )
@@ -541,6 +568,15 @@ bool assets::apply_topology ( editable_doc& doc, const topology_call& call, cons
 		raw_blocks.push ( indices->block );
 
 	store_mesh_indices ( doc, *indices );
+
+	if ( grow_block >= 0 ) {
+
+		kv3_tree& morph = doc.blocks [ static_cast < size_t > ( grow_block ) ].tree;
+
+		tree_set_number ( morph, tree_child ( morph, morph.root, L"m_nHeight" ), grow_height );
+		doc.blocks [ static_cast < size_t > ( grow_block ) ].changed = true;
+
+	}
 
 	return true;
 
