@@ -192,6 +192,7 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 
 		}
 
+		graph ( item.geometry );
 		h.whole ( item.face_slots.count ( ) );
 
 		if ( !item.face_slots.empty ( ) )

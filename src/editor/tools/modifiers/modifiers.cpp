@@ -1,6 +1,7 @@
 #include "editor/tools/modifiers/modifiers.h"
 #include "editor/tools/scene_nodes/scene_nodes.h"
 #include "assets/modifiers/basic/basic.h"
+#include "assets/geometry_nodes/geometry_nodes.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
@@ -203,6 +204,12 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 	hash_bytes ( key, owner->face_slots.data ( ), static_cast < size_t > ( owner->face_slots.count ( ) ) * sizeof ( int32_t ) );
 	modifier_inputs ( object, inputs, key );
 
+	for ( const assets::graph_node& node : item.geometry.nodes )
+		hash_bytes ( key, &node, sizeof ( node ) );
+
+	for ( const assets::graph_link& link : item.geometry.links )
+		hash_bytes ( key, &link, sizeof ( link ) );
+
 	if ( item.sim.kind != assets::sim_kind::NONE ) {
 
 		int32_t sim_key [ 4 ] = { static_cast < int32_t > ( item.sim.kind ), item.baked.serial, item.baked.frames > 0 ? model_sim_frame : -1, 0 };
@@ -230,6 +237,18 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 		cache.mesh.face_slots = owner->face_slots;
 
 	cache.problem = base::text ( L"" );
+
+	if ( !assets::geo_is_plain ( item.geometry ) ) {
+
+		assets::mod_mesh built;
+
+		if ( cache.mesh.normals.count ( ) != cache.mesh.positions.count ( ) )
+			assets::mesh_normals ( cache.mesh );
+
+		if ( assets::geo_evaluate ( item.geometry, cache.mesh, built, cache.problem ) )
+			cache.mesh = static_cast < assets::mod_mesh&& > ( built );
+
+	}
 
 	if ( !item.modifiers.empty ( ) )
 		assets::evaluate_stack ( cache.mesh, item.modifiers, inputs, cache.problem );

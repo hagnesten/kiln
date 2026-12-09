@@ -6,6 +6,7 @@
 #include "assets/modifiers/stack/stack.h"
 #include "assets/simulate/sim_table/sim_table.h"
 #include "assets/shader_nodes/shader_nodes.h"
+#include "assets/geometry_nodes/geometry_nodes.h"
 #include "base/strings/strings.h"
 
 void models::read_project_material ( const assets::kv3_tree& tree, int32_t item, pbr_material& made ) {
@@ -104,6 +105,7 @@ void models::read_project_object ( const assets::kv3_tree& tree, int32_t item, s
 	made.library = base::text ( library ? library : L"" );
 	made.library_name = base::text ( library_name ? library_name : L"" );
 	read_project_links ( tree, item, made.links );
+	read_project_graph ( tree, item, L"geometry_nodes", L"geometry_links", made.geometry, assets::geo_kinds, assets::geo_kind_count );
 
 	int32_t stack = assets::tree_child ( tree, item, L"modifiers" );
 
@@ -243,6 +245,9 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 		project_floats ( out, item, L"face_slots", faces );
 
 	}
+
+	if ( !assets::geo_is_plain ( object.geometry ) )
+		write_project_graph ( out, item, L"geometry_nodes", L"geometry_links", object.geometry, assets::geo_kinds );
 
 	int32_t stack = project_add ( out, item, assets::kv3_kind::ARRAY, L"modifiers" );
 

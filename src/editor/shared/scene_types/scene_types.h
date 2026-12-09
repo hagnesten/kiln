@@ -220,6 +220,7 @@ namespace models {
 		base::list < float > edge_marks;
 		base::list < object_slot > slots;
 		base::list < int32_t > face_slots;
+		assets::node_graph geometry;
 
 	};
 
