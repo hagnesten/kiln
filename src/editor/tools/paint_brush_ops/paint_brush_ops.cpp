@@ -91,7 +91,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 			if ( found < 0 ) {
 
-				note.add ( L"Modes: draw, erase, soften, smear, clone." );
+				note.add ( L"Modes: draw, erase, soften, smear, clone, stencil." );
 
 				return false;
 
@@ -156,7 +156,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 	}
 
-	if ( base::same_text ( verb, L"on" ) || base::same_text ( verb, L"toggle" ) || base::same_text ( verb, L"dab" ) || base::same_text ( verb, L"lift" ) ) {
+	if ( base::same_text ( verb, L"on" ) || base::same_text ( verb, L"toggle" ) || base::same_text ( verb, L"dab" ) || base::same_text ( verb, L"lift" ) || base::same_text ( verb, L"stencil_clear" ) || base::same_text ( verb, L"stencil_invert" ) ) {
 
 		if ( model.blocks.empty ( ) || model_mesh.vertices.empty ( ) ) {
 
@@ -213,6 +213,25 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 		}
 
+		if ( base::same_text ( verb, L"stencil_clear" ) || base::same_text ( verb, L"stencil_invert" ) ) {
+
+			assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
+			size_t texels = static_cast < size_t > ( canvas.size ) * static_cast < size_t > ( canvas.size );
+			bool invert = base::same_text ( verb, L"stencil_invert" );
+
+			if ( canvas.mask.size ( ) != texels )
+				canvas.mask.fill ( texels, 1.0f );
+
+			for ( float& value : canvas.mask )
+				value = invert ? 1.0f - value : 1.0f;
+
+			model_show_canvas ( canvas );
+			note.add ( invert ? L"The stencil is inverted: what was protected takes paint now" : L"The stencil is cleared: every texel takes paint" );
+
+			return true;
+
+		}
+
 		if ( base::same_text ( verb, L"lift" ) ) {
 
 			model_tex_has_last = false;
@@ -260,7 +279,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 	}
 
-	note.add ( L"Paint brush ops: on, off, toggle, set, dab, lift, modes, state." );
+	note.add ( L"Paint brush ops: on, off, toggle, set, dab, lift, stencil_clear, stencil_invert, modes, state." );
 
 	return false;
 

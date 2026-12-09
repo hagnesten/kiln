@@ -100,6 +100,23 @@ void models::editor::model_show_canvas ( const assets::paint_canvas& canvas ) {
 			continue;
 
 		assets::paint_canvas_bgra ( canvas, texture.pixels );
+
+		size_t texels = static_cast < size_t > ( canvas.size ) * static_cast < size_t > ( canvas.size );
+
+		for ( size_t i = 0; model_tex_on && canvas.mask.size ( ) == texels && i < texels && texture.pixels.size ( ) == texels * 4; i++ ) {
+
+			float shade = ( 1.0f - canvas.mask [ i ] ) * 0.55f;
+
+			if ( shade <= 0.0f )
+				continue;
+
+			uint8_t* pixel = texture.pixels.data ( ) + i * 4;
+			const float pink [ 3 ] = { 200.0f, 80.0f, 255.0f };
+
+			for ( int32_t k = 0; k < 3; k++ )
+				pixel [ k ] = static_cast < uint8_t > ( static_cast < float > ( pixel [ k ] ) + ( pink [ k ] - static_cast < float > ( pixel [ k ] ) ) * shade );
+
+		}
 		texture.width = canvas.size;
 		texture.height = canvas.size;
 		texture.format = 9;
