@@ -38,6 +38,9 @@ bool models::editor::open_model_bytes ( const uint8_t* data, uint64_t size, cons
 	model_mesh = static_cast < assets::model_mesh&& > ( mesh );
 	model_problem = problem;
 	model_steps.clear ( );
+	model_scene_undo.clear ( );
+	model_scene_redo.clear ( );
+	model_scene_ref_ready = false;
 	model_ab = assets::editable_doc ( );
 	model_ab_steps.clear ( );
 	model_ab_set = false;

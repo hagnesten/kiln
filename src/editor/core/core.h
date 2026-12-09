@@ -22,6 +22,7 @@
 #include "assets/mesh_import/mesh_import.h"
 #include "assets/paint/paint.h"
 #include "assets/paint_brush/paint_brush.h"
+#include "editor/shared/scene_state/scene_state.h"
 #include "assets/sculpt_session/sculpt_session.h"
 #include "assets/texture/texture.h"
 #include "editor/shared/scene_types/scene_types.h"
@@ -893,6 +894,46 @@ namespace models {
 		void model_show_canvas ( const assets::paint_canvas& canvas );
 
 		base::list < assets::paint_canvas > model_canvases;
+
+		base::list < scene_step > model_scene_undo;
+
+		base::list < scene_step > model_scene_redo;
+
+		scene_state model_scene_ref;
+
+		uint64_t model_scene_ref_hash = 0;
+
+		bool model_scene_ref_ready = false;
+
+		base::list < base::list < float > > model_canvas_ref;
+
+		int32_t model_canvas_revision = 0;
+
+		int32_t model_canvas_ref_revision = -1;
+
+		int32_t model_scene_seen_at = 0;
+
+		int32_t model_scene_seen_count = 0;
+
+		double model_scene_watched = 0.0;
+
+		bool model_scene_mouse_was = false;
+
+		void model_scene_live ( scene_view& out );
+
+		void model_scene_capture ( scene_state& out );
+
+		void model_scene_restore ( const scene_state& state );
+
+		void model_scene_resync ( );
+
+		bool model_scene_watch ( const wchar_t* label );
+
+		bool model_undo_any ( );
+
+		bool model_redo_any ( );
+
+		bool model_scene_history ( const wchar_t* op, base::writer& note );
 
 		int32_t model_ensure_canvas ( const assets::model_part& part, int32_t size, bool fresh, base::writer& note );
 

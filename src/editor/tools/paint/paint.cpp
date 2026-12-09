@@ -92,6 +92,8 @@ void models::model_trace_bind ( const assets::model_mesh& mesh, render::trace_sc
 
 void models::editor::model_show_canvas ( const assets::paint_canvas& canvas ) {
 
+	model_canvas_revision++;
+
 	for ( stage::model_texture& texture : model_stage.textures ) {
 
 		if ( base::compare_folded ( texture.material.get ( ), canvas.material.get ( ) ) )
