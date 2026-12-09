@@ -2597,6 +2597,21 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 	verify ( asset_failures == 0, L"the asset library's own tests (formats, KV3 text and binary, textures, audio) pass" );
 #endif
 
+	{
+
+		bool was_open = model_open;
+
+		model_open = false;
+
+		plugin::mcp_argument empty_args [ 2 ] = { { L"shape", L"box" }, { L"path", L"models/kiln/self_test_empty.vmdl" } };
+		wchar_t empty_reply [ 512 ] = { };
+		bool empty_ok = mcp_call ( 85, empty_args, 2, empty_reply, 512 ) && model_open;
+
+		verify ( empty_ok, L"model_new_empty starts a model over MCP when no model is open" );
+		model_open = model_open || was_open;
+
+	}
+
 	notes.add ( L"models: " ).number ( passed ).add ( L" passed, " ).number ( failed ).add ( L" failed" );
 
 	int32_t length = 0;

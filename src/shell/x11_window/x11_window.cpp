@@ -3,6 +3,7 @@
 #if defined ( __linux__ )
 
 #include "shell/chrome/chrome.h"
+#include "shell/bridge/bridge.h"
 #include "platform/x11/keymap/keymap.h"
 #include "render/raster/raster.h"
 #include "base/clock/clock.h"
@@ -515,6 +516,9 @@ bool shell::start_window ( const wchar_t* open_path ) {
 		return false;
 
 	sync_size ( );
+
+	if ( command_argument ( L"--archive" ) )
+		program->open_archive ( command_argument ( L"--archive" ) );
 
 	if ( open_path )
 		program->open_path ( open_path );

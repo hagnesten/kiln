@@ -24,6 +24,7 @@ namespace assets {
 		base::list < float > mask;
 		base::list < float > base;
 		base::list < float > height;
+		base::list < uint8_t > detail;
 		base::text material;
 		int32_t texels = 0;
 

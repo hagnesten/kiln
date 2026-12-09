@@ -1,5 +1,6 @@
 #include "shell/window/window.h"
 #include "shell/chrome/chrome.h"
+#include "shell/bridge/bridge.h"
 #include "base/clock/clock.h"
 #include "base/utility/utility.h"
 #include "base/strings/strings.h"
@@ -204,6 +205,9 @@ bool shell::start_window ( const wchar_t* open_path ) {
 
 	DragAcceptFiles ( main_window, TRUE );
 	sync_size ( );
+
+	if ( command_argument ( L"--archive" ) )
+		program->open_archive ( command_argument ( L"--archive" ) );
 
 	if ( open_path )
 		program->open_path ( open_path );

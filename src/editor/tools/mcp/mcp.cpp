@@ -292,7 +292,7 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 
 	};
 
-	if ( index >= 3 && index != 10 && !model_open ) {
+	if ( index >= 3 && index != 10 && index != 60 && index != 85 && index != 86 && !model_open ) {
 
 		fail ( L"No model is open. Call model_open first." );
 		base::copy_text ( text.text ( ), out, room );

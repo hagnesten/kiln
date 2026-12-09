@@ -264,6 +264,8 @@ bool models::editor::model_bake_scene ( const render::trace_scene& scene, int32_
 		assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( found ) ];
 		size_t texels = static_cast < size_t > ( canvas.size ) * static_cast < size_t > ( canvas.size );
 
+		canvas.detail = result.normal_rgba;
+
 		for ( size_t i = 0; i < texels && i < static_cast < size_t > ( result.ao.count ( ) ); i++ )
 			for ( int32_t k = 0; k < 3; k++ ) {
 
@@ -390,6 +392,11 @@ bool models::editor::model_bake_scene ( const render::trace_scene& scene, int32_
 			step.label = base::text ( L"Bake material" );
 			model_steps.commit ( model, static_cast < doc_history::doc_step&& > ( step ) );
 			slotted = true;
+
+			if ( found >= 0 )
+				model_canvases [ static_cast < size_t > ( found ) ].material = base::text ( game_material );
+
+			model_rebuild ( );
 
 		}
 

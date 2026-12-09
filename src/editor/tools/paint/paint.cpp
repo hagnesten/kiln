@@ -200,6 +200,9 @@ bool models::editor::model_paint ( const wchar_t* spec, int32_t mesh, int32_t ca
 
 		made.material = base::text ( target->material.get ( ) );
 
+		if ( found >= 0 && model_canvases [ static_cast < size_t > ( found ) ].size == size )
+			made.detail = model_canvases [ static_cast < size_t > ( found ) ].detail;
+
 		assets::texture_image original;
 		int32_t mode = 0;
 

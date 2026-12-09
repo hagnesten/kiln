@@ -1160,9 +1160,18 @@ bool assets::paint_canvas_normals ( const paint_canvas& canvas, base::list < uin
 
 	int32_t size = canvas.size;
 	size_t texels = static_cast < size_t > ( size ) * static_cast < size_t > ( size );
+	bool detailed = canvas.detail.size ( ) == texels * 4;
 
-	if ( canvas.height.count ( ) != static_cast < int32_t > ( texels ) )
-		return false;
+	if ( canvas.height.count ( ) != static_cast < int32_t > ( texels ) ) {
+
+		if ( !detailed )
+			return false;
+
+		rgba = canvas.detail;
+
+		return true;
+
+	}
 
 	rgba.resize ( texels * 4 );
 
@@ -1200,6 +1209,16 @@ bool assets::paint_canvas_normals ( const paint_canvas& canvas, base::list < uin
 			float su = canvas.covered [ at ] ? slope ( at, 1, 0, x, y ) : 0.0f;
 			float sv = canvas.covered [ at ] ? slope ( at, 0, 1, x, y ) : 0.0f;
 			math::vec3 local = math::normalize ( math::vec3 ( -su, sv, 1.0f ) );
+
+			if ( detailed ) {
+
+				const uint8_t* texel = canvas.detail.data ( ) + at * 4;
+				math::vec3 baked ( static_cast < float > ( texel [ 0 ] ) / 127.5f - 1.0f, static_cast < float > ( texel [ 1 ] ) / 127.5f - 1.0f, static_cast < float > ( texel [ 2 ] ) / 127.5f - 1.0f );
+
+				local = math::normalize ( math::vec3 ( baked.x + local.x, baked.y + local.y, baked.z * local.z ) );
+
+			}
+
 			const float values [ 3 ] = { local.x, local.y, local.z };
 
 			for ( int32_t k = 0; k < 3; k++ )
