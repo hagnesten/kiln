@@ -94,7 +94,9 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 
 A `.kiln` project holds the whole working state in one file: the model, painted canvases, PBR material overrides, scene cameras, lights and objects, and the open clip. Saving the same scene twice gives the same bytes.
 
-- **Materials:** plain PBR values (colour, roughness, metal, sheen, emission) set on any material whose name contains a match.
+- **Materials:** plain PBR values (colour, roughness, metal, sheen, emission), plus glass (transmission and index of refraction), a clearcoat layer, anisotropic highlights and a subsurface light wrap. They are set on any material, or scene object (`scene/<name>`), whose name contains a match. Subsurface is an approximation: light wraps further around the surface and takes the subsurface colour, but nothing scatters inside the volume.
+
+![Glass, clearcoat, subsurface wrap and anisotropic metal](docs/media/kiln-materials.png)
 - **Objects:** any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx` placed in the scene with a position, turn and scale, its own colour and roughness. Objects show in the viewport and render next to the model.
 - **Lights:** area, disk, point, spot (cone and soft edge) and sun lights with a position, target, colour and power, used instead of or next to the studio lights.
 - **Renders:** depth of field, camera motion blur, fog, render regions, adaptive sampling, depth, normal and albedo passes, and PNG, JPEG, 32-bit EXR and MP4 output.
