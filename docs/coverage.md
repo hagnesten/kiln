@@ -56,7 +56,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Brush painting in 3D and 2D | Done | UV menu, `model_paint_brush`; Paint flat in the UV pane |
 | Stencils | Done | Stencil brush mode, Stencil image in the paint panel |
 | Clone and smear | Done | Brush modes |
-| Paint layers | Missing | |
+| Paint layers | Partial: flattened when the project is saved; layer edits are not undo steps | Layers list in the paint panel, UV menu, `model_paint_layers` |
 | Vertex colours | Missing | The viewport's vertex format has no colour yet |
 | UV seams, pin, stitch, align, smart and box projections | Done | UV menu and pane, `model_uv`, `model_uv_edit` |
 | Baking | Done | `model_bake` |
