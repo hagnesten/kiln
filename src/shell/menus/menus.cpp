@@ -12,7 +12,7 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"View", L"view_lit,view_clay,view_wire,view_albedo,view_normals,view_uv,-,grid,bones,hitboxes,physics,-,@model_camera,@model_onion,-,theme,fullscreen" },
 	{ L"Add", L"scene_object,scene_light,scene_camera,add_empty,material,-,@model_import_mesh,@model_companion" },
 	{ L"Select", L"select_vertex,select_edge,select_face,-,select_clear,select_grow,select_less,select_linked,select_loop,select_ring,select_similar,select_path,@model_select" },
-	{ L"Mesh", L"gizmo_move,gizmo_rotate,gizmo_scale,gizmo_off,@model_transform_selection,-,extrude,inset,bevel,loopcut,knife,bridge,fill,split,merge,-,poke,collapse,dissolve,connect,spin,rip,slide,-,flip,normals,delete,-,subdivide,remesh,decimate,boolean,@model_quad_remesh,@model_shrinkwrap,@model_transform_mesh" },
+	{ L"Mesh", L"gizmo_move,gizmo_rotate,gizmo_scale,gizmo_off,@model_transform_selection,-,extrude,inset,bevel,loopcut,knife,bridge,fill,split,merge,-,poke,collapse,dissolve,connect,spin,rip,slide,mark_sharp,-,flip,normals,delete,-,subdivide,remesh,decimate,boolean,@model_quad_remesh,@model_shrinkwrap,@model_transform_mesh" },
 	{ L"UV", L"unwrap,bake,@model_paint" },
 	{ L"Sculpt", L"@model_sculpt,multires,remesh,subdivide,bake" },
 	{ L"Weights", L"@model_weights,@model_bone_weights,@model_bind_vertices,@model_brush" },

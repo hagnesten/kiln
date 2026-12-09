@@ -38,7 +38,7 @@ namespace shell {
 
 	};
 
-	constexpr int32_t key_action_count = 117;
+	constexpr int32_t key_action_count = 118;
 
 	extern const key_action key_actions [ key_action_count ];
 

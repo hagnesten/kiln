@@ -116,6 +116,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"spin", "model_geometry", L"op=spin", L"Spin around the vertical axis", { }, { } },
 	{ L"rip", "model_geometry", L"op=rip", L"Rip along the selection", { 'V', false, false, false }, { } },
 	{ L"slide", "model_geometry", L"op=slide", L"Slide along edges", { 'V', false, true, false }, { } },
+	{ L"mark_sharp", "model_geometry", L"op=sharp", L"Mark sharp edges", { }, { } },
 	{ L"select_linked", "model_select", L"rule=linked", L"Select linked", { 'L', true, false, false }, { } },
 	{ L"select_less", "model_select", L"rule=less", L"Shrink the selection", { keys::OEM_MINUS, true, false, false }, { } },
 	{ L"select_similar", "model_select", L"rule=similar;value=10", L"Select faces facing the same way", { }, { } },

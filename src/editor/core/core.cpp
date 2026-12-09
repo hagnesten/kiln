@@ -3427,6 +3427,23 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		base::writer format_note;
 		bool formats = model_new_empty ( L"box", 16.0f, L"models/kiln/self_test_formats.vmdl", nullptr, format_note );
+
+		if ( formats ) {
+
+			int32_t before = model_mesh.vertices.count ( );
+			int32_t steps_before = model_steps.at;
+			int32_t picked_now = model_select_rule ( L"mesh", 0.0, false );
+			int32_t poked_now = model_geometry_op ( L"poke", 0.0f, 1.0f, format_note );
+			bool editing = picked_now == before && poked_now == 12 && model_mesh.vertices.count ( ) == before + 12 && model_steps.at == steps_before + 1;
+
+			int32_t less_now = model_select_rule ( L"mesh", 0.0, false ) > 0 ? model_select_rule ( L"less", 0.0, false ) : -1;
+			int32_t linked_now = model_select_rule ( L"linked", 0.0, false );
+			editing = editing && less_now == model_mesh.vertices.count ( ) && linked_now == less_now && model_undo ( );
+			editing = editing && model_mesh.vertices.count ( ) == before;
+			verify ( editing, L"poke runs on an open model as one undo step, linked selects all of it, and undo restores it" );
+
+		}
+
 		wchar_t format_temp [ 400 ] = { };
 
 		platform::environment ( L"TEMP", format_temp, 380 );

@@ -9,7 +9,7 @@
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill", L"poke", L"collapse", L"dissolve", L"connect", L"spin", L"rip", L"slide" };
+const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill", L"poke", L"collapse", L"dissolve", L"connect", L"spin", L"rip", L"slide", L"sharp" };
 
 int32_t models::geometry_op_index ( const wchar_t* name ) {
 
@@ -137,6 +137,7 @@ int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh,
 			return assets::spin_faces ( mesh, target.faces, amount, static_cast < int32_t > ( depth + 0.5f ), segments, out, problem );
 
 		case geometry_rip_op:
+		case geometry_sharp_op:
 			return assets::rip_vertices ( mesh, target.vertices, out, problem );
 
 		case geometry_slide_op:
@@ -157,7 +158,7 @@ int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < ver
 	if ( op < 0 || op >= geometry_op_count || selection.empty ( ) )
 		return 0;
 
-	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op || op == geometry_gridfill_op || op == geometry_collapse_op || op == geometry_dissolve_op || op == geometry_connect_op || op == geometry_rip_op || op == geometry_slide_op;
+	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op || op == geometry_gridfill_op || op == geometry_collapse_op || op == geometry_dissolve_op || op == geometry_connect_op || op == geometry_rip_op || op == geometry_slide_op || op == geometry_sharp_op;
 	int32_t meshes = assets::embedded_mesh_count ( doc );
 	base::list < geometry_target > targets;
 
@@ -344,7 +345,7 @@ int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < ver
 			for ( int32_t v = mesh.vertex_count; v < which.count ( ); v++ )
 				which [ static_cast < size_t > ( v ) ] = 1;
 
-			for ( int32_t v = 0; op == 6 && v < target.vertices.count ( ); v++ )
+			for ( int32_t v = 0; ( op == 6 || op == geometry_sharp_op ) && v < target.vertices.count ( ); v++ )
 				which [ static_cast < size_t > ( v ) ] = target.vertices [ static_cast < size_t > ( v ) ];
 
 			if ( assets::read_topology_calls ( doc, target.mesh, fresh_calls ) && target.call < fresh_calls.count ( ) )
@@ -389,7 +390,7 @@ int32_t models::editor::model_geometry_op ( const wchar_t* name, float amount, f
 
 	if ( op < 0 ) {
 
-		note.add ( L"Unknown geometry operation " ).add ( name ? name : L"" ).add ( L"; use extrude, inset, bevel, split, weld, merge, mirror, bridge, flip, normals, loopcut, fill, knife, gridfill, poke, collapse, dissolve, connect, spin, rip or slide." );
+		note.add ( L"Unknown geometry operation " ).add ( name ? name : L"" ).add ( L"; use extrude, inset, bevel, split, weld, merge, mirror, bridge, flip, normals, loopcut, fill, knife, gridfill, poke, collapse, dissolve, connect, spin, rip, slide or sharp." );
 
 		return 0;
 
