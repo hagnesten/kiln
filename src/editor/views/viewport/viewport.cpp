@@ -79,7 +79,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	uint64_t id = make_id ( "model_viewport" );
 	plugin::widget& orbit = state ( id );
 
-	if ( !mouse_down && !model_tex_painting && ( model_scene_mouse_was || clock - model_scene_watched > scene_watch_interval ) )
+	if ( !mouse_down && !model_tex_painting && !model_tex_uv_painting && ( model_scene_mouse_was || clock - model_scene_watched > scene_watch_interval ) )
 		model_scene_watch ( nullptr );
 
 	model_scene_mouse_was = mouse_down;

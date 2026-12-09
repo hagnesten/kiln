@@ -95,6 +95,108 @@ bool models::editor::tex_brush_input ( math::rect view, uint64_t viewport_id ) {
 
 }
 
+bool models::editor::draw_uv_canvas ( math::rect square ) {
+
+	if ( !model_tex_on || model_tex_canvas < 0 || model_tex_canvas >= model_canvases.count ( ) )
+		return false;
+
+	assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
+	size_t texels = static_cast < size_t > ( canvas.size ) * static_cast < size_t > ( canvas.size );
+
+	if ( canvas.size < 1 || canvas.color.size ( ) != texels * 3 )
+		return false;
+
+	plugin::painter& c = paint ( );
+	int32_t cells = base::min ( canvas.size, tex_uv_cells );
+	float cell = square.w / static_cast < float > ( cells );
+	bool masked = canvas.mask.size ( ) == texels;
+
+	for ( int32_t y = 0; y < cells; y++ )
+		for ( int32_t x = 0; x < cells; x++ ) {
+
+			size_t at = static_cast < size_t > ( ( y * canvas.size / cells ) * canvas.size + x * canvas.size / cells );
+			const float* rgb = canvas.color.data ( ) + at * 3;
+			float tint [ 3 ] = { render::linear_to_srgb ( rgb [ 0 ] ), render::linear_to_srgb ( rgb [ 1 ] ), render::linear_to_srgb ( rgb [ 2 ] ) };
+
+			if ( masked && canvas.mask [ at ] < 1.0f ) {
+
+				float shade = ( 1.0f - canvas.mask [ at ] ) * 0.55f;
+				const float pink [ 3 ] = { 1.0f, 0.31f, 0.78f };
+
+				for ( int32_t k = 0; k < 3; k++ )
+					tint [ k ] += ( pink [ k ] - tint [ k ] ) * shade;
+
+			}
+
+			c.fill ( math::rect ( math::floor ( square.x + static_cast < float > ( x ) * cell ), math::floor ( square.y + static_cast < float > ( y ) * cell ), math::ceil ( cell ) + 0.5f, math::ceil ( cell ) + 0.5f ), 0.0f, render::color ( tint [ 0 ], tint [ 1 ], tint [ 2 ], 1.0f ) );
+
+		}
+
+	bool inside = square.contains ( mouse );
+
+	if ( inside && !mouse_down ) {
+
+		float pixels = model_tex_brush.radius / 64.0f * square.w;
+
+		c.ring ( mouse, base::max ( pixels, 3.0f ), tex_ring_width, 0.0f, 6.2831853f, ink ( tone::INK ).fade ( 0.8f ) );
+
+	}
+
+	if ( press_event && inside ) {
+
+		model_tex_uv_painting = true;
+		model_tex_has_last = false;
+		model_tex_dabs = 0;
+
+	}
+
+	if ( !model_tex_uv_painting )
+		return inside;
+
+	if ( !mouse_down ) {
+
+		model_tex_uv_painting = false;
+		model_tex_has_last = false;
+		model_save_note = base::text ( base::writer ( ).add ( L"Painted a flat stroke of " ).number ( model_tex_dabs ).add ( L" dabs with " ).add ( assets::brush_mode_names [ static_cast < int32_t > ( model_tex_brush.mode ) ] ).text ( ) );
+		model_scene_watch ( model_save_note.get ( ) );
+
+		return true;
+
+	}
+
+	float u = ( mouse.x - square.x ) / square.w;
+	float v = ( mouse.y - square.y ) / square.h;
+	float moved = model_tex_has_last ? math::sqrt ( ( u - model_tex_last [ 0 ] ) * ( u - model_tex_last [ 0 ] ) + ( v - model_tex_last [ 1 ] ) * ( v - model_tex_last [ 1 ] ) ) * 64.0f : 1e9f;
+
+	if ( moved >= model_tex_brush.radius * brush_spacing ) {
+
+		assets::brush_stamp stamp;
+
+		stamp.uv = true;
+		stamp.center [ 0 ] = u;
+		stamp.center [ 1 ] = v;
+		stamp.previous [ 0 ] = model_tex_last [ 0 ];
+		stamp.previous [ 1 ] = model_tex_last [ 1 ];
+		stamp.has_previous = model_tex_has_last;
+		model_tex_last [ 0 ] = u;
+		model_tex_last [ 1 ] = v;
+		model_tex_has_last = true;
+
+		if ( assets::paint_dab ( canvas, model_tex_brush, stamp ) > 0 ) {
+
+			model_tex_dabs++;
+			model_show_canvas ( canvas );
+
+		}
+
+	}
+
+	redraw ( 2 );
+
+	return true;
+
+}
+
 void models::editor::draw_tex_ring ( math::rect view ) {
 
 	if ( !model_tex_on || !view.contains ( mouse ) )
@@ -242,6 +344,34 @@ float models::editor::draw_tex_panel ( math::rect area, float y ) {
 
 	y += 94.0f;
 
+	float third_w = math::floor ( ( right - left - 12.0f ) / 3.0f );
+	const wchar_t* extra_labels [ 3 ] = { L"Paint flat", L"Clear stencil", L"Invert stencil" };
+	const wchar_t* extra_tips [ 3 ] = { L"Show the UV pane under the viewport, where the texture lies flat and drags paint on it directly", L"Take the stencil away so every texel takes paint", L"Swap protected and open texels" };
+
+	for ( int32_t b = 0; b < 3; b++ ) {
+
+		uint64_t id = make_id ( "model_tex_extra", b );
+		math::rect box ( left + static_cast < float > ( b ) * ( third_w + 6.0f ), y, third_w, 26.0f );
+
+		if ( button ( id, box, extra_labels [ b ], 0, false ) ) {
+
+			if ( b == 0 ) {
+
+				model_uv_mesh = 0;
+				model_uv_call = 0;
+				model_uv_revision = -1;
+				note.add ( L"Drag in the UV pane to paint the texture flat" );
+
+			} else
+				model_paint_brush ( b == 1 ? L"stencil_clear" : L"stencil_invert", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, note );
+
+		}
+
+		tip ( id, extra_tips [ b ], box );
+
+	}
+
+	y += 34.0f;
 	if ( button ( make_id ( "model_tex_off" ), math::rect ( left, y, right - left, 26.0f ), L"Stop painting", icons::CLOSE, false ) )
 		model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, note );
 

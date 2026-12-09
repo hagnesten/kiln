@@ -438,6 +438,8 @@ void models::editor::draw_model_uvs ( math::rect area ) {
 	c.fill ( square, 0.0f, ink ( tone::BASE ) );
 	c.outline ( square, 0.0f, ink ( tone::BASE ), 1.0f, ink ( tone::LINE ) );
 
+	bool painting = draw_uv_canvas ( square );
+
 	if ( model_uv_points.empty ( ) )
 		return;
 
@@ -491,7 +493,7 @@ void models::editor::draw_model_uvs ( math::rect area ) {
 			if ( span.mesh == model_uv_mesh && span.buffer == call.vertex_buffer )
 				first = span.first;
 
-	if ( first >= 0 && active_id ( ) == id && press_event && square.contains ( mouse ) ) {
+	if ( first >= 0 && !painting && active_id ( ) == id && press_event && square.contains ( mouse ) ) {
 
 		model_uv_dragging = true;
 		model_uv_from = mouse;

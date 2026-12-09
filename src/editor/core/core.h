@@ -1005,6 +1005,10 @@ namespace models {
 
 		float draw_tex_panel ( math::rect area, float y );
 
+		bool model_tex_uv_painting = false;
+
+		bool draw_uv_canvas ( math::rect square );
+
 		base::list < pbr_material > model_pbr;
 
 		base::list < scene_camera > model_cameras;
