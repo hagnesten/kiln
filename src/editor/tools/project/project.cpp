@@ -286,6 +286,28 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 	if ( owner.model_compositor_ready && !compositor_is_plain ( owner.model_compositor ) )
 		write_project_graph ( out, root, L"compositor_nodes", L"compositor_links", owner.model_compositor, assets::comp_kinds );
 
+	if ( !owner.model_seq.strips.empty ( ) ) {
+
+		float size [ 3 ] = { static_cast < float > ( owner.model_seq.width ), static_cast < float > ( owner.model_seq.height ), static_cast < float > ( owner.model_seq.fps ) };
+		int32_t strips = project_add ( out, root, assets::kv3_kind::ARRAY, L"sequence_strips" );
+
+		project_vector ( out, root, L"sequence_size", size, 3 );
+
+		for ( const assets::seq_strip& strip : owner.model_seq.strips ) {
+
+			int32_t entry = project_add ( out, strips, assets::kv3_kind::OBJECT, nullptr );
+			float timing [ 8 ] = { static_cast < float > ( strip.channel ), static_cast < float > ( strip.start ), static_cast < float > ( strip.length ), static_cast < float > ( strip.offset ), static_cast < float > ( strip.fade_in ), static_cast < float > ( strip.fade_out ), static_cast < float > ( strip.blend ), strip.muted ? 1.0f : 0.0f };
+
+			project_text ( out, entry, L"kind", assets::strip_kind_names [ static_cast < int32_t > ( strip.kind ) ] );
+			project_text ( out, entry, L"path", strip.path.get ( ) ? strip.path.get ( ) : L"" );
+			project_vector ( out, entry, L"timing", timing, 8 );
+			project_vector ( out, entry, L"color", strip.color, 3 );
+			project_number ( out, entry, L"opacity", strip.opacity );
+
+		}
+
+	}
+
 	if ( !owner.model_strokes.empty ( ) ) {
 
 		int32_t strokes = project_add ( out, root, assets::kv3_kind::ARRAY, L"strokes" );
@@ -607,6 +629,46 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 	model_node_pick = -1;
 
 	read_project_graph ( tree, tree.root, L"compositor_nodes", L"compositor_links", model_compositor, assets::comp_kinds, assets::comp_kind_count );
+
+	model_seq = assets::seq_project ( );
+	model_seq_pick = -1;
+	model_seq_cache.clear ( );
+	model_seq_revision++;
+
+	if ( project_list_count ( tree, L"sequence_strips" ) > 0 ) {
+
+		float size [ 3 ] = { 1280.0f, 720.0f, 30.0f };
+
+		read_project_vector ( tree, tree.root, L"sequence_size", size, 3 );
+		model_seq.width = static_cast < int32_t > ( size [ 0 ] );
+		model_seq.height = static_cast < int32_t > ( size [ 1 ] );
+		model_seq.fps = static_cast < int32_t > ( size [ 2 ] );
+
+		for ( int32_t s = 0; s < project_list_count ( tree, L"sequence_strips" ); s++ ) {
+
+			int32_t item = project_list_item ( tree, L"sequence_strips", s );
+			assets::seq_strip& strip = model_seq.strips.emplace ( );
+			int32_t kind = assets::seq_find_kind ( assets::tree_string ( tree, item, L"kind" ) );
+			const wchar_t* path = assets::tree_string ( tree, item, L"path" );
+			float timing [ 8 ] = { 0.0f, 0.0f, 30.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+
+			read_project_vector ( tree, item, L"timing", timing, 8 );
+			read_project_vector ( tree, item, L"color", strip.color, 3 );
+			strip.kind = static_cast < assets::strip_kind > ( kind < 0 ? 2 : kind );
+			strip.path = base::text ( path ? path : L"" );
+			strip.channel = static_cast < int32_t > ( timing [ 0 ] );
+			strip.start = static_cast < int32_t > ( timing [ 1 ] );
+			strip.length = static_cast < int32_t > ( timing [ 2 ] );
+			strip.offset = static_cast < int32_t > ( timing [ 3 ] );
+			strip.fade_in = static_cast < int32_t > ( timing [ 4 ] );
+			strip.fade_out = static_cast < int32_t > ( timing [ 5 ] );
+			strip.blend = static_cast < int32_t > ( timing [ 6 ] );
+			strip.muted = timing [ 7 ] > 0.5f;
+			strip.opacity = static_cast < float > ( assets::tree_number ( tree, item, L"opacity", 1.0 ) );
+
+		}
+
+	}
 
 	model_strokes.clear ( );
 
