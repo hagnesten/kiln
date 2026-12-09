@@ -69,6 +69,7 @@ void models::view_of_state ( const scene_state& state, scene_view& out ) {
 	out.model_modifiers = &state.model_modifiers;
 	out.sequencer = &state.sequencer;
 	out.tints = &state.tints;
+	out.sim_frames = state.sim_frames;
 
 }
 
@@ -408,6 +409,8 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 		h.floats ( state.tints->data ( ), state.tints->count ( ) );
 
 	}
+
+	h.whole ( state.sim_frames );
 
 	return h.value;
 

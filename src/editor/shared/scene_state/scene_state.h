@@ -30,6 +30,7 @@ namespace models {
 		base::list < assets::modifier_spec > model_modifiers;
 		assets::seq_project sequencer;
 		base::list < float > tints;
+		int32_t sim_frames = 0;
 
 	};
 
@@ -103,6 +104,7 @@ namespace models {
 		const base::list < assets::modifier_spec >* model_modifiers = nullptr;
 		const assets::seq_project* sequencer = nullptr;
 		const base::list < float >* tints = nullptr;
+		int32_t sim_frames = 0;
 
 	};
 

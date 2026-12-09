@@ -22,6 +22,7 @@ void models::editor::model_scene_live ( scene_view& out ) {
 	out.model_modifiers = &model_modifiers;
 	out.sequencer = &model_seq;
 	out.tints = &model_tints;
+	out.sim_frames = model_sim_frames;
 
 }
 
@@ -44,6 +45,7 @@ void models::editor::model_scene_capture ( scene_state& out ) {
 	out.model_modifiers = model_modifiers;
 	out.sequencer = model_seq;
 	out.tints = model_tints;
+	out.sim_frames = model_sim_frames;
 
 	for ( int32_t k = 0; k < 3; k++ )
 		out.cursor [ k ] = model_cursor_point [ k ];
@@ -71,6 +73,9 @@ void models::editor::model_scene_restore ( const scene_state& state ) {
 	model_seq = state.sequencer;
 	model_tints = state.tints;
 	model_tints_revision++;
+	model_sim_frames = state.sim_frames;
+	model_sim_frame = model_sim_frames > 0 ? base::min ( model_sim_frame, model_sim_frames - 1 ) : 0;
+	model_sim_playing = model_sim_playing && model_sim_frames > 0;
 	model_seq_pick = base::min ( model_seq_pick, model_seq.strips.count ( ) - 1 );
 	model_seq_revision++;
 	model_seq_preview_key = -1;

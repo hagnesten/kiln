@@ -5379,7 +5379,12 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		add_sim_object ( L"sim_water", box, 0.0f, -40.0f, 6.0f, 2.0f );
 		add_sim_object ( L"sim_fire", box, 0.0f, 80.0f, 1.0f, 1.0f );
 
-		bool sims = model_simulate ( L"set", L"sim_faller", L"rigid", nullptr, -1, sim_note ) && model_simulate ( L"set", L"sim_post", L"passive", nullptr, -1, sim_note ) && model_simulate ( L"set", L"sim_cloth", L"cloth", nullptr, -1, sim_note ) && model_simulate ( L"set", L"sim_spray", L"particles", L"100 0 5 200 30 0.2 0.4 0.3", -1, sim_note ) && model_simulate ( L"set", L"sim_fur", L"hair", L"20 4 4 0.1", -1, sim_note ) && model_simulate ( L"set", L"sim_water", L"fluid", L"1", -1, sim_note ) && model_simulate ( L"set", L"sim_fire", L"smoke", L"16 1 1 60 0.01 30", -1, sim_note ) && !model_simulate ( L"set", L"sim_faller", L"jelly", nullptr, -1, sim_note ) && model_simulate ( L"bake", nullptr, nullptr, nullptr, 48, sim_note ) && model_sim_frames == 48;
+		bool sims = model_simulate ( L"set", L"sim_faller", L"rigid", nullptr, -1, sim_note ) && model_simulate ( L"set", L"sim_post", L"passive", nullptr, -1, sim_note ) && model_simulate ( L"set", L"sim_cloth", L"cloth", nullptr, -1, sim_note ) && model_simulate ( L"set", L"sim_spray", L"particles", L"100 0 5 200 30 0.2 0.4 0.3", -1, sim_note ) && model_simulate ( L"set", L"sim_fur", L"hair", L"20 4 4 0.1", -1, sim_note ) && model_simulate ( L"set", L"sim_water", L"fluid", L"1", -1, sim_note ) && model_simulate ( L"set", L"sim_fire", L"smoke", L"16 1 1 60 0.01 30", -1, sim_note ) && !model_simulate ( L"set", L"sim_faller", L"jelly", nullptr, -1, sim_note );
+
+		model_scene_watch ( L"Simulation settings" );
+		sims = sims && model_simulate ( L"bake", nullptr, nullptr, nullptr, 48, sim_note ) && model_sim_frames == 48 && model_scene_watch ( L"Bake" );
+		sims = sims && model_undo_any ( ) && model_sim_frames == 0 && model_objects [ static_cast < size_t > ( scene_find ( L"sim_faller" ).index ) ].baked.frames == 0;
+		sims = sims && model_redo_any ( ) && model_sim_frames == 48 && model_objects [ static_cast < size_t > ( scene_find ( L"sim_faller" ).index ) ].baked.frames == 48;
 		int32_t faller = scene_find ( L"sim_faller" ).index;
 		int32_t cloth = scene_find ( L"sim_cloth" ).index;
 		int32_t spray = scene_find ( L"sim_spray" ).index;
