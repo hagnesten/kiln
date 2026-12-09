@@ -1,4 +1,5 @@
 #include "assets/hull_write/hull_write.h"
+#include "assets/hull_split/hull_split.h"
 #include "assets/phys_edit/phys_edit.h"
 #include "base/math/math.h"
 
@@ -679,6 +680,11 @@ void assets::support_points ( const float* points, int32_t count, int32_t direct
 bool assets::store_hull ( kv3_tree& tree, int32_t hull_item, const float* points, int32_t count ) {
 
 	if ( write_hull ( tree, hull_item, points, count ) )
+		return true;
+
+	int32_t pieces = 0;
+
+	if ( hull_half_edges ( points, count ) > 255 && store_split_hull ( tree, hull_item, points, count, pieces ) )
 		return true;
 
 	base::list < float > reduced;

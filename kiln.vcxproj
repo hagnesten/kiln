@@ -52,6 +52,7 @@
     <ClCompile Include="src\assets\gltf_read\gltf_read.cpp" />
     <ClCompile Include="src\assets\graph_nodes\graph_nodes.cpp" />
     <ClCompile Include="src\assets\grid_fill\grid_fill.cpp" />
+    <ClCompile Include="src\assets\hull_split\hull_split.cpp" />
     <ClCompile Include="src\assets\hull_write\hull_write.cpp" />
     <ClCompile Include="src\assets\ik\ik.cpp" />
     <ClCompile Include="src\assets\iostore\iostore.cpp" />
@@ -356,6 +357,7 @@
     <ClInclude Include="src\assets\gltf_read\gltf_read.h" />
     <ClInclude Include="src\assets\graph_nodes\graph_nodes.h" />
     <ClInclude Include="src\assets\grid_fill\grid_fill.h" />
+    <ClInclude Include="src\assets\hull_split\hull_split.h" />
     <ClInclude Include="src\assets\hull_write\hull_write.h" />
     <ClInclude Include="src\assets\ik\ik.h" />
     <ClInclude Include="src\assets\iostore\iostore.h" />

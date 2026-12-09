@@ -4,6 +4,7 @@
 #include "editor/shared/harness/harness.h"
 #include "assets/quickhull/quickhull.h"
 #include "assets/hull_write/hull_write.h"
+#include "assets/hull_split/hull_split.h"
 #include "assets/phys_edit/phys_edit.h"
 #include "assets/model/model.h"
 #include "platform/files/files.h"
@@ -50,6 +51,8 @@ bool harness::model_hull_all_mode ( plugin::host& owner ) {
 	int64_t not_writable = 0;
 	int64_t fallback_written = 0;
 	int64_t too_many_edges = 0;
+	int64_t split_exact = 0;
+	int64_t split_pieces = 0;
 	int64_t problems [ 8 ] = { };
 	int64_t same_surface = 0;
 
@@ -378,8 +381,38 @@ bool harness::model_hull_all_mode ( plugin::host& owner ) {
 
 						assets::kv3_tree fallback_tree = tree;
 						assets::hull_mesh fallback_mesh;
+						int32_t pieces = 0;
 
-						if ( assets::store_hull ( fallback_tree, hull, points.data ( ), count ) && assets::read_hull_mesh ( fallback_tree, hull, fallback_mesh ) && assets::hull_mesh_valid ( fallback_mesh ) )
+						if ( assets::hull_half_edges ( points.data ( ), count ) > 255 ) {
+
+							assets::kv3_tree split_tree = tree;
+							int32_t entry = split_tree.items [ static_cast < size_t > ( hull ) ].parent;
+							int32_t list = entry >= 0 ? split_tree.items [ static_cast < size_t > ( entry ) ].parent : -1;
+							int32_t position = assets::tree_position ( split_tree, entry );
+							double total = 0.0;
+							bool valid = assets::store_split_hull ( split_tree, hull, points.data ( ), count, pieces ) && list >= 0;
+
+							for ( int32_t k = 0; valid && k < pieces; k++ ) {
+
+								assets::hull_mesh piece;
+								int32_t node = assets::tree_child ( split_tree, split_tree.items [ static_cast < size_t > ( list ) ].children [ static_cast < size_t > ( position + k ) ], L"m_Hull" );
+
+								valid = node >= 0 && assets::read_hull_mesh ( split_tree, node, piece ) && assets::hull_mesh_valid ( piece ) && piece.edges.count ( ) <= 255;
+								total += valid ? assets::hull_mesh_volume ( piece ) : 0.0;
+
+							}
+
+							if ( valid && close ( total, metrics.volume, 0.001 ) ) {
+
+								split_exact++;
+								split_pieces += pieces;
+
+							}
+							else
+								failure = L"a hull over 255 half-edges did not split into valid pieces with the true hull's volume";
+
+						}
+						else if ( assets::store_hull ( fallback_tree, hull, points.data ( ), count ) && assets::read_hull_mesh ( fallback_tree, hull, fallback_mesh ) && assets::hull_mesh_valid ( fallback_mesh ) )
 							fallback_written++;
 						else
 							failure = L"a hull cannot be written, even as the hull of fewer support points";
@@ -447,7 +480,7 @@ bool harness::model_hull_all_mode ( plugin::host& owner ) {
 	}
 
 	append ( report, base::writer ( ).add ( L"unwritten by reason: duplicate corner " ).number ( problems [ 1 ] ).add ( L" same direction " ).number ( problems [ 2 ] ).add ( L" three faces on an edge " ).number ( problems [ 3 ] ).add ( L" unpaired " ).number ( problems [ 4 ] ).add ( L" vertex without edge " ).number ( problems [ 5 ] ).add ( L" too many edges " ).number ( problems [ 6 ] ).add ( L" invalid " ).number ( problems [ 7 ] ).add ( L" none " ).number ( problems [ 0 ] ) );
-	append ( report, base::writer ( ).add ( L"models " ).number ( models ).add ( L" with hulls " ).number ( with_hulls ).add ( L" every hull rebuilt by quickhull from its vertices with the same volume and every vertex on it " ).number ( passed ).add ( L" hulls " ).number ( hulls ).add ( L" stored empty (no vertices) " ).number ( empty_hulls ).add ( L" written back with valid half-edges and the same volume " ).number ( written_hulls ).add ( L" not written " ).number ( not_writable ).add ( L" of them over 255 half-edges " ).number ( too_many_edges ).add ( L" written through the reduced-hull fallback " ).number ( fallback_written ).add ( L" built " ).number ( built ).add ( L" with positions past the vertex count " ).number ( extra_positions ).add ( L" same volume " ).number ( same_volume ).add ( L" stored polytope not the convex hull of its own points (its faces give the stored volume; quickhull and plane enumeration agree on the true hull) " ).number ( stored_volume_stale ).add ( L" stored hull not convex, rebuilt larger " ).number ( stored_not_convex ).add ( L" all vertices used " ).number ( same_vertices ).add ( L" stored vertices within 0.01 inside the surface " ).number ( near_surface ).add ( L" same face count " ).number ( same_faces ).add ( L" same area " ).number ( same_area ).add ( L" same volume centroid " ).number ( same_centroid ).add ( L" vertex average " ).number ( same_average ).add ( L" surface centroid " ).number ( same_surface ).add ( L" same bounds " ).number ( same_bounds ).add ( L" same max radius " ).number ( same_radius ).add ( L" same min centroid radius " ).number ( same_min_radius ).add ( L" same orthographic areas " ).number ( same_ortho ).add ( L" every stored plane matched " ).number ( same_planes ) );
+	append ( report, base::writer ( ).add ( L"models " ).number ( models ).add ( L" with hulls " ).number ( with_hulls ).add ( L" every hull rebuilt by quickhull from its vertices with the same volume and every vertex on it " ).number ( passed ).add ( L" hulls " ).number ( hulls ).add ( L" stored empty (no vertices) " ).number ( empty_hulls ).add ( L" written back with valid half-edges and the same volume " ).number ( written_hulls ).add ( L" not written " ).number ( not_writable ).add ( L" of them over 255 half-edges " ).number ( too_many_edges ).add ( L" split exactly into convex pieces with the true volume " ).number ( split_exact ).add ( L" pieces " ).number ( split_pieces ).add ( L" written through the reduced-hull fallback " ).number ( fallback_written ).add ( L" built " ).number ( built ).add ( L" with positions past the vertex count " ).number ( extra_positions ).add ( L" same volume " ).number ( same_volume ).add ( L" stored polytope not the convex hull of its own points (its faces give the stored volume; quickhull and plane enumeration agree on the true hull) " ).number ( stored_volume_stale ).add ( L" stored hull not convex, rebuilt larger " ).number ( stored_not_convex ).add ( L" all vertices used " ).number ( same_vertices ).add ( L" stored vertices within 0.01 inside the surface " ).number ( near_surface ).add ( L" same face count " ).number ( same_faces ).add ( L" same area " ).number ( same_area ).add ( L" same volume centroid " ).number ( same_centroid ).add ( L" vertex average " ).number ( same_average ).add ( L" surface centroid " ).number ( same_surface ).add ( L" same bounds " ).number ( same_bounds ).add ( L" same max radius " ).number ( same_radius ).add ( L" same min centroid radius " ).number ( same_min_radius ).add ( L" same orthographic areas " ).number ( same_ortho ).add ( L" every stored plane matched " ).number ( same_planes ) );
 	write_text ( out_path, report );
 
 	return true;

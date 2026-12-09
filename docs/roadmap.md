@@ -11,4 +11,4 @@ Kiln's aim is a general-purpose professional modeler with more mesh tools than B
 
 - importing animations;
 - dropping vertices that decimation leaves unused;
-- matching the game's exact orthographic coverage for physics meshes; writing the 49 hulls whose true hull needs more than 255 half-edges exactly; one morph mesh whose grid is full.
+- matching the game's exact orthographic coverage for physics meshes; one morph mesh whose grid is full.
