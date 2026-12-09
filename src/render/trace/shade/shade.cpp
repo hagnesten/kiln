@@ -231,6 +231,17 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 
 void render::environment ( const trace_settings& settings, const float* direction, float* out ) {
 
+	if ( settings.sky_image && settings.sky_image->width > 0 ) {
+
+		assets::hdr_sample ( *settings.sky_image, direction, settings.sky_turn, out );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out [ k ] *= settings.sky_strength;
+
+		return;
+
+	}
+
 	float t = math::saturate ( direction [ 2 ] * 0.5f + 0.5f );
 
 	t = t * t;
@@ -983,6 +994,21 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 		if ( !hit ) {
 
 			float sky [ 3 ];
+
+			if ( bounce == 0 && settings.sky_image && settings.sky_shown ) {
+
+				environment ( settings, ray.direction, sky );
+
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					out.radiance [ k ] = sky [ k ];
+					out.albedo [ k ] = sky [ k ];
+
+				}
+
+				return;
+
+			}
 
 			if ( bounce == 0 ) {
 

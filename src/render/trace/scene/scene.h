@@ -3,6 +3,7 @@
 #include "base/types/types.h"
 #include "base/list/list.h"
 #include "assets/shader_nodes/shader_nodes.h"
+#include "assets/hdr/hdr.h"
 
 namespace render {
 
@@ -117,6 +118,10 @@ namespace render {
 		float fog_density = 0.0f;
 		float fog_color [ 3 ] = { 0.8f, 0.8f, 0.85f };
 		float fog_height = 1e30f;
+		const assets::hdr_image* sky_image = nullptr;
+		float sky_turn = 0.0f;
+		float sky_strength = 1.0f;
+		bool sky_shown = true;
 		const volatile int32_t* stop = nullptr;
 		volatile int32_t* rows_done = nullptr;
 
