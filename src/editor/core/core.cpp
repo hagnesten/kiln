@@ -2680,6 +2680,21 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 	if ( base::same_text ( word, L"modelfit" ) )
 		return model_fit_hitbox ( outline_pick ) || true;
 
+	if ( base::same_text ( word, L"uvedit" ) ) {
+
+		base::writer note;
+		const wchar_t* at = rest ? rest : L"";
+
+		while ( *at == L' ' )
+			at++;
+
+		model_uv_edit ( at, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"scenehistory" ) ) {
 
 		base::writer note;
@@ -4971,6 +4986,41 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			editing = editing && less_now == model_mesh.vertices.count ( ) && linked_now == less_now && model_undo ( );
 			editing = editing && model_mesh.vertices.count ( ) == before;
 			verify ( editing, L"poke runs on an open model as one undo step, linked selects all of it, and undo restores it" );
+
+			base::writer uv_note;
+			int32_t uv_steps = model_steps.at;
+			bool uv_edited = model_select_rule ( L"mesh", 0.0, false ) > 0 && model_uv_edit ( L"align_u", uv_note ) && model_steps.at == uv_steps + 1;
+			float uv_first = model_mesh.vertices.empty ( ) ? 0.0f : model_mesh.vertices [ 0 ].uv [ 0 ];
+
+			for ( const assets::model_vertex& vertex : model_mesh.vertices )
+				uv_edited = uv_edited && math::abs ( vertex.uv [ 0 ] - uv_first ) < 1e-3f;
+
+			uv_edited = uv_edited && model_undo ( ) && model_select_rule ( L"mesh", 0.0, false ) > 0 && model_uv_edit ( L"stitch", uv_note );
+
+			for ( int32_t a = 0; uv_edited && a < model_mesh.vertices.count ( ); a++ )
+				for ( int32_t b = a + 1; b < model_mesh.vertices.count ( ); b++ ) {
+
+					const assets::model_vertex& va = model_mesh.vertices [ static_cast < size_t > ( a ) ];
+					const assets::model_vertex& vb = model_mesh.vertices [ static_cast < size_t > ( b ) ];
+
+					if ( math::abs ( va.position [ 0 ] - vb.position [ 0 ] ) + math::abs ( va.position [ 1 ] - vb.position [ 1 ] ) + math::abs ( va.position [ 2 ] - vb.position [ 2 ] ) < 1e-3f )
+						uv_edited = uv_edited && math::abs ( va.uv [ 0 ] - vb.uv [ 0 ] ) + math::abs ( va.uv [ 1 ] - vb.uv [ 1 ] ) < 1e-3f;
+
+				}
+
+			uv_edited = uv_edited && model_undo ( );
+			model_selection.clear ( );
+			model_selection.push ( 0 );
+
+			float uv_pin [ 2 ] = { model_mesh.vertices [ 0 ].uv [ 0 ], model_mesh.vertices [ 0 ].uv [ 1 ] };
+
+			uv_edited = uv_edited && model_uv_edit ( L"pin", uv_note ) && model_uv_pins.count ( ) == 1 && model_select_rule ( L"mesh", 0.0, false ) > 0 && model_move_uvs ( 0.3f, 0.2f, 0.5f, 30.0f, uv_note );
+			uv_edited = uv_edited && math::abs ( model_mesh.vertices [ 0 ].uv [ 0 ] - uv_pin [ 0 ] ) > 0.01f && model_unwrap ( 0, 0, 0.02f, uv_note ) && math::abs ( model_mesh.vertices [ 0 ].uv [ 0 ] - uv_pin [ 0 ] ) < 1e-3f && math::abs ( model_mesh.vertices [ 0 ].uv [ 1 ] - uv_pin [ 1 ] ) < 1e-3f;
+			uv_edited = uv_edited && model_uv_edit ( L"unpin", uv_note ) && model_uv_pins.empty ( ) && !model_uv_edit ( L"fold", uv_note );
+
+			while ( model_steps.at > uv_steps && model_undo ( ) ) { }
+
+			verify ( uv_edited, L"UV align lines up U, stitch gives vertices at one 3D point a shared UV, and a pinned vertex keeps its UV through a fresh unwrap, each as an undo step" );
 
 			auto heights = [ & ] ( float& low, float& high ) {
 
