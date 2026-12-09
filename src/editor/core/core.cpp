@@ -2,6 +2,7 @@
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/body/body.h"
 #include "editor/views/grid/grid.h"
+#include "editor/tools/mcp/mcp.h"
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
@@ -828,7 +829,7 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	if ( base::same_text ( word, L"modelview" ) ) {
+	if ( base::same_text ( word, L"modeloverlay" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
 		wchar_t name [ 32 ] = { };
@@ -2910,6 +2911,14 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_view_set ( L"grid", L"on", viewed );
 
 		verify ( gridded, L"the floor grid is sized to the model, drawn under it and turns off" );
+
+		bool unique = true;
+
+		for ( int32_t a = 0; a < model_mcp_count; a++ )
+			for ( int32_t b = a + 1; b < model_mcp_count; b++ )
+				unique = unique && !base::same_text ( model_mcp_tools [ a ].name, model_mcp_tools [ b ].name );
+
+		verify ( unique, L"every MCP tool has its own name" );
 
 	}
 

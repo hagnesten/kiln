@@ -27,7 +27,7 @@ Kiln writes a whole `.vmdl_c` itself, with no game archive and no template (`ass
 ## Window
 
 - **Outliner** (left): meshes with vertex counts, materials, body groups, LODs, the bone tree, attachments, hitbox sets and their hitboxes, physics parts, animations and sequences. Groups fold.
-- **Viewport** (middle): the model with its textures. Drag to orbit, Shift-drag to pan, scroll to zoom. Bones draw as lines and dots, the picked bone and attachment are highlighted, and the hitboxes of the picked set draw as boxes and capsules on their bones. A floor grid lies under the model's lowest point, with its step picked from the model's size (1, 2 or 5 times a power of ten), every fifth line heavier, and red and green lines along x and y. It is drawn before the mesh so the model always covers it. Buttons in the top left turn bones, hitboxes, physics and the grid on and off, as do `modelview <grid|bones|hitboxes|physics> [on|off|toggle]` and `model_view`.
+- **Viewport** (middle): the model with its textures. Drag to orbit, Shift-drag to pan, scroll to zoom. Bones draw as lines and dots, the picked bone and attachment are highlighted, and the hitboxes of the picked set draw as boxes and capsules on their bones. A floor grid lies under the model's lowest point, with its step picked from the model's size (1, 2 or 5 times a power of ten), every fifth line heavier, and red and green lines along x and y. It is drawn before the mesh so the model always covers it. Buttons in the top left turn bones, hitboxes, physics and the grid on and off, as do `modeloverlay <grid|bones|hitboxes|physics> [on|off|toggle]` and `model_overlay`.
 - **Inspector** (right): the picked item's fields. Click any number, text or flag to change it. Numbers take sums such as `8*2`. Bones show their columns from the skeleton arrays.
 - **History** (below the inspector): one step per edit. Click a step to go back to it, or use Ctrl+Z and Ctrl+Y.
 - **Save** (top bar, right): a folder field and a save button. The model is written as `.vmdl_c` under the folder at its game path, then read back and compared block by block.
@@ -610,7 +610,7 @@ Standalone Source 2 clips (`.vnmclip_c`, the animation-graph format) also play. 
 | `modelmaterial [set\|list\|clear] <match> r g b rough metal er eg eb` | Sets plain PBR values on matching materials. |
 | `scenecamera [op] <name> ex ey ez tx ty tz [field]` | Adds, moves, removes or lists scene cameras. |
 | `scenelight [op] <name> px py pz tx ty tz [power] [size] [r g b]` | Adds, moves, removes or lists scene lights. |
-| `modelview [grid\|bones\|hitboxes\|physics] [on\|off\|toggle]` | Turns a viewport overlay on or off, or lists them. |
+| `modeloverlay [grid\|bones\|hitboxes\|physics] [on\|off\|toggle]` | Turns a viewport overlay on or off, or lists them. |
 | `modelstarter <biped\|quadruped\|scene> [path]` | Starts a model and scene from a template that needs no game files. |
 | `sceneobject [op] <name> [path] x y z tx ty tz [scale]` | Adds, moves, removes or lists scene objects. |
 | `modelbody <spec> [mesh=] [call=] [only=1] [margin=]` | Builds a skinned body mesh from shapes on the skeleton and imports it into a draw call. |
