@@ -1,4 +1,5 @@
 #include "shell/finder/finder.h"
+#include "editor/tools/addons/addons.h"
 #include "shell/app/app.h"
 #include "shell/theme/theme.h"
 #include "shell/workspaces/workspaces.h"
@@ -7,6 +8,7 @@
 #include "base/files/files.h"
 #include "editor/core/core.h"
 #include "platform/keys/keys.h"
+#include "platform/files/files.h"
 #include "base/utf8/utf8.h"
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
@@ -237,6 +239,49 @@ void shell::app::build_finder ( ) {
 
 	}
 
+	models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
+
+	if ( editor && !editor->model_addons_loaded ) {
+
+		base::writer folder;
+		base::writer note;
+
+		if ( settings_file ( L"addons", folder ) ) {
+
+			platform::make_folder ( folder.text ( ) );
+			editor->model_addon_load ( folder.text ( ), note );
+
+		}
+
+	}
+
+	for ( int32_t a = 0; editor && a < editor->model_addons.count ( ); a++ ) {
+
+		const models::addon_entry& addon = editor->model_addons [ static_cast < size_t > ( a ) ];
+		finder_entry& made = finder.entries.emplace ( );
+		base::writer named;
+
+		named.add ( L"addon_" );
+
+		for ( const wchar_t* at = addon.name.get ( ); *at; at++ )
+			named.add ( *at == L' ' ? L'_' : *at );
+
+		made.index = models::addon_index_base + a;
+		made.name = base::text ( named.text ( ) );
+		made.title = base::text ( base::writer ( ).add ( L"Add-on: " ).add ( addon.name.get ( ) ).text ( ) );
+		made.about = base::text ( base::writer ( ).add ( addon.about.get ( ) ? addon.about.get ( ) : L"" ).add ( L" (an add-on from " ).add ( addon.path.get ( ) ).add ( L")" ).text ( ) );
+		finder_summary ( made.about.get ( ), made.summary );
+
+		for ( const models::addon_input& input : addon.inputs ) {
+
+			finder_input& field = made.inputs.emplace ( );
+
+			field.name = input.name;
+			field.about = base::text ( base::writer ( ).add ( input.about.get ( ) ? input.about.get ( ) : L"" ).add ( L", default " ).add ( input.fallback.get ( ) ).text ( ) );
+
+		}
+
+	}
 	finder.built = true;
 	load_finder_marks ( );
 
@@ -840,7 +885,10 @@ void shell::app::draw_finder ( ) {
 
 	base::writer name;
 
-	name.add ( L"Also an MCP tool: " ).add ( entry.name.get ( ) );
+	if ( entry.index >= models::addon_index_base )
+		name.add ( L"Also a console command: " ).add ( entry.name.get ( ) ).add ( L"; model_addons runs it over MCP" );
+	else
+		name.add ( L"Also an MCP tool: " ).add ( entry.name.get ( ) );
 	canvas.text ( name.text ( ), render::font::SMALL, math::vec2 ( body.x, y + 6.0f ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, body.w );
 	y += 22.0f;
 	y += canvas.paragraph ( entry.about.get ( ), render::font::SMALL, math::vec2 ( body.x, y ), body.w, ink ( plugin::tone::INK_SOFT ) ) + 14.0f;

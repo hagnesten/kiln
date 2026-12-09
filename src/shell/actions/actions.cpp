@@ -1,6 +1,7 @@
 #include "shell/actions/actions.h"
 #include "shell/app/app.h"
 #include "editor/core/core.h"
+#include "editor/tools/addons/addons.h"
 #include "base/strings/strings.h"
 
 void shell::split_action_args ( const wchar_t* args, base::list < base::text >& names, base::list < base::text >& values ) {
@@ -95,7 +96,18 @@ bool shell::app::call_tool ( int32_t entry, const plugin::mcp_argument* args, in
 
 	models::editor* editor = static_cast < models::editor* > ( tool );
 	int32_t before = editor->model_steps.at;
-	bool ok = tool->mcp_call ( finder.entries [ static_cast < size_t > ( entry ) ].index, args, count, buffer.data ( ), buffer.count ( ) );
+	int32_t target = finder.entries [ static_cast < size_t > ( entry ) ].index;
+	bool ok = false;
+
+	if ( target >= models::addon_index_base ) {
+
+		base::writer note;
+
+		ok = editor->model_addon_run ( target - models::addon_index_base, args, count, note );
+		base::copy_text ( note.text ( ), buffer.data ( ), buffer.count ( ) );
+
+	} else
+		ok = tool->mcp_call ( target, args, count, buffer.data ( ), buffer.count ( ) );
 
 	if ( ok )
 		adjust_record ( entry, before, args, count );
