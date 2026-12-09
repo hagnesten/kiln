@@ -2576,6 +2576,29 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 	verify ( studio_ok, studio_ok ? L"" : studio_why.text ( ) );
 
+	{
+
+		assets::body_shape slab;
+		float x_axis [ 3 ] = { 1.0f, 1.0f, 0.0f };
+		float y_axis [ 3 ] = { -1.0f, 1.0f, 0.0f };
+		float slab_low [ 3 ];
+		float slab_high [ 3 ];
+
+		slab.kind = assets::body_box;
+		slab.size [ 0 ] = 4.0f;
+		slab.size [ 1 ] = 2.0f;
+		slab.size [ 2 ] = 10.0f;
+
+		bool framed = assets::set_body_frame ( slab, x_axis, y_axis );
+
+		assets::body_shape_bounds ( slab, 0.0f, slab_low, slab_high );
+
+		float expected = 6.0f / math::sqrt ( 2.0f );
+
+		verify ( framed && math::abs ( slab_high [ 0 ] - expected ) < 1e-4f && math::abs ( slab_low [ 1 ] + expected ) < 1e-4f && math::abs ( slab_high [ 2 ] - 10.0f ) < 1e-4f, L"a turned body box is bounded by its own extents on each axis, not by its diagonal" );
+
+	}
+
 	base::writer body_why;
 	bool body_ok = body_self_test ( body_why );
 

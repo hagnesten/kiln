@@ -126,23 +126,25 @@ void assets::body_shape_bounds ( const body_shape& shape, float extra, float* lo
 
 	float reach = base::max ( shape.r0, shape.r1 );
 
-	if ( shape.kind == body_box || shape.kind == body_ellipsoid ) {
-
-		float length = math::sqrt ( shape.size [ 0 ] * shape.size [ 0 ] + shape.size [ 1 ] * shape.size [ 1 ] + shape.size [ 2 ] * shape.size [ 2 ] );
-
-		reach = shape.framed ? length : base::max ( shape.size [ 0 ], base::max ( shape.size [ 1 ], shape.size [ 2 ] ) );
-
-	}
-
 	if ( shape.kind == body_ring )
 		reach = shape.r0 + shape.r1 * base::max ( shape.size [ 2 ], 1.0f );
 
-	reach += extra;
+	float extents [ 3 ] = { reach, reach, reach };
+
+	if ( shape.kind == body_box || shape.kind == body_ellipsoid )
+		for ( int32_t j = 0; j < 3; j++ ) {
+
+			extents [ j ] = 0.0f;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				extents [ j ] += ( shape.framed ? math::abs ( shape.frame [ k * 3 + j ] ) : ( k == j ? 1.0f : 0.0f ) ) * shape.size [ k ];
+
+		}
 
 	for ( int32_t k = 0; k < 3; k++ ) {
 
-		low [ k ] = base::min ( shape.a [ k ], shape.kind == body_capsule ? shape.b [ k ] : shape.a [ k ] ) - reach;
-		high [ k ] = base::max ( shape.a [ k ], shape.kind == body_capsule ? shape.b [ k ] : shape.a [ k ] ) + reach;
+		low [ k ] = base::min ( shape.a [ k ], shape.kind == body_capsule ? shape.b [ k ] : shape.a [ k ] ) - extents [ k ] - extra;
+		high [ k ] = base::max ( shape.a [ k ], shape.kind == body_capsule ? shape.b [ k ] : shape.a [ k ] ) + extents [ k ] + extra;
 
 	}
 
@@ -763,17 +765,13 @@ bool assets::build_body_mesh ( const base::list < body_shape >& shapes, const ba
 
 		float shape_low [ 3 ];
 		float shape_high [ 3 ];
-		float reach = base::max ( base::max ( shape.r0, shape.r1 ), base::max ( shape.size [ 0 ], base::max ( shape.size [ 1 ], shape.size [ 2 ] ) ) );
-
-		if ( shape.kind == body_ring )
-			reach = shape.r0 + shape.r1 * base::max ( shape.size [ 2 ], 1.0f );
 
 		body_shape_bounds ( shape, options.blend + options.cell * 2.0f, shape_low, shape_high );
 
 		for ( int32_t k = 0; k < 3; k++ ) {
 
-			low [ k ] = base::min ( low [ k ], shape.framed ? shape_low [ k ] : base::min ( shape.a [ k ], shape.kind == body_capsule ? shape.b [ k ] : shape.a [ k ] ) - reach - options.blend - options.cell * 2.0f );
-			high [ k ] = base::max ( high [ k ], shape.framed ? shape_high [ k ] : base::max ( shape.a [ k ], shape.kind == body_capsule ? shape.b [ k ] : shape.a [ k ] ) + reach + options.blend + options.cell * 2.0f );
+			low [ k ] = base::min ( low [ k ], shape_low [ k ] );
+			high [ k ] = base::max ( high [ k ], shape_high [ k ] );
 
 		}
 
