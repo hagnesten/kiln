@@ -100,6 +100,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | 3D cursor | Alt+click in the viewport places the 3D cursor on the surface under the pointer, or on the ground. The Cursor pivot chip turns and scales vertices and scene items about it, new generated objects and empties appear at it, and the Object menu has Cursor to selection, Cursor to world origin and Selection to cursor. It is saved with the project; `model_cursor` and the `cursor` console command do the same. |
 | More edits | Poke (a centre vertex in each face), collapse (Alt+M, each connected group to its centre), dissolve (Ctrl+X, remove vertices and fill the hole), connect (J, a new edge across a quad), spin (sweep faces around the vertical axis; 360 degrees closes the ring), rip (V, tear along a line of vertices), slide (Shift+V, along the edges by a fraction) and mark sharp (a hard shading edge along a line). New vertices take blended UVs, and each edit is one undo step. |
 | Selection | Linked (Ctrl+L), more (Ctrl+=) and less (Ctrl+-), shortest path between two vertices, and similar (faces facing within an angle of a selected face). All of them treat vertices split at UV seams as one. |
+| Shader nodes | Pick a material in the outline and press Shader nodes (or Render > Shader nodes) to edit its node graph under the viewport. The path tracer runs it at every point it hits: coordinates (position, UV or normal), value, colour, checker, noise, wave, gradient, voronoi, ramp, mix, math and facing (rims) feed the output's colour, roughness, metallic and emission; an open output input keeps the material's own value. Marble, checker, rust and rim examples load from the side column. Saved with the project; `model_shader`. |
 | Compositor | Render > Compositor nodes opens a node editor under the viewport. Every render passes through its graph before it is saved, on the linear image: render, albedo and depth inputs; blur, glare, exposure, colour balance (lift, gamma, gain, saturation), vignette, invert, mix (mix, add, multiply, screen) and depth fog; and the output. Click a chip to add a node, drag from a right dot to a left dot to link, click a linked dot to unlink, drag titles to move and the grid to pan; the side column explains the picked node and sets its values. Saved with the project; `model_compositor`. |
 | Grease pencil | Add > Draw with the grease pencil turns drawing on: drag in the viewport to draw strokes on a sheet through the 3D cursor, facing you, with a layer, colour and thickness. Key to this frame makes a layer show its latest drawn frame, so drawing on several frames animates. Strokes draw over the viewport, render as thin tubes, turn into a mesh object with To mesh, and are saved with the project. `model_pencil`. |
 | Editing scene objects | A scene object's Edit mesh button opens its own mesh where it stands, with every model tool: select, gizmo, extrude, bevel, sculpt and the rest. A bar over the viewport says what is being edited; Done puts the mesh back (place, parent, modifiers, slots and weights stay) and reopens the model, Cancel drops the edits. Generated objects become plain meshes when edited. `model_edit_object`. |
@@ -129,6 +130,10 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 ![Grease pencil strokes drawn around and over the torus](docs/media/kiln-grease-pencil.png)
 
 ![The compositor: render through glare, vignette and depth fog into the output](docs/media/kiln-compositor.png)
+
+![Shader nodes opened from a picked material: wave into ramp into the output colour](docs/media/kiln-shader-nodes.png)
+
+![The marble, rust, checker and rim shader examples rendered on the torus](docs/media/kiln-shader-presets.png)
 
 ![Metaballs, a NURBS sheet, a tapered curve and text, with the Generated from panel](docs/media/kiln-generated-objects.png)
 
@@ -252,7 +257,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 120 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 121 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
