@@ -8,6 +8,10 @@ namespace assets {
 
 	void curve_samples ( const base::list < float >& points, bool closed, bool spline, int32_t resolution, base::list < float >& out );
 
+	void bezier_polyline ( const base::list < float >& knots, bool closed, int32_t resolution, base::list < float >& out );
+
+	void bezier_from_anchors ( const base::list < float >& anchors, bool closed, base::list < float >& out );
+
 	void bspline_point ( const base::list < float >& points, int32_t degree, float t, float* out );
 
 	bool curve_tube ( const base::list < float >& points, float radius, int32_t sides, int32_t resolution, bool closed, bool spline, float taper, mod_mesh& out );

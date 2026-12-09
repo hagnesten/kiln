@@ -49,6 +49,69 @@ void assets::bspline_point ( const base::list < float >& points, int32_t degree,
 
 }
 
+void assets::bezier_polyline ( const base::list < float >& knots, bool closed, int32_t resolution, base::list < float >& out ) {
+
+	out.clear ( );
+
+	int32_t count = base::min ( knots.count ( ) / 9, curve_point_limit );
+
+	if ( count < 2 )
+		return;
+
+	resolution = base::clamp ( resolution, 1, 64 );
+
+	int32_t segments = closed ? count : count - 1;
+
+	for ( int32_t s = 0; s < segments; s++ ) {
+
+		const float* a = knots.data ( ) + static_cast < size_t > ( s ) * 9;
+		const float* b = knots.data ( ) + static_cast < size_t > ( ( s + 1 ) % count ) * 9;
+		const float* p0 = a + 3;
+		const float* p1 = a + 6;
+		const float* p2 = b;
+		const float* p3 = b + 3;
+		bool last = !closed && s == segments - 1;
+
+		for ( int32_t r = 0; r < resolution + ( last ? 1 : 0 ); r++ ) {
+
+			float t = static_cast < float > ( r ) / static_cast < float > ( resolution );
+			float u = 1.0f - t;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				out.push ( u * u * u * p0 [ k ] + 3.0f * u * u * t * p1 [ k ] + 3.0f * u * t * t * p2 [ k ] + t * t * t * p3 [ k ] );
+
+		}
+
+	}
+
+}
+
+void assets::bezier_from_anchors ( const base::list < float >& anchors, bool closed, base::list < float >& out ) {
+
+	out.clear ( );
+
+	int32_t count = anchors.count ( ) / 3;
+
+	for ( int32_t i = 0; i < count; i++ ) {
+
+		int32_t before = closed ? ( i - 1 + count ) % count : base::max ( i - 1, 0 );
+		int32_t after = closed ? ( i + 1 ) % count : base::min ( i + 1, count - 1 );
+		const float* p = anchors.data ( ) + static_cast < size_t > ( i ) * 3;
+		const float* l = anchors.data ( ) + static_cast < size_t > ( before ) * 3;
+		const float* r = anchors.data ( ) + static_cast < size_t > ( after ) * 3;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out.push ( p [ k ] - ( r [ k ] - l [ k ] ) / 6.0f );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out.push ( p [ k ] );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out.push ( p [ k ] + ( r [ k ] - l [ k ] ) / 6.0f );
+
+	}
+
+}
 void assets::curve_samples ( const base::list < float >& points, bool closed, bool spline, int32_t resolution, base::list < float >& out ) {
 
 	out.clear ( );
