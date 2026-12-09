@@ -341,6 +341,7 @@
     <ClCompile Include="src\shell\kit\kit.cpp" />
     <ClCompile Include="src\shell\mcp\mcp.cpp" />
     <ClCompile Include="src\shell\menus\menus.cpp" />
+    <ClCompile Include="src\shell\shortcuts\shortcuts.cpp" />
     <ClCompile Include="src\shell\start\start.cpp" />
     <ClCompile Include="src\shell\theme\theme.cpp" />
     <ClCompile Include="src\shell\widgets\widgets.cpp" />
@@ -676,6 +677,7 @@
     <ClInclude Include="src\shell\kit\kit.h" />
     <ClInclude Include="src\shell\mcp\mcp.h" />
     <ClInclude Include="src\shell\menus\menus.h" />
+    <ClInclude Include="src\shell\shortcuts\shortcuts.h" />
     <ClInclude Include="src\shell\start\start.h" />
     <ClInclude Include="src\shell\style\icons\icons.h" />
     <ClInclude Include="src\shell\style\metrics\metrics.h" />

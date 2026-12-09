@@ -332,6 +332,7 @@ SOURCES = \
 	src/shell/kit/kit.cpp \
 	src/shell/mcp/mcp.cpp \
 	src/shell/menus/menus.cpp \
+	src/shell/shortcuts/shortcuts.cpp \
 	src/shell/start/start.cpp \
 	src/shell/theme/theme.cpp \
 	src/shell/widgets/widgets.cpp \
@@ -667,6 +668,7 @@ HEADERS = \
 	src/shell/kit/kit.h \
 	src/shell/mcp/mcp.h \
 	src/shell/menus/menus.h \
+	src/shell/shortcuts/shortcuts.h \
 	src/shell/start/start.h \
 	src/shell/style/icons/icons.h \
 	src/shell/style/metrics/metrics.h \

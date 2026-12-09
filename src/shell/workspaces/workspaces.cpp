@@ -18,14 +18,14 @@ const wchar_t* const shell::workspace_tips [ workspace_count ] = {
 };
 
 const wchar_t* const shell::workspace_hints [ workspace_count ] = {
-	L"Drag  orbit     Shift drag  pan     Wheel  zoom     Ctrl Z  undo     Ctrl K  find a command",
-	L"Click  select     Drag  box select     Shift  add to selection     Ctrl K  find a command",
-	L"Drag  stroke     Shift drag  invert     Wheel  zoom     Ctrl K  find a command",
-	L"Drag  paint weight     Shift drag  remove weight     Ctrl K  find a command",
-	L"Click a bone in the outline to show it     Drag  orbit     Ctrl K  find a command",
-	L"Space  play     Left Right  step a frame     Ctrl K  find a command",
-	L"Drag  orbit     Shift drag  pan     Ctrl K  find a command",
-	L"Save writes .vmdl_c into the folder and reloads it to compare     Ctrl K  find a command"
+	L"Drag  orbit     Shift drag  pan     Wheel  zoom     Ctrl Z  undo",
+	L"Click  select     Drag  box select     Shift  add to selection",
+	L"Drag  stroke     Shift drag  invert     Wheel  zoom",
+	L"Drag  paint weight     Shift drag  remove weight",
+	L"Click a bone in the outline to show it     Drag  orbit",
+	L"Space  play     Left Right  step a frame",
+	L"Drag  orbit     Shift drag  pan",
+	L"Save writes .vmdl_c into the folder and reloads it to compare"
 };
 
 int32_t shell::find_workspace ( const wchar_t* name ) {

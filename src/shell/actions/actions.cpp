@@ -56,6 +56,16 @@ void shell::app::reset_bindings ( ) {
 
 }
 
+void shell::app::ensure_bindings ( ) {
+
+	if ( bindings_ready )
+		return;
+
+	reset_bindings ( );
+	load_bindings ( );
+
+}
+
 int32_t shell::app::finder_entry_of ( const char* name ) {
 
 	if ( !finder.built )
@@ -208,8 +218,7 @@ void shell::app::run_action ( int32_t action ) {
 
 int32_t shell::app::action_for_key ( uint32_t code ) {
 
-	if ( !bindings_ready )
-		reset_bindings ( );
+	ensure_bindings ( );
 
 	for ( int32_t i = 0; i < key_action_count; i++ )
 		for ( int32_t k = 0; k < 2; k++ )
@@ -227,7 +236,7 @@ bool shell::app::keymap_key ( uint32_t code ) {
 	if ( action < 0 )
 		return false;
 
-	if ( focused_field && ( key_actions [ action ].tool || ( !key_control && !key_alt && !( code >= keys_function_first && code <= keys_function_last ) ) ) )
+	if ( ( shortcuts_open && key_actions [ action ].tool ) || ( focused_field && ( key_actions [ action ].tool || ( !key_control && !key_alt && !( code >= keys_function_first && code <= keys_function_last ) ) ) ) )
 		return false;
 
 	run_action ( action );
@@ -238,8 +247,7 @@ bool shell::app::keymap_key ( uint32_t code ) {
 
 void shell::app::action_shortcut ( int32_t action, base::writer& out ) {
 
-	if ( !bindings_ready )
-		reset_bindings ( );
+	ensure_bindings ( );
 
 	if ( action < 0 || action >= key_action_count )
 		return;

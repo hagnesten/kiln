@@ -538,7 +538,11 @@ void shell::app::draw_finder_button ( math::rect area ) {
 
 	if ( wide ) {
 
-		canvas.text ( L"Ctrl K", render::font::TINY, math::vec2 ( area.right ( ) - 10.0f, area.center ( ).y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
+		base::writer keys_text;
+		key_chord first = bindings_ready ? bindings [ base::max ( find_key_action ( L"finder" ), 0 ) ] [ 0 ] : key_actions [ 0 ].first;
+
+		chord_text ( first, keys_text );
+		canvas.text ( keys_text.text ( ), render::font::TINY, math::vec2 ( area.right ( ) - 10.0f, area.center ( ).y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
 		canvas.text ( L"Search commands", render::font::SMALL, math::vec2 ( area.x + 28.0f, area.center ( ).y ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, area.w - 76.0f );
 
 	}

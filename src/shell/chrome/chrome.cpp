@@ -227,7 +227,16 @@ void shell::app::draw_chrome ( ) {
 	canvas.fill ( bar, 0.0f, ink ( plugin::tone::SUNKEN ) );
 
 	float hint_x = bar.x + 12.0f;
-	const wchar_t* hint = workspace_hints [ base::clamp ( current_workspace, 0, workspace_count - 1 ) ];
+	base::writer hint_line;
+	base::writer finder_keys;
+
+	action_shortcut ( find_key_action ( L"finder" ), finder_keys );
+	hint_line.add ( workspace_hints [ base::clamp ( current_workspace, 0, workspace_count - 1 ) ] );
+
+	if ( finder_keys.size ( ) )
+		hint_line.add ( L"     " ).add ( finder_keys.text ( ) ).add ( L"  find a command" );
+
+	const wchar_t* hint = hint_line.text ( );
 
 	canvas.text ( hint, render::font::SMALL, math::vec2 ( hint_x, bar.center ( ).y ), ink ( plugin::tone::INK_FAINT ) );
 

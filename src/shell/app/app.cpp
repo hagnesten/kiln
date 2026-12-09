@@ -106,7 +106,9 @@ void shell::app::frame ( double seconds ) {
 
 		models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
 
-		if ( editor && !editor->model_open && !editor->model_browsing )
+		if ( shortcuts_open )
+			draw_shortcuts ( work_area );
+		else if ( editor && !editor->model_open && !editor->model_browsing )
 			draw_start ( work_area );
 		else if ( tool )
 			tool->draw ( work_area );
@@ -477,6 +479,17 @@ void shell::app::handle_keys ( ) {
 
 	for ( uint32_t code : keys ) {
 
+		if ( shortcut_capture_key ( code ) )
+			continue;
+
+		if ( shortcuts_open && !finder.open && menu_open < 0 && !focused_field && code == keys::ESCAPE ) {
+
+			shortcuts_open = false;
+
+			continue;
+
+		}
+
 		if ( menu_open >= 0 && code == keys::ESCAPE ) {
 
 			menu_open = -1;
@@ -518,6 +531,15 @@ bool shell::app::text_command ( const wchar_t* word, const wchar_t* rest ) {
 	if ( base::same_text ( word, L"finder" ) ) {
 
 		open_finder ( rest );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"shortcuts" ) ) {
+
+		shortcuts_open = !shortcuts_open;
+		pending = base::max ( pending, 3 );
 
 		return true;
 

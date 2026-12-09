@@ -6,6 +6,7 @@
 #include "shell/finder/finder.h"
 #include "shell/keymap/keymap.h"
 #include "shell/menus/menus.h"
+#include "shell/shortcuts/shortcuts.h"
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
@@ -3004,6 +3005,31 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 				mapped = mapped && shell::find_menu ( titles [ i ] ) >= 0;
 
 		}
+
+		shell::key_chord saved [ shell::key_action_count ] [ 2 ];
+		shell::key_chord loaded [ shell::key_action_count ] [ 2 ];
+		base::list < char > keys_narrow;
+
+		for ( int32_t a = 0; a < shell::key_action_count; a++ ) {
+
+			saved [ a ] [ 0 ] = shell::key_actions [ a ].first;
+			saved [ a ] [ 1 ] = shell::key_actions [ a ].second;
+
+		}
+
+		saved [ 3 ] [ 1 ].code = 'P';
+		saved [ 3 ] [ 1 ].alt = true;
+		saved [ 7 ] [ 0 ] = shell::key_chord ( );
+		shell::write_bindings ( saved, keys_narrow );
+
+		bool keys_kept = shell::read_bindings ( keys_narrow.data ( ), loaded );
+
+		for ( int32_t a = 0; keys_kept && a < shell::key_action_count; a++ )
+			for ( int32_t k = 0; k < 2; k++ )
+				keys_kept = keys_kept && loaded [ a ] [ k ].code == saved [ a ] [ k ].code && loaded [ a ] [ k ].control == saved [ a ] [ k ].control && loaded [ a ] [ k ].shift == saved [ a ] [ k ].shift && loaded [ a ] [ k ].alt == saved [ a ] [ k ].alt;
+
+		verify ( keys_kept, L"rebound shortcuts are written and read back exactly" );
+		verify ( base::same_text ( shell::action_menu ( shell::find_key_action ( L"bevel" ) ), L"Mesh" ), L"each action names the menu it lives in" );
 
 		base::writer mapped_text;
 

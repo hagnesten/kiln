@@ -146,6 +146,18 @@ namespace shell {
 
 		void draw_menu_drop ( );
 
+		void ensure_bindings ( );
+
+		bool shortcuts_file ( base::writer& out );
+
+		void load_bindings ( );
+
+		void save_bindings ( );
+
+		bool shortcut_capture_key ( uint32_t code );
+
+		void draw_shortcuts ( math::rect area );
+
 		void draw_tip ( );
 
 		void handle_keys ( );
@@ -371,6 +383,11 @@ namespace shell {
 		int32_t menu_open = -1;
 		math::rect menu_anchor;
 		math::rect menu_area;
+		plugin::field shortcuts_query;
+		int32_t shortcut_action = -1;
+		int32_t shortcut_slot = 0;
+		plugin::scroller shortcuts_scroll;
+		base::text shortcuts_note;
 
 	};
 

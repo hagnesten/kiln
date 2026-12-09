@@ -159,7 +159,7 @@ void shell::app::draw_menu_drop ( ) {
 	wchar_t items [ menu_item_room ] [ 64 ];
 	int32_t count = menu_items ( app_menus [ menu_open ].items, items );
 	const wchar_t* labels [ menu_item_room ] = { };
-	base::writer shortcuts [ menu_item_room ];
+	wchar_t shortcuts [ menu_item_room ] [ 32 ] = { };
 	const wchar_t* tips [ menu_item_room ] = { };
 	float width = 240.0f;
 	float height = 8.0f;
@@ -186,7 +186,11 @@ void shell::app::draw_menu_drop ( ) {
 			int32_t action = find_key_action ( items [ i ] );
 
 			labels [ i ] = action >= 0 ? key_actions [ action ].label : items [ i ];
-			action_shortcut ( action, shortcuts [ i ] );
+
+			base::writer keys_text;
+
+			action_shortcut ( action, keys_text );
+			base::copy_text ( keys_text.text ( ), shortcuts [ i ], 32 );
 
 			int32_t entry = action >= 0 && key_actions [ action ].tool ? finder_entry_of ( key_actions [ action ].tool ) : -1;
 
@@ -194,7 +198,7 @@ void shell::app::draw_menu_drop ( ) {
 
 		}
 
-		width = base::max ( width, math::ceil ( canvas.measure ( labels [ i ], render::font::UI ) + canvas.measure ( shortcuts [ i ].text ( ), render::font::SMALL ) ) + 64.0f );
+		width = base::max ( width, math::ceil ( canvas.measure ( labels [ i ], render::font::UI ) + canvas.measure ( shortcuts [ i ], render::font::SMALL ) ) + 64.0f );
 		height += menu_row;
 
 	}
@@ -243,7 +247,7 @@ void shell::app::draw_menu_drop ( ) {
 		}
 
 		canvas.text ( labels [ i ], render::font::UI, math::vec2 ( row.x + 10.0f, row.center ( ).y ), ink ( plugin::tone::INK ) );
-		canvas.text ( shortcuts [ i ].text ( ), render::font::SMALL, math::vec2 ( row.right ( ) - 10.0f, row.center ( ).y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
+		canvas.text ( shortcuts [ i ], render::font::SMALL, math::vec2 ( row.right ( ) - 10.0f, row.center ( ).y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
 
 		if ( tips [ i ] )
 			tip ( id, tips [ i ], row );
