@@ -90,7 +90,25 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"join_object", "model_scene_node", L"op=join;name=@picked;value=0 0", L"Join the picked object", { 'J', true, false, false }, { } },
 	{ L"look_through", "model_scene_node", L"op=look;name=@picked", L"Look through the picked camera", { keys::NUMPAD0, false, false, false }, { } },
 	{ L"hide_item", "model_scene_node", L"op=hide;name=@picked", L"Hide the picked item", { 'H', false, false, false }, { } },
-	{ L"scene_list", "model_scene_node", L"op=list", L"List the scene", { }, { } }
+	{ L"scene_list", "model_scene_node", L"op=list", L"List the scene", { }, { } },
+	{ L"sim_rigid", "model_simulate", L"op=set;name=@picked;kind=rigid", L"Rigid body: falls and tumbles", { }, { } },
+	{ L"sim_passive", "model_simulate", L"op=set;name=@picked;kind=passive", L"Passive obstacle", { }, { } },
+	{ L"sim_cloth", "model_simulate", L"op=set;name=@picked;kind=cloth", L"Cloth: drapes and folds", { }, { } },
+	{ L"sim_soft", "model_simulate", L"op=set;name=@picked;kind=soft", L"Soft body: squashes and springs back", { }, { } },
+	{ L"sim_particles", "model_simulate", L"op=set;name=@picked;kind=particles", L"Particles from the surface", { }, { } },
+	{ L"sim_hair", "model_simulate", L"op=set;name=@picked;kind=hair", L"Hair from the surface", { }, { } },
+	{ L"sim_fluid", "model_simulate", L"op=set;name=@picked;kind=fluid", L"Fluid filling the object", { }, { } },
+	{ L"sim_smoke", "model_simulate", L"op=set;name=@picked;kind=smoke", L"Smoke and fire from the object", { }, { } },
+	{ L"sim_none", "model_simulate", L"op=set;name=@picked;kind=none", L"Remove the simulation", { }, { } },
+	{ L"field_wind", "model_simulate", L"op=field;name=@picked;kind=wind", L"Wind field on the picked empty", { }, { } },
+	{ L"field_vortex", "model_simulate", L"op=field;name=@picked;kind=vortex", L"Vortex field on the picked empty", { }, { } },
+	{ L"field_attract", "model_simulate", L"op=field;name=@picked;kind=attract", L"Attract field on the picked empty", { }, { } },
+	{ L"field_turbulence", "model_simulate", L"op=field;name=@picked;kind=turbulence", L"Turbulence field on the picked empty", { }, { } },
+	{ L"sim_bake", "model_simulate", L"op=bake", L"Bake every simulation", { 'B', true, true, false }, { } },
+	{ L"sim_play", "model_simulate", L"op=play", L"Play the simulation", { 'P', true, true, false }, { } },
+	{ L"sim_stop", "model_simulate", L"op=stop", L"Stop the simulation", { }, { } },
+	{ L"sim_clear", "model_simulate", L"op=clear", L"Clear baked simulations", { }, { } },
+	{ L"sim_list", "model_simulate", L"op=list", L"List simulations", { }, { } }
 };
 
 int32_t shell::find_key_action ( const wchar_t* id ) {

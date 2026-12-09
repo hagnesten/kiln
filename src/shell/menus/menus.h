@@ -10,7 +10,7 @@ namespace shell {
 
 	constexpr float menu_gap = 9.0f;
 
-	constexpr int32_t menu_count = 16;
+	constexpr int32_t menu_count = 17;
 
 	constexpr int32_t menu_item_room = 40;
 

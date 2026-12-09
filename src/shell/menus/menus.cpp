@@ -22,17 +22,18 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"Render", L"render,turntable,-,scene_camera,scene_light,material" },
 	{ L"Ship", L"checks,@model_verify,-,save_vmdl,export_vpk,export_file,@model_export_gltf,@model_export_vmdl" },
 	{ L"Help", L"finder,shortcuts,tour" },
-	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list" }
+	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list" },
+	{ L"Simulate", L"sim_rigid,sim_passive,sim_cloth,sim_soft,sim_particles,sim_hair,sim_fluid,sim_smoke,sim_none,-,field_wind,field_vortex,field_attract,field_turbulence,-,sim_bake,sim_play,sim_stop,sim_clear,sim_list,@model_simulate" }
 };
 
 const wchar_t* const shell::workspace_menus [ 8 ] = {
-	L"File,Edit,View,Add,Object,Render,Help",
+	L"File,Edit,View,Add,Object,Simulate,Render,Help",
 	L"File,Edit,View,Add,Object,Select,Mesh,UV,Help",
 	L"File,Edit,View,Sculpt,Help",
 	L"File,Edit,View,Weights,Help",
 	L"File,Edit,View,Rig,Help",
 	L"File,Edit,View,Animation,Help",
-	L"File,Edit,View,Physics,Help",
+	L"File,Edit,View,Physics,Simulate,Help",
 	L"File,Edit,View,Ship,Render,Help"
 };
 
