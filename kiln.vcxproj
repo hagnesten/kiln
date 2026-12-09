@@ -331,6 +331,7 @@
     <ClCompile Include="src\editor\tools\transform\transform.cpp" />
     <ClCompile Include="src\editor\tools\turntable\turntable.cpp" />
     <ClCompile Include="src\editor\tools\uv\uv.cpp" />
+    <ClCompile Include="src\editor\tools\uv_edit\uv_edit.cpp" />
     <ClCompile Include="src\editor\tools\vmdl_out\vmdl_out.cpp" />
     <ClCompile Include="src\editor\tools\vpk_out\vpk_out.cpp" />
     <ClCompile Include="src\editor\tools\weights\weights.cpp" />
@@ -754,6 +755,7 @@
     <ClInclude Include="src\editor\tools\transform\transform.h" />
     <ClInclude Include="src\editor\tools\turntable\turntable.h" />
     <ClInclude Include="src\editor\tools\uv\uv.h" />
+    <ClInclude Include="src\editor\tools\uv_edit\uv_edit.h" />
     <ClInclude Include="src\editor\tools\vmdl_out\vmdl_out.h" />
     <ClInclude Include="src\editor\tools\vpk_out\vpk_out.h" />
     <ClInclude Include="src\editor\tools\weights\weights.h" />

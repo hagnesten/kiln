@@ -322,6 +322,7 @@ SOURCES = \
 	src/editor/tools/transform/transform.cpp \
 	src/editor/tools/turntable/turntable.cpp \
 	src/editor/tools/uv/uv.cpp \
+	src/editor/tools/uv_edit/uv_edit.cpp \
 	src/editor/tools/vmdl_out/vmdl_out.cpp \
 	src/editor/tools/vpk_out/vpk_out.cpp \
 	src/editor/tools/weights/weights.cpp \
@@ -745,6 +746,7 @@ HEADERS = \
 	src/editor/tools/transform/transform.h \
 	src/editor/tools/turntable/turntable.h \
 	src/editor/tools/uv/uv.h \
+	src/editor/tools/uv_edit/uv_edit.h \
 	src/editor/tools/vmdl_out/vmdl_out.h \
 	src/editor/tools/vpk_out/vpk_out.h \
 	src/editor/tools/weights/weights.h \

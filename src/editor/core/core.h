@@ -575,6 +575,14 @@ namespace models {
 
 		void draw_model_uvs ( math::rect area );
 
+		base::list < int32_t > model_uv_pins;
+
+		base::list < float > model_uv_pinned;
+
+		bool model_uv_edit ( const wchar_t* op, base::writer& note );
+
+		bool model_uv_keep_pins ( int32_t mesh, base::writer& note );
+
 		bool model_clip_events ( const wchar_t* op, int32_t index, const wchar_t* id, float start, float duration, base::writer& note );
 
 		bool model_open_graph ( const wchar_t* path );
