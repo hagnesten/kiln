@@ -396,6 +396,9 @@ bool models::editor::model_generate ( const wchar_t* op, const wchar_t* name, co
 		made.path = base::text ( L"generated" );
 		made.generator.kind = static_cast < generator_kind > ( found );
 
+		for ( int32_t k = 0; k < 3; k++ )
+			made.position [ k ] = model_cursor_point [ k ];
+
 		for ( int32_t k = 0; k < generator_value_count; k++ )
 			made.generator.values [ k ] = generator_infos [ found ].defaults [ k ];
 

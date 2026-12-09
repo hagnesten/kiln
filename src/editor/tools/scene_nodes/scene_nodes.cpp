@@ -356,8 +356,8 @@ bool models::editor::model_scene_node ( const wchar_t* op, const wchar_t* name, 
 
 		made.name = base::text ( name );
 
-		for ( int32_t k = 0; k < 3 && k < given; k++ )
-			made.position [ k ] = static_cast < float > ( numbers [ k ] );
+		for ( int32_t k = 0; k < 3; k++ )
+			made.position [ k ] = k < given ? static_cast < float > ( numbers [ k ] ) : model_cursor_point [ k ];
 
 		model_scene_revision++;
 		note.add ( L"Empty " ).add ( name ).add ( L" added" );

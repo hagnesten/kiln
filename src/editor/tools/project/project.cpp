@@ -176,6 +176,7 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 	project_number ( out, root, L"kiln_project", project_version );
 	project_text ( out, root, L"game_path", owner.model.path.get ( ) );
 	project_bytes ( out, root, L"model", model_bytes );
+	project_vector ( out, root, L"cursor", owner.model_cursor_point, 3 );
 
 	int32_t canvases = project_add ( out, root, assets::kv3_kind::ARRAY, L"canvases" );
 
@@ -461,6 +462,8 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 	model_empties.clear ( );
 	model_scene_pick = scene_ref ( );
 	model_scene_revision++;
+	model_cursor_point [ 0 ] = model_cursor_point [ 1 ] = model_cursor_point [ 2 ] = 0.0f;
+	read_project_vector ( tree, tree.root, L"cursor", model_cursor_point, 3 );
 
 	int32_t canvases = assets::tree_child ( tree, tree.root, L"canvases" );
 
