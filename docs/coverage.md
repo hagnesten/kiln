@@ -56,7 +56,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Brush painting in 3D and 2D | Done | UV menu, `model_paint_brush`; Paint flat in the UV pane |
 | Stencils | Done | Stencil brush mode, Stencil image in the paint panel |
 | Clone and smear | Done | Brush modes |
-| Paint layers | Partial: flattened when the project is saved; layer edits are not undo steps | Layers list in the paint panel, UV menu, `model_paint_layers` |
+| Paint layers | Done | Layers list in the paint panel, UV menu, `model_paint_layers` |
 | Vertex colours | Missing | The viewport's vertex format has no colour yet |
 | UV seams, pin, stitch, align, smart and box projections | Done | UV menu and pane, `model_uv`, `model_uv_edit` |
 | Baking | Done | `model_bake` |
@@ -128,4 +128,4 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 |---|---|---|
 | Embedded scripting console | Done | Shift+F4, `model_script` |
 | Add-on system | Done | Help menu, `model_addons`; [add-ons](addons/README.md) |
-| Full undo history | Partial: new paint canvases, stencil strokes, sequencer edits and simulation bakes are not steps | Ctrl+Z, History panel, `model_scene_history` |
+| Full undo history | Partial: simulation bakes are not steps (their settings are) | Ctrl+Z, History panel, `model_scene_history` |
