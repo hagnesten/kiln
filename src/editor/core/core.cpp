@@ -979,6 +979,40 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"library" ) ) {
+
+		wchar_t op [ 32 ] = { };
+		const wchar_t* at = rest ? rest : L"";
+		int32_t n = 0;
+		base::list < base::text > keys;
+		base::list < base::text > found;
+		base::writer note;
+
+		while ( *at == L' ' )
+			at++;
+
+		while ( *at && *at != L' ' && n < 31 )
+			op [ n++ ] = *at++;
+
+		shell::console_split_args ( at, keys, found );
+
+		auto field = [ & ] ( const wchar_t* key ) -> const wchar_t* {
+
+			for ( int32_t k = 0; k < keys.count ( ); k++ )
+				if ( base::same_text ( keys [ static_cast < size_t > ( k ) ].get ( ), key ) )
+					return found [ static_cast < size_t > ( k ) ].get ( );
+
+			return nullptr;
+
+		};
+
+		model_library ( op, field ( L"path" ), field ( L"names" ), note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"sceneanimate" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -3179,6 +3213,36 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			round_trip = first_bytes [ static_cast < size_t > ( i ) ] == second_bytes [ static_cast < size_t > ( i ) ];
 
 		verify ( round_trip, L"a .kiln project with a painted canvas, a PBR material, cameras, a light, a placed object and a generated one saves, opens and saves again to the same bytes" );
+
+		base::writer library_note;
+		bool listed = round_trip && model_library ( L"list", project_a.text ( ), nullptr, library_note ) && base::contains_folded ( library_note.text ( ), L"copy" ) && base::contains_folded ( library_note.text ( ), L"goo (metaball)" );
+		bool appended = listed && model_library ( L"append", project_a.text ( ), L"copy", library_note ) && scene_find ( L"copy_2" ).kind == scene_kind::OBJECT && model_objects [ static_cast < size_t > ( scene_find ( L"copy_2" ).index ) ].triangles.count ( ) == model_objects [ 0 ].triangles.count ( ) && model_objects [ static_cast < size_t > ( scene_find ( L"copy_2" ).index ) ].library.empty ( );
+		bool linked = appended && model_library ( L"link", project_a.text ( ), L"goo", library_note ) && scene_find ( L"goo_2" ).kind == scene_kind::OBJECT;
+
+		if ( linked ) {
+
+			scene_object& link = model_objects [ static_cast < size_t > ( scene_find ( L"goo_2" ).index ) ];
+
+			link.position [ 0 ] = 25.0f;
+			linked = !link.library.empty ( ) && link.generator.kind == generator_kind::METABALL && link.generator.points.count ( ) == 8;
+
+		}
+
+		linked = linked && model_project_save ( project_b.text ( ), library_note ) && model_project_open ( project_b.text ( ), library_note ) && scene_find ( L"goo_2" ).kind == scene_kind::OBJECT;
+
+		if ( linked ) {
+
+			const scene_object& link = model_objects [ static_cast < size_t > ( scene_find ( L"goo_2" ).index ) ];
+
+			linked = !link.library.empty ( ) && link.generator.kind == generator_kind::METABALL && math::abs ( link.generator.values [ 1 ] - 0.6f ) < 1e-4f && math::abs ( link.position [ 0 ] - 25.0f ) < 1e-4f && !scene_mesh ( scene_find ( L"goo_2" ).index ).triangles.empty ( );
+
+		}
+
+		linked = linked && model_library ( L"reload", nullptr, nullptr, library_note ) && model_library ( L"local", nullptr, L"goo_2", library_note ) && model_objects [ static_cast < size_t > ( scene_find ( L"goo_2" ).index ) ].library.empty ( ) && model_objects [ static_cast < size_t > ( scene_find ( L"goo_2" ).index ) ].generator.kind == generator_kind::METABALL;
+		model_scene_node ( L"remove", L"copy_2", nullptr, library_note );
+		model_scene_node ( L"remove", L"goo_2", nullptr, library_note );
+
+		verify ( listed && appended && linked, L"another project lists its items, appends an object under a free name, links an object that keeps following the file through save and open, reloads it and makes it local" );
 
 		studio_request request;
 		render::trace_camera start;
