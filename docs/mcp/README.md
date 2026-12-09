@@ -163,4 +163,5 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_scene_history` | The joint undo history of scene changes and model edits. `op` = `list`, `undo`, `redo` or `clear`; `model_undo` and `model_redo` step through both. |
 | `model_uv_edit` | UV tools on the selected vertices. `op` = `align_u`, `align_v`, `stitch`, `pin`, `unpin` or `pins`; pinned charts keep their place through the next unwrap. |
 | `model_addons` | Add-ons from `.addon` files. `op` = `list`, `folder` (`folder`), `reload`, `run` (`name`, `values` as key=value inputs), `enable` or `disable`. |
+| `model_geometry_nodes` | Geometry nodes that build a scene object's mesh before its modifiers. `name` picks the object; `op` = `kinds`, `list`, `show`, `hide`, `toggle`, `add`, `set`, `move`, `link`, `unlink`, `remove`, `preset` (`kind` = scatter, rocky or beads), `reset`, `apply` or `clear`. |
 | `model_transform_selection` | Moves, turns (degrees about x, y, z) and scales the selection about its center as one undo step, with an optional proportional falloff radius and a grid snap for the move. |
