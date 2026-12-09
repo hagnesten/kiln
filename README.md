@@ -31,6 +31,14 @@ Under the title bar, each workspace has its own menus (Model has File, Edit, Vie
 
 F1, or Help > Keyboard shortcuts, opens the shortcuts tab: every action with its menu and up to two shortcuts, searchable by name, menu or key. Click a shortcut and press new keys to rebind it. Backspace removes it, and a shortcut taken from another action is cleared there. Rebound keys are saved in `%APPDATA%\Kiln\keys.txt`.
 
+After an operation that changes the model, such as Inset (I) or Bevel (Ctrl+B), the Adjust panel in the bottom left shows its settings. Change one and press Apply: the operation is undone and done again with the new values. The status bar says what you can do next: on the start page, how to begin; in Model with nothing picked, how to pick; with a selection, the keys for move, rotate, scale, extrude and delete, always with the keys as currently bound.
+
+The first time Kiln starts, a nine-step tour runs along the bottom of the window. It covers looking around, picking, workspaces, menus, the finder, editing, sculpting, rendering and saving. Skip ends it, and Help > Take the tour shows it again. Pinned and recent finder commands are kept in `%APPDATA%\Kiln\finder.txt`.
+
+![The Adjust panel after an inset](docs/media/kiln-adjust.png)
+
+![The tour](docs/media/kiln-tour.png)
+
 ![The Mesh menu with shortcuts](docs/media/kiln-menus.png)
 
 ![The keyboard shortcuts tab](docs/media/kiln-shortcuts.png)
