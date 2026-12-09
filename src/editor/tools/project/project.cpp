@@ -1,5 +1,6 @@
 #include "editor/tools/project/project.h"
 #include "editor/tools/project_items/project_items.h"
+#include "editor/tools/bone_constraints/bone_constraints.h"
 #include "editor/tools/paint/paint.h"
 #include "editor/tools/game_clips/game_clips.h"
 #include "editor/shared/disk/disk.h"
@@ -276,6 +277,27 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	}
 
+	if ( !owner.model_bone_constraints.empty ( ) ) {
+
+		int32_t constraints = project_add ( out, root, assets::kv3_kind::ARRAY, L"bone_constraints" );
+
+		for ( const bone_constraint& item : owner.model_bone_constraints ) {
+
+			int32_t entry = project_add ( out, constraints, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, entry, L"bone", item.bone.get ( ) );
+			project_text ( out, entry, L"kind", bone_constraint_names [ static_cast < int32_t > ( item.kind ) ] );
+			project_text ( out, entry, L"target", item.target.get ( ) ? item.target.get ( ) : L"" );
+			project_text ( out, entry, L"pole", item.pole.get ( ) ? item.pole.get ( ) : L"" );
+			project_number ( out, entry, L"influence", item.influence );
+			project_number ( out, entry, L"enabled", item.enabled ? 1.0 : 0.0 );
+			project_vector ( out, entry, L"values", item.values, 6 );
+			project_vector ( out, entry, L"offset", item.offset, 16 );
+
+		}
+
+	}
+
 	if ( !owner.model_poses.empty ( ) ) {
 
 		int32_t poses = project_add ( out, root, assets::kv3_kind::ARRAY, L"poses" );
@@ -543,6 +565,32 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 		read_project_empty ( tree, project_list_item ( tree, L"empties", e ), model_empties.emplace ( ) );
 
 	resolve_linked ( note );
+	model_bone_constraints.clear ( );
+	model_constrained = false;
+	model_constraint_revision++;
+
+	for ( int32_t c = 0; c < project_list_count ( tree, L"bone_constraints" ); c++ ) {
+
+		int32_t item = project_list_item ( tree, L"bone_constraints", c );
+		int32_t kind = find_bone_constraint_kind ( assets::tree_string ( tree, item, L"kind" ) );
+
+		if ( kind < 0 )
+			continue;
+
+		bone_constraint& made = model_bone_constraints.emplace ( );
+		const wchar_t* texts [ 3 ] = { assets::tree_string ( tree, item, L"bone" ), assets::tree_string ( tree, item, L"target" ), assets::tree_string ( tree, item, L"pole" ) };
+
+		made.kind = static_cast < bone_constraint_kind > ( kind );
+		made.bone = base::text ( texts [ 0 ] ? texts [ 0 ] : L"" );
+		made.target = base::text ( texts [ 1 ] ? texts [ 1 ] : L"" );
+		made.pole = base::text ( texts [ 2 ] ? texts [ 2 ] : L"" );
+		made.influence = static_cast < float > ( assets::tree_number ( tree, item, L"influence", 1.0 ) );
+		made.enabled = assets::tree_number ( tree, item, L"enabled", 1.0 ) != 0.0;
+		read_project_vector ( tree, item, L"values", made.values, 6 );
+		read_project_vector ( tree, item, L"offset", made.offset, 16 );
+
+	}
+
 	model_poses.clear ( );
 
 	for ( int32_t p = 0; p < project_list_count ( tree, L"poses" ); p++ ) {

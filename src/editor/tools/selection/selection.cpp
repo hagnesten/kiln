@@ -381,7 +381,7 @@ int32_t models::editor::model_select_box ( math::rect box, math::rect view, bool
 
 	model_selection.clear ( );
 
-	bool posed = ( model_animating ( ) || model_ik_active ) && model_skinned.count ( ) >= model_mesh.vertices.count ( ) * stage::mesh_vertex_floats;
+	bool posed = ( model_animating ( ) || model_ik_active || model_constrained ) && model_skinned.count ( ) >= model_mesh.vertices.count ( ) * stage::mesh_vertex_floats;
 
 	for ( int32_t v = 0; v < model_mesh.vertices.count ( ); v++ ) {
 

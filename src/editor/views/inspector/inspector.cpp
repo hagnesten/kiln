@@ -163,6 +163,7 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 	if ( picked.kind == assets::outline_kind::BONE ) {
 
 		y = draw_bone_tools ( y, left, right );
+		y = draw_bone_constraints ( y, left, right );
 		y = draw_pose_library ( y, left, right );
 
 	}

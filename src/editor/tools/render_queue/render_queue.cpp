@@ -122,7 +122,7 @@ void models::editor::render_task_prepare ( render_task& task ) {
 		assets::skin_vertices ( model_display, task.world, task.posed );
 		source = &task.posed;
 
-	} else if ( ( model_animating ( ) || model_ik_active ) && model_skinned.count ( ) == model_display.vertices.count ( ) * stage::mesh_vertex_floats )
+	} else if ( ( model_animating ( ) || model_ik_active || model_constrained ) && model_skinned.count ( ) == model_display.vertices.count ( ) * stage::mesh_vertex_floats )
 		source = &model_skinned;
 
 	if ( f == 0 )
