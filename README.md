@@ -14,12 +14,14 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Model | Selection, mesh edits, subdivision, voxel remesh and decimation, in clay shading |
 | Sculpt | Eleven brushes with mirror, stroke spacing and front-face masking |
 | Weights | Painting skin weights on the picked bone |
-| Rig | Bones, attachments and hitboxes in the viewport |
+| Rig | Bones, attachments and hitboxes in the viewport, and a pose library: pick a bone, name the current pose and save it, then apply any saved pose, mixed with the current one by a blend amount, or go back to rest. Poses match bones by name and are saved with the project (`model_pose_library`, `poselibrary` in the console). |
 | Animate | Clips, the animation graph, curves, keys and onion skins |
 | Physics | Collision hulls, spheres, capsules, triangle meshes and ragdoll joints |
 | Ship | Model checks, then `.vmdl_c`, VPK, ModelDoc `.vmdl` or glTF output |
 
 ![Sculpt workspace with the brush panel](docs/media/kiln-sculpt.png)
+
+![The pose library under a picked bone, with three saved poses](docs/media/kiln-pose-library.png)
 
 ## Finding commands
 
@@ -234,7 +236,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 114 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 115 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
