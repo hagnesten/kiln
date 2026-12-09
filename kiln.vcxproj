@@ -62,6 +62,7 @@
     <ClCompile Include="src\assets\gltf_read\gltf_read.cpp" />
     <ClCompile Include="src\assets\graph_nodes\graph_nodes.cpp" />
     <ClCompile Include="src\assets\grid_fill\grid_fill.cpp" />
+    <ClCompile Include="src\assets\hdr\hdr.cpp" />
     <ClCompile Include="src\assets\heat_weights\heat_weights.cpp" />
     <ClCompile Include="src\assets\hull_split\hull_split.cpp" />
     <ClCompile Include="src\assets\hull_write\hull_write.cpp" />
@@ -273,6 +274,7 @@
     <ClCompile Include="src\editor\tools\edge_weights\edge_weights.cpp" />
     <ClCompile Include="src\editor\tools\edits\edits.cpp" />
     <ClCompile Include="src\editor\tools\effects\effects.cpp" />
+    <ClCompile Include="src\editor\tools\environment\environment.cpp" />
     <ClCompile Include="src\editor\tools\fork\fork.cpp" />
     <ClCompile Include="src\editor\tools\game_clips\game_clips.cpp" />
     <ClCompile Include="src\editor\tools\generators\generators.cpp" />
@@ -484,6 +486,7 @@
     <ClInclude Include="src\assets\gltf_read\gltf_read.h" />
     <ClInclude Include="src\assets\graph_nodes\graph_nodes.h" />
     <ClInclude Include="src\assets\grid_fill\grid_fill.h" />
+    <ClInclude Include="src\assets\hdr\hdr.h" />
     <ClInclude Include="src\assets\heat_weights\heat_weights.h" />
     <ClInclude Include="src\assets\hull_split\hull_split.h" />
     <ClInclude Include="src\assets\hull_write\hull_write.h" />
@@ -708,6 +711,7 @@
     <ClInclude Include="src\editor\tools\edge_weights\edge_weights.h" />
     <ClInclude Include="src\editor\tools\edits\edits.h" />
     <ClInclude Include="src\editor\tools\effects\effects.h" />
+    <ClInclude Include="src\editor\tools\environment\environment.h" />
     <ClInclude Include="src\editor\tools\fork\fork.h" />
     <ClInclude Include="src\editor\tools\game_clips\game_clips.h" />
     <ClInclude Include="src\editor\tools\generators\generators.h" />

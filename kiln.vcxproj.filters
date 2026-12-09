@@ -2,1387 +2,1393 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="assets">
-      <UniqueIdentifier>{4EBB1FCB-79AC-4A68-9622-BBE9F82D1F71}</UniqueIdentifier>
+      <UniqueIdentifier>{C81AAFA4-A9E6-4678-B8A8-EC91651EC971}</UniqueIdentifier>
     </Filter>
     <Filter Include="src">
-      <UniqueIdentifier>{B28A5F70-8AD0-4864-8069-5F9836D2684E}</UniqueIdentifier>
+      <UniqueIdentifier>{050D6ED9-731D-43E5-BED9-B1CD34F97129}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets">
-      <UniqueIdentifier>{AD35D3A6-E3C4-4883-BA53-BFAA1F970A1B}</UniqueIdentifier>
+      <UniqueIdentifier>{4F2B2043-324C-4394-98BB-8AA531E09453}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\anim">
-      <UniqueIdentifier>{7B7E1999-A86D-47F5-ADC8-BC1F0742B9AD}</UniqueIdentifier>
+      <UniqueIdentifier>{3602EC1F-0462-45D7-AC6C-421D2CD19C86}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\anim_curve">
-      <UniqueIdentifier>{51190CF8-3E4C-407E-B137-A5BE5959222C}</UniqueIdentifier>
+      <UniqueIdentifier>{266551E5-088C-43D3-8590-18994D0039E6}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\anim_import">
-      <UniqueIdentifier>{7B1BA533-719C-4EEC-AD08-A8DEAD027D3A}</UniqueIdentifier>
+      <UniqueIdentifier>{73F4AB5B-2B16-4836-8AEE-13A74D420DDA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\audio">
-      <UniqueIdentifier>{0A9413F1-3E6D-41B2-BC94-EDE8A237E379}</UniqueIdentifier>
+      <UniqueIdentifier>{B273C96C-67C3-4A56-93BF-0A50497C7A5B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\audio\mp3">
-      <UniqueIdentifier>{0E8ABD84-ADC1-4DAB-A64C-001B77945BA0}</UniqueIdentifier>
+      <UniqueIdentifier>{B4DF58F6-36F2-4754-95A1-64B549ABDA63}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\audio\spec">
-      <UniqueIdentifier>{DCC01037-86B2-4BC1-9193-16BEBD14E7E0}</UniqueIdentifier>
+      <UniqueIdentifier>{CE073A65-6724-4B09-A732-6D8A299C7467}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\audio\vsnd">
-      <UniqueIdentifier>{B3FE712B-E742-4AE6-9B82-C7E0F7FFB3B0}</UniqueIdentifier>
+      <UniqueIdentifier>{CCC522AE-CF7D-4CFF-9433-00C0585483B5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\audio\wave">
-      <UniqueIdentifier>{3579F26E-78AD-4A7B-921B-838500FA9CD4}</UniqueIdentifier>
+      <UniqueIdentifier>{D34CE6DE-587D-48F1-8FB6-57D1C3438BB4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\bc6h">
-      <UniqueIdentifier>{6C502A19-9129-4F05-AA9D-81CC274F1944}</UniqueIdentifier>
+      <UniqueIdentifier>{55972913-8750-4441-90D4-66EE2B77304A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\bc7_encode">
-      <UniqueIdentifier>{EFA8AC2A-29DD-4A02-909D-25A196BC3A3A}</UniqueIdentifier>
+      <UniqueIdentifier>{10D4A525-2B2F-4B73-A48A-9DB55FDA7222}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\bcn">
-      <UniqueIdentifier>{3F5EACDC-A838-4725-935B-3A32E9101EA3}</UniqueIdentifier>
+      <UniqueIdentifier>{B97F69A8-AB7A-4D83-8F8B-6CE1D082E930}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\body_mesh">
-      <UniqueIdentifier>{90E64563-F654-4A4D-A2A9-B19BA7C7E1AA}</UniqueIdentifier>
+      <UniqueIdentifier>{A375A6DA-D310-4AB7-A384-8B8C9CAD73B2}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\collada_io">
-      <UniqueIdentifier>{759232F8-847F-41C1-B31E-746DD8C98FEC}</UniqueIdentifier>
+      <UniqueIdentifier>{62F2EDFE-128C-4919-9B8F-E64A292A5176}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\compositor">
-      <UniqueIdentifier>{656625EE-0A1C-4977-8345-FCF1F230CEC2}</UniqueIdentifier>
+      <UniqueIdentifier>{73CA85A2-CAF2-4AD5-8CF5-E5B0DB065893}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\decimate">
-      <UniqueIdentifier>{F21103C9-60A2-46B7-BCB5-38969A638129}</UniqueIdentifier>
+      <UniqueIdentifier>{666E6392-3140-4B93-8610-E3523F8E2E17}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\decode">
-      <UniqueIdentifier>{DB647214-902B-4448-ACB7-2687AEE4E343}</UniqueIdentifier>
+      <UniqueIdentifier>{63519E81-C823-40CD-A43B-CC7EFF3705C3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\dmx">
-      <UniqueIdentifier>{23587A8D-2E01-4B88-9347-F3ED743302EC}</UniqueIdentifier>
+      <UniqueIdentifier>{47324D46-F07B-4C7C-9DD1-DEDE11DB195B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\dmx_anim">
-      <UniqueIdentifier>{C0EDBCB0-C63F-45BD-A0E8-017B315CB6B2}</UniqueIdentifier>
+      <UniqueIdentifier>{0991681F-C00F-4A58-878D-90205B8418CD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\dmx_model">
-      <UniqueIdentifier>{B79A0B5F-EFE6-4EB3-A067-DAD7D7FC8050}</UniqueIdentifier>
+      <UniqueIdentifier>{11987AD7-6D8D-40D9-A647-D3278B3AC5A4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\dxt_encode">
-      <UniqueIdentifier>{8C6D244B-3129-40F9-B8C3-12E84A065FF7}</UniqueIdentifier>
+      <UniqueIdentifier>{135921C5-A000-44B9-B15C-D3761A25A5EA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\edge_marks">
-      <UniqueIdentifier>{48F3067D-D87E-40D8-9A70-357E030ACD76}</UniqueIdentifier>
+      <UniqueIdentifier>{76E0324E-A5CD-4A90-9AE6-715807A0FCE9}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\editable_doc">
-      <UniqueIdentifier>{A5957BE6-4EC2-4E8D-A570-C7674F69646E}</UniqueIdentifier>
+      <UniqueIdentifier>{16136EBF-2657-43BF-9347-14472BF95D8D}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\etc">
-      <UniqueIdentifier>{36549591-78F9-490F-B322-30E15036D782}</UniqueIdentifier>
+      <UniqueIdentifier>{A1BD141D-7A89-42FA-A185-122FAC197C1B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\expression">
-      <UniqueIdentifier>{FC41147D-5E66-4D99-8794-7D75D3CB8429}</UniqueIdentifier>
+      <UniqueIdentifier>{E81A9628-79AC-49C5-8399-7828BF666570}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\exr">
-      <UniqueIdentifier>{B166C7F1-0F04-4632-8A8B-D251311170D1}</UniqueIdentifier>
+      <UniqueIdentifier>{5213356D-E821-41B5-BA74-351DAF551032}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\face_slots">
-      <UniqueIdentifier>{0302AD2E-1740-4F19-B122-90E3B416FAE8}</UniqueIdentifier>
+      <UniqueIdentifier>{125B646C-5747-4EF6-9E90-992D14791ECB}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\fbx_io">
-      <UniqueIdentifier>{1266B465-D66C-4073-8788-1C10CFD2422D}</UniqueIdentifier>
+      <UniqueIdentifier>{A79C40D6-7D21-40F3-B8C6-92F1148DB36A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\generators">
-      <UniqueIdentifier>{C5475839-AA33-4F57-8996-0EF27C4B49D4}</UniqueIdentifier>
+      <UniqueIdentifier>{EF2A9586-CC33-4887-A4B7-37547F1BDD2B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\generators\curve_mesh">
-      <UniqueIdentifier>{B2E0D86F-28C3-47F7-A136-A52F9B076863}</UniqueIdentifier>
+      <UniqueIdentifier>{A8A012FC-0CD5-4505-9D67-F9B1FD7000CC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\generators\meta_mesh">
-      <UniqueIdentifier>{68C6F831-EAF4-4186-BD31-ECFDE4A4D5AC}</UniqueIdentifier>
+      <UniqueIdentifier>{5B609AB1-E70C-4541-BBD1-2DE36FBB03CF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\generators\outline_mesh">
-      <UniqueIdentifier>{8BD9171B-2C0F-4F43-93CD-4AC4A2E04C66}</UniqueIdentifier>
+      <UniqueIdentifier>{133455A9-98E3-4D21-B96D-35F2C22C8F50}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\geometry_nodes">
-      <UniqueIdentifier>{2D4A809A-EE22-4992-9249-6E7036E4D14D}</UniqueIdentifier>
+      <UniqueIdentifier>{7094F893-FC6E-4F0D-83D3-DEFA1E05E752}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\gltf">
-      <UniqueIdentifier>{80079963-C71C-4DBC-BC0E-794136B13A24}</UniqueIdentifier>
+      <UniqueIdentifier>{1F6DABE4-EB98-432F-A883-3EF5437F026D}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\gltf_anim">
-      <UniqueIdentifier>{05018092-F5C5-4060-8570-14300182E8EA}</UniqueIdentifier>
+      <UniqueIdentifier>{F7813079-7EDC-4C80-A5AD-D61FC4129FAF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\gltf_read">
-      <UniqueIdentifier>{7387C20A-3BEF-4A01-8030-CB43DCD1A206}</UniqueIdentifier>
+      <UniqueIdentifier>{549994FB-F908-4622-99E6-496A2678EE5A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\graph_nodes">
-      <UniqueIdentifier>{2FF81D0E-75F4-4E21-A273-DE6B6BCEEFAF}</UniqueIdentifier>
+      <UniqueIdentifier>{FCDE9963-35DF-411E-BAFF-5E1BEA0386A2}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\grid_fill">
-      <UniqueIdentifier>{FD4A50B4-235D-4E24-983A-0E653FBF60A2}</UniqueIdentifier>
+      <UniqueIdentifier>{7687059D-45DD-42B1-9A9A-73A9923058FE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\assets\hdr">
+      <UniqueIdentifier>{60A26830-FD29-462D-9BAA-E58C994681F5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\heat_weights">
-      <UniqueIdentifier>{FC941583-C6E9-4D97-8413-62E21BD71E33}</UniqueIdentifier>
+      <UniqueIdentifier>{54A288F0-5112-4ACE-BE76-C493C90DC575}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\hull_split">
-      <UniqueIdentifier>{8AF92314-1C48-4E39-9458-C46D26D4FE96}</UniqueIdentifier>
+      <UniqueIdentifier>{AA28E884-631A-4208-949C-BFBA68AB3AA5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\hull_write">
-      <UniqueIdentifier>{5E96DB9A-0F54-4C4C-B4AF-57E3C4365554}</UniqueIdentifier>
+      <UniqueIdentifier>{4D80A6A7-5D11-4F86-BA2B-20AC25260F97}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\ik">
-      <UniqueIdentifier>{29775772-9F84-4BB9-A803-D0AECF7C8D20}</UniqueIdentifier>
+      <UniqueIdentifier>{79005718-3E03-4B7A-9313-38E20DB1A303}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\import_corners">
-      <UniqueIdentifier>{474D48EB-13C9-4D9D-AB8B-39C4988C8107}</UniqueIdentifier>
+      <UniqueIdentifier>{BF4A0AE4-2787-4323-AE21-13D57EABFD21}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\iostore">
-      <UniqueIdentifier>{4E32AE88-13B9-4539-9A9C-15D24E4A68F7}</UniqueIdentifier>
+      <UniqueIdentifier>{90CC231E-FCD4-402D-B59B-3F2B839BDB8A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\items">
-      <UniqueIdentifier>{17C4A9D6-0CB3-46F7-A9AC-34C65A9E0D25}</UniqueIdentifier>
+      <UniqueIdentifier>{9310C993-879C-4773-8379-D967C3A20A7F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\joints">
-      <UniqueIdentifier>{2A8B2CF1-828A-43D3-AA1A-D330FB0BB5EB}</UniqueIdentifier>
+      <UniqueIdentifier>{D608FEB6-49EB-44E0-981D-4FB54F723123}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\key_motion">
-      <UniqueIdentifier>{F5B651A2-E4FB-42B2-860C-B187B3CADFD8}</UniqueIdentifier>
+      <UniqueIdentifier>{38372693-F65F-46EF-B149-C1E9A74979C7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\keys">
-      <UniqueIdentifier>{84D54CA7-84ED-4B76-8832-B17334EF9B37}</UniqueIdentifier>
+      <UniqueIdentifier>{33990387-F642-4086-B3D7-0C58C16E069F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\keyvalues">
-      <UniqueIdentifier>{712ADDBE-88A4-481A-B1B8-D434B3AA2262}</UniqueIdentifier>
+      <UniqueIdentifier>{0C822DC4-FBF8-4915-8FE1-85DD101A93E3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\kv3">
-      <UniqueIdentifier>{789061E7-C8F2-43E2-938A-ED725F450873}</UniqueIdentifier>
+      <UniqueIdentifier>{6543CE37-7783-4B72-B270-746E362FF126}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\kv3_edit">
-      <UniqueIdentifier>{5430A688-4CCE-41AF-A5EA-DF9B01102BD6}</UniqueIdentifier>
+      <UniqueIdentifier>{12D42346-6366-40D6-9F6E-05BA087EAECE}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\kv3_numbers">
-      <UniqueIdentifier>{6F866642-DFEC-4FC9-B1B7-0D32DD4135EF}</UniqueIdentifier>
+      <UniqueIdentifier>{A6ED6392-6419-4837-B391-335685F99BB9}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\kv3_text">
-      <UniqueIdentifier>{B6DD201B-F091-4AE3-9D88-BA0386F94885}</UniqueIdentifier>
+      <UniqueIdentifier>{FCAD23F2-1678-4665-A5B6-860D93D6B875}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\kv3_writer">
-      <UniqueIdentifier>{673CCC3A-4334-49D2-B71D-9B45643DE112}</UniqueIdentifier>
+      <UniqueIdentifier>{41702236-A803-4578-970C-122335F94F07}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\material_params">
-      <UniqueIdentifier>{D4CD889E-276C-4B7B-BF36-F8877E43BD1B}</UniqueIdentifier>
+      <UniqueIdentifier>{9D658E83-B6BE-4157-B0A6-A907F06134FD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\material_slot">
-      <UniqueIdentifier>{FF9A7283-8F31-4893-85BD-E357BDE70961}</UniqueIdentifier>
+      <UniqueIdentifier>{D6C64D18-5A90-4321-BFAC-E585724A0DDB}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\mesh_edit">
-      <UniqueIdentifier>{85ADAC82-3454-411A-86F8-7FA4A7252CC4}</UniqueIdentifier>
+      <UniqueIdentifier>{5E97619C-944F-4849-91B5-D9AEC21420C0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\mesh_import">
-      <UniqueIdentifier>{8FB833DB-F674-4FBF-B5B1-866405F8DEBF}</UniqueIdentifier>
+      <UniqueIdentifier>{2A6D2AFE-D3EC-4C4C-ACA6-A011F6266CCB}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\mesh_ops">
-      <UniqueIdentifier>{9ED86A23-5C73-4A68-A1D3-7D86E45EBE00}</UniqueIdentifier>
+      <UniqueIdentifier>{D2E1B91D-6AD5-4243-B62E-510F06500C46}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\mesh_tools">
-      <UniqueIdentifier>{E4B9DAA2-283A-49AC-A06E-05E5A90E7661}</UniqueIdentifier>
+      <UniqueIdentifier>{5A7EBE0D-9710-4AE0-825E-8AE94FE11405}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\mesh_topology">
-      <UniqueIdentifier>{8A30F956-70B9-4A82-929C-8256F594F4A8}</UniqueIdentifier>
+      <UniqueIdentifier>{35AB77D0-984B-4F09-9B6B-31CB604754AF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\meshopt">
-      <UniqueIdentifier>{2A17FED4-D15E-4666-BFF7-D5367265785C}</UniqueIdentifier>
+      <UniqueIdentifier>{2ED863A0-0318-43E0-BC0A-9472F6FA3704}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\meshopt_encode">
-      <UniqueIdentifier>{F3E59FBB-6E95-4958-95C8-44B74454094F}</UniqueIdentifier>
+      <UniqueIdentifier>{BDC80C0E-0B3A-4207-9BE3-4D112A4796CE}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\model">
-      <UniqueIdentifier>{D3C3D2A8-EBF2-47C2-855A-1CF3A7DC034C}</UniqueIdentifier>
+      <UniqueIdentifier>{8D4AE44D-1BA8-4DAB-98D0-81E1D1F8D3C1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\model_build">
-      <UniqueIdentifier>{3A1E059D-B0E7-45B4-A2F5-E4712FCA23AD}</UniqueIdentifier>
+      <UniqueIdentifier>{681439D6-8CAD-4D72-973B-870BC144F241}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\model_outline">
-      <UniqueIdentifier>{6C42E020-4121-40B9-AA2A-10C2833A696D}</UniqueIdentifier>
+      <UniqueIdentifier>{49649F97-3BE1-4E46-B113-47133E3B8CD8}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\modifiers">
-      <UniqueIdentifier>{21594F1F-08F8-4F39-84F9-EFDC6A1C308B}</UniqueIdentifier>
+      <UniqueIdentifier>{2B9724E7-5A10-4B6A-BA08-5E28486550CD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\modifiers\basic">
-      <UniqueIdentifier>{000FA0B9-E760-40BA-AD70-A8A650A1E5F1}</UniqueIdentifier>
+      <UniqueIdentifier>{5FFC96F0-4C4A-4C65-AC3C-C67626834D76}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\modifiers\bevel">
-      <UniqueIdentifier>{EC1FA425-4A58-41BA-8E8E-2AA2B5ABF40B}</UniqueIdentifier>
+      <UniqueIdentifier>{B472BAB1-4367-4AB1-8755-B8B8DA3E6C29}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\modifiers\deform">
-      <UniqueIdentifier>{7AA7735A-29D1-4139-8C92-DC0276D7FBF9}</UniqueIdentifier>
+      <UniqueIdentifier>{C73E6C89-107A-4DE6-9142-AB20740BAEA0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\modifiers\generate">
-      <UniqueIdentifier>{F8B891F3-5A6E-4072-BC68-758E7DC296B6}</UniqueIdentifier>
+      <UniqueIdentifier>{4B286494-9F8B-4C4A-BD95-C74B1A5563B1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\modifiers\modifier_types">
-      <UniqueIdentifier>{2405D732-0F99-4282-B859-CBAC7B8376AE}</UniqueIdentifier>
+      <UniqueIdentifier>{D42FC7D5-A467-4C8E-9312-D433D84FF50A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\modifiers\reshape">
-      <UniqueIdentifier>{886F2627-12C5-4F4B-9CB9-FE5DE42D799C}</UniqueIdentifier>
+      <UniqueIdentifier>{E701BED6-48A7-4E84-B504-F5502AB3BA99}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\modifiers\stack">
-      <UniqueIdentifier>{73E0C8CE-8EFF-4CDF-99B5-723E6FC608F7}</UniqueIdentifier>
+      <UniqueIdentifier>{E2301849-D7AE-40F3-98EC-69BAD4436D4F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\nm_anim">
-      <UniqueIdentifier>{F09C88D9-2F4D-4ABA-A997-396D9041D0AA}</UniqueIdentifier>
+      <UniqueIdentifier>{EBECD75F-5F38-4F4B-B485-54E328BCFEC0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\nm_blend">
-      <UniqueIdentifier>{7AD728A5-E0DE-48AE-AFEE-B53EFC3997F1}</UniqueIdentifier>
+      <UniqueIdentifier>{FF36A616-DE7B-4D8C-9487-86674FA4814B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\nm_build">
-      <UniqueIdentifier>{4B893813-D56E-458C-B3F8-33A0F06727EC}</UniqueIdentifier>
+      <UniqueIdentifier>{7D637155-B178-476A-B67B-54569614D3C0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\nm_graph">
-      <UniqueIdentifier>{271E0559-88B8-449F-937A-0244D962B0EE}</UniqueIdentifier>
+      <UniqueIdentifier>{13D20654-B7C4-4F4E-A929-A40D4E377E1E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\nm_graph_edit">
-      <UniqueIdentifier>{D4F0800D-B869-4693-95B3-FA73F7F31FF1}</UniqueIdentifier>
+      <UniqueIdentifier>{3CFDA2FF-B770-421A-96BE-E801377860D0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\nm_layout">
-      <UniqueIdentifier>{392F7385-B90A-4757-9763-CD5BFF7A4BC2}</UniqueIdentifier>
+      <UniqueIdentifier>{87BC9BA0-CDDB-4A31-A3A9-8ACDD5343968}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\nm_motion">
-      <UniqueIdentifier>{B0FB21CF-81C3-4067-B41E-9DECBB3BB57E}</UniqueIdentifier>
+      <UniqueIdentifier>{C6C6F40A-ADAA-46F9-B085-83B7A1861B3D}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\node_graph">
-      <UniqueIdentifier>{153482CE-6058-4C15-B190-F95237C9CE87}</UniqueIdentifier>
+      <UniqueIdentifier>{82EEB042-3C71-49FD-9A11-D009B532EC23}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\normals">
-      <UniqueIdentifier>{2487949B-5AEB-48E6-A0F9-2EB663644F54}</UniqueIdentifier>
+      <UniqueIdentifier>{DBB026F4-34C9-422D-AC36-489E87BA297B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\obj_io">
-      <UniqueIdentifier>{80C2216B-EE00-4EBB-998E-8079722DC415}</UniqueIdentifier>
+      <UniqueIdentifier>{4E58B354-5804-4AB9-B1AB-F4699E572108}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\paint">
-      <UniqueIdentifier>{847ADDA3-0C9A-4E07-8228-50F4E1C222DB}</UniqueIdentifier>
+      <UniqueIdentifier>{A1A0E298-5C26-4BCB-BC8F-D1F486E456BD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\paint_brush">
-      <UniqueIdentifier>{E1777A04-BDD2-47A7-9FA0-F6D40AD819D9}</UniqueIdentifier>
+      <UniqueIdentifier>{45E4D324-2A42-4B92-A6BA-E083A152AEF6}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\pak">
-      <UniqueIdentifier>{D4466758-D2B1-4DB8-9B54-B921AB00157F}</UniqueIdentifier>
+      <UniqueIdentifier>{EAC1209E-718A-4F10-8EEC-7045C45CAF3A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\panorama">
-      <UniqueIdentifier>{1676DB76-A6FA-480F-B10C-C54DF47E02CE}</UniqueIdentifier>
+      <UniqueIdentifier>{650F8598-739C-40C0-A1C4-6B9D67A34045}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\particle_effect">
-      <UniqueIdentifier>{F58D80A7-E414-4F46-A676-3459A9A47039}</UniqueIdentifier>
+      <UniqueIdentifier>{824CB28F-503F-408A-A0A1-60A856B1D7A1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\particle_schema">
-      <UniqueIdentifier>{43920D74-C85D-415B-BA97-E86EA09461A2}</UniqueIdentifier>
+      <UniqueIdentifier>{E6AC8BB1-695B-478F-A50F-62584F2D1533}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\particle_sim">
-      <UniqueIdentifier>{E056C0BD-2BF0-4B44-B2B5-FCD4B4EBB97B}</UniqueIdentifier>
+      <UniqueIdentifier>{F890EEB6-3E78-4C16-97A6-BA735022FF04}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\particles">
-      <UniqueIdentifier>{10F6C912-6AE2-446B-B541-9B5A350F0B34}</UniqueIdentifier>
+      <UniqueIdentifier>{247A48CB-73E8-4D89-813E-637FCBA940F0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\phys_edit">
-      <UniqueIdentifier>{08C98EE7-790F-43BA-800A-12CDE716C6B7}</UniqueIdentifier>
+      <UniqueIdentifier>{3F1AC168-B638-44EE-81F8-F9CD172CD18D}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\phys_mesh">
-      <UniqueIdentifier>{8F74257E-DC52-4ED4-A739-10DB0E332AA6}</UniqueIdentifier>
+      <UniqueIdentifier>{EA4E5910-596A-40CE-BAD0-D304A141472B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\ply_io">
-      <UniqueIdentifier>{193C939F-1C4E-41EC-AA29-C757FBA177E6}</UniqueIdentifier>
+      <UniqueIdentifier>{8C031EC0-8D20-4CC9-8CF9-C0C6DD3476AF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\poly_bevel">
-      <UniqueIdentifier>{7EA9496A-F50C-4945-B08D-1CEFB8EC1ED9}</UniqueIdentifier>
+      <UniqueIdentifier>{E6B7C7D3-C0AA-4BE1-ACB4-23EC717C9BFA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\poly_loops">
-      <UniqueIdentifier>{B8317C74-A53B-4643-8227-92A025F87401}</UniqueIdentifier>
+      <UniqueIdentifier>{917C89CD-07FB-4147-A794-B78DB3698E88}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\quad_remesh">
-      <UniqueIdentifier>{187E8D7A-6946-4B83-B224-7145527BFD7F}</UniqueIdentifier>
+      <UniqueIdentifier>{AAD623B7-5CC7-495D-ABAB-5D7F7DC74626}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\quickhull">
-      <UniqueIdentifier>{7A3A1DED-46B9-4446-82EA-8E447E3838F3}</UniqueIdentifier>
+      <UniqueIdentifier>{36DAAF9B-53C6-4713-BF68-894628D0FE46}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\ragdoll">
-      <UniqueIdentifier>{512D0900-1349-4C27-9227-65BE4607F712}</UniqueIdentifier>
+      <UniqueIdentifier>{FB244088-5433-4F3F-B29B-CFEA4900E147}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\remesh">
-      <UniqueIdentifier>{645F062F-64AC-4177-B3FE-8AE8D16A8FBB}</UniqueIdentifier>
+      <UniqueIdentifier>{9E6C4CA5-93CD-42F4-88E9-DBBDEFC139A6}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\resource">
-      <UniqueIdentifier>{CD70D6D5-F873-4A35-AD5F-20A884ADECDB}</UniqueIdentifier>
+      <UniqueIdentifier>{7560B239-EAE3-4ECB-8493-0B28CF91C33E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\resource_writer">
-      <UniqueIdentifier>{5C3697BE-8399-474E-9ABF-ECABD07A6DAA}</UniqueIdentifier>
+      <UniqueIdentifier>{6AE36055-DAA5-4C22-8210-5C271126E4AA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\retarget">
-      <UniqueIdentifier>{1D214C60-18C6-4047-B7B9-9981900D7245}</UniqueIdentifier>
+      <UniqueIdentifier>{88AF78C5-15C4-4FF8-88A6-3E5DC862550F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\sculpt">
-      <UniqueIdentifier>{FA092F42-D329-4318-BD6A-BBAA2A12C9D7}</UniqueIdentifier>
+      <UniqueIdentifier>{2A4AB6D7-E585-4E76-8D61-0C029261B10A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\sculpt_session">
-      <UniqueIdentifier>{D3A52AF1-F7BB-4D42-B913-86EBC00BE4A8}</UniqueIdentifier>
+      <UniqueIdentifier>{0EF2006D-E098-4B3B-9623-C075A87E08E5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\select_modes">
-      <UniqueIdentifier>{87B7B00A-0C86-4C73-90AB-0910BA5D7A7A}</UniqueIdentifier>
+      <UniqueIdentifier>{A16F5C95-7473-4FB5-8ADD-800937D6DB5E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\select_tools">
-      <UniqueIdentifier>{E30A3C3F-A605-4493-8FD7-6C059DC5C5EE}</UniqueIdentifier>
+      <UniqueIdentifier>{2072CE6C-E50D-4324-857F-95B6A4D5DFC5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\sequencer">
-      <UniqueIdentifier>{3DAC0E16-AE47-4943-8714-1C5097C7E658}</UniqueIdentifier>
+      <UniqueIdentifier>{B294786E-9B5E-4E30-BE2D-D6EAA6E388C4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\shader_nodes">
-      <UniqueIdentifier>{6BECFC0F-70FB-41B4-979A-8B9F8C469B68}</UniqueIdentifier>
+      <UniqueIdentifier>{49E8439A-485C-4361-B7AA-5DB7B80F40A1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\shrinkwrap">
-      <UniqueIdentifier>{F0595E6F-37E6-42FE-800A-6002CA50EB45}</UniqueIdentifier>
+      <UniqueIdentifier>{3C3D6E43-B152-49EF-9482-719E7B176092}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate">
-      <UniqueIdentifier>{66226DBA-3569-42B7-A827-D2340F3CEB19}</UniqueIdentifier>
+      <UniqueIdentifier>{A61EBCD2-BD4A-46EF-83D5-3E1AE28C96AF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate\deform">
-      <UniqueIdentifier>{10DD4BDB-DDFC-4016-A260-7951C57BA24C}</UniqueIdentifier>
+      <UniqueIdentifier>{98774216-1E4C-4E68-ADD4-07C795A84D03}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate\display">
-      <UniqueIdentifier>{8307C079-A1DC-4F6C-A47D-8A63C37A4882}</UniqueIdentifier>
+      <UniqueIdentifier>{EB20D6EE-A5D7-4CFB-A5B8-A45B4B49D332}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate\emit">
-      <UniqueIdentifier>{F374DB53-7279-4051-8DDB-A46EFE38F07E}</UniqueIdentifier>
+      <UniqueIdentifier>{3E51F700-A336-436D-A671-A69EFC8276D0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate\fluid">
-      <UniqueIdentifier>{152F7352-13CF-4E47-A221-B3F99E605918}</UniqueIdentifier>
+      <UniqueIdentifier>{10D24CDB-4970-433E-B655-191A2B22C44E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate\forces">
-      <UniqueIdentifier>{01DEA54B-4099-477B-901F-72729209BB30}</UniqueIdentifier>
+      <UniqueIdentifier>{9C835F48-3B19-4734-9030-AC5B52382B3F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate\particles">
-      <UniqueIdentifier>{1872F18B-A6D7-4E46-80E4-626CE08AE668}</UniqueIdentifier>
+      <UniqueIdentifier>{DEBB7094-9740-4795-A72B-C0E5C0A981F2}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate\rigid">
-      <UniqueIdentifier>{C7A324E5-510F-4ED1-8602-D8B3FA56FB28}</UniqueIdentifier>
+      <UniqueIdentifier>{63748198-30FE-432E-A81E-E0D5847B1A57}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate\sim_table">
-      <UniqueIdentifier>{F6AB7DF2-05B6-4431-9AF0-ACC02ECD7C13}</UniqueIdentifier>
+      <UniqueIdentifier>{5D07F482-3B06-41AA-8644-28FEA0D351DF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate\sim_types">
-      <UniqueIdentifier>{26B21AC7-AF7E-4DBB-8728-01D2D48E467F}</UniqueIdentifier>
+      <UniqueIdentifier>{2476E19D-EC57-46F3-9BF0-0FDAD07066EC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\simulate\smoke">
-      <UniqueIdentifier>{419B2634-5D33-4621-A879-94FBB0B9002C}</UniqueIdentifier>
+      <UniqueIdentifier>{4EE2BD64-5637-4DD9-AD23-513E30009B63}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\skeleton_edit">
-      <UniqueIdentifier>{3DC17B35-180A-466F-B589-27A090A2FBE6}</UniqueIdentifier>
+      <UniqueIdentifier>{A6FD1786-782C-4DAD-B702-32C218AD7F46}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\smd_io">
-      <UniqueIdentifier>{57ED3B46-858E-4BE5-BC6B-0CB927DAD65B}</UniqueIdentifier>
+      <UniqueIdentifier>{CE4512B8-C47C-4D41-AC48-0F815B590546}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\source2">
-      <UniqueIdentifier>{F84B5E13-6E8A-445A-A1BF-72ABFAA630AE}</UniqueIdentifier>
+      <UniqueIdentifier>{07403D67-2636-4CE5-A2D4-D70DF5605B23}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\stl_io">
-      <UniqueIdentifier>{561B0AB0-4815-4635-853B-9E956697456F}</UniqueIdentifier>
+      <UniqueIdentifier>{CACF81DE-62D9-4B2A-9BCB-7FDEC0894A98}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\subdivide">
-      <UniqueIdentifier>{2170ADB6-531A-407C-BF98-96BCAAB09AE0}</UniqueIdentifier>
+      <UniqueIdentifier>{22F1A614-3429-4D6C-B0DD-DBCAF6810AB0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\surface_nets">
-      <UniqueIdentifier>{7679FFC5-A36D-4B36-8A77-FD4C55CF99B4}</UniqueIdentifier>
+      <UniqueIdentifier>{D4128EA1-5F25-45F3-A5B6-D95579DADB02}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\tests">
-      <UniqueIdentifier>{98520D11-9179-4A98-857E-C3286D7B8700}</UniqueIdentifier>
+      <UniqueIdentifier>{8954C8DF-CBF7-4A80-822B-DB6F948DDB33}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\text_out">
-      <UniqueIdentifier>{6044C621-171D-4075-BC63-F6EC1136C4DB}</UniqueIdentifier>
+      <UniqueIdentifier>{5274E8DE-9D22-4370-8A65-B569F410CAEA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\texture">
-      <UniqueIdentifier>{AC8606CA-01D6-4055-806B-308F1217E151}</UniqueIdentifier>
+      <UniqueIdentifier>{7461C149-8C21-43E9-8716-35CF87D0718F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\thumbnail">
-      <UniqueIdentifier>{45420DC9-8269-477E-A481-C782A06DBC46}</UniqueIdentifier>
+      <UniqueIdentifier>{AF668A61-9337-4BDD-8875-AD615D7B5860}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\unity">
-      <UniqueIdentifier>{A9684C31-E5CD-44DB-85EA-793CB7D0E7CF}</UniqueIdentifier>
+      <UniqueIdentifier>{C1935F6A-944C-4078-8348-639513D7E6D5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\usd_io">
-      <UniqueIdentifier>{058F249E-E33A-41F2-80AA-F9CC35154556}</UniqueIdentifier>
+      <UniqueIdentifier>{45495D43-B979-4EC2-9C9D-D05B46EE930F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\uv_angle">
-      <UniqueIdentifier>{DD994C60-9109-460B-A7C8-8725F2921698}</UniqueIdentifier>
+      <UniqueIdentifier>{2B5EB49E-6F5B-4558-84FC-EADD7DDE93B0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\uv_unwrap">
-      <UniqueIdentifier>{A1471814-5533-4C5A-9425-660B23A785CA}</UniqueIdentifier>
+      <UniqueIdentifier>{8AD5D688-DC45-4F0B-9CBD-E1E044913984}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\vertex_compact">
-      <UniqueIdentifier>{E3369073-F395-4DCC-B764-05C40B128FCF}</UniqueIdentifier>
+      <UniqueIdentifier>{11087A59-B6C8-4381-83AE-01CB0D0D1C51}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\vmat">
-      <UniqueIdentifier>{A5762D8B-2F79-4D01-8C65-AC09F65D96E0}</UniqueIdentifier>
+      <UniqueIdentifier>{57539990-B558-4B9D-B2EA-A9C76388D546}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\vmdl">
-      <UniqueIdentifier>{D05EC665-8B77-461E-995C-8CB35CA0EBC1}</UniqueIdentifier>
+      <UniqueIdentifier>{D30BB318-25C5-42ED-BCE8-53F5188A8EAA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\vpk">
-      <UniqueIdentifier>{6E992C77-2568-4592-A025-D911FC714825}</UniqueIdentifier>
+      <UniqueIdentifier>{6B1D7DBF-F7FB-45DA-ABBE-844732801FF0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\vtex_write">
-      <UniqueIdentifier>{E8E945DE-3FD5-4F02-A37A-411F486A2192}</UniqueIdentifier>
+      <UniqueIdentifier>{0A8E404A-4E7E-4BAE-A8A6-55E84322DCF3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\wav">
-      <UniqueIdentifier>{7EEA63BA-7443-441D-9995-0CBBA5B184DF}</UniqueIdentifier>
+      <UniqueIdentifier>{B0DADAA1-7A6E-473C-8F5E-8C80AD0848F8}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\weights">
-      <UniqueIdentifier>{43671067-7B1A-4E36-B136-763E4CF6F22B}</UniqueIdentifier>
+      <UniqueIdentifier>{1D59C187-5230-4836-975A-C114C00811FF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\assets\writers">
-      <UniqueIdentifier>{1A086FFB-5E9E-49A0-8E3E-6C544C09CB24}</UniqueIdentifier>
+      <UniqueIdentifier>{17360BED-A925-4F8C-BB6B-6F5DE054AB5F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base">
-      <UniqueIdentifier>{E5D1CFC4-198E-44B1-938B-7F49F21335A6}</UniqueIdentifier>
+      <UniqueIdentifier>{52E265D3-FEEF-4CB5-B477-D18261B7CC61}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\bytes">
-      <UniqueIdentifier>{7C2E3DD3-00C7-4DC2-BFFD-EB8108B6D9AC}</UniqueIdentifier>
+      <UniqueIdentifier>{8A71E247-19D2-48B4-A09B-D4598B83684A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\clock">
-      <UniqueIdentifier>{7CD451EF-3818-4AD3-8907-C30808F5B078}</UniqueIdentifier>
+      <UniqueIdentifier>{0E2AA958-B699-4538-AE30-A5CBCCFC4657}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\colors">
-      <UniqueIdentifier>{3D48EA6E-589C-4175-A357-5C875F13F84B}</UniqueIdentifier>
+      <UniqueIdentifier>{6F1DF9FD-AC19-40C2-9D91-2CE35CC3C882}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\deflate">
-      <UniqueIdentifier>{DBA852A6-95A8-4119-9114-CDAC97F86F27}</UniqueIdentifier>
+      <UniqueIdentifier>{B7A1E434-6F88-48AF-AFB6-53245DCC9C88}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\expression">
-      <UniqueIdentifier>{1FC676DF-108B-4043-96FC-2EA44B9787A3}</UniqueIdentifier>
+      <UniqueIdentifier>{8A6F3352-F0F6-41D9-B7B9-FBCC4074936C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\extended">
-      <UniqueIdentifier>{E2481990-11C2-4F0B-8633-777B93753232}</UniqueIdentifier>
+      <UniqueIdentifier>{DDBB7573-4C2F-4B99-89E9-F046E4F73C14}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\files">
-      <UniqueIdentifier>{A5C4BB3D-8B24-4A53-9145-0D501B419651}</UniqueIdentifier>
+      <UniqueIdentifier>{13BCEF1D-9D42-407E-8E31-43AE84887CD7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\inflate">
-      <UniqueIdentifier>{E040791D-D075-49E0-8A47-366959ACFAB4}</UniqueIdentifier>
+      <UniqueIdentifier>{A0EB4049-0534-48E7-83BC-9ACB6DA051F3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\json">
-      <UniqueIdentifier>{37D14115-22B8-41A6-B541-04D5A2A243C8}</UniqueIdentifier>
+      <UniqueIdentifier>{29712E59-0301-4687-B17A-B8A37FB9AEF7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\leb">
-      <UniqueIdentifier>{8CAA9BF4-AAFA-471D-947A-AC944C273353}</UniqueIdentifier>
+      <UniqueIdentifier>{1191ABEB-B2D7-41BF-AD78-670CE34FB51F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\list">
-      <UniqueIdentifier>{6965CB2D-5C26-4A0E-A788-33CD6D1B0531}</UniqueIdentifier>
+      <UniqueIdentifier>{21708A84-CC9D-43CD-9B3E-5E3283F3BD3C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\lz4">
-      <UniqueIdentifier>{20C7999A-0E13-450C-B6CB-779D43C593E0}</UniqueIdentifier>
+      <UniqueIdentifier>{727BED5C-7FB6-4D07-BBC2-3B7DABCFB5A3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\lzma">
-      <UniqueIdentifier>{8D407921-CC06-40DE-9B58-84C15C55F59E}</UniqueIdentifier>
+      <UniqueIdentifier>{CAC319E3-04D7-41F4-A4D5-220B3374C3F2}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\math">
-      <UniqueIdentifier>{F36FD7AE-D647-43E2-86F2-A6115E1D3DD9}</UniqueIdentifier>
+      <UniqueIdentifier>{FA23FA86-BDF6-4CF8-B40F-FA909A2524E7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\md5">
-      <UniqueIdentifier>{1FBAF9F2-96F4-4FE8-8E54-40576F3A4FC9}</UniqueIdentifier>
+      <UniqueIdentifier>{C64660E2-14E4-4526-A548-F8EF8632DE66}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\murmur">
-      <UniqueIdentifier>{515EFA7B-90B3-436C-962F-8ABE8598BA35}</UniqueIdentifier>
+      <UniqueIdentifier>{B1CBFA52-174C-48C1-A035-B9210CE62519}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\random">
-      <UniqueIdentifier>{2B0FA633-4611-492E-85E2-9208CF9A9337}</UniqueIdentifier>
+      <UniqueIdentifier>{1589DE90-B242-4E8E-B3AB-F0285563EA63}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\reals">
-      <UniqueIdentifier>{78A6C084-A200-423D-8705-61D48EF3E6E2}</UniqueIdentifier>
+      <UniqueIdentifier>{CCC5FDBE-5C03-4DDA-B026-8681A8478D99}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\scan">
-      <UniqueIdentifier>{FA7D6D2B-1B5B-4548-9EBE-64168E69740C}</UniqueIdentifier>
+      <UniqueIdentifier>{0D6DB7A2-81F3-454B-BDCD-A924FCE1471C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\sort">
-      <UniqueIdentifier>{5FAB2767-C6FF-4705-A02D-A658B041AEF2}</UniqueIdentifier>
+      <UniqueIdentifier>{6BE0B388-C740-4F25-81E4-9307E87E296A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\sparse">
-      <UniqueIdentifier>{09C858F6-CA9F-4A21-A063-11CE5DE8AE73}</UniqueIdentifier>
+      <UniqueIdentifier>{AAB5CBCE-4551-4C65-B15D-7BFB3C392EDB}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\strings">
-      <UniqueIdentifier>{0FDEA263-181A-4E19-8421-FFAAB5C06502}</UniqueIdentifier>
+      <UniqueIdentifier>{4B6D1915-32F5-4806-A2C6-D1E02D5B8F20}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\text">
-      <UniqueIdentifier>{75396669-BECE-4378-8625-4AECE87E2809}</UniqueIdentifier>
+      <UniqueIdentifier>{AFCBFE9B-9F5A-4DE3-84AD-FDDCE60367DA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\types">
-      <UniqueIdentifier>{CF433280-F578-4D2E-876F-E5446BE3A64C}</UniqueIdentifier>
+      <UniqueIdentifier>{99B55E90-574E-4FB5-AB82-288C2EC520E9}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\utf8">
-      <UniqueIdentifier>{C0E5803F-CD14-4B3F-9D8A-3934DBD2ABF4}</UniqueIdentifier>
+      <UniqueIdentifier>{7CE54DB3-4485-426A-8D1D-09656CC74C8E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\utility">
-      <UniqueIdentifier>{38BA7DA6-C610-4866-AAD9-C060607126B6}</UniqueIdentifier>
+      <UniqueIdentifier>{CF26D5B0-3135-4F9B-A509-95E61D3791B6}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\writer">
-      <UniqueIdentifier>{76C51893-21F3-40D6-8C1A-9010B212E875}</UniqueIdentifier>
+      <UniqueIdentifier>{0F3508DD-FF39-4C47-95A4-430AEC45131F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\base\zstd">
-      <UniqueIdentifier>{041012E7-FB2A-4462-BEC0-E3EF2F9A2BCF}</UniqueIdentifier>
+      <UniqueIdentifier>{71EF5351-C0A5-433F-A511-2AB4D191E896}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor">
-      <UniqueIdentifier>{A9C3E738-6CAE-498D-ABF9-A4FBC925F4E9}</UniqueIdentifier>
+      <UniqueIdentifier>{4E1E3779-B1F7-48E3-9E11-F6397BA3DD0F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\core">
-      <UniqueIdentifier>{054F72DA-8D84-47CA-8F2B-336037BE34EE}</UniqueIdentifier>
+      <UniqueIdentifier>{CD8FBB11-FF86-4713-91F8-43B768250F94}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness">
-      <UniqueIdentifier>{C6A3A160-CD68-443B-BDFE-70BC176F2ACE}</UniqueIdentifier>
+      <UniqueIdentifier>{559F6BA2-B8D9-49BF-8696-0C1D6ACEE4D9}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\aim_all">
-      <UniqueIdentifier>{79F99D9A-447B-42FC-B2C7-D946D6654649}</UniqueIdentifier>
+      <UniqueIdentifier>{F9541985-7E05-462B-B322-7882A154D1B7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\anim_import_all">
-      <UniqueIdentifier>{14FBB826-DD01-45EE-9A23-402E469108D6}</UniqueIdentifier>
+      <UniqueIdentifier>{D81A6D5B-4430-44F4-9EAD-2F7176B37480}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\anim_roundtrip">
-      <UniqueIdentifier>{65E0E061-DBC9-49D1-8CBF-35FAA89F9D10}</UniqueIdentifier>
+      <UniqueIdentifier>{FD45C2A8-4849-4CF5-9E4E-44E5E8EFA44B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\bake_all">
-      <UniqueIdentifier>{CBFFF6C8-0CE6-4024-AE39-F9ABC4154897}</UniqueIdentifier>
+      <UniqueIdentifier>{A98924FF-B026-4F03-ACC3-E43A592B7F51}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\blend_all">
-      <UniqueIdentifier>{3F50D691-8B79-404C-BC3A-0683F4FD59B7}</UniqueIdentifier>
+      <UniqueIdentifier>{6FBA440C-EF55-41D4-BCA7-6BD4F3D5DE88}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\boolean_all">
-      <UniqueIdentifier>{6E3953A1-2D6B-4EFF-8DEF-F1EC32658E4E}</UniqueIdentifier>
+      <UniqueIdentifier>{3D4DA998-930B-4034-A3A9-4ADB7019A732}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\brush_all">
-      <UniqueIdentifier>{5368059D-8014-4E46-BCB4-475A42105705}</UniqueIdentifier>
+      <UniqueIdentifier>{67408F11-3A13-40DA-A01F-35BE793EE8BC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\build_all">
-      <UniqueIdentifier>{3DD7049E-584F-460F-8959-836B752F2DFA}</UniqueIdentifier>
+      <UniqueIdentifier>{0BE8C2A3-948C-442A-941A-15D560C455F3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\checks_all">
-      <UniqueIdentifier>{424FAF16-EEF1-4D1C-9BDA-A27FB99FC461}</UniqueIdentifier>
+      <UniqueIdentifier>{E8036628-BB32-436D-BA3B-D25E6DB3C5B2}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\companion_all">
-      <UniqueIdentifier>{2F2EF9DD-67E6-4FCD-9BF9-529103F42E67}</UniqueIdentifier>
+      <UniqueIdentifier>{3CF73BD5-E715-4EC0-BE34-4B7E19C47744}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\curves_all">
-      <UniqueIdentifier>{CF3BE58D-C9B1-4344-83BF-7A2A1486C2B8}</UniqueIdentifier>
+      <UniqueIdentifier>{E4B4A13C-15AE-4F92-8826-927F6A03F69A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\decimate_all">
-      <UniqueIdentifier>{D3D8E6AE-B5B2-473A-A885-AD793EFBD80C}</UniqueIdentifier>
+      <UniqueIdentifier>{A2379C48-38AB-4BC0-B5DA-46ABD51D0B2A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\dmx_all">
-      <UniqueIdentifier>{ACCF11D3-0245-464E-A1A8-518B4C6833BC}</UniqueIdentifier>
+      <UniqueIdentifier>{226772FE-5923-4C47-BBBC-6AC23FE15A49}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\dump_model">
-      <UniqueIdentifier>{66206443-1626-4523-8FF5-8F861D9B921D}</UniqueIdentifier>
+      <UniqueIdentifier>{CC90B219-A93F-488D-9550-E536980BE292}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\edit_all">
-      <UniqueIdentifier>{4F8320D6-B162-4731-BD4C-B5396C63DD8E}</UniqueIdentifier>
+      <UniqueIdentifier>{68EFA3DA-EC68-4729-B27D-9503ACF0D0E0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\events_all">
-      <UniqueIdentifier>{82F88CA7-2F5A-4FF6-B1BA-7256F3063F8B}</UniqueIdentifier>
+      <UniqueIdentifier>{152E35F6-5186-4DC0-AC6D-91B2D528400A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\fbx_all">
-      <UniqueIdentifier>{36919164-B682-4352-BC10-D96D8E3FE2D4}</UniqueIdentifier>
+      <UniqueIdentifier>{AC279DF3-F59E-4547-A8A8-B3162601B04E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\geometry_all">
-      <UniqueIdentifier>{E9370D7C-C859-42AD-8373-85FD10131EDF}</UniqueIdentifier>
+      <UniqueIdentifier>{9F5AA1EB-B505-4668-8511-63336BDD5545}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\gltf_all">
-      <UniqueIdentifier>{5E7004BE-EE90-4D69-8B7B-FBEA7094F2F4}</UniqueIdentifier>
+      <UniqueIdentifier>{E783766F-8C57-444C-B976-17841B2825A4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\graph_all">
-      <UniqueIdentifier>{4D712395-0788-4D74-902A-26C66AC2EBDB}</UniqueIdentifier>
+      <UniqueIdentifier>{0C1C0183-AA8A-436F-BB72-1DB07E73D5C9}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\graph_edit_all">
-      <UniqueIdentifier>{34D4A972-6642-44A7-842B-B07FF254715B}</UniqueIdentifier>
+      <UniqueIdentifier>{5EEC3B3A-0108-40D9-B913-B58A38357CEA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\graph_nodes_all">
-      <UniqueIdentifier>{222E4AC5-AC78-4096-ADE6-19130C55643D}</UniqueIdentifier>
+      <UniqueIdentifier>{C83DC994-AEE4-45E7-B113-3EC3C436D189}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\hull_all">
-      <UniqueIdentifier>{9E4E900A-6E01-45FA-BAB0-004B4C009519}</UniqueIdentifier>
+      <UniqueIdentifier>{BEDAA0A7-E84C-48BB-A2D3-FED9F51B0475}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\import_all">
-      <UniqueIdentifier>{E1A934B8-9CD2-4674-8D99-F6993D67322C}</UniqueIdentifier>
+      <UniqueIdentifier>{A9A6E0F6-E2FC-4985-9F72-56E5C9C6B63A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\interchange_all">
-      <UniqueIdentifier>{B0834AF8-B339-4D77-9E07-C11961F68C08}</UniqueIdentifier>
+      <UniqueIdentifier>{933797D7-F317-4F94-8C6A-13AA151C5EF3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\joints_all">
-      <UniqueIdentifier>{9326F68D-5F2B-49CF-A41A-3AA1A50A051A}</UniqueIdentifier>
+      <UniqueIdentifier>{AFDE8AED-5B9E-4497-9449-3F34B1E6ABD3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\keys_all">
-      <UniqueIdentifier>{C63394F5-A59D-41D5-BD56-A2F2C48409BB}</UniqueIdentifier>
+      <UniqueIdentifier>{3302BF07-98E8-4335-B692-B057B01B8CD1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\kv3_write_all">
-      <UniqueIdentifier>{56F7856A-FFD2-4285-86AF-6609E846A29D}</UniqueIdentifier>
+      <UniqueIdentifier>{E6BE884F-E3E9-4C98-B922-189E1D816207}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\mesh_all">
-      <UniqueIdentifier>{6E1BEB75-83D9-43C0-B588-2E6228BB3EF2}</UniqueIdentifier>
+      <UniqueIdentifier>{B29BDE29-8E6D-44DD-AEB1-57454E802563}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\meshopt_all">
-      <UniqueIdentifier>{066938E5-5381-4507-9D24-6E38D91C89AC}</UniqueIdentifier>
+      <UniqueIdentifier>{14CB09D1-A9E5-4877-BE1A-6C84860071E6}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\modeling_all">
-      <UniqueIdentifier>{CCAD886C-F4C8-48FF-9FAE-46F9E92EB850}</UniqueIdentifier>
+      <UniqueIdentifier>{26818A2C-192F-424F-899E-369449A34E11}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\multires_all">
-      <UniqueIdentifier>{3462F61B-CFDA-4E9A-AF11-9B8695B5BE5B}</UniqueIdentifier>
+      <UniqueIdentifier>{30374241-FE6C-4129-AC80-7AE0C2C18D32}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\native_clips_all">
-      <UniqueIdentifier>{12405E78-9EC5-460C-9AC1-5AA447C1FE3D}</UniqueIdentifier>
+      <UniqueIdentifier>{DCF04969-A827-4225-A0C7-472B9606051B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\normals_all">
-      <UniqueIdentifier>{C57C7AEC-C7AE-46EE-9E4B-2045D3900F82}</UniqueIdentifier>
+      <UniqueIdentifier>{8639BA3C-BC19-4A09-8818-C23B947CB32C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\phys_mesh_all">
-      <UniqueIdentifier>{03A80431-A570-4ABE-A4C1-8783A1573681}</UniqueIdentifier>
+      <UniqueIdentifier>{31177C23-9FF3-40D9-9153-CEAF84AF58DD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\physics_all">
-      <UniqueIdentifier>{6F6EC0F9-4E7C-490A-A1B1-ECC82E6033E3}</UniqueIdentifier>
+      <UniqueIdentifier>{D6944991-ABF6-4B3C-823C-FE009991697F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\poly_all">
-      <UniqueIdentifier>{0859B1AE-3FCE-4797-96C7-40B8CA3F3CB3}</UniqueIdentifier>
+      <UniqueIdentifier>{B15343B3-2171-477A-90F1-89FD22874E5A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\presets_all">
-      <UniqueIdentifier>{6632E9E5-1FF6-4A98-9A96-A418807A3F8F}</UniqueIdentifier>
+      <UniqueIdentifier>{1C5638E5-1066-43EA-B26C-161DA945D058}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\remesh_all">
-      <UniqueIdentifier>{C20EAE68-EF00-40F1-B5CA-F4BC84E01CF1}</UniqueIdentifier>
+      <UniqueIdentifier>{066148E2-531E-4866-9BF4-AC73E3890F1A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\retarget_all">
-      <UniqueIdentifier>{B9477BC8-DC34-4F8F-B4A5-0B06C345EFA1}</UniqueIdentifier>
+      <UniqueIdentifier>{54CCAED2-9E52-485C-9BE6-836465A38EEF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\retopo_all">
-      <UniqueIdentifier>{93C75FD5-D5B6-4A0E-BD4C-A38ACA823571}</UniqueIdentifier>
+      <UniqueIdentifier>{E604DCB7-CE69-4197-8844-3AE709FB2DD1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\rig_presets_all">
-      <UniqueIdentifier>{09B5A054-F96A-4B0A-9D43-232D5208D604}</UniqueIdentifier>
+      <UniqueIdentifier>{A546A77F-0F96-4676-98A2-F78626087E14}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\roundtrip">
-      <UniqueIdentifier>{8DB78C77-448C-4CB8-A4C5-354888CEBF7F}</UniqueIdentifier>
+      <UniqueIdentifier>{13EE105D-E005-4CA6-ADCD-39956B7AB340}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\sculpt_all">
-      <UniqueIdentifier>{58E592AA-03FD-468C-8B2B-0965BBA9FABA}</UniqueIdentifier>
+      <UniqueIdentifier>{95C96CCF-C2CC-4D5D-9692-4C1A9D823C5C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\sculpt_bench">
-      <UniqueIdentifier>{D359232E-97EA-4004-BB02-3D6523A42EA2}</UniqueIdentifier>
+      <UniqueIdentifier>{B7E8BFFB-AA68-442D-88ED-49B08BBF8D78}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\skeleton_all">
-      <UniqueIdentifier>{2C7761E3-1184-4A9A-BBEC-184259A5C51C}</UniqueIdentifier>
+      <UniqueIdentifier>{22167CEE-EA1E-42FC-BFEB-092141121964}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\skin_all">
-      <UniqueIdentifier>{7B3EF5B0-F98C-4DA8-9742-F2E8FAB295AA}</UniqueIdentifier>
+      <UniqueIdentifier>{3D73F479-CD32-4244-B67D-BEFDAF8C0898}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\subdivide_all">
-      <UniqueIdentifier>{44740B58-8D86-4C1A-A5F2-CBAF98755807}</UniqueIdentifier>
+      <UniqueIdentifier>{E2FA07F7-CE5B-4CB5-89A6-B9CE0C945C11}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\transform_all">
-      <UniqueIdentifier>{79B22319-B312-4843-A55B-9AFD68872ACE}</UniqueIdentifier>
+      <UniqueIdentifier>{24BE2439-40B8-4EEB-AF61-D138D58ABC4C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\uv_all">
-      <UniqueIdentifier>{037E0A3B-3114-4205-8022-2CA20E0F1682}</UniqueIdentifier>
+      <UniqueIdentifier>{5136333D-0515-41E2-A5DE-630B17D3F86A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\uv_angle_all">
-      <UniqueIdentifier>{B1F14FC0-E92B-40D7-A7E9-D78A8B50AE45}</UniqueIdentifier>
+      <UniqueIdentifier>{33CA0003-0DBA-42F5-9F86-430524478EEA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\vmdl_all">
-      <UniqueIdentifier>{75BC9E61-2678-42CD-8F4B-9BED154BC933}</UniqueIdentifier>
+      <UniqueIdentifier>{00DBFC94-4B92-4B6B-A831-ACE272463334}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\vpk_all">
-      <UniqueIdentifier>{4F048E73-BF4C-4D41-B9A9-B5CCF8C5621D}</UniqueIdentifier>
+      <UniqueIdentifier>{908D365A-672C-4388-B077-ECDB71242AD7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\harness\weights_all">
-      <UniqueIdentifier>{D591FEC6-8B00-4BB6-B28F-E6557F054942}</UniqueIdentifier>
+      <UniqueIdentifier>{1AEE2F8A-C65F-4D8F-8B10-3EB68E821AE8}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared">
-      <UniqueIdentifier>{B5BCB3CB-D54E-4E02-B7EA-A0843BA6EADE}</UniqueIdentifier>
+      <UniqueIdentifier>{E82E34E8-4954-46FC-BCE0-4695001B7D45}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\asset_entry">
-      <UniqueIdentifier>{A26741BB-86FC-4269-A9A4-2F18AA0C64A4}</UniqueIdentifier>
+      <UniqueIdentifier>{0DF8D295-202B-478F-B299-E7ECF28D0037}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\disk">
-      <UniqueIdentifier>{FFDCA8A2-44C8-461B-87A2-34E0B649B8E9}</UniqueIdentifier>
+      <UniqueIdentifier>{B476363F-A491-4C51-BE23-E2706843445C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\doc_gate">
-      <UniqueIdentifier>{0902D360-3D9D-4CC5-86A4-88FE9B9CBD07}</UniqueIdentifier>
+      <UniqueIdentifier>{6BF5EC50-0569-414B-B285-8E628A79465A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\doc_history">
-      <UniqueIdentifier>{57FE2AE9-B303-4736-9950-BFE0B4A3F855}</UniqueIdentifier>
+      <UniqueIdentifier>{A133C392-66E2-4D7C-9C70-87B4FFC59B06}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\effect_load">
-      <UniqueIdentifier>{82EF850A-3EEB-4AF5-A7B3-CD86C32A5DA6}</UniqueIdentifier>
+      <UniqueIdentifier>{FD8DEDEE-860F-4EE4-AD31-4D5D7F2A6794}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\harness">
-      <UniqueIdentifier>{80F08B97-30D0-489B-BD6C-290064B24EE7}</UniqueIdentifier>
+      <UniqueIdentifier>{8A002121-82D8-439A-93CB-0ECACEBF72FD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\layout">
-      <UniqueIdentifier>{750CCB44-4649-4300-9EAC-3CEF5E76BBDE}</UniqueIdentifier>
+      <UniqueIdentifier>{20E18231-A60F-47BC-8C13-2CDA8B785B64}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\local_archive">
-      <UniqueIdentifier>{8709D622-52F5-4956-93F5-CBF8F1A16B99}</UniqueIdentifier>
+      <UniqueIdentifier>{AD958C20-1359-4880-8D90-9A2E4513282B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\mcp_args">
-      <UniqueIdentifier>{041EC674-BC70-4AAE-B9A1-556F446154EF}</UniqueIdentifier>
+      <UniqueIdentifier>{E2BBC31A-F383-47F8-B886-19531A995BDA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\model_scene">
-      <UniqueIdentifier>{31B8BDC5-BA68-4770-BE90-867730ED0398}</UniqueIdentifier>
+      <UniqueIdentifier>{8A3495F9-D7FB-431D-BE9A-7BDB58F8B3AE}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\scene_state">
-      <UniqueIdentifier>{780C7711-6E6F-4276-9AE5-00E1B3884883}</UniqueIdentifier>
+      <UniqueIdentifier>{08FE45F0-B4A1-45F0-914D-4F6BEBD34DDE}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\scene_types">
-      <UniqueIdentifier>{57FECC27-35D7-4810-8495-EA6E672A3704}</UniqueIdentifier>
+      <UniqueIdentifier>{331DEDDB-7C98-4A36-9D92-269318C7AA2D}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\seq_cache">
-      <UniqueIdentifier>{2643775A-F7C7-4D9C-A957-BD84A97CD886}</UniqueIdentifier>
+      <UniqueIdentifier>{E469F22A-3124-41DE-99A5-7D1B6D63DCF9}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\services">
-      <UniqueIdentifier>{9F251D47-CA6D-4E74-B293-A987A1901D0C}</UniqueIdentifier>
+      <UniqueIdentifier>{89F69A7E-A4D1-4BAE-A7E0-623BC09DB953}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\shared\stage">
-      <UniqueIdentifier>{0EF636B0-7B76-4E6E-986E-90507696DA5E}</UniqueIdentifier>
+      <UniqueIdentifier>{D88037D3-C28C-48AF-B967-CD89DEA30485}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools">
-      <UniqueIdentifier>{0C93200B-21E6-4FC3-806D-D64DE0A82139}</UniqueIdentifier>
+      <UniqueIdentifier>{4915714A-5FDF-4B85-A249-5AFAF4D01C96}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\addons">
-      <UniqueIdentifier>{0887600D-B3A5-4A5D-BEE7-269A93AA4D65}</UniqueIdentifier>
+      <UniqueIdentifier>{5FB36EE5-D218-40E4-86DA-C66AECF139B7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\animation">
-      <UniqueIdentifier>{1CD8EBE9-AF98-4307-A63F-3A436BA1D8B7}</UniqueIdentifier>
+      <UniqueIdentifier>{B3010520-6457-42D8-B7EE-29EB4224CCE9}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\asset_scan">
-      <UniqueIdentifier>{87C689A6-E901-4AD6-BF4D-9254E422A7EE}</UniqueIdentifier>
+      <UniqueIdentifier>{ED4872CF-EC52-4D91-B9A6-A5700624A73B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\autosave">
-      <UniqueIdentifier>{D43BC8AE-FB35-48DC-87A9-13909E169D6B}</UniqueIdentifier>
+      <UniqueIdentifier>{5CD51F79-4A29-4595-B2C8-585B455632FC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\bake">
-      <UniqueIdentifier>{4A05C1BC-FEFA-4FAE-A582-F5CAD4A933FC}</UniqueIdentifier>
+      <UniqueIdentifier>{4E4E852E-B113-4362-96B2-8BB4543AA8FC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\blend">
-      <UniqueIdentifier>{3BEED377-5DEE-4F34-962D-533460A44BAC}</UniqueIdentifier>
+      <UniqueIdentifier>{0EAAC98F-401F-4332-A38C-305198A57672}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\body">
-      <UniqueIdentifier>{CF83B776-6D55-4652-AA1C-A5401BD6A5DE}</UniqueIdentifier>
+      <UniqueIdentifier>{E866A1A1-AEBC-4D49-9CDE-D27A9F5CEE69}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\bone_constraints">
-      <UniqueIdentifier>{CE0D0603-F515-4189-A9C6-70E46DCA6E57}</UniqueIdentifier>
+      <UniqueIdentifier>{6DCBCB96-649D-4E9C-9605-2713505C623C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\boolean">
-      <UniqueIdentifier>{4E93A50C-44D9-40CD-8BA5-C0B6C6D338AB}</UniqueIdentifier>
+      <UniqueIdentifier>{90CDCCC0-A538-4607-86A0-B804AC6AB4C2}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\brush">
-      <UniqueIdentifier>{A5E41DDD-78C2-4D89-994C-8271AB56E6E3}</UniqueIdentifier>
+      <UniqueIdentifier>{7E21ABC1-E1CF-4BEA-A184-A783199B8810}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\checks">
-      <UniqueIdentifier>{7A7E43AA-AFE1-409B-8903-3FE51E54DA7F}</UniqueIdentifier>
+      <UniqueIdentifier>{60D01C93-9AB4-4FA3-BC24-9699646BE8A2}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\clip_edit">
-      <UniqueIdentifier>{D9AF3873-8814-43BF-B365-618B78021CCC}</UniqueIdentifier>
+      <UniqueIdentifier>{5255FBE6-0C43-424C-89D4-A09AF8B191DC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\clip_files">
-      <UniqueIdentifier>{15A8B6E8-1684-4E08-A9A4-A48969D7F12D}</UniqueIdentifier>
+      <UniqueIdentifier>{06E262B5-63F7-4B9D-B615-07147A6E562E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\companions">
-      <UniqueIdentifier>{B28AD978-AE93-4260-B182-72E5866519FB}</UniqueIdentifier>
+      <UniqueIdentifier>{42F46335-1C13-49BD-8407-CD7EAC04019E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\compositor_ops">
-      <UniqueIdentifier>{A0D94AFD-DC2B-4678-B8E4-590325429528}</UniqueIdentifier>
+      <UniqueIdentifier>{24F688A2-3DD2-4961-9145-615458B2C24C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\curves">
-      <UniqueIdentifier>{C95CB7EE-C338-441D-9ADC-896D3234C4FA}</UniqueIdentifier>
+      <UniqueIdentifier>{B1D71C87-168A-4930-9D2B-5A2F59CB2072}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\decimate">
-      <UniqueIdentifier>{667082B1-AF1F-4667-897C-1987C8A9C4E3}</UniqueIdentifier>
+      <UniqueIdentifier>{540647B0-0176-4EFE-B495-52EF68BB8A12}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\diff">
-      <UniqueIdentifier>{35A561F8-1856-40AB-A5F5-80C947188D63}</UniqueIdentifier>
+      <UniqueIdentifier>{DA4D17E5-F64F-4188-B8FC-8D384BB0F6DC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\document">
-      <UniqueIdentifier>{F8A85D20-BA36-4495-AE46-772E18BEA879}</UniqueIdentifier>
+      <UniqueIdentifier>{2AAE0536-9B8D-4F86-9341-C6D30559AAB4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\edge_weights">
-      <UniqueIdentifier>{25293111-8E99-45F8-9B1B-8D84F4632ADE}</UniqueIdentifier>
+      <UniqueIdentifier>{0DA29A2A-8CE0-47F4-9CC8-125810AF35EB}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\edits">
-      <UniqueIdentifier>{5389F1DA-0651-4DB2-9C0C-8693C884683F}</UniqueIdentifier>
+      <UniqueIdentifier>{81BFF40F-6033-4FFA-AEE7-5CC9142DB6FD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\effects">
-      <UniqueIdentifier>{7374B80F-B5A5-4DD6-8F86-8EC7DBB51376}</UniqueIdentifier>
+      <UniqueIdentifier>{80F50B62-D199-4821-9995-6E7B91012D8D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\editor\tools\environment">
+      <UniqueIdentifier>{7033F54E-4210-4A6A-A7DE-9EB4B7EE77C3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\fork">
-      <UniqueIdentifier>{E3E7D472-350E-456B-8AD8-514836349D60}</UniqueIdentifier>
+      <UniqueIdentifier>{8C73BD28-E5E3-44B9-B383-08993416D791}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\game_clips">
-      <UniqueIdentifier>{942ADA93-979C-487F-9179-8C058516F152}</UniqueIdentifier>
+      <UniqueIdentifier>{F217BB42-1F20-41EF-A276-7C6C619533F7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\generators">
-      <UniqueIdentifier>{708B1CB4-885B-4CA5-AAAB-0E4507C344A8}</UniqueIdentifier>
+      <UniqueIdentifier>{79C8A52E-43F5-4847-A6A8-3ACC76CC34EF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\geometry">
-      <UniqueIdentifier>{5542475E-A9D8-444E-B8EA-7C7C01A8DAEE}</UniqueIdentifier>
+      <UniqueIdentifier>{6DF4423A-4486-44A0-84ED-8DE585C564D0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\geometry_ops">
-      <UniqueIdentifier>{A9A33485-C0C1-4D62-AC00-23BB0CCCD0A5}</UniqueIdentifier>
+      <UniqueIdentifier>{C4BF0C72-383E-4CA1-A953-4B4E705A1D16}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\gltf_io">
-      <UniqueIdentifier>{B2BF17D9-976E-45ED-AB1C-7C15FE21BA81}</UniqueIdentifier>
+      <UniqueIdentifier>{82BCEC0B-7CD8-4002-A350-541104BCD110}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\graph">
-      <UniqueIdentifier>{B077B5AB-1242-4C4F-9788-1D90EBD10266}</UniqueIdentifier>
+      <UniqueIdentifier>{EEFAC41F-20EA-4AD5-A87B-037FA4732121}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\graph_edit">
-      <UniqueIdentifier>{AF61BE81-E021-43E6-AF28-ADD5A3D8E25A}</UniqueIdentifier>
+      <UniqueIdentifier>{E045335F-007D-41BD-A99D-70960082679F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\graph_ops">
-      <UniqueIdentifier>{06E25504-0C28-4095-9B67-7EF800315BBD}</UniqueIdentifier>
+      <UniqueIdentifier>{F7612E6D-1695-4459-9C1F-1FF2234C0F10}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\hitbox">
-      <UniqueIdentifier>{FF760DC6-C2B1-464D-8E0D-4C12DBCCCD24}</UniqueIdentifier>
+      <UniqueIdentifier>{4E183A8F-7DE9-43D7-A456-BF407C07FAA0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\hulls">
-      <UniqueIdentifier>{C7C8ED54-E2C5-4DCE-9023-BC8C23B6F2ED}</UniqueIdentifier>
+      <UniqueIdentifier>{674EB746-F5AC-416C-A2FD-272C503A0CDD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\ik">
-      <UniqueIdentifier>{E08D9FB4-DD5D-4DF4-A02A-7899937AEC62}</UniqueIdentifier>
+      <UniqueIdentifier>{89733912-DFE4-4198-9D02-E2EC7ACAB3A6}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\importer">
-      <UniqueIdentifier>{8A06B175-0646-42EC-BF8C-87490D519A94}</UniqueIdentifier>
+      <UniqueIdentifier>{9C9CFE0F-7E01-4195-AA21-88BD46223799}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\interchange">
-      <UniqueIdentifier>{899087C8-BB45-4CB9-AAAC-AACC9A23EA0B}</UniqueIdentifier>
+      <UniqueIdentifier>{9035A1A7-7181-4A70-8FB1-38536F397A0A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\joints">
-      <UniqueIdentifier>{D57FEE94-6B02-4B7C-A67D-A98A3F7B9BB8}</UniqueIdentifier>
+      <UniqueIdentifier>{EA674AC9-0026-4512-8A61-B9135CCA2AFC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\keying">
-      <UniqueIdentifier>{A1C72EF2-6C93-43EC-836B-9D13352CCE23}</UniqueIdentifier>
+      <UniqueIdentifier>{B2452370-2347-4B25-BF6C-435C9AE6F8CC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\library">
-      <UniqueIdentifier>{8C19DC57-B0AC-45B9-9078-04B9458005D1}</UniqueIdentifier>
+      <UniqueIdentifier>{3922F29C-B679-4608-ACBB-6E1893514A75}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\material_slots">
-      <UniqueIdentifier>{00C452EE-9DBB-4D51-87D3-C07F1B132EB5}</UniqueIdentifier>
+      <UniqueIdentifier>{0E782D98-2879-49D1-AA7C-E1074848E120}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\mcp">
-      <UniqueIdentifier>{D497D3C6-0CA1-40DB-910F-C2DF1099461D}</UniqueIdentifier>
+      <UniqueIdentifier>{0502DD91-FF6C-4EF1-BB60-F311D721818A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\mesh">
-      <UniqueIdentifier>{0DBB39DD-4A9E-43F8-A237-43DD3E1DEAED}</UniqueIdentifier>
+      <UniqueIdentifier>{8774C5AB-8958-4A05-80EC-95B131515A3D}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\model_modifiers">
-      <UniqueIdentifier>{2B9690BF-5171-4296-815E-3DFFC676D862}</UniqueIdentifier>
+      <UniqueIdentifier>{8A66E796-172D-4AA8-ADAF-163FA8992CD7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\modifiers">
-      <UniqueIdentifier>{A806500E-9D41-44C9-B6E8-E7EF6BF97D80}</UniqueIdentifier>
+      <UniqueIdentifier>{341B85B2-3BE0-4134-A25C-C921381CCD8A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\motion">
-      <UniqueIdentifier>{EA0FA3B0-5AD3-4BD1-B7D2-F83A090A2523}</UniqueIdentifier>
+      <UniqueIdentifier>{7029C253-72BE-4B86-9A33-E0DCA46DB9A1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\multires">
-      <UniqueIdentifier>{E5C78ACC-5D36-44D3-B96B-F9D0CDEE2701}</UniqueIdentifier>
+      <UniqueIdentifier>{FD6B3FE0-B554-4F39-9D62-EF57F1BAD005}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\native_clip">
-      <UniqueIdentifier>{20C4111B-08D7-4B2C-98BF-2B5547107F11}</UniqueIdentifier>
+      <UniqueIdentifier>{0A011A57-86FF-453D-BBBE-0E22715AAED4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\new_model">
-      <UniqueIdentifier>{D9CAA401-D94A-473F-906B-8AC82C5DEA7F}</UniqueIdentifier>
+      <UniqueIdentifier>{B05B1E21-AD38-43A9-88B3-8A3C490AB040}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\object_edit">
-      <UniqueIdentifier>{59470F18-D2CA-4EDB-B244-ED539B54FBFA}</UniqueIdentifier>
+      <UniqueIdentifier>{416FB2B5-EC16-4CB1-82FE-612B7CF4D107}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\onion">
-      <UniqueIdentifier>{98927EC4-B859-4AB3-9EAE-BEC0533AFAF5}</UniqueIdentifier>
+      <UniqueIdentifier>{DB4359DA-2A4E-4876-AB30-C484AC6E96E2}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\paint">
-      <UniqueIdentifier>{6DE67E4D-3DE9-4EE9-9A25-BB5B1C293972}</UniqueIdentifier>
+      <UniqueIdentifier>{4E544C1E-B6C9-4882-A6CF-711831630483}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\paint_brush_ops">
-      <UniqueIdentifier>{D90BA26F-4CBF-4DB4-9898-714549FEEB7F}</UniqueIdentifier>
+      <UniqueIdentifier>{C68C71DA-2BEA-47E4-BB36-463DC80FD2C0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\panes">
-      <UniqueIdentifier>{50D7E405-1C42-4E82-9644-C616E1DEEA0D}</UniqueIdentifier>
+      <UniqueIdentifier>{FDCB0C48-2E63-4C1B-9FF9-83F8C95961A3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\pencil">
-      <UniqueIdentifier>{81D3D979-DB03-44A0-BC00-BAC38EE0B3DE}</UniqueIdentifier>
+      <UniqueIdentifier>{2902813E-4BC9-4DE3-9C0F-AC6478D77622}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\physmesh">
-      <UniqueIdentifier>{0485C28B-6024-4D24-AA79-7455F14EBB13}</UniqueIdentifier>
+      <UniqueIdentifier>{832133A6-39B7-4FB8-80BB-6B4FF2B75AD0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\pose_library">
-      <UniqueIdentifier>{2EDD7C40-BC6A-4668-9989-3146F13BDFCF}</UniqueIdentifier>
+      <UniqueIdentifier>{C1FC7732-37B2-4BF6-8A2E-0C2C41C08DAD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\presets">
-      <UniqueIdentifier>{EB8D35D5-D1CD-476E-8B81-8F8338981967}</UniqueIdentifier>
+      <UniqueIdentifier>{E6012BF4-B79C-4240-B821-E5526A48B51C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\project">
-      <UniqueIdentifier>{D6C4FE63-EA0C-4843-BA72-CC7547876AD6}</UniqueIdentifier>
+      <UniqueIdentifier>{E2F02105-1C91-4B94-A765-90169000888C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\project_items">
-      <UniqueIdentifier>{BFF5C400-703B-41BB-AD10-F6320EF820F5}</UniqueIdentifier>
+      <UniqueIdentifier>{7F0A16D5-E96B-4328-A6B1-86B01FFE4CBC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\remesh">
-      <UniqueIdentifier>{AC71E6E4-2542-4997-A7F8-65FD5AA7C85E}</UniqueIdentifier>
+      <UniqueIdentifier>{B66C75E0-D577-43EF-96A6-F5F015720A88}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\render_queue">
-      <UniqueIdentifier>{8775018E-1149-4A17-8511-CA7992E1C55E}</UniqueIdentifier>
+      <UniqueIdentifier>{0FF6D159-A564-441D-99F3-932E80961994}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\retarget">
-      <UniqueIdentifier>{BEAD3033-7436-4092-861C-A6F80D20AE4C}</UniqueIdentifier>
+      <UniqueIdentifier>{8BC7F714-9DC6-4423-8BB9-2329E005811E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\retopo">
-      <UniqueIdentifier>{2ADBA400-64A0-4C3A-AF6F-E65B207626B5}</UniqueIdentifier>
+      <UniqueIdentifier>{A04C4AD2-908B-43F5-B9BB-3849AD3658B1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\save">
-      <UniqueIdentifier>{1CCF30A3-0B8A-46EA-B958-8C66EB08A62A}</UniqueIdentifier>
+      <UniqueIdentifier>{1754BD2E-0A6C-45D2-82A8-F5839262F137}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\scene">
-      <UniqueIdentifier>{D96C36C9-26D2-482E-9738-D7553AA66A4A}</UniqueIdentifier>
+      <UniqueIdentifier>{B3095C51-17A0-4E86-9AF5-32CEE8E5D95A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\scene_anim">
-      <UniqueIdentifier>{546F929E-D7ED-4285-BC7A-3F84104AA82B}</UniqueIdentifier>
+      <UniqueIdentifier>{CDCB37CC-4279-44CF-B054-368180DD4F11}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\scene_anim_ops">
-      <UniqueIdentifier>{C5D8B29C-F8C0-4362-B4E0-BD0D1900E7DF}</UniqueIdentifier>
+      <UniqueIdentifier>{43DD0CDA-7D3D-40BF-88B1-4A052B82F226}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\scene_cursor">
-      <UniqueIdentifier>{41265866-EBE0-429B-AE9D-182A89FF1861}</UniqueIdentifier>
+      <UniqueIdentifier>{43C1CDD7-DC91-4F1D-948C-344D57EF8F3A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\scene_nodes">
-      <UniqueIdentifier>{2444DC16-E95C-4E33-A525-1E6C1DB57724}</UniqueIdentifier>
+      <UniqueIdentifier>{269A4148-EAA6-4E5D-A0D4-9FC1F40FC2F1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\scene_undo">
-      <UniqueIdentifier>{428F14A8-A778-42B5-B8E4-9BE8EF715284}</UniqueIdentifier>
+      <UniqueIdentifier>{62FCCBB3-3CA5-45D8-AE09-3E7A03254F66}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\script_runner">
-      <UniqueIdentifier>{6073A7FC-AE24-4668-87E6-51B520DBC596}</UniqueIdentifier>
+      <UniqueIdentifier>{1CB5A96A-1C19-4298-9AFD-C7A1E9820E36}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\sculpt">
-      <UniqueIdentifier>{D51A062A-83CB-4BC5-ACCB-2CBB4534D499}</UniqueIdentifier>
+      <UniqueIdentifier>{42163A22-D008-4002-98E2-89D81A5E3955}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\sculpt_layers">
-      <UniqueIdentifier>{7CF0A509-7456-4C2A-AE36-22486F72FB27}</UniqueIdentifier>
+      <UniqueIdentifier>{2F7D64BD-02D4-41DA-9BCB-47E79FDAA498}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\selection">
-      <UniqueIdentifier>{9DBF7B6C-54A4-42C2-9F89-E8B169D8D354}</UniqueIdentifier>
+      <UniqueIdentifier>{9010F6A6-1389-407E-A913-23DF55E4DFE5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\sequencer_ops">
-      <UniqueIdentifier>{75A43D33-648B-4358-A623-25FF690C9FDE}</UniqueIdentifier>
+      <UniqueIdentifier>{3F32BD1C-1572-47C8-931D-CC318D95350F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\shader_ops">
-      <UniqueIdentifier>{871E8972-E38C-433E-BB5F-E9E7AC6EAFC0}</UniqueIdentifier>
+      <UniqueIdentifier>{545B28E0-50C7-483E-9042-DB1CDCCFCC01}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\simulate">
-      <UniqueIdentifier>{7FAF3D92-A770-4D80-8F7F-8FC3D83C8B40}</UniqueIdentifier>
+      <UniqueIdentifier>{3788F08E-C241-468D-AFC5-7E64520AAA67}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\skeleton">
-      <UniqueIdentifier>{C5A4F4D9-E1EF-4D31-B065-A331D804D37D}</UniqueIdentifier>
+      <UniqueIdentifier>{4066A56A-A703-42D2-9396-7A1AA3E27178}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\skin">
-      <UniqueIdentifier>{7FC619CA-6A5B-4EC8-8FAB-D18626A6519C}</UniqueIdentifier>
+      <UniqueIdentifier>{D6F5E6A0-1D62-4896-9066-BFC79E81A169}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\starters">
-      <UniqueIdentifier>{2C77ED5C-D804-4321-9FF7-8711BF6A9633}</UniqueIdentifier>
+      <UniqueIdentifier>{9EA3C8A5-4730-47BF-94BF-79C5FA9EC958}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\studio">
-      <UniqueIdentifier>{FE44C595-BC01-41DF-A64C-613AFB5F7275}</UniqueIdentifier>
+      <UniqueIdentifier>{DDE7354A-08B1-434B-9841-43AABE87138C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\subdivide">
-      <UniqueIdentifier>{75E06326-F54D-4DE9-9EE6-F95AB77149B4}</UniqueIdentifier>
+      <UniqueIdentifier>{E936FDD9-D459-4C7C-8B56-D1D068883E39}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\templates">
-      <UniqueIdentifier>{41536356-3A5F-42E6-A42B-4A20C07223B5}</UniqueIdentifier>
+      <UniqueIdentifier>{D3C0F466-A705-42F7-A660-BD303DE0E003}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\thumbs">
-      <UniqueIdentifier>{614219BC-D3EA-4A01-9D9A-419A62375D02}</UniqueIdentifier>
+      <UniqueIdentifier>{02755AE5-2D47-4E1E-9286-1FD300A6F831}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\transform">
-      <UniqueIdentifier>{C5FE6A8B-607C-47F3-B1DE-A33AEAB30336}</UniqueIdentifier>
+      <UniqueIdentifier>{DF0CB050-20C0-4B29-9C2A-C34887517D00}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\turntable">
-      <UniqueIdentifier>{DFC33804-35ED-474B-BEF6-729CC00B1D71}</UniqueIdentifier>
+      <UniqueIdentifier>{7F837742-785D-4DA3-A237-D1842C3E6AF4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\uv">
-      <UniqueIdentifier>{E78B404E-1EB5-4787-A5C2-3150EAE1EE31}</UniqueIdentifier>
+      <UniqueIdentifier>{02073D13-8E20-4303-8903-8FF57A12E94C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\uv_edit">
-      <UniqueIdentifier>{597F2B55-C0A7-4A78-9556-29F504705F0C}</UniqueIdentifier>
+      <UniqueIdentifier>{DFFD0123-B075-42AA-8F7A-42034E9F0589}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\vmdl_out">
-      <UniqueIdentifier>{7B5981D3-2D1C-45B9-9A6B-83EFE2049F3C}</UniqueIdentifier>
+      <UniqueIdentifier>{A07BA8E0-355F-448F-A1AC-7C56022B5C2E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\vpk_out">
-      <UniqueIdentifier>{AFA1F745-DFB4-423B-BA2D-02205FF99B7C}</UniqueIdentifier>
+      <UniqueIdentifier>{C8957B95-728B-4B20-A8F5-1121BBC6F9F3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\weights">
-      <UniqueIdentifier>{8D060A52-9ABA-404C-9921-1F28D0287874}</UniqueIdentifier>
+      <UniqueIdentifier>{5EDD5850-D12C-4C7C-A885-93AACC32FEC4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\workspace_state">
-      <UniqueIdentifier>{9BDD0851-80CA-402B-8EC3-9B1190733F34}</UniqueIdentifier>
+      <UniqueIdentifier>{67D4A287-A61B-432D-807B-E7431EFA793A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views">
-      <UniqueIdentifier>{597FD269-F763-4036-A936-FF25E23EFA9F}</UniqueIdentifier>
+      <UniqueIdentifier>{ABA429DF-759C-44D8-9E2A-C5D9EB079E20}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\browser">
-      <UniqueIdentifier>{EFD49DA9-0A66-46F5-8993-6610E023A3A3}</UniqueIdentifier>
+      <UniqueIdentifier>{118BF232-B446-4BF3-8CE0-469F9DE5BF43}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\constraint_panel">
-      <UniqueIdentifier>{3E5A9979-EFAB-4819-8C9F-112E67DDD65A}</UniqueIdentifier>
+      <UniqueIdentifier>{2D89197A-9DF4-4651-AE01-5A3CA8DB4A2B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\cursor_mark">
-      <UniqueIdentifier>{817180C1-75EA-4487-A6A8-2F5E905CFC0A}</UniqueIdentifier>
+      <UniqueIdentifier>{FCDE6E1B-2007-4F1A-B93C-BB833CE0B8DF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\curve_handles">
-      <UniqueIdentifier>{772239D5-8337-4B09-A21F-A168C3711151}</UniqueIdentifier>
+      <UniqueIdentifier>{D0C2AC14-A18B-4098-913D-FB3DD8FFCF92}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\edge_panel">
-      <UniqueIdentifier>{4EFB68CC-4DCC-4A74-AF2E-3B6A41FDDEEB}</UniqueIdentifier>
+      <UniqueIdentifier>{C17646BB-DD6D-477D-93A9-3F02F1FF822A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\editor">
-      <UniqueIdentifier>{1A295744-0F01-4118-A7AB-E5609F8630EC}</UniqueIdentifier>
+      <UniqueIdentifier>{AE23781F-3630-4696-9846-F5C3424D06E8}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\generator_panel">
-      <UniqueIdentifier>{7F792EEC-9AC2-44C2-B26F-DAA74622382F}</UniqueIdentifier>
+      <UniqueIdentifier>{DDCD8F1A-2960-47F7-B329-09A761219C18}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\gizmo">
-      <UniqueIdentifier>{5B23014F-6CAD-4068-BAE3-6393D8E4190A}</UniqueIdentifier>
+      <UniqueIdentifier>{07E9379D-B345-41F9-A236-A888EA4C11B6}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\graph">
-      <UniqueIdentifier>{157557BF-0592-442D-BFE5-9C46C542A3C0}</UniqueIdentifier>
+      <UniqueIdentifier>{9D71B635-5941-4134-9F55-33E8FFA513A2}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\grid">
-      <UniqueIdentifier>{50224443-B89F-48B3-9F44-A4C3F2478E4E}</UniqueIdentifier>
+      <UniqueIdentifier>{8C9AD932-E830-4113-BF91-9C87642704FD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\inspector">
-      <UniqueIdentifier>{382516EE-EAA0-4544-94A4-171E0E6F2ECA}</UniqueIdentifier>
+      <UniqueIdentifier>{4DA0192F-88E4-4BA9-8924-30944FCAC3A0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\library_panel">
-      <UniqueIdentifier>{6C555A04-8B79-4C54-8A58-A99C33BF5F7F}</UniqueIdentifier>
+      <UniqueIdentifier>{8371B22C-5566-4175-ACD8-1599CB43B0F6}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\model_modifier_panel">
-      <UniqueIdentifier>{F0B4DA53-F86A-45E6-8E41-998854F5F59E}</UniqueIdentifier>
+      <UniqueIdentifier>{69081CED-AEA2-4250-914B-33333812BB8F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\modifier_panel">
-      <UniqueIdentifier>{E8AEDF0F-21AA-4A96-B2DD-E6977F0A7F8B}</UniqueIdentifier>
+      <UniqueIdentifier>{BF460C5F-71FC-4FA7-8259-49DECEC72C44}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\node_view">
-      <UniqueIdentifier>{DC76FBD9-7500-4EB2-87A1-DC5F9DECB052}</UniqueIdentifier>
+      <UniqueIdentifier>{24C5B14E-8F69-4C28-8219-B76968DF12E5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\object_edit_bar">
-      <UniqueIdentifier>{13FCBE73-0577-4BEF-8176-9608D92268C1}</UniqueIdentifier>
+      <UniqueIdentifier>{3CE93F6E-BF40-4671-A135-6AFC25D6E8F0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\outliner">
-      <UniqueIdentifier>{4E84C069-27E7-4286-A7CB-2FF51D219363}</UniqueIdentifier>
+      <UniqueIdentifier>{9493C767-9C53-46A9-9127-59BDB825189E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\overlays">
-      <UniqueIdentifier>{EC18E28E-3795-40A1-9BD7-7E7E254D439C}</UniqueIdentifier>
+      <UniqueIdentifier>{F881ACD1-DAC4-4217-8DF4-D4DA053C57D4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\pencil_view">
-      <UniqueIdentifier>{9BD1C420-861C-4DBC-A43C-0840B620FD02}</UniqueIdentifier>
+      <UniqueIdentifier>{5F76B729-7D2F-4500-8035-EEBFFCBCA15A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\pose_panel">
-      <UniqueIdentifier>{D9873D2A-238C-4F8F-938F-DA24AD74BCA3}</UniqueIdentifier>
+      <UniqueIdentifier>{D42AA6ED-10F0-41E3-923F-6F7F2C0E1CE5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\render_panel">
-      <UniqueIdentifier>{948D54ED-7934-458C-BEFD-98E689E0D5BD}</UniqueIdentifier>
+      <UniqueIdentifier>{940C42C5-ABDB-4DF8-8CC2-F1AAFDB7C135}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\render_strip">
-      <UniqueIdentifier>{9131A4A7-DA92-4F83-93E0-78FAE237DEDF}</UniqueIdentifier>
+      <UniqueIdentifier>{840D8CED-4604-4CA7-8B68-A5B35D505DA7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\scene_inspector">
-      <UniqueIdentifier>{D1D6AEE5-DD85-44A9-81D4-50F4082A30E2}</UniqueIdentifier>
+      <UniqueIdentifier>{2C4F9E52-4C87-456C-9A20-9AE21CF57377}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\scene_overlay">
-      <UniqueIdentifier>{D8CA3B8C-6701-4B00-887A-E9064F29BC5B}</UniqueIdentifier>
+      <UniqueIdentifier>{97331BC6-308E-4591-B408-39EABB6A3053}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\scene_timeline">
-      <UniqueIdentifier>{93405486-A683-4A5B-B894-B18D530C1399}</UniqueIdentifier>
+      <UniqueIdentifier>{099CAEF1-7BFA-4740-B195-7DC3B297FDB3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\sculpt_tools">
-      <UniqueIdentifier>{AA27AD2E-93A9-4C80-952A-107A411B9B52}</UniqueIdentifier>
+      <UniqueIdentifier>{42A94272-85F8-40B7-BFC6-8CFB21EB2A11}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\selection">
-      <UniqueIdentifier>{7C5555ED-3852-49C8-9AF3-44DB0A98D2DA}</UniqueIdentifier>
+      <UniqueIdentifier>{8B7731F2-E50B-4F3E-A88E-FED104707E21}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\sequencer_view">
-      <UniqueIdentifier>{7B3D3FC1-35DC-494B-AB69-413FF7EC263A}</UniqueIdentifier>
+      <UniqueIdentifier>{68BE7CEE-05F2-437F-9DA1-4A10FF889905}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\shape_panel">
-      <UniqueIdentifier>{E026747B-2E68-444D-AA87-4A58FA4680C5}</UniqueIdentifier>
+      <UniqueIdentifier>{5FBCFA8F-D1BF-4C66-AFDF-9DDD9F0BFC80}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\sim_panel">
-      <UniqueIdentifier>{9D4EC29E-45CE-4662-B04E-CBC77B9C4D2B}</UniqueIdentifier>
+      <UniqueIdentifier>{CB1B4377-5E5A-466E-9C1A-575F295D4B68}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\skeleton">
-      <UniqueIdentifier>{33FE051E-0598-4177-86AF-FB9A2F0B12BC}</UniqueIdentifier>
+      <UniqueIdentifier>{E3121BEC-9344-4870-8386-107E2EB164FF}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\slot_panel">
-      <UniqueIdentifier>{3B0C2D87-C7FE-4E9D-8373-9AFEDCEA944B}</UniqueIdentifier>
+      <UniqueIdentifier>{FBB17A28-34EA-40C1-81CE-72B73822FE3E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\tex_paint_view">
-      <UniqueIdentifier>{574F5D70-2F8C-4717-92A0-B351208A19BC}</UniqueIdentifier>
+      <UniqueIdentifier>{8C203BA1-1E6E-4DAD-884D-9D79CE57587E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\timeline">
-      <UniqueIdentifier>{9FA3C90B-D11E-43C2-8210-A7EB5F66C02B}</UniqueIdentifier>
+      <UniqueIdentifier>{DAF73786-13DD-43AD-9876-67A2613A9B0A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\transform_gizmo">
-      <UniqueIdentifier>{C28A1901-DA47-48E7-B402-F68A945C31C6}</UniqueIdentifier>
+      <UniqueIdentifier>{AD3326D0-6954-44CB-97E8-D1E79FA9388F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\view_set">
-      <UniqueIdentifier>{B6CB5B73-8A43-4634-99FA-D147F01702CD}</UniqueIdentifier>
+      <UniqueIdentifier>{09DB7A3C-EEAA-4861-9E5B-C75E6D18053B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\views\viewport">
-      <UniqueIdentifier>{2A27F621-EB66-46D7-A7BF-5E08E906AF11}</UniqueIdentifier>
+      <UniqueIdentifier>{921C09DF-4022-477A-914B-8EE07EF689D1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\loader">
-      <UniqueIdentifier>{530BB383-1ABA-4E70-A77C-8AB0BEFEDB8C}</UniqueIdentifier>
+      <UniqueIdentifier>{A85813FB-624F-42C2-876E-89B0F2663C38}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\loader\images">
-      <UniqueIdentifier>{1F73319E-1BF8-4919-AC24-4BC8CA51FC72}</UniqueIdentifier>
+      <UniqueIdentifier>{D55E6C06-C4F1-4EEA-9B0E-014E91D1A622}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform">
-      <UniqueIdentifier>{7C5CFA5C-FC74-441B-84BF-D31E289FF950}</UniqueIdentifier>
+      <UniqueIdentifier>{3A9E7612-09BD-41F6-B67E-70B85FC3150D}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\audio">
-      <UniqueIdentifier>{1C525372-FA8D-42E7-9B76-EFCC0468BD80}</UniqueIdentifier>
+      <UniqueIdentifier>{4CBCFFC7-46A9-45A0-89ED-405FD36C79B0}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\clock">
-      <UniqueIdentifier>{14172975-4312-4611-B8B7-4DDD973E3369}</UniqueIdentifier>
+      <UniqueIdentifier>{BCBB4D83-9B15-41EB-857C-BECFF352918F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\desktop">
-      <UniqueIdentifier>{78185100-F7A2-4248-B582-E23C37D7C46F}</UniqueIdentifier>
+      <UniqueIdentifier>{53B67863-9B56-4525-ABDB-2A11C672C8BE}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\files">
-      <UniqueIdentifier>{8F7B57D1-E111-4BC3-ADB7-C995DC7D2E00}</UniqueIdentifier>
+      <UniqueIdentifier>{1663992C-2DD7-4D35-8577-65FB3C66B71B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\keys">
-      <UniqueIdentifier>{72D94A0D-BA5E-4C92-9F7A-FD4FFB40B15F}</UniqueIdentifier>
+      <UniqueIdentifier>{ADD4220C-90E8-45F9-B51D-8C545F6EB436}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\libraries">
-      <UniqueIdentifier>{DF04AA9B-3683-4D4D-A210-2DF3D14A463B}</UniqueIdentifier>
+      <UniqueIdentifier>{46FD507B-0327-462B-849D-F0B91539833D}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\memory">
-      <UniqueIdentifier>{B093CD81-B86B-4B6F-A867-C1E3A36134BE}</UniqueIdentifier>
+      <UniqueIdentifier>{4E49FEC9-EB68-475F-A1B8-AB5B76A2784D}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\network">
-      <UniqueIdentifier>{07805854-5968-44D0-B39C-1B7E307D94A2}</UniqueIdentifier>
+      <UniqueIdentifier>{E32CE756-A91B-4007-9E7A-A230FE25C211}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\parallel">
-      <UniqueIdentifier>{ACCEE91C-00B8-4A26-9ACE-DD64E34EF659}</UniqueIdentifier>
+      <UniqueIdentifier>{2C9B0402-5B70-406A-A5F6-EE500FC75088}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\process">
-      <UniqueIdentifier>{0EFF12DA-23F5-45B9-BE5D-509F0EB134F1}</UniqueIdentifier>
+      <UniqueIdentifier>{FED3AE95-FA25-472D-AB79-D8474E9B120F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\syscalls">
-      <UniqueIdentifier>{CEBBB249-4979-49CE-8460-AD4BE4C6F567}</UniqueIdentifier>
+      <UniqueIdentifier>{A6B1B039-43EA-4C1F-9C82-837BAB811F39}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\threads">
-      <UniqueIdentifier>{E373C713-27A7-4891-8444-0488C35D9B77}</UniqueIdentifier>
+      <UniqueIdentifier>{1109EA08-7029-4651-A6E5-F4E7230E6877}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\x11">
-      <UniqueIdentifier>{677BFBA7-56FB-41C1-8F1F-EE54AA15D5F8}</UniqueIdentifier>
+      <UniqueIdentifier>{FDC400AB-8CA7-4266-876D-07646E0F8E68}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\x11\connection">
-      <UniqueIdentifier>{2CDF76F4-4638-439D-A844-FD6D446FA1AC}</UniqueIdentifier>
+      <UniqueIdentifier>{FDC94543-A250-4C4D-9F19-5D688DB07303}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\x11\keymap">
-      <UniqueIdentifier>{FF3441D2-9FF8-47AB-8DB2-F33EE43CC2AB}</UniqueIdentifier>
+      <UniqueIdentifier>{ACBCFC7E-0EBE-4588-8841-58A7FDA29377}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\platform\x11\request">
-      <UniqueIdentifier>{016F12E8-0895-42CA-8759-BA873ABEB167}</UniqueIdentifier>
+      <UniqueIdentifier>{6A0B5C6A-8BA6-489E-874C-CD5DBE282722}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render">
-      <UniqueIdentifier>{8F80A21D-C3CC-44E3-82A8-838F135EAB17}</UniqueIdentifier>
+      <UniqueIdentifier>{BC1A379F-B9D1-4CE8-BE7B-FFF1B6AC07D3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\camera">
-      <UniqueIdentifier>{14C15AC0-CC9A-497D-A681-E18C1B9AADA5}</UniqueIdentifier>
+      <UniqueIdentifier>{CFC5C2CE-1144-44C2-A94B-2FAA22E3E198}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\canvas">
-      <UniqueIdentifier>{D50BF844-7DD5-4436-9A39-DC4901CF6589}</UniqueIdentifier>
+      <UniqueIdentifier>{ACACDB99-B2C9-44AD-8077-071F10FCFC59}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\colors">
-      <UniqueIdentifier>{DBFC9104-510D-4290-B940-CE09B409A92F}</UniqueIdentifier>
+      <UniqueIdentifier>{1AE1D7F5-9077-45B8-931D-AA1BC2B87AF1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\commands">
-      <UniqueIdentifier>{AEC6BB12-2D2B-44A6-91C5-C7A0CAD2B2C6}</UniqueIdentifier>
+      <UniqueIdentifier>{6207BCF2-3791-4A55-B383-23E06C201AAA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\exr">
-      <UniqueIdentifier>{994ECD1E-0D05-4F1F-9135-910BF3AE128F}</UniqueIdentifier>
+      <UniqueIdentifier>{E00A5138-E955-4CAA-8A46-68E3962A61BC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\fonts">
-      <UniqueIdentifier>{0C1FCDA1-82A9-48CA-9DD5-7AB6EB37E973}</UniqueIdentifier>
+      <UniqueIdentifier>{297C3409-5679-44FF-BE48-EDEE8D6AE4C8}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\gpu">
-      <UniqueIdentifier>{3CB50C0D-851C-4287-9F7A-E6A90042F111}</UniqueIdentifier>
+      <UniqueIdentifier>{4F7AAB22-BDF5-4A84-9BF1-4CDD27C58C9E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\h264">
-      <UniqueIdentifier>{5B2F2E5B-C3AC-4880-B416-9AEFE5F38EE2}</UniqueIdentifier>
+      <UniqueIdentifier>{2FAE25A9-F0C2-4CB8-95E4-D28A9259B01B}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\h264_decode">
-      <UniqueIdentifier>{D0BFC35E-17B5-4219-85F4-4FDC9A85A4FA}</UniqueIdentifier>
+      <UniqueIdentifier>{118C25A7-1847-4F45-BA60-5851C861A199}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\h264_encode">
-      <UniqueIdentifier>{3C565AB9-A826-43D2-9997-5B048EFD6961}</UniqueIdentifier>
+      <UniqueIdentifier>{548B08D9-9176-429E-B765-9AA3B68A79E5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\jpeg">
-      <UniqueIdentifier>{C480618E-5D97-40E2-81A5-0CFFE3E2DD1F}</UniqueIdentifier>
+      <UniqueIdentifier>{7F743D16-AE00-4201-BC78-70BD50E158DC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\png">
-      <UniqueIdentifier>{7D104312-8B7F-4F6B-98CA-2075EED6F797}</UniqueIdentifier>
+      <UniqueIdentifier>{D6907F39-3256-4C92-BFFA-0B2CFDD03F6E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\raster">
-      <UniqueIdentifier>{DB487194-B9EA-4CF7-B546-E907684F2B45}</UniqueIdentifier>
+      <UniqueIdentifier>{30AF2A84-4C93-47F9-870D-263DDE3F2978}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\shaders">
-      <UniqueIdentifier>{269AF6D2-2761-47DD-8349-0B33E1C305DC}</UniqueIdentifier>
+      <UniqueIdentifier>{B7237D26-A003-43F0-9617-02698EABDA33}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\software">
-      <UniqueIdentifier>{A10887AC-7B70-4EEF-B152-3F70A728829D}</UniqueIdentifier>
+      <UniqueIdentifier>{89C88D74-5D89-4072-BD08-F033C54001CC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\software_scene">
-      <UniqueIdentifier>{16566BBB-8909-4A02-800F-8994F8E39E2A}</UniqueIdentifier>
+      <UniqueIdentifier>{0E1C0043-C926-46F6-A5C1-BF6C19302DC1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\symbols">
-      <UniqueIdentifier>{41FEED22-B1EE-464A-B9E2-6FBB7495DDD3}</UniqueIdentifier>
+      <UniqueIdentifier>{31D1FBF4-5C1E-4B7B-ACFC-8A4AB794752C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\trace">
-      <UniqueIdentifier>{4C8FAE00-EF75-45DE-B064-8B438060F0FA}</UniqueIdentifier>
+      <UniqueIdentifier>{9936BD4B-1720-43E6-88D3-B7DB53224676}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\trace\bake">
-      <UniqueIdentifier>{0339A667-CF26-4A82-9164-11A554A69C4F}</UniqueIdentifier>
+      <UniqueIdentifier>{AA2E9122-0D1A-4D3A-8557-51B0BDA0B6CC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\trace\bvh">
-      <UniqueIdentifier>{3B9FF7D8-0FF5-4E96-9AC0-FEC6C31480A5}</UniqueIdentifier>
+      <UniqueIdentifier>{B74F6BB6-9037-4DCF-80AA-10DC372B4489}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\trace\film">
-      <UniqueIdentifier>{228A4F81-8490-4F0D-8D9D-8685421B2911}</UniqueIdentifier>
+      <UniqueIdentifier>{73C8167A-CC2A-42E8-B25F-435E86D1A560}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\trace\nearest">
-      <UniqueIdentifier>{17CA0F11-4A87-4B11-B5D0-C7F377FA6EAA}</UniqueIdentifier>
+      <UniqueIdentifier>{E3895514-377F-480C-8A72-8F48DEF29F14}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\trace\scene">
-      <UniqueIdentifier>{BE9CD254-E1E3-4486-836A-287D7F494DED}</UniqueIdentifier>
+      <UniqueIdentifier>{3985FD4A-E651-4631-84E2-C93A609D2282}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\trace\shade">
-      <UniqueIdentifier>{B4C32C39-AFD0-43DD-BB80-56D23D987702}</UniqueIdentifier>
+      <UniqueIdentifier>{0B1E24A3-D31E-4509-9BD3-DE0D4CB6968E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\trace\volume">
-      <UniqueIdentifier>{44FBE3EE-61B8-40E1-88D9-4E3BB11B4D65}</UniqueIdentifier>
+      <UniqueIdentifier>{5A1E9596-BF44-4D18-ABBB-A0BA58A1B55E}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\typeface">
-      <UniqueIdentifier>{D670B78B-A780-428C-89A3-FB133804D50B}</UniqueIdentifier>
+      <UniqueIdentifier>{F9AB3BAF-33BA-45F5-A590-AC730C23176A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\variation">
-      <UniqueIdentifier>{DE010312-3EB6-42A9-B290-A6A9D0D0ED01}</UniqueIdentifier>
+      <UniqueIdentifier>{29884FDB-A95D-4987-B03F-8AD560091861}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\video">
-      <UniqueIdentifier>{74F2F6A1-4079-4F3F-A90B-9B6B1D1338DB}</UniqueIdentifier>
+      <UniqueIdentifier>{84B9AF89-3BC0-4BDA-9C10-0F7DD7FF3F0D}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\render\video_tests">
-      <UniqueIdentifier>{52114E82-88DC-4880-9B86-44AD9FBCAF0A}</UniqueIdentifier>
+      <UniqueIdentifier>{975B9B95-1B31-43A7-A1F9-C391B80B0E67}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\runtime">
-      <UniqueIdentifier>{A0CEE50E-C5EC-4FD5-92CB-585CD36E4B6A}</UniqueIdentifier>
+      <UniqueIdentifier>{E6A7D98C-FCAA-4C26-9705-4BF710E26189}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\runtime\arithmetic">
-      <UniqueIdentifier>{2F446567-773C-4CFF-BE8C-4C19130F24DE}</UniqueIdentifier>
+      <UniqueIdentifier>{799008D4-D29F-4740-8A81-DA8564B1375C}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\runtime\memory">
-      <UniqueIdentifier>{FF52EBC8-2263-48C9-B7E1-0B20F516A82D}</UniqueIdentifier>
+      <UniqueIdentifier>{6E8047A3-7F7B-4A8A-BFA1-EAA7FF633F1A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\runtime\rounding">
-      <UniqueIdentifier>{81F1ED33-90B7-4EEE-8404-4E9A90DAEDED}</UniqueIdentifier>
+      <UniqueIdentifier>{A0E2C95B-769F-4C84-B99B-FE6A66EA56E1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\runtime\startup">
-      <UniqueIdentifier>{BC0C2D2D-3C89-4859-BD58-4BF8F0A39C05}</UniqueIdentifier>
+      <UniqueIdentifier>{1707662E-97FF-4295-A372-914A0EE66A92}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell">
-      <UniqueIdentifier>{3139342C-EB0E-45DB-82F7-32343A22C95C}</UniqueIdentifier>
+      <UniqueIdentifier>{F3B1E435-B9B0-41B2-BA63-666BF2A419B3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\actions">
-      <UniqueIdentifier>{4E580AC4-E9D1-4497-9DA1-61C11EE47537}</UniqueIdentifier>
+      <UniqueIdentifier>{FB835F58-75B0-45B0-BC1E-6CE139830B00}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\adjust">
-      <UniqueIdentifier>{A743C9EA-A8FE-43CE-909E-FFB0DCCBE609}</UniqueIdentifier>
+      <UniqueIdentifier>{BAF81CB4-4DAC-4E75-8C91-FF5E9CBA4663}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\api">
-      <UniqueIdentifier>{AB25F1DD-CC6A-4841-9FE0-603834B910C6}</UniqueIdentifier>
+      <UniqueIdentifier>{9C0E0847-0768-4B0D-B063-FCE0C959F827}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\app">
-      <UniqueIdentifier>{240FE8E3-B7DE-4D1F-8923-AF3A619904AC}</UniqueIdentifier>
+      <UniqueIdentifier>{193030C9-430A-47DF-B2CC-BFA7A63F87FB}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\asset_browser">
-      <UniqueIdentifier>{E61F29D3-2E43-4514-BFE8-0EF1A83AF4FA}</UniqueIdentifier>
+      <UniqueIdentifier>{14D403D6-CAC2-4A65-B154-C391F5192DAA}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\bridge">
-      <UniqueIdentifier>{8B8E8BC9-E139-40DB-BF9C-417B37563722}</UniqueIdentifier>
+      <UniqueIdentifier>{E9932B89-3FE2-45F3-986D-092D84B68D2A}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\capture">
-      <UniqueIdentifier>{D58E4515-12B3-4BF9-ABB5-AB7DF354335F}</UniqueIdentifier>
+      <UniqueIdentifier>{4BFDEAC2-112F-4924-8229-4C908300A1FD}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\chrome">
-      <UniqueIdentifier>{1C7E08C1-E4C4-4C8B-B3AC-0637019D8E3F}</UniqueIdentifier>
+      <UniqueIdentifier>{CA89370A-C074-4D96-8201-65EEE43A4D87}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\console">
-      <UniqueIdentifier>{B1DDDC16-A7B4-4D5F-8C85-029A384BFBB2}</UniqueIdentifier>
+      <UniqueIdentifier>{1C5A79C9-04C4-4160-868D-15275213A7BC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\finder">
-      <UniqueIdentifier>{205C8FAB-C07B-4DB4-B208-D72B0B3C4703}</UniqueIdentifier>
+      <UniqueIdentifier>{3B09C9A6-D7EB-43DE-9EC1-928D4BF9B8B7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\form">
-      <UniqueIdentifier>{920EAB1D-0A5A-4C20-845C-985C3BAA60C3}</UniqueIdentifier>
+      <UniqueIdentifier>{8809D5DE-3C7F-4A27-9604-CE5191F77ECE}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\hints">
-      <UniqueIdentifier>{2C0EA46B-BB3B-41A6-98C5-2F9AEA7F35EF}</UniqueIdentifier>
+      <UniqueIdentifier>{CBF4CE88-5D69-4809-A5C8-6E7AE0AF33B3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\icon">
-      <UniqueIdentifier>{FC3905E6-5AD2-49A9-AB13-0CEF3F154BAE}</UniqueIdentifier>
+      <UniqueIdentifier>{A01B1054-731C-435B-865F-1C67705CF2E8}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\keymap">
-      <UniqueIdentifier>{C1F70AAF-0A95-4A79-AED1-A8F0306FA29A}</UniqueIdentifier>
+      <UniqueIdentifier>{51EC1B17-0C63-47EE-95AA-A6EB953DA5E5}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\kit">
-      <UniqueIdentifier>{88B44596-B11B-4090-A978-9774E4A614AE}</UniqueIdentifier>
+      <UniqueIdentifier>{727230A4-9DBC-4CE2-A73C-B82CEEEACDB1}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\mcp">
-      <UniqueIdentifier>{111B71F7-2D89-4DAD-891D-133C9B9D8F71}</UniqueIdentifier>
+      <UniqueIdentifier>{E9B34A6C-B99F-48C1-9BC2-226C3ECD0CD7}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\menus">
-      <UniqueIdentifier>{E9F4D01A-8E74-415C-BB2C-F83890C26538}</UniqueIdentifier>
+      <UniqueIdentifier>{793FE951-BB64-4F18-9B5D-4CF40E7FBC85}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\shortcuts">
-      <UniqueIdentifier>{F456BF5A-40CF-4900-A60A-1E0E2A957B6D}</UniqueIdentifier>
+      <UniqueIdentifier>{A423D832-E6A4-4F33-B557-F79DF434B1B2}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\start">
-      <UniqueIdentifier>{69E294C2-C4D8-4BDC-83FC-AA26818E8F3F}</UniqueIdentifier>
+      <UniqueIdentifier>{414D532E-D3B3-44B1-A552-01ACBA083CBC}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\style">
-      <UniqueIdentifier>{C9CD2405-AB5B-4EDE-AA89-217BDBD37BDA}</UniqueIdentifier>
+      <UniqueIdentifier>{DCAB1C97-1346-4F5A-9419-836838BCBE35}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\style\icons">
-      <UniqueIdentifier>{D77CEC5A-9FD9-41E0-96AE-770C6D08C9DB}</UniqueIdentifier>
+      <UniqueIdentifier>{3A0AC3B4-E177-49D2-9062-1A5421DA2F0F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\style\metrics">
-      <UniqueIdentifier>{601315DE-1B5A-4DF5-B4F1-BC6EF3813775}</UniqueIdentifier>
+      <UniqueIdentifier>{DF985CCF-115D-42F9-BF16-84844FB66163}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\theme">
-      <UniqueIdentifier>{0729E429-5058-492D-A8E3-853538439201}</UniqueIdentifier>
+      <UniqueIdentifier>{E105468F-DA33-44E7-A794-EDA2E53BEBA8}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\widgets">
-      <UniqueIdentifier>{C86E60FA-A3DE-4FE4-A57B-903C31ED1172}</UniqueIdentifier>
+      <UniqueIdentifier>{E35BE2CA-B9E2-41E1-8FB3-1373E6B0203F}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\window">
-      <UniqueIdentifier>{2FC968E3-E58F-41ED-B94A-035DBB3A3DED}</UniqueIdentifier>
+      <UniqueIdentifier>{F6148FCB-2C28-40E0-83E1-F00DC8A9BFC4}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\workspaces">
-      <UniqueIdentifier>{B23E4094-3813-42BB-AD4A-B7B3FA118C7C}</UniqueIdentifier>
+      <UniqueIdentifier>{875FBE75-9E3B-4768-A312-0768C7C760A3}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\shell\x11_window">
-      <UniqueIdentifier>{8330160C-B442-495C-89A2-87BDD13CFD8B}</UniqueIdentifier>
+      <UniqueIdentifier>{11937D1A-C2E5-4154-B87B-3286A27D9A32}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -1490,6 +1496,9 @@
     </ClCompile>
     <ClCompile Include="src\assets\grid_fill\grid_fill.cpp">
       <Filter>src\assets\grid_fill</Filter>
+    </ClCompile>
+    <ClCompile Include="src\assets\hdr\hdr.cpp">
+      <Filter>src\assets\hdr</Filter>
     </ClCompile>
     <ClCompile Include="src\assets\heat_weights\heat_weights.cpp">
       <Filter>src\assets\heat_weights</Filter>
@@ -2124,6 +2133,9 @@
     <ClCompile Include="src\editor\tools\effects\effects.cpp">
       <Filter>src\editor\tools\effects</Filter>
     </ClCompile>
+    <ClCompile Include="src\editor\tools\environment\environment.cpp">
+      <Filter>src\editor\tools\environment</Filter>
+    </ClCompile>
     <ClCompile Include="src\editor\tools\fork\fork.cpp">
       <Filter>src\editor\tools\fork</Filter>
     </ClCompile>
@@ -2750,6 +2762,9 @@
     </ClInclude>
     <ClInclude Include="src\assets\grid_fill\grid_fill.h">
       <Filter>src\assets\grid_fill</Filter>
+    </ClInclude>
+    <ClInclude Include="src\assets\hdr\hdr.h">
+      <Filter>src\assets\hdr</Filter>
     </ClInclude>
     <ClInclude Include="src\assets\heat_weights\heat_weights.h">
       <Filter>src\assets\heat_weights</Filter>
@@ -3422,6 +3437,9 @@
     </ClInclude>
     <ClInclude Include="src\editor\tools\effects\effects.h">
       <Filter>src\editor\tools\effects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\editor\tools\environment\environment.h">
+      <Filter>src\editor\tools\environment</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\tools\fork\fork.h">
       <Filter>src\editor\tools\fork</Filter>

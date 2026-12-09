@@ -53,6 +53,7 @@ SOURCES = \
 	src/assets/gltf_read/gltf_read.cpp \
 	src/assets/graph_nodes/graph_nodes.cpp \
 	src/assets/grid_fill/grid_fill.cpp \
+	src/assets/hdr/hdr.cpp \
 	src/assets/heat_weights/heat_weights.cpp \
 	src/assets/hull_split/hull_split.cpp \
 	src/assets/hull_write/hull_write.cpp \
@@ -264,6 +265,7 @@ SOURCES = \
 	src/editor/tools/edge_weights/edge_weights.cpp \
 	src/editor/tools/edits/edits.cpp \
 	src/editor/tools/effects/effects.cpp \
+	src/editor/tools/environment/environment.cpp \
 	src/editor/tools/fork/fork.cpp \
 	src/editor/tools/game_clips/game_clips.cpp \
 	src/editor/tools/generators/generators.cpp \
@@ -475,6 +477,7 @@ HEADERS = \
 	src/assets/gltf_read/gltf_read.h \
 	src/assets/graph_nodes/graph_nodes.h \
 	src/assets/grid_fill/grid_fill.h \
+	src/assets/hdr/hdr.h \
 	src/assets/heat_weights/heat_weights.h \
 	src/assets/hull_split/hull_split.h \
 	src/assets/hull_write/hull_write.h \
@@ -699,6 +702,7 @@ HEADERS = \
 	src/editor/tools/edge_weights/edge_weights.h \
 	src/editor/tools/edits/edits.h \
 	src/editor/tools/effects/effects.h \
+	src/editor/tools/environment/environment.h \
 	src/editor/tools/fork/fork.h \
 	src/editor/tools/game_clips/game_clips.h \
 	src/editor/tools/generators/generators.h \
