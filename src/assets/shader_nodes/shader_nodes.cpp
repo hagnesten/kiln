@@ -15,7 +15,9 @@ const assets::node_kind_info assets::shader_kinds [ shader_kind_count ] = {
 	{ L"mix", L"Joins two colours by a factor: mode 0 mix, 1 add, 2 multiply, 3 screen", 3, true, { L"factor", L"mode" }, { 0.5f, 0.0f }, { L"factor", L"first", L"second" } },
 	{ L"math", L"Per channel: mode 0 add, 1 subtract, 2 multiply, 3 divide, 4 power, 5 minimum, 6 maximum, 7 greater than", 2, true, { L"mode", L"first", L"second" }, { 2.0f, 0.5f, 0.5f }, { L"first", L"second" } },
 	{ L"facing", L"Bright where the surface turns away from the camera, for rims and edges", 0, true, { L"power" }, { 2.0f } },
-	{ L"output", L"The material: colour, roughness, metallic and emission; an open input keeps the material's own value", 4, false, { L"glow" }, { 1.0f }, { L"color", L"roughness", L"metallic", L"emission" } }
+	{ L"mapping", L"Moves and stretches a vector before textures read it: offset x y z, then scale x y z", 1, true, { L"offset x", L"offset y", L"offset z", L"scale x", L"scale y", L"scale z" }, { 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f }, { L"vector" } },
+	{ L"bump", L"Fakes small dents and ridges from a height: plug a texture into height and this into the output's normal", 1, true, { L"strength", L"distance" }, { 1.0f, 0.1f }, { L"height" } },
+	{ L"output", L"The material: colour, roughness, metallic, emission and normal; an open input keeps the material's own value", 5, false, { L"glow" }, { 1.0f }, { L"color", L"roughness", L"metallic", L"emission", L"normal" } }
 };
 
 void assets::shader_default_graph ( node_graph& graph ) {
@@ -189,14 +191,10 @@ float assets::shader_grey ( const float* value ) {
 
 }
 
-bool assets::shader_run ( const shader_program& program, const shader_point& point, shader_result& out ) {
-
-	out = shader_result ( );
+bool assets::shader_values ( const shader_program& program, const shader_point& point, float ( *values ) [ 3 ] ) {
 
 	if ( program.output < 0 || program.output >= program.steps.count ( ) || program.steps.count ( ) > shader_program_limit )
 		return false;
-
-	float values [ shader_program_limit ] [ 3 ];
 
 	for ( int32_t i = 0; i < program.steps.count ( ); i++ ) {
 
@@ -411,47 +409,22 @@ bool assets::shader_run ( const shader_program& program, const shader_point& poi
 
 			}
 
-			case shader_kind::OUTPUT: {
+			case shader_kind::MAPPING: {
 
-				const float* color = input ( 0 );
-				const float* roughness = input ( 1 );
-				const float* metallic = input ( 2 );
-				const float* emission = input ( 3 );
+				const float* p = vector ( );
 
-				grey ( 0.0f );
+				for ( int32_t k = 0; k < 3; k++ )
+					result [ k ] = ( p [ k ] + v [ k ] ) * v [ k + 3 ];
 
-				if ( color ) {
+				break;
 
-					out.has [ 0 ] = true;
+			}
 
-					for ( int32_t k = 0; k < 3; k++ )
-						out.color [ k ] = base::max ( 0.0f, color [ k ] );
+			case shader_kind::BUMP: {
 
-				}
+				const float* height = input ( 0 );
 
-				if ( roughness ) {
-
-					out.has [ 1 ] = true;
-					out.roughness = base::max ( 0.0f, base::min ( 1.0f, shader_grey ( roughness ) ) );
-
-				}
-
-				if ( metallic ) {
-
-					out.has [ 2 ] = true;
-					out.metallic = base::max ( 0.0f, base::min ( 1.0f, shader_grey ( metallic ) ) );
-
-				}
-
-				if ( emission ) {
-
-					out.has [ 3 ] = true;
-
-					for ( int32_t k = 0; k < 3; k++ )
-						out.emission [ k ] = base::max ( 0.0f, emission [ k ] * v [ 0 ] );
-
-				}
-
+				grey ( height ? shader_grey ( height ) : 0.0f );
 				break;
 
 			}
@@ -459,6 +432,116 @@ bool assets::shader_run ( const shader_program& program, const shader_point& poi
 			default:
 				grey ( 0.0f );
 				break;
+
+		}
+
+	}
+
+	return true;
+
+}
+
+bool assets::shader_run ( const shader_program& program, const shader_point& point, shader_result& out ) {
+
+	out = shader_result ( );
+
+	if ( program.output < 0 || program.output >= program.steps.count ( ) || program.steps.count ( ) > shader_program_limit )
+		return false;
+
+	float values [ shader_program_limit ] [ 3 ];
+
+	if ( !shader_values ( program, point, values ) )
+		return false;
+
+	const shader_step& output = program.steps [ static_cast < size_t > ( program.output ) ];
+	const float* color = output.inputs [ 0 ] >= 0 ? values [ output.inputs [ 0 ] ] : nullptr;
+	const float* roughness = output.inputs [ 1 ] >= 0 ? values [ output.inputs [ 1 ] ] : nullptr;
+	const float* metallic = output.inputs [ 2 ] >= 0 ? values [ output.inputs [ 2 ] ] : nullptr;
+	const float* emission = output.inputs [ 3 ] >= 0 ? values [ output.inputs [ 3 ] ] : nullptr;
+	int32_t bump = output.inputs [ shader_output_normal ];
+
+	for ( int32_t k = 0; k < 3; k++ )
+		out.normal [ k ] = point.normal [ k ];
+
+	if ( color ) {
+
+		out.has [ 0 ] = true;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out.color [ k ] = base::max ( 0.0f, color [ k ] );
+
+	}
+
+	if ( roughness ) {
+
+		out.has [ 1 ] = true;
+		out.roughness = base::max ( 0.0f, base::min ( 1.0f, shader_grey ( roughness ) ) );
+
+	}
+
+	if ( metallic ) {
+
+		out.has [ 2 ] = true;
+		out.metallic = base::max ( 0.0f, base::min ( 1.0f, shader_grey ( metallic ) ) );
+
+	}
+
+	if ( emission ) {
+
+		out.has [ 3 ] = true;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out.emission [ k ] = base::max ( 0.0f, emission [ k ] * output.values [ 0 ] );
+
+	}
+
+	if ( bump >= 0 && program.steps [ static_cast < size_t > ( bump ) ].kind == static_cast < int32_t > ( shader_kind::BUMP ) && program.steps [ static_cast < size_t > ( bump ) ].inputs [ 0 ] >= 0 ) {
+
+		const shader_step& step = program.steps [ static_cast < size_t > ( bump ) ];
+		int32_t height = step.inputs [ 0 ];
+		float distance = base::max ( step.values [ 1 ], 1e-4f );
+		const float* n = point.normal;
+		float side [ 3 ] = { math::abs ( n [ 0 ] ) < 0.9f ? 1.0f : 0.0f, math::abs ( n [ 0 ] ) < 0.9f ? 0.0f : 1.0f, 0.0f };
+		float first [ 3 ] = { n [ 1 ] * side [ 2 ] - n [ 2 ] * side [ 1 ], n [ 2 ] * side [ 0 ] - n [ 0 ] * side [ 2 ], n [ 0 ] * side [ 1 ] - n [ 1 ] * side [ 0 ] };
+		float length = math::sqrt ( first [ 0 ] * first [ 0 ] + first [ 1 ] * first [ 1 ] + first [ 2 ] * first [ 2 ] );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			first [ k ] /= length;
+
+		float second [ 3 ] = { n [ 1 ] * first [ 2 ] - n [ 2 ] * first [ 1 ], n [ 2 ] * first [ 0 ] - n [ 0 ] * first [ 2 ], n [ 0 ] * first [ 1 ] - n [ 1 ] * first [ 0 ] };
+		float base_height = shader_grey ( values [ height ] );
+		float slope [ 2 ] = { };
+
+		for ( int32_t axis = 0; axis < 2; axis++ ) {
+
+			shader_point moved = point;
+			float shifted [ shader_program_limit ] [ 3 ];
+			const float* along = axis ? second : first;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				moved.position [ k ] += along [ k ] * distance;
+
+			if ( shader_values ( program, moved, shifted ) )
+				slope [ axis ] = ( shader_grey ( shifted [ height ] ) - base_height ) / distance;
+
+		}
+
+		float bent [ 3 ];
+		float total = 0.0f;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			bent [ k ] = n [ k ] - step.values [ 0 ] * ( slope [ 0 ] * first [ k ] + slope [ 1 ] * second [ k ] );
+			total += bent [ k ] * bent [ k ];
+
+		}
+
+		if ( total > 1e-12f ) {
+
+			out.has [ shader_output_normal ] = true;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				out.normal [ k ] = bent [ k ] / math::sqrt ( total );
 
 		}
 

@@ -7,7 +7,7 @@ namespace assets {
 
 	constexpr int32_t node_value_count = 6;
 
-	constexpr int32_t node_input_limit = 4;
+	constexpr int32_t node_input_limit = 5;
 
 	constexpr int32_t node_graph_limit = 128;
 

@@ -18,11 +18,15 @@ namespace assets {
 		MIX,
 		MATH,
 		FACING,
+		MAPPING,
+		BUMP,
 		OUTPUT
 
 	};
 
-	constexpr int32_t shader_kind_count = 13;
+	constexpr int32_t shader_kind_count = 15;
+
+	constexpr int32_t shader_output_normal = 4;
 
 	constexpr int32_t shader_program_limit = 64;
 
@@ -31,7 +35,7 @@ namespace assets {
 	struct shader_step {
 
 		int32_t kind = 0;
-		int32_t inputs [ node_input_limit ] = { -1, -1, -1, -1 };
+		int32_t inputs [ node_input_limit ] = { -1, -1, -1, -1, -1 };
 		float values [ node_value_count ] = { };
 
 	};
@@ -58,6 +62,7 @@ namespace assets {
 		float roughness = 0.0f;
 		float metallic = 0.0f;
 		float emission [ 3 ] = { };
+		float normal [ 3 ] = { 0.0f, 0.0f, 1.0f };
 		bool has [ node_input_limit ] = { };
 
 	};
@@ -65,6 +70,8 @@ namespace assets {
 	void shader_default_graph ( node_graph& graph );
 
 	bool shader_compile ( const node_graph& graph, shader_program& out );
+
+	bool shader_values ( const shader_program& program, const shader_point& point, float ( *values ) [ 3 ] );
 
 	bool shader_run ( const shader_program& program, const shader_point& point, shader_result& out );
 
