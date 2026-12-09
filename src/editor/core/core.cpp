@@ -5355,6 +5355,35 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			modified = modified && model_mesh_modifiers ( L"clear", nullptr, -1, nullptr, modifier_note ) && shown_triangles ( ) == 12;
 			verify ( modified, L"the model's own live modifiers change what is shown and rendered without touching the edited mesh, turn off, refuse kinds that need another object, and clear back to the plain mesh" );
 
+			int32_t pbr_slot = model_stage.material_slot ( L"materials/dev/graygrid.vmat" );
+			bool pbr_shown = pbr_slot >= 0;
+
+			if ( pbr_shown ) {
+
+				pbr_material pbr_value;
+				base::writer pbr_note;
+				int32_t pbr_flags = model_stage.textures [ static_cast < size_t > ( pbr_slot ) ].flags;
+
+				pbr_value.match = base::text ( L"graygrid" );
+				pbr_value.color [ 0 ] = 0.2f;
+				pbr_value.color [ 1 ] = 0.4f;
+				pbr_value.color [ 2 ] = 0.8f;
+				pbr_value.roughness = 0.2f;
+				pbr_value.metallic = 1.0f;
+				model_material_set ( L"set", pbr_value, pbr_note );
+				tint_scene_parts ( );
+
+				const stage::model_texture& tinted = model_stage.textures [ static_cast < size_t > ( pbr_slot ) ];
+
+				pbr_shown = ( tinted.flags & plugin::scene_flag_material ) && tinted.maps [ 1 ].pixels.count ( ) >= 4 && tinted.maps [ 1 ].pixels [ 2 ] == 51 && tinted.maps [ 1 ].pixels [ 1 ] == 255 && tinted.pixels.count ( ) >= 4 && tinted.pixels [ 0 ] > tinted.pixels [ 2 ];
+				model_material_set ( L"clear", pbr_value, pbr_note );
+				tint_scene_parts ( );
+				pbr_shown = pbr_shown && model_stage.textures [ static_cast < size_t > ( pbr_slot ) ].flags == pbr_flags;
+
+			}
+
+			verify ( pbr_shown, L"Material panel colours, roughness and metal show in the viewport's lit shading and go back to the material's own look when cleared" );
+
 			base::writer uv_note;
 			int32_t uv_steps = model_steps.at;
 			bool uv_edited = model_select_rule ( L"mesh", 0.0, false ) > 0 && model_uv_edit ( L"align_u", uv_note ) && model_steps.at == uv_steps + 1;
