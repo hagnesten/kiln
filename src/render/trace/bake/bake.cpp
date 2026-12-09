@@ -336,28 +336,78 @@ bool render::bake_maps ( const trace_scene& high, const bake_low& low, const bak
 
 				bake_frame ( low, owner.triangle, owner.b1, owner.b2, point, normal, tangent, bitangent );
 
-				trace_ray ray;
-				trace_hit hit;
+				float surface [ 3 ] = { point [ 0 ], point [ 1 ], point [ 2 ] };
+				float detail [ 3 ] = { normal [ 0 ], normal [ 1 ], normal [ 2 ] };
+				float nudge = cage * 1e-3f;
+				float best = 1e30f;
+				trace_hit chosen;
+				float chosen_origin [ 3 ] = { };
+				float chosen_direction [ 3 ] = { };
 
-				for ( int32_t k = 0; k < 3; k++ ) {
+				for ( int32_t side = settings.nearest ? 0 : 1; side < 2; side++ ) {
 
-					ray.origin [ k ] = point [ k ] + normal [ k ] * cage;
-					ray.direction [ k ] = -normal [ k ];
+					trace_ray ray;
+					trace_hit hit;
+					float sign = side ? -1.0f : 1.0f;
+					float start = settings.nearest ? nudge : cage;
+
+					for ( int32_t k = 0; k < 3; k++ ) {
+
+						ray.origin [ k ] = point [ k ] - normal [ k ] * start * sign;
+						ray.direction [ k ] = normal [ k ] * sign;
+
+					}
+
+					ray.limit = settings.nearest ? cage + nudge : cage * 2.0f;
+					prepare_ray ( ray );
+
+					int32_t skipped [ bake_backface_skips ];
+					int32_t skip_count = 0;
+					bool facing = false;
+
+					while ( !facing && skip_count < bake_backface_skips ) {
+
+						if ( !trace_closest ( high, ray, hit, skipped, skip_count ) )
+							break;
+
+						float candidate [ 3 ];
+
+						bake_hit_normal ( high, hit, normal, candidate );
+
+						if ( candidate [ 0 ] * normal [ 0 ] + candidate [ 1 ] * normal [ 1 ] + candidate [ 2 ] * normal [ 2 ] > 0.0f )
+							facing = true;
+						else
+							skipped [ skip_count++ ] = hit.triangle;
+
+					}
+
+					if ( !facing )
+						continue;
+
+					float gap = settings.nearest ? math::abs ( hit.distance - nudge ) : 0.0f;
+
+					if ( gap < best ) {
+
+						best = gap;
+						chosen = hit;
+
+						for ( int32_t k = 0; k < 3; k++ ) {
+
+							chosen_origin [ k ] = ray.origin [ k ];
+							chosen_direction [ k ] = ray.direction [ k ];
+
+						}
+
+					}
 
 				}
 
-				ray.limit = cage * 2.0f;
-				prepare_ray ( ray );
-
-				float surface [ 3 ] = { point [ 0 ], point [ 1 ], point [ 2 ] };
-				float detail [ 3 ] = { normal [ 0 ], normal [ 1 ], normal [ 2 ] };
-
-				if ( trace_closest ( high, ray, hit ) ) {
+				if ( chosen.triangle >= 0 ) {
 
 					for ( int32_t k = 0; k < 3; k++ )
-						surface [ k ] = ray.origin [ k ] + ray.direction [ k ] * hit.distance;
+						surface [ k ] = chosen_origin [ k ] + chosen_direction [ k ] * chosen.distance;
 
-					bake_hit_normal ( high, hit, normal, detail );
+					bake_hit_normal ( high, chosen, normal, detail );
 					hit_flags [ at ] = 1;
 
 				}

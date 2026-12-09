@@ -23,6 +23,38 @@ void models::paint_bones_from_mesh ( const assets::model_mesh& mesh, base::list 
 
 }
 
+void models::paint_surface_from ( const assets::model_mesh& mesh, const assets::model_part& part, assets::paint_surface& out ) {
+
+	out = assets::paint_surface ( );
+	out.positions.resize ( static_cast < size_t > ( mesh.vertices.count ( ) ) * 3 );
+	out.normals.resize ( static_cast < size_t > ( mesh.vertices.count ( ) ) * 3 );
+	out.uvs.resize ( static_cast < size_t > ( mesh.vertices.count ( ) ) * 2 );
+	out.bones.resize ( static_cast < size_t > ( mesh.vertices.count ( ) ) );
+
+	for ( int32_t v = 0; v < mesh.vertices.count ( ); v++ ) {
+
+		const assets::model_vertex& vertex = mesh.vertices [ static_cast < size_t > ( v ) ];
+		size_t at = static_cast < size_t > ( v );
+		int32_t strongest = 0;
+
+		assets::view_to_source ( vertex.position, out.positions.data ( ) + at * 3 );
+		assets::view_to_source ( vertex.normal, out.normals.data ( ) + at * 3 );
+		out.uvs [ at * 2 ] = vertex.uv [ 0 ];
+		out.uvs [ at * 2 + 1 ] = vertex.uv [ 1 ];
+
+		for ( int32_t k = 1; k < 4; k++ )
+			if ( vertex.weights [ k ] > vertex.weights [ strongest ] )
+				strongest = k;
+
+		out.bones [ at ] = mesh.skinned ? static_cast < int32_t > ( vertex.bones [ strongest ] ) : -1;
+
+	}
+
+	for ( uint32_t i = 0; i < part.index_count; i++ )
+		out.triangles.push ( mesh.indices [ static_cast < size_t > ( part.first_index + i ) ] );
+
+}
+
 void models::model_trace_bind ( const assets::model_mesh& mesh, render::trace_scene& out ) {
 
 	out = render::trace_scene ( );
@@ -154,32 +186,7 @@ bool models::editor::model_paint ( const wchar_t* spec, int32_t mesh, int32_t ca
 
 		assets::paint_surface surface;
 
-		surface.positions.resize ( static_cast < size_t > ( model_mesh.vertices.count ( ) ) * 3 );
-		surface.normals.resize ( static_cast < size_t > ( model_mesh.vertices.count ( ) ) * 3 );
-		surface.uvs.resize ( static_cast < size_t > ( model_mesh.vertices.count ( ) ) * 2 );
-		surface.bones.resize ( static_cast < size_t > ( model_mesh.vertices.count ( ) ) );
-
-		for ( int32_t v = 0; v < model_mesh.vertices.count ( ); v++ ) {
-
-			const assets::model_vertex& vertex = model_mesh.vertices [ static_cast < size_t > ( v ) ];
-			size_t at = static_cast < size_t > ( v );
-			int32_t strongest = 0;
-
-			assets::view_to_source ( vertex.position, surface.positions.data ( ) + at * 3 );
-			assets::view_to_source ( vertex.normal, surface.normals.data ( ) + at * 3 );
-			surface.uvs [ at * 2 ] = vertex.uv [ 0 ];
-			surface.uvs [ at * 2 + 1 ] = vertex.uv [ 1 ];
-
-			for ( int32_t k = 1; k < 4; k++ )
-				if ( vertex.weights [ k ] > vertex.weights [ strongest ] )
-					strongest = k;
-
-			surface.bones [ at ] = model_mesh.skinned ? static_cast < int32_t > ( vertex.bones [ strongest ] ) : -1;
-
-		}
-
-		for ( uint32_t i = 0; i < target->index_count; i++ )
-			surface.triangles.push ( model_mesh.indices [ static_cast < size_t > ( target->first_index + i ) ] );
+		paint_surface_from ( model_mesh, *target, surface );
 
 		assets::paint_canvas made;
 

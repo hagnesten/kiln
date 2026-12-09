@@ -289,7 +289,7 @@ void render::prepare_ray ( trace_ray& ray ) {
 
 }
 
-bool render::trace_closest ( const trace_scene& scene, const trace_ray& ray, trace_hit& hit ) {
+bool render::trace_closest ( const trace_scene& scene, const trace_ray& ray, trace_hit& hit, const int32_t* skip, int32_t skip_count ) {
 
 	if ( scene.nodes.empty ( ) )
 		return false;
@@ -359,6 +359,14 @@ bool render::trace_closest ( const trace_scene& scene, const trace_ray& ray, tra
 				float t = ( e2 [ 0 ] * q [ 0 ] + e2 [ 1 ] * q [ 1 ] + e2 [ 2 ] * q [ 2 ] ) * inv;
 
 				if ( t > 1e-5f && t < closest ) {
+
+					bool skipped = false;
+
+					for ( int32_t k = 0; k < skip_count && !skipped; k++ )
+						skipped = skip [ k ] == scene.order [ static_cast < size_t > ( i ) ];
+
+					if ( skipped )
+						continue;
 
 					closest = t;
 					hit.distance = t;

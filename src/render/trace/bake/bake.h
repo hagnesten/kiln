@@ -6,6 +6,8 @@ namespace render {
 
 	constexpr int32_t bake_size_limit = 8192;
 
+	constexpr int32_t bake_backface_skips = 6;
+
 	struct bake_settings {
 
 		int32_t size = 1024;
@@ -15,6 +17,7 @@ namespace render {
 		int32_t padding = 4;
 		int32_t threads = 0;
 		uint64_t seed = 1;
+		bool nearest = false;
 
 	};
 

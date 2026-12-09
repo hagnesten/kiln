@@ -25,7 +25,7 @@ namespace render {
 
 	void prepare_ray ( trace_ray& ray );
 
-	bool trace_closest ( const trace_scene& scene, const trace_ray& ray, trace_hit& hit );
+	bool trace_closest ( const trace_scene& scene, const trace_ray& ray, trace_hit& hit, const int32_t* skip = nullptr, int32_t skip_count = 0 );
 
 	bool trace_any ( const trace_scene& scene, const trace_ray& ray );
 
