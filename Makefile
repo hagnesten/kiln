@@ -97,6 +97,7 @@ SOURCES = \
 	src/assets/normals/normals.cpp \
 	src/assets/obj_io/obj_io.cpp \
 	src/assets/paint/paint.cpp \
+	src/assets/paint_brush/paint_brush.cpp \
 	src/assets/pak/pak.cpp \
 	src/assets/panorama/panorama.cpp \
 	src/assets/particle_effect/particle_effect.cpp \
@@ -285,6 +286,7 @@ SOURCES = \
 	src/editor/tools/object_edit/object_edit.cpp \
 	src/editor/tools/onion/onion.cpp \
 	src/editor/tools/paint/paint.cpp \
+	src/editor/tools/paint_brush_ops/paint_brush_ops.cpp \
 	src/editor/tools/panes/panes.cpp \
 	src/editor/tools/pencil/pencil.cpp \
 	src/editor/tools/physmesh/physmesh.cpp \
@@ -350,6 +352,7 @@ SOURCES = \
 	src/editor/views/sim_panel/sim_panel.cpp \
 	src/editor/views/skeleton/skeleton.cpp \
 	src/editor/views/slot_panel/slot_panel.cpp \
+	src/editor/views/tex_paint_view/tex_paint_view.cpp \
 	src/editor/views/timeline/timeline.cpp \
 	src/editor/views/transform_gizmo/transform_gizmo.cpp \
 	src/editor/views/view_set/view_set.cpp \
@@ -503,6 +506,7 @@ HEADERS = \
 	src/assets/normals/normals.h \
 	src/assets/obj_io/obj_io.h \
 	src/assets/paint/paint.h \
+	src/assets/paint_brush/paint_brush.h \
 	src/assets/pak/pak.h \
 	src/assets/panorama/panorama.h \
 	src/assets/particle_effect/particle_effect.h \
@@ -702,6 +706,7 @@ HEADERS = \
 	src/editor/tools/object_edit/object_edit.h \
 	src/editor/tools/onion/onion.h \
 	src/editor/tools/paint/paint.h \
+	src/editor/tools/paint_brush_ops/paint_brush_ops.h \
 	src/editor/tools/panes/panes.h \
 	src/editor/tools/pencil/pencil.h \
 	src/editor/tools/physmesh/physmesh.h \
@@ -767,6 +772,7 @@ HEADERS = \
 	src/editor/views/sim_panel/sim_panel.h \
 	src/editor/views/skeleton/skeleton.h \
 	src/editor/views/slot_panel/slot_panel.h \
+	src/editor/views/tex_paint_view/tex_paint_view.h \
 	src/editor/views/timeline/timeline.h \
 	src/editor/views/transform_gizmo/transform_gizmo.h \
 	src/editor/views/view_set/view_set.h \

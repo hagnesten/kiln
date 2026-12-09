@@ -106,6 +106,7 @@
     <ClCompile Include="src\assets\normals\normals.cpp" />
     <ClCompile Include="src\assets\obj_io\obj_io.cpp" />
     <ClCompile Include="src\assets\paint\paint.cpp" />
+    <ClCompile Include="src\assets\paint_brush\paint_brush.cpp" />
     <ClCompile Include="src\assets\pak\pak.cpp" />
     <ClCompile Include="src\assets\panorama\panorama.cpp" />
     <ClCompile Include="src\assets\particle_effect\particle_effect.cpp" />
@@ -294,6 +295,7 @@
     <ClCompile Include="src\editor\tools\object_edit\object_edit.cpp" />
     <ClCompile Include="src\editor\tools\onion\onion.cpp" />
     <ClCompile Include="src\editor\tools\paint\paint.cpp" />
+    <ClCompile Include="src\editor\tools\paint_brush_ops\paint_brush_ops.cpp" />
     <ClCompile Include="src\editor\tools\panes\panes.cpp" />
     <ClCompile Include="src\editor\tools\pencil\pencil.cpp" />
     <ClCompile Include="src\editor\tools\physmesh\physmesh.cpp" />
@@ -359,6 +361,7 @@
     <ClCompile Include="src\editor\views\sim_panel\sim_panel.cpp" />
     <ClCompile Include="src\editor\views\skeleton\skeleton.cpp" />
     <ClCompile Include="src\editor\views\slot_panel\slot_panel.cpp" />
+    <ClCompile Include="src\editor\views\tex_paint_view\tex_paint_view.cpp" />
     <ClCompile Include="src\editor\views\timeline\timeline.cpp" />
     <ClCompile Include="src\editor\views\transform_gizmo\transform_gizmo.cpp" />
     <ClCompile Include="src\editor\views\view_set\view_set.cpp" />
@@ -512,6 +515,7 @@
     <ClInclude Include="src\assets\normals\normals.h" />
     <ClInclude Include="src\assets\obj_io\obj_io.h" />
     <ClInclude Include="src\assets\paint\paint.h" />
+    <ClInclude Include="src\assets\paint_brush\paint_brush.h" />
     <ClInclude Include="src\assets\pak\pak.h" />
     <ClInclude Include="src\assets\panorama\panorama.h" />
     <ClInclude Include="src\assets\particle_effect\particle_effect.h" />
@@ -711,6 +715,7 @@
     <ClInclude Include="src\editor\tools\object_edit\object_edit.h" />
     <ClInclude Include="src\editor\tools\onion\onion.h" />
     <ClInclude Include="src\editor\tools\paint\paint.h" />
+    <ClInclude Include="src\editor\tools\paint_brush_ops\paint_brush_ops.h" />
     <ClInclude Include="src\editor\tools\panes\panes.h" />
     <ClInclude Include="src\editor\tools\pencil\pencil.h" />
     <ClInclude Include="src\editor\tools\physmesh\physmesh.h" />
@@ -776,6 +781,7 @@
     <ClInclude Include="src\editor\views\sim_panel\sim_panel.h" />
     <ClInclude Include="src\editor\views\skeleton\skeleton.h" />
     <ClInclude Include="src\editor\views\slot_panel\slot_panel.h" />
+    <ClInclude Include="src\editor\views\tex_paint_view\tex_paint_view.h" />
     <ClInclude Include="src\editor\views\timeline\timeline.h" />
     <ClInclude Include="src\editor\views\transform_gizmo\transform_gizmo.h" />
     <ClInclude Include="src\editor\views\view_set\view_set.h" />
