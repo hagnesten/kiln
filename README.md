@@ -93,10 +93,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Gizmo | Move, turn and scale handles with Global or Local axes (Local follows the selection's normal, or a scene object's own turn) and a Median, Bounds or Origin pivot, chosen from chips above the viewport's mode shelf. Shift snaps moves to 0.1, 1 or 10 units and turns to 15 degrees. While dragging, type a number for an exact amount (Backspace corrects it); `model_gizmo` takes the same settings and an exact axis and amount. |
 | More edits | Poke (a centre vertex in each face), collapse (Alt+M, each connected group to its centre), dissolve (Ctrl+X, remove vertices and fill the hole), connect (J, a new edge across a quad), spin (sweep faces around the vertical axis; 360 degrees closes the ring), rip (V, tear along a line of vertices), slide (Shift+V, along the edges by a fraction) and mark sharp (a hard shading edge along a line). New vertices take blended UVs, and each edit is one undo step. |
 | Selection | Linked (Ctrl+L), more (Ctrl+=) and less (Ctrl+-), shortest path between two vertices, and similar (faces facing within an angle of a selected face). All of them treat vertices split at UV seams as one. |
-
-![The Mesh menu with every edit and its shortcut, after poking a box](docs/media/kiln-edit-tools.png)
-
-![Local axes and the bounds pivot on the gizmo](docs/media/kiln-gizmo-options.png)
+| Generated objects | Add > Curve, NURBS surface, Text or Metaballs makes a scene object whose mesh is rebuilt from a few settings. Curves are tubes or flat ribbons through control points (Catmull-Rom or B-spline), with sides, resolution, closing and taper. NURBS surfaces are a grid of weighted control points with a chosen degree. Text is solid lettering in the interface font, holes and all, with size, depth and spacing. Metaballs melt into each other, and a negative radius carves. Curve and NURBS points can be other scene empties, so moving an empty reshapes the object. The inspector's "Generated from" panel switches the kind and edits every value; Convert to mesh (Object menu) freezes it into ordinary triangles. `model_generate` does the same over MCP. |
 | Baking | High-to-low tangent-space normal and ambient occlusion maps through the path tracer's tree, on every core, with PNG and material output. |
 | Multiresolution | Kept subdivision levels: sculpt on the top level, switch levels with exact undo, bake down to the level you ship. |
 | Retopology | Quad remeshing that follows a smoothed curvature field with every vertex on the original surface, and shrinkwrap onto another surface. |
@@ -104,6 +101,12 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | UV unwrapping | Seam detection, flattening and chart packing, shown in a UV pane. |
 | Texture painting | Fill, masks, patterns, grime, baked ambient occlusion and relief that becomes a normal map. |
 | Rendering | An offline path tracer for studio renders and turntables written as H.264 MP4. |
+
+![The Mesh menu with every edit and its shortcut, after poking a box](docs/media/kiln-edit-tools.png)
+
+![Local axes and the bounds pivot on the gizmo](docs/media/kiln-gizmo-options.png)
+
+![Metaballs, a NURBS sheet, a tapered curve and text, with the Generated from panel](docs/media/kiln-generated-objects.png)
 
 ## Scenes and projects
 
@@ -219,7 +222,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 109 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 110 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
