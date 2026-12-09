@@ -34,6 +34,9 @@ void models::editor::build_model_overlay ( ) {
 
 	model_lines.clear ( );
 
+	if ( model_show_grid )
+		build_grid_overlay ( );
+
 	int32_t picked_bone = outline_pick >= 0 && outline_pick < model_outline.count ( ) && model_outline [ static_cast < size_t > ( outline_pick ) ].kind == assets::outline_kind::BONE ? static_cast < int32_t > ( model_outline [ static_cast < size_t > ( outline_pick ) ].stat ) : -1;
 	render::color faint = ink ( tone::INK_FAINT );
 	render::color accent = ink ( tone::ACCENT );
@@ -231,6 +234,11 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	}
 
+	render::color backdrop = ink ( tone::SUNKEN );
+
+	if ( model_show_grid && ( model_grid_revision != model_mesh_revision || model_grid_tone != backdrop.r + backdrop.g * 2.0f + backdrop.b * 4.0f ) )
+		model_overlay_pick = -2;
+
 	if ( model_overlay_pick != outline_pick ) {
 
 		model_overlay_pick = outline_pick;
@@ -285,7 +293,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	}
 
 	math::vec2 toggle ( view.x + 14.0f + viewport_toggle_size * 0.5f, view.y + 14.0f + viewport_toggle_size * 0.5f );
-	int32_t shelf_count = ( model_mesh.skinned ? 5 : 4 ) + 1 + ( model_animating ( ) ? 1 : 0 );
+	int32_t shelf_count = ( model_mesh.skinned ? 5 : 4 ) + 2 + ( model_animating ( ) ? 1 : 0 );
 
 	c.outline ( math::rect ( view.x + 10.0f, view.y + 10.0f, viewport_toggle_size + 8.0f, shelf_count * ( viewport_toggle_size + 4.0f ) + 4.0f ), 6.0f, ink ( tone::PANEL ).fade ( 0.92f ), 1.0f, ink ( tone::LINE ) );
 	const bool* states [ 5 ] = { &model_show_bones, &model_show_hitboxes, &model_show_physics, &model_viewmodel_camera, &model_brush_on };
@@ -332,6 +340,19 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	if ( icon_button ( make_id ( "model_sculpt_toggle" ), toggle, viewport_toggle_size, icons::TAP, 12.0f, L"Sculpt: drag on the mesh with the brush picked in the inspector, Shift inverts" ) ) {
 
 		model_sculpt_on = !model_sculpt_on;
+		redraw ( 2 );
+
+	}
+
+	toggle.y += viewport_toggle_size + 4.0f;
+
+	if ( model_show_grid )
+		c.fill ( math::rect ( toggle.x - viewport_toggle_size * 0.5f, toggle.y - viewport_toggle_size * 0.5f, viewport_toggle_size, viewport_toggle_size ), metric::radius, ink ( tone::SELECT ) );
+
+	if ( icon_button ( make_id ( "model_grid_toggle" ), toggle, viewport_toggle_size, icons::GRID, 12.0f, L"Floor grid: lines every step under the model, heavier every fifth, red along x and green along y" ) ) {
+
+		model_show_grid = !model_show_grid;
+		model_overlay_pick = -2;
 		redraw ( 2 );
 
 	}

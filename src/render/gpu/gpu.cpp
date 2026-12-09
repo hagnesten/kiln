@@ -1148,6 +1148,7 @@ bool render::gpu::scene_lines ( const float* vertices, int32_t count ) {
 
 	drop ( scene_line_buffer );
 	scene_line_count = 0;
+	scene_line_under = 0;
 
 	if ( !device || !vertices || count <= 0 )
 		return false;
@@ -1164,6 +1165,10 @@ bool render::gpu::scene_lines ( const float* vertices, int32_t count ) {
 		return false;
 
 	scene_line_count = count;
+	scene_line_under = 0;
+
+	while ( scene_line_under + 1 < count && vertices [ scene_line_under * 8 + 6 ] > 0.5f )
+		scene_line_under += 2;
 
 	return true;
 
@@ -1600,6 +1605,19 @@ bool render::gpu::scene_render ( const float* matrix, const float* light, const 
 
 	};
 
+	if ( scene_line_buffer && scene_line_under > 0 && set_constants ( false, true, 0 ) ) {
+
+		context->OMSetDepthStencilState ( scene_overlay_state, 0 );
+		context->IASetPrimitiveTopology ( D3D11_PRIMITIVE_TOPOLOGY_LINELIST );
+		context->IASetVertexBuffers ( 0, 1, &scene_line_buffer, &stride, &offset );
+		bind_material ( -1 );
+		context->Draw ( static_cast < UINT > ( scene_line_under ), 0 );
+		context->OMSetDepthStencilState ( overdraw ? scene_overlay_state : scene_depth_state, 0 );
+		context->IASetPrimitiveTopology ( D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST );
+		context->IASetVertexBuffers ( 0, 1, &scene_vertices, &stride, &offset );
+
+	}
+
 	if ( mesh && scene_part_list.empty ( ) ) {
 
 		int32_t flags = bind_material ( 0 );
@@ -1627,13 +1645,13 @@ bool render::gpu::scene_render ( const float* matrix, const float* light, const 
 
 	}
 
-	if ( scene_line_buffer && scene_line_count > 0 && set_constants ( false, true, 0 ) ) {
+	if ( scene_line_buffer && scene_line_count > scene_line_under && set_constants ( false, true, 0 ) ) {
 
 		context->OMSetDepthStencilState ( scene_overlay_state, 0 );
 		context->IASetPrimitiveTopology ( D3D11_PRIMITIVE_TOPOLOGY_LINELIST );
 		context->IASetVertexBuffers ( 0, 1, &scene_line_buffer, &stride, &offset );
 		bind_material ( -1 );
-		context->Draw ( static_cast < UINT > ( scene_line_count ), 0 );
+		context->Draw ( static_cast < UINT > ( scene_line_count - scene_line_under ), static_cast < UINT > ( scene_line_under ) );
 
 	}
 

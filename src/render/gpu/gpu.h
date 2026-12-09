@@ -269,6 +269,8 @@ namespace render {
 		base::list < int32_t > scene_part_list;
 		ID3D11Buffer* scene_line_buffer = nullptr;
 		int32_t scene_line_count = 0;
+
+		int32_t scene_line_under = 0;
 		ID3D11DepthStencilState* scene_overlay_state = nullptr;
 		ID3D11Texture2D* scene_depth = nullptr;
 		ID3D11DepthStencilView* scene_depth_view = nullptr;

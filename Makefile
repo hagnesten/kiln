@@ -269,6 +269,7 @@ SOURCES = \
 	src/editor/views/editor/editor.cpp \
 	src/editor/views/gizmo/gizmo.cpp \
 	src/editor/views/graph/graph.cpp \
+	src/editor/views/grid/grid.cpp \
 	src/editor/views/inspector/inspector.cpp \
 	src/editor/views/outliner/outliner.cpp \
 	src/editor/views/overlays/overlays.cpp \
@@ -277,6 +278,7 @@ SOURCES = \
 	src/editor/views/skeleton/skeleton.cpp \
 	src/editor/views/timeline/timeline.cpp \
 	src/editor/views/transform_gizmo/transform_gizmo.cpp \
+	src/editor/views/view_set/view_set.cpp \
 	src/editor/views/viewport/viewport.cpp \
 	src/loader/images/images.cpp \
 	src/main.cpp \
@@ -594,6 +596,7 @@ HEADERS = \
 	src/editor/views/editor/editor.h \
 	src/editor/views/gizmo/gizmo.h \
 	src/editor/views/graph/graph.h \
+	src/editor/views/grid/grid.h \
 	src/editor/views/inspector/inspector.h \
 	src/editor/views/outliner/outliner.h \
 	src/editor/views/overlays/overlays.h \
@@ -602,6 +605,7 @@ HEADERS = \
 	src/editor/views/skeleton/skeleton.h \
 	src/editor/views/timeline/timeline.h \
 	src/editor/views/transform_gizmo/transform_gizmo.h \
+	src/editor/views/view_set/view_set.h \
 	src/editor/views/viewport/viewport.h \
 	src/loader/images/images.h \
 	src/platform/audio/audio.h \

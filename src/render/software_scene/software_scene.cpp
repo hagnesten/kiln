@@ -814,6 +814,16 @@ bool render::render_software_scene ( scene_store& store, const float* matrix, co
 	}
 
 	bool wire = store.mode == static_cast < int32_t > ( scene_view::WIREFRAME );
+	int32_t under = 0;
+
+	while ( under + 1 < store.lines.count ( ) / scene_vertex_floats && store.lines [ static_cast < size_t > ( under ) * scene_vertex_floats + 6 ] > 0.5f ) {
+
+		const float* a = store.lines.data ( ) + static_cast < size_t > ( under ) * scene_vertex_floats;
+
+		raster_scene_line ( store, frame, a, a + scene_vertex_floats, a + 3, false );
+		under += 2;
+
+	}
 
 	if ( store.mesh_shown && store.vertices.count ( ) >= scene_vertex_floats && store.indices.count ( ) >= 3 ) {
 
@@ -862,7 +872,7 @@ bool render::render_software_scene ( scene_store& store, const float* matrix, co
 
 	}
 
-	for ( int32_t i = 0; i + 1 < store.lines.count ( ) / scene_vertex_floats; i += 2 ) {
+	for ( int32_t i = under; i + 1 < store.lines.count ( ) / scene_vertex_floats; i += 2 ) {
 
 		const float* a = store.lines.data ( ) + static_cast < size_t > ( i ) * scene_vertex_floats;
 		const float* b = a + scene_vertex_floats;

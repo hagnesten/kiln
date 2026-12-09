@@ -125,6 +125,10 @@ namespace models {
 
 		void build_model_overlay ( );
 
+		void build_grid_overlay ( );
+
+		bool model_view_set ( const wchar_t* name, const wchar_t* value, base::writer& note );
+
 		void draw_model_markers ( math::rect view );
 
 		bool model_set_value ( int32_t block, int32_t item, const wchar_t* text, const wchar_t* label );
@@ -182,6 +186,12 @@ namespace models {
 		bool model_frame_pending = false;
 
 		bool model_show_bones = true;
+
+		bool model_show_grid = true;
+
+		int32_t model_grid_revision = -1;
+
+		float model_grid_tone = -1.0f;
 
 		bool model_show_hitboxes = true;
 

@@ -1,6 +1,7 @@
 #include "editor/core/core.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/body/body.h"
+#include "editor/views/grid/grid.h"
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
@@ -821,6 +822,22 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 		}
 
 		model_remesh ( static_cast < int32_t > ( values [ 0 ] ), static_cast < int32_t > ( values [ 1 ] ), static_cast < int32_t > ( values [ 2 ] ), static_cast < int32_t > ( values [ 3 ] ), values [ 4 ] != 0, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"modelview" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t name [ 32 ] = { };
+		wchar_t value [ 32 ] = { };
+		base::writer note;
+
+		line.next ( name, 32 );
+		line.next ( value, 32 );
+		model_view_set ( name, value, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -2881,6 +2898,18 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		bool lit = model_new_starter ( L"scene", nullptr, started ) && model_cameras.count ( ) == 2 && model_lights.count ( ) == 2 && model_pbr.count ( ) == 1 && model_pbr [ 0 ].metallic == 1.0f;
 
 		verify ( biped && animal && lit, L"the biped, quadruped and scene starters build their skeletons, bodies, materials, cameras and lights without game files" );
+
+		base::writer viewed;
+		bool gridded = model_view_set ( L"grid", L"on", viewed );
+
+		build_model_overlay ( );
+		gridded = gridded && model_lines.count ( ) >= 16 * 2 * ( grid_min_lines * 2 + 1 ) && model_lines [ 6 ] == 1.0f && grid_step ( 32.0f ) == 5.0f && grid_step ( 100.0f ) == 10.0f && grid_step ( 1.0f ) > 0.09f && grid_step ( 1.0f ) < 0.11f;
+		model_view_set ( L"grid", L"off", viewed );
+		build_model_overlay ( );
+		gridded = gridded && ( model_lines.empty ( ) || model_lines [ 6 ] == 0.0f );
+		model_view_set ( L"grid", L"on", viewed );
+
+		verify ( gridded, L"the floor grid is sized to the model, drawn under it and turns off" );
 
 	}
 

@@ -278,6 +278,7 @@
     <ClCompile Include="src\editor\views\editor\editor.cpp" />
     <ClCompile Include="src\editor\views\gizmo\gizmo.cpp" />
     <ClCompile Include="src\editor\views\graph\graph.cpp" />
+    <ClCompile Include="src\editor\views\grid\grid.cpp" />
     <ClCompile Include="src\editor\views\inspector\inspector.cpp" />
     <ClCompile Include="src\editor\views\outliner\outliner.cpp" />
     <ClCompile Include="src\editor\views\overlays\overlays.cpp" />
@@ -286,6 +287,7 @@
     <ClCompile Include="src\editor\views\skeleton\skeleton.cpp" />
     <ClCompile Include="src\editor\views\timeline\timeline.cpp" />
     <ClCompile Include="src\editor\views\transform_gizmo\transform_gizmo.cpp" />
+    <ClCompile Include="src\editor\views\view_set\view_set.cpp" />
     <ClCompile Include="src\editor\views\viewport\viewport.cpp" />
     <ClCompile Include="src\loader\images\images.cpp" />
     <ClCompile Include="src\main.cpp" />
@@ -603,6 +605,7 @@
     <ClInclude Include="src\editor\views\editor\editor.h" />
     <ClInclude Include="src\editor\views\gizmo\gizmo.h" />
     <ClInclude Include="src\editor\views\graph\graph.h" />
+    <ClInclude Include="src\editor\views\grid\grid.h" />
     <ClInclude Include="src\editor\views\inspector\inspector.h" />
     <ClInclude Include="src\editor\views\outliner\outliner.h" />
     <ClInclude Include="src\editor\views\overlays\overlays.h" />
@@ -611,6 +614,7 @@
     <ClInclude Include="src\editor\views\skeleton\skeleton.h" />
     <ClInclude Include="src\editor\views\timeline\timeline.h" />
     <ClInclude Include="src\editor\views\transform_gizmo\transform_gizmo.h" />
+    <ClInclude Include="src\editor\views\view_set\view_set.h" />
     <ClInclude Include="src\editor\views\viewport\viewport.h" />
     <ClInclude Include="src\loader\images\images.h" />
     <ClInclude Include="src\platform\audio\audio.h" />
