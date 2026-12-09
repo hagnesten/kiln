@@ -41,6 +41,7 @@
 #include "assets/geometry_nodes/geometry_nodes.h"
 #include "editor/tools/sequencer_ops/sequencer_ops.h"
 #include "render/png/png.h"
+#include "render/trace/shade/shade.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
@@ -4443,6 +4444,63 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_seq_sounds.clear ( );
 		model_seq_pick = -1;
 		verify ( sequenced, L"the sequencer layers channels with fades and blends, numbers sequence frames, loads picture strips, and renders a sequence to an .mp4 and to numbered .png frames; .wav files read and write, sound strips mix at 48 kHz and land in the .mp4 as a sound track" );
+
+		assets::mod_mesh volume_box;
+		render::trace_scene volume_scene;
+		render::trace_settings volume_settings;
+		double volume_light [ 2 ] [ 3 ] = { };
+
+		assets::geo_cube ( 4.0f, volume_box );
+		volume_scene.positions = volume_box.positions;
+		volume_scene.normals = volume_box.normals;
+		volume_scene.indices = volume_box.triangles;
+
+		for ( int32_t f = 0; f < volume_box.triangles.count ( ) / 3; f++ )
+			volume_scene.triangle_materials.push ( 0 );
+
+		render::trace_material& volume_material = volume_scene.materials.emplace ( );
+
+		volume_material.color [ 0 ] = volume_material.color [ 1 ] = volume_material.color [ 2 ] = 1.0f;
+		volume_material.transmission = 1.0f;
+		volume_material.ior = 1.0f;
+		volume_material.roughness = 0.0f;
+		volume_material.volume_color [ 0 ] = 1.0f;
+		volume_material.volume_color [ 1 ] = 0.3f;
+		volume_material.volume_color [ 2 ] = 0.3f;
+		render::build_trace_bvh ( volume_scene );
+		volume_settings.ground = false;
+		volume_settings.bounces = 24;
+
+		for ( int32_t pass = 0; pass < 2; pass++ ) {
+
+			volume_scene.materials [ 0 ].volume_density = pass ? 1.5f : 0.0f;
+
+			base::random volume_random;
+
+			volume_random.seed ( 77 );
+
+			for ( int32_t s = 0; s < 400; s++ ) {
+
+				render::trace_ray volume_ray;
+				render::trace_sample_out volume_out;
+
+				volume_ray.origin [ 0 ] = -20.0f;
+				volume_ray.origin [ 1 ] = 0.3f;
+				volume_ray.origin [ 2 ] = 0.2f;
+				volume_ray.direction [ 0 ] = 1.0f;
+				render::prepare_ray ( volume_ray );
+				render::trace_path ( volume_scene, volume_settings, volume_ray, volume_random, volume_out );
+
+				for ( int32_t k = 0; k < 3; k++ )
+					volume_light [ pass ] [ k ] += volume_out.radiance [ k ];
+
+			}
+
+		}
+
+		bool volumed = volume_light [ 0 ] [ 0 ] > 0.0 && math::abs ( static_cast < float > ( volume_light [ 0 ] [ 0 ] - volume_light [ 0 ] [ 1 ] ) ) < static_cast < float > ( volume_light [ 0 ] [ 0 ] * 0.2 ) && volume_light [ 1 ] [ 1 ] < volume_light [ 1 ] [ 0 ] * 0.7 && volume_light [ 1 ] [ 0 ] > 0.0;
+
+		verify ( volumed, L"a medium inside a clear object scatters light and colours it by its volume colour, while an empty clear object lets light through unchanged" );
 
 		int32_t journal_undo = model_scene_undo.count ( );
 		int32_t journal_lights = model_lights.count ( );
