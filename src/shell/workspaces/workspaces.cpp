@@ -18,8 +18,8 @@ const wchar_t* const shell::workspace_tips [ workspace_count ] = {
 };
 
 const wchar_t* const shell::workspace_hints [ workspace_count ] = {
-	L"Drag  orbit     Shift drag  pan     Wheel  zoom     Ctrl Z  undo",
-	L"Click  select     Drag  box select     Shift  add to selection",
+	L"Drag  orbit     Shift drag  pan     Wheel  zoom     Alt click  3D cursor     Ctrl Z  undo",
+	L"Click  select     Drag  box select     Shift  add to selection     Alt click  3D cursor",
 	L"Drag  stroke     Shift drag  invert     Wheel  zoom",
 	L"Drag  paint weight     Shift drag  remove weight",
 	L"Click a bone in the outline to show it     Drag  orbit",

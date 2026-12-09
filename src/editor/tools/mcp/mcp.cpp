@@ -128,7 +128,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_scene_animate", "Animate scene objects, empties, cameras and lights over the scene timeline. key stores a property's value at a frame (location, rotation, scale, colour, a camera's target and field, a light's power, size and cone, or shape:<name> for shape keys), with an interpolation (constant, linear, smooth, ease_in, ease_out, bounce). extend repeats a curve (hold, cycle, cycle_offset, linear), noise adds wobble, and driver sets a property from an expression like sin(frame/10)*20 or Cube.z*2. constrain adds copy_location, copy_rotation, copy_scale, track_to, damped_track, follow_path (along empties), limit_location or floor. shape_add makes a shape key from another object or by inflate, squash or twist. action groups an item's channels and strip places an action on the NLA timeline, repeated, scaled and blended. marker names a frame. frame, range, play and stop move through time; renders with frames step through it.", "op:list (default), key, unkey, interpolate, extend, noise, driver, mute, unmute, constrain, unconstrain, shape_add, action, strip, unstrip, marker, unmarker, frame, range, play, stop or clear|name:Scene item, or the marker name|property:Property, a group (location, rotation, target, color), a constraint kind or a shape name|values:Frame and value for key, a curve setting, an expression, a constraint target and numbers, or strip settings: action start scale repeat influence add|number#:Frame for frame, key and marker, or strip index" },
 	{ "model_generate", "Generated objects that rebuild themselves when their inputs change: curve (a smooth tube through control points, Catmull-Rom or B-spline, with radius, sides, taper and closed loops), nurbs (a NURBS surface over a grid of control points with optional weights), text (solid 3D lettering) and metaball (blobs that melt together; negative radius carves). Control points come from a comma list of empties in source, so moving or animating the empties reshapes the object, or from numbers in points. convert turns it into a plain mesh. Modifiers, simulations and renders all use the generated mesh.", "op:kinds (default), add, set or convert|name:Object name|kind:curve, nurbs, text, metaball or none|source:Text for text, or empties for control points like p1, p2, p3|values:Numbers in the kind's order, see op kinds|points:Control points as numbers: x y z for curves and nurbs (x y z w with weights), x y z radius for metaballs" },
 	{ "model_library", "Bring items in from another .kiln project. list shows the objects, lights, cameras, empties and materials a file holds. append copies them into this scene (renamed if a name is taken, parents kept). link adds objects that keep following the file: their mesh, colour, modifiers and settings are read from it every time this project opens, while their place and parent are kept here. reload reads every linked object again, and local turns linked objects into ordinary ones.", "op:list (default), append, link, reload or local|path:The .kiln file to read, for list, append and link|names:Comma list of item names to take (all when empty); for local, the linked objects to make local" },
-	{ "model_assets", "The asset browser's list: every object, light, camera, empty and material saved in the .kiln projects of a folder, with what each is (triangles, generated kind, light kind, material kind) and the project it lives in. query narrows by name, project or detail and kind by type. In the app, File > Asset browser (Shift+F1) shows the same with previews; model_library appends or links what you find.", "folder!:Folder holding .kiln projects|query:Words to match in names, projects or details|kind:object, light, camera, empty or material" }
+	{ "model_assets", "The asset browser's list: every object, light, camera, empty and material saved in the .kiln projects of a folder, with what each is (triangles, generated kind, light kind, material kind) and the project it lives in. query narrows by name, project or detail and kind by type. In the app, File > Asset browser (Shift+F1) shows the same with previews; model_library appends or links what you find.", "folder!:Folder holding .kiln projects|query:Words to match in names, projects or details|kind:object, light, camera, empty or material" },
+	{ "model_cursor", "The 3D cursor: a point in the scene where new generated objects and empties appear, and a pivot the gizmo can turn and scale about (model_gizmo pivot=cursor). In the viewport, Alt+click places it on the surface under the pointer, or on the ground. get reports where it is; set takes x y z; origin puts it back at 0 0 0; selection moves it to the selected vertices or the picked scene item; bring moves the selection or picked item to it; show and hide toggle its mark. Saved with the project.", "op:get (default), set, origin, selection, bring, show or hide|values:x y z for set" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2211,6 +2212,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 				ok = model_quad_remesh ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"resolution", 64.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"relax", 30.0 ) ), note );
 			else
 				ok = model_shrinkwrap ( static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"mesh", 0.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"call", 0.0 ) ), mcp_args::mcp_text ( args, count, L"target" ), static_cast < float > ( mcp_args::mcp_number ( args, count, L"offset", 0.0 ) ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 112: {
+
+			base::writer note;
+
+			ok = model_cursor ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"values" ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

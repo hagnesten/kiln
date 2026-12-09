@@ -776,7 +776,7 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 			model_gizmo_options ( first, second, step, note );
 
 		} else
-			note.add ( L"modelgizmo options <global|local> <median|bounds|origin> [step], or modelgizmo apply <axis> <amount>" );
+			note.add ( L"modelgizmo options <global|local> <median|bounds|origin|cursor> [step], or modelgizmo apply <axis> <amount>" );
 
 		model_save_note = base::text ( note.text ( ) );
 
@@ -1008,6 +1008,29 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 		};
 
 		model_library ( op, field ( L"path" ), field ( L"names" ), note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"cursor" ) ) {
+
+		wchar_t op [ 32 ] = { };
+		const wchar_t* at = rest ? rest : L"";
+		int32_t n = 0;
+		base::writer note;
+
+		while ( *at == L' ' )
+			at++;
+
+		while ( *at && *at != L' ' && n < 31 )
+			op [ n++ ] = *at++;
+
+		while ( *at == L' ' )
+			at++;
+
+		model_cursor ( op, at, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -4149,6 +4172,68 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_gizmo_mode = 0;
 			model_selection.clear ( );
 			verify ( gizmo_ok, L"the gizmo scales about the origin or the median, moves along the local normal, and takes exact typed amounts" );
+
+			base::writer cursor_note;
+			base::writer cursor_values;
+
+			cursor_values.add ( L"0 0 " ).fixed ( base_high, 4 );
+			model_gizmo_mode = 3;
+			model_select_rule ( L"mesh", 0.0, false );
+
+			bool cursor_ok = model_cursor ( L"set", cursor_values.text ( ), cursor_note ) && model_gizmo_options ( nullptr, L"cursor", 0.0, cursor_note ) && model_gizmo_apply ( 0, 2.0f, cursor_note );
+
+			heights ( low, high );
+			cursor_ok = cursor_ok && math::abs ( high - base_high ) < 0.02f && math::abs ( low - ( base_low * 2.0f - base_high ) ) < 0.02f && model_undo ( );
+			cursor_ok = cursor_ok && model_select_rule ( L"above", base_high - 0.01, false ) > 0 && model_cursor ( L"origin", nullptr, cursor_note ) && model_cursor ( L"selection", nullptr, cursor_note ) && math::abs ( model_cursor_point [ 2 ] - base_high ) < 0.02f;
+			cursor_values.clear ( );
+			cursor_values.add ( L"3 -2 " ).fixed ( base_high + 5.0f, 4 );
+			cursor_ok = cursor_ok && model_cursor ( L"set", cursor_values.text ( ), cursor_note ) && model_select_rule ( L"mesh", 0.0, false ) > 0 && model_cursor ( L"bring", nullptr, cursor_note );
+
+			float brought [ 3 ] = { };
+
+			cursor_ok = cursor_ok && selection_source_center ( brought ) && math::abs ( brought [ 0 ] - 3.0f ) < 0.02f && math::abs ( brought [ 1 ] + 2.0f ) < 0.02f && math::abs ( brought [ 2 ] - base_high - 5.0f ) < 0.02f && model_undo ( );
+
+			math::rect probe_view ( 0.0f, 0.0f, 800.0f, 600.0f );
+			int32_t top_vertex = 0;
+
+			stage::prepare_frame ( model_camera, probe_view, 1.0f, model_frame );
+
+			for ( int32_t v = 0; v < model_mesh.vertices.count ( ); v++ )
+				if ( model_mesh.vertices [ static_cast < size_t > ( v ) ].position [ 1 ] > model_mesh.vertices [ static_cast < size_t > ( top_vertex ) ].position [ 1 ] )
+					top_vertex = v;
+
+			const float* top = model_mesh.vertices [ static_cast < size_t > ( top_vertex ) ].position;
+			float far_ground [ 3 ] = { model_camera.center [ 0 ] + model_camera.distance * 0.3f, 0.0f, model_camera.center [ 2 ] - model_camera.distance * 0.3f };
+			math::vec2 top_screen;
+			math::vec2 ground_screen;
+			float placed [ 3 ] = { };
+
+			cursor_ok = cursor_ok && stage::project_point ( model_frame, probe_view, top, top_screen ) && cursor_from_screen ( top_screen, probe_view, placed ) && math::abs ( placed [ 2 ] - top [ 1 ] ) < 0.5f;
+			cursor_ok = cursor_ok && stage::project_point ( model_frame, probe_view, far_ground, ground_screen ) && probe_view.contains ( ground_screen ) && cursor_from_screen ( ground_screen, probe_view, placed ) && math::abs ( placed [ 0 ] - far_ground [ 0 ] ) < 0.05f * model_camera.distance && math::abs ( placed [ 1 ] + far_ground [ 2 ] ) < 0.05f * model_camera.distance && placed [ 2 ] == 0.0f;
+
+			model_selection.clear ( );
+			cursor_ok = cursor_ok && model_cursor ( L"set", L"4 5 6", cursor_note ) && model_scene_node ( L"empty", L"cursor_probe", nullptr, cursor_note ) && model_empties [ static_cast < size_t > ( scene_find ( L"cursor_probe" ).index ) ].position [ 2 ] == 6.0f;
+			cursor_ok = cursor_ok && model_scene_node ( L"place", L"cursor_probe", L"10 0 0", cursor_note ) && model_cursor ( L"origin", nullptr, cursor_note );
+
+			if ( cursor_ok ) {
+
+				model_scene_pick = scene_find ( L"cursor_probe" );
+				model_gizmo_mode = 2;
+				cursor_ok = model_gizmo_apply ( 2, 90.0f, cursor_note );
+
+				const float* turned = model_empties [ static_cast < size_t > ( scene_find ( L"cursor_probe" ).index ) ].position;
+
+				cursor_ok = cursor_ok && math::abs ( turned [ 0 ] ) < 0.01f && math::abs ( turned [ 1 ] - 10.0f ) < 0.01f;
+
+			}
+
+			model_scene_node ( L"remove", L"cursor_probe", nullptr, cursor_note );
+			model_scene_pick = scene_ref ( );
+			model_gizmo_options ( L"global", L"median", 1.0, cursor_note );
+			model_cursor ( L"origin", nullptr, cursor_note );
+			model_gizmo_mode = 0;
+			model_selection.clear ( );
+			verify ( cursor_ok, L"the 3D cursor is a gizmo pivot for vertices and scene items, snaps to and brings the selection, lands on the surface or the ground under a click, and places new items" );
 
 		}
 
