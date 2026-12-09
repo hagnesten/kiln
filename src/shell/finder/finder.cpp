@@ -81,6 +81,7 @@ void shell::finder_parse_inputs ( const char* params, base::list < finder_input 
 
 		finder_wide ( name, made.name );
 		finder_wide ( about, made.about );
+		shape_input ( made.about.get ( ), made.number, made.flag, made.shape );
 		out.push ( made );
 
 	}
@@ -880,10 +881,12 @@ void shell::app::draw_finder ( ) {
 
 		}
 
-		if ( text_field ( value_id, finder.values [ k ], math::rect ( body.x, y, body.w, finder_field ), input.flag ? L"true or false" : input.number ? L"a number" : L"type a value", 0, render::font::UI ) )
-			run = true;
+		bool submitted = false;
 
-		y += finder_field + 12.0f;
+		y += draw_input ( value_id, input, finder.values [ k ], math::rect ( body.x, y, body.w, finder_field ), submitted ) + 12.0f;
+
+		if ( submitted )
+			run = true;
 
 	}
 

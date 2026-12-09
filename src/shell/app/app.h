@@ -166,6 +166,8 @@ namespace shell {
 
 		void draw_adjust ( );
 
+		float draw_input ( uint64_t id, const finder_input& input, plugin::field& value, math::rect area, bool& submitted );
+
 		void finish_tour ( );
 
 		void load_bindings ( );
@@ -410,7 +412,11 @@ namespace shell {
 		int32_t adjust_entry = -1;
 		int32_t adjust_at = -1;
 		bool adjust_folded = false;
+		float adjust_content = 0.0f;
 		plugin::field adjust_values [ finder_input_room ];
+		uint64_t drag_id = 0;
+		double drag_start = 0.0;
+		uint64_t picker_id = 0;
 
 	};
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "shell/api/api.h"
+#include "shell/form/form.h"
 #include "base/list/list.h"
 #include "base/text/text.h"
 
@@ -31,6 +32,7 @@ namespace shell {
 		bool needed = false;
 		bool number = false;
 		bool flag = false;
+		input_shape shape;
 
 	};
 

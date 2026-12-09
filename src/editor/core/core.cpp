@@ -7,6 +7,7 @@
 #include "shell/keymap/keymap.h"
 #include "shell/menus/menus.h"
 #include "shell/shortcuts/shortcuts.h"
+#include "shell/form/form.h"
 #include "editor/tools/paint/paint.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/select_modes/select_modes.h"
@@ -3029,6 +3030,30 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 				keys_kept = keys_kept && loaded [ a ] [ k ].code == saved [ a ] [ k ].code && loaded [ a ] [ k ].control == saved [ a ] [ k ].control && loaded [ a ] [ k ].shift == saved [ a ] [ k ].shift && loaded [ a ] [ k ].alt == saved [ a ] [ k ].alt;
 
 		verify ( keys_kept, L"rebound shortcuts are written and read back exactly" );
+
+		shell::input_shape shapes [ 7 ];
+		float hsv_in [ 3 ] = { 0.8f, 0.4f, 0.2f };
+		float hsv_out [ 3 ] = { };
+		float hue = 0.0f;
+		float sat = 0.0f;
+		float val = 0.0f;
+
+		shell::shape_input ( L"add (default), remove, list or clear", false, false, shapes [ 0 ] );
+		shell::shape_input ( L"on, off or toggle, default on", false, false, shapes [ 1 ] );
+		shell::shape_input ( L"r g b, default 1 1 1", false, false, shapes [ 2 ] );
+		shell::shape_input ( L"Pixels, default 1920", true, false, shapes [ 3 ] );
+		shell::shape_input ( L"Output .png, .mp4 or folder", false, false, shapes [ 4 ] );
+		shell::shape_input ( L"true to add to the selection", false, false, shapes [ 5 ] );
+		shell::shape_input ( L"x y z of the light", false, false, shapes [ 6 ] );
+		shell::rgb_to_hsv ( hsv_in, hue, sat, val );
+		shell::hsv_to_rgb ( hue, sat, val, hsv_out );
+
+		bool shaped = shapes [ 0 ].kind == shell::input_kind::CHOICE && shapes [ 0 ].choices.count ( ) == 4 && shapes [ 0 ].fallback_choice == 0 && shapes [ 1 ].kind == shell::input_kind::CHOICE && shapes [ 1 ].choices.count ( ) == 3 && shapes [ 1 ].fallback_choice == 0 && shapes [ 2 ].kind == shell::input_kind::COLOR && shapes [ 3 ].kind == shell::input_kind::NUMBER && shapes [ 3 ].has_fallback && shapes [ 3 ].fallback == 1920.0 && shapes [ 4 ].kind == shell::input_kind::TEXT && shapes [ 5 ].kind == shell::input_kind::FLAG && shapes [ 6 ].kind == shell::input_kind::VECTOR;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			shaped = shaped && math::abs ( hsv_out [ k ] - hsv_in [ k ] ) < 1e-4f;
+
+		verify ( shaped, L"command inputs become choices, flags, numbers with defaults, colours and vectors from their descriptions" );
 		verify ( base::same_text ( shell::action_menu ( shell::find_key_action ( L"bevel" ) ), L"Mesh" ), L"each action names the menu it lives in" );
 
 		base::writer mapped_text;

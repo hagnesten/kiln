@@ -328,6 +328,7 @@ SOURCES = \
 	src/shell/capture/capture.cpp \
 	src/shell/chrome/chrome.cpp \
 	src/shell/finder/finder.cpp \
+	src/shell/form/form.cpp \
 	src/shell/hints/hints.cpp \
 	src/shell/icon/icon.cpp \
 	src/shell/keymap/keymap.cpp \
@@ -666,6 +667,7 @@ HEADERS = \
 	src/shell/capture/capture.h \
 	src/shell/chrome/chrome.h \
 	src/shell/finder/finder.h \
+	src/shell/form/form.h \
 	src/shell/hints/hints.h \
 	src/shell/icon/icon.h \
 	src/shell/keymap/keymap.h \

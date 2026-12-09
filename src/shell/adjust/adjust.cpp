@@ -28,6 +28,7 @@ void shell::app::adjust_record ( int32_t entry, int32_t before, const plugin::mc
 	adjust_entry = entry;
 	adjust_at = after;
 	adjust_folded = false;
+	adjust_content = 0.0f;
 
 	for ( int32_t k = 0; k < finder_input_room; k++ ) {
 
@@ -89,7 +90,7 @@ void shell::app::draw_adjust ( ) {
 
 	const finder_entry& item = finder.entries [ static_cast < size_t > ( adjust_entry ) ];
 	int32_t shown = base::min ( item.inputs.count ( ), adjust_shown_room );
-	float height = adjust_head + ( adjust_folded ? 0.0f : static_cast < float > ( shown ) * adjust_gap + 44.0f );
+	float height = adjust_head + ( adjust_folded ? 0.0f : ( adjust_content > 0.0f ? adjust_content : static_cast < float > ( shown ) * adjust_gap ) + 44.0f );
 	math::rect panel ( work_area.x + 8.0f, work_area.bottom ( ) - height - 8.0f, base::min ( adjust_width, work_area.w - 16.0f ), height );
 	uint64_t panel_id = make_id ( "adjust_panel" );
 	base::writer title;
@@ -113,21 +114,30 @@ void shell::app::draw_adjust ( ) {
 		return;
 
 	float y = head.bottom ( );
+	float first = y;
 	bool apply = false;
 
 	for ( int32_t k = 0; k < shown; k++ ) {
 
 		const finder_input& input = item.inputs [ static_cast < size_t > ( k ) ];
+		bool submitted = false;
 
 		canvas.text ( input.name.get ( ), render::font::SMALL, math::vec2 ( panel.x + 12.0f, y + 8.0f ), ink ( plugin::tone::INK_SOFT ) );
 
 		if ( !input.about.empty ( ) )
 			canvas.text ( input.about.get ( ), render::font::TINY, math::vec2 ( panel.x + 90.0f, y + 8.0f ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, panel.w - 102.0f );
 
-		if ( text_field ( make_id ( "adjust_value", k ), adjust_values [ k ], math::rect ( panel.x + 10.0f, y + 16.0f, panel.w - 20.0f, adjust_field ), input.number ? L"a number" : L"type a value", 0, render::font::UI ) )
+		y += draw_input ( make_id ( "adjust_value", k ), input, adjust_values [ k ], math::rect ( panel.x + 10.0f, y + 16.0f, panel.w - 20.0f, adjust_field ), submitted ) + 24.0f;
+
+		if ( submitted )
 			apply = true;
 
-		y += adjust_gap;
+	}
+
+	if ( math::abs ( adjust_content - ( y - first ) ) > 0.5f ) {
+
+		adjust_content = y - first;
+		pending = base::max ( pending, 2 );
 
 	}
 
