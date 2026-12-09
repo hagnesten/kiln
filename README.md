@@ -190,11 +190,11 @@ Objects, empties, cameras and lights animate over a scene timeline. Key the pick
 - **NLA:** `action` groups an item's channels, and `strip` places an action on the timeline with a start, speed, repeat count and influence, replacing or adding.
 - **Markers** name frames on the ruler.
 
-When the scene has animation, a dope sheet sits under the viewport. Click the ruler to scrub, drag a key to retime it, and X removes the picked key. Graph shows the picked channel as a curve, with its smooth handles, and keys drag up and down too. Video renders step through the animation one frame at a time, and all of it is saved in the `.kiln` project.
+When the scene has animation, a dope sheet sits under the viewport. Click the ruler to scrub, drag a key to retime it, and X removes the picked key. Graph shows the picked channel as a curve, and keys drag up and down too. A picked smooth key shows two square handles: dragging one sets the slope on both sides, Shift sets one side only, and handles set by hand stay put when other keys move. `model_scene_animate op=handles` sets exact slopes, or `auto` hands them back to the curve. Video renders step through the animation one frame at a time, and all of it is saved in the `.kiln` project.
 
 ![The dope sheet with a driver, a marker and keys on a light and a camera](docs/media/kiln-dope-sheet.png)
 
-![The graph editor showing smooth, bounce and cycling segments](docs/media/kiln-graph-editor.png)
+![The graph editor with a key's handles set by hand](docs/media/kiln-graph-editor.png)
 
 ### Simulation
 
