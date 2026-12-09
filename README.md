@@ -101,6 +101,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | More edits | Poke (a centre vertex in each face), collapse (Alt+M, each connected group to its centre), dissolve (Ctrl+X, remove vertices and fill the hole), connect (J, a new edge across a quad), spin (sweep faces around the vertical axis; 360 degrees closes the ring), rip (V, tear along a line of vertices), slide (Shift+V, along the edges by a fraction) and mark sharp (a hard shading edge along a line). New vertices take blended UVs, and each edit is one undo step. |
 | Selection | Linked (Ctrl+L), more (Ctrl+=) and less (Ctrl+-), shortest path between two vertices, and similar (faces facing within an angle of a selected face). All of them treat vertices split at UV seams as one. |
 | Finding your way | Find a command (Ctrl+K, F3 or the title-bar search) with workspace suggestions, recent and pinned commands and a form for every input; a skippable first-run tour; Adjust Last Operation; a searchable shortcuts tab where any shortcut can be changed. See [docs/learning](docs/learning/README.md). |
+| Live modifiers on the model | Pick the mesh in the outline and the inspector shows the model's own modifier stack: mirror, array, solidify, bevel, subdivision, decimate, remesh, displace, smooth, weld, screw, skin, wireframe and triangulate run live on its first level of detail in the viewport and in renders, while the mesh you edit stays as it is. Each can be turned off or removed; Mesh menu entries add the common ones. Saved with the project and undoable; `model_mesh_modifiers`. |
 | Geometry nodes | A picked scene object's Geometry nodes button (or Add > Geometry nodes) opens a node graph that builds its mesh before its modifiers: object, grid, cube and sphere sources; transform, join, subdivide, smooth, solidify, wireframe, noise and merge; scatter for random points on a surface and instance for a shape on every point, standing along its normal. Scatter, rocky and beads examples load from the side column, and Apply to the mesh bakes the result. Saved with the project; `model_geometry_nodes`. |
 | Volumes inside objects | A material's volume density and volume colour (`model_material` volume and volume_color, in the finder's Material form) fill a clear object with a medium that light scatters through, picking up the colour at each scatter: milk, juice, wax, marble or smoke under glass. Alongside the scene's fog and simulated smoke and fire, this covers Kiln's volumetrics. |
 | Shader nodes | Pick a material in the outline and press Shader nodes (or Render > Shader nodes) to edit its node graph under the viewport. The path tracer runs it at every point it hits: coordinates (position, UV or normal), value, colour, checker, noise, wave, gradient, voronoi, ramp, mix, math, facing (rims), mapping (offset and scale) and bump (dents from any height, into the normal) feed the output's colour, roughness, metallic, emission and normal; an open output input keeps the material's own value. Marble, checker, rust, rim and hammered examples load from the side column. Saved with the project; `model_shader`. |
@@ -149,6 +150,8 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 ![A pink stencil band the red stroke skips, and a blue stroke painted flat in the UV pane](docs/media/kiln-paint-stencil.png)
 
 ![Brush strokes painted on the torus: a red wave smeared down into a blue band](docs/media/kiln-texture-paint.png)
+
+![The model with a live array and wireframe, its stack in the inspector](docs/media/kiln-model-modifiers.png)
 
 ![Geometry nodes: spheres scattered over the text, joined back onto it](docs/media/kiln-geometry-nodes.png)
 
@@ -286,7 +289,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 127 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 128 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
