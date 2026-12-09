@@ -16,7 +16,7 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"UV", L"unwrap,bake,@model_paint" },
 	{ L"Sculpt", L"@model_sculpt,multires,remesh,subdivide,bake" },
 	{ L"Weights", L"@model_weights,@model_bone_weights,@model_bind_vertices,@model_brush" },
-	{ L"Rig", L"add_bone,@model_rename_bone,@model_reparent_bone,@model_remove_bone,@model_bind_pose,-,@model_attachment,@model_fit_hitbox,-,@model_body,@model_ik" },
+	{ L"Rig", L"add_bone,@model_rename_bone,@model_reparent_bone,@model_remove_bone,@model_bind_pose,-,@model_attachment,@model_fit_hitbox,-,@model_body,@model_ik,-,pose_save,pose_apply,pose_rest,@model_pose_library" },
 	{ L"Animation", L"key_location,key_rotation,key_scale,scene_play,scene_stop,anim_list,@model_scene_animate,-,new_clip,@model_key,@model_keys,@model_curve,@model_pose,-,@model_blend_clip,@model_retarget,@model_root_motion,@model_events,-,@model_clip_save,@model_clip_file,@model_graph_edit" },
 	{ L"Physics", L"@model_hull,@model_physics_mesh,@model_transform_physics,-,@model_joints,@model_joint,ragdoll" },
 	{ L"Render", L"render,turntable,@model_render,-,render_queue_list,render_cancel,@model_render_queue,-,scene_camera,scene_light,material" },

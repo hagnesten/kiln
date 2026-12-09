@@ -28,6 +28,7 @@
 #include "assets/thumbnail/thumbnail.h"
 #include "assets/edge_marks/edge_marks.h"
 #include "editor/tools/edge_weights/edge_weights.h"
+#include "editor/tools/pose_library/pose_library.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "assets/expression/expression.h"
@@ -1033,6 +1034,26 @@ bool models::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 			at++;
 
 		model_cursor ( op, at, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"poselibrary" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t name [ 128 ] = { };
+		wchar_t amount [ 32 ] = { };
+		double blend = 1.0;
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( name, 128 );
+		line.next ( amount, 32 );
+		base::parse_real ( amount, blend );
+		model_pose_library ( op, name, blend, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -4390,6 +4411,50 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_gizmo_mode = 0;
 			model_selection.clear ( );
 			verify ( cursor_ok, L"the 3D cursor is a gizmo pivot for vertices and scene items, snaps to and brings the selection, lands on the surface or the ground under a click, and places new items" );
+
+			base::writer pose_note;
+			bool posing = !model_mesh.bones.empty ( );
+			float rest_x = posing ? model_mesh.bones [ 0 ].world [ 12 ] : 0.0f;
+
+			if ( posing ) {
+
+				model_pose_world.clear ( );
+
+				for ( const assets::model_bone& item : model_mesh.bones )
+					for ( int32_t k = 0; k < 16; k++ )
+						model_pose_world.push ( item.world [ k ] );
+
+				model_pose_world [ 12 ] += 5.0f;
+				model_ik_active = true;
+
+			}
+
+			posing = posing && model_posed ( ) && model_pose_library ( L"save", L"lifted", 1.0, pose_note ) && model_pose_library ( L"rest", nullptr, 1.0, pose_note ) && !model_posed ( );
+			posing = posing && model_pose_library ( L"apply", L"Lifted", 1.0, pose_note ) && model_posed ( ) && math::abs ( model_pose_world [ 12 ] - rest_x - 5.0f ) < 1e-4f;
+			posing = posing && model_pose_library ( L"rest", nullptr, 1.0, pose_note ) && model_pose_library ( L"apply", L"lifted", 0.5, pose_note ) && math::abs ( model_pose_world [ 12 ] - rest_x - 2.5f ) < 1e-4f;
+
+			float tilted [ 16 ] = { 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+			float identity [ 16 ] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+			float halfway [ 16 ];
+
+			blend_pose_matrix ( identity, tilted, 0.5f, halfway );
+			posing = posing && math::abs ( halfway [ 0 ] - 0.70711f ) < 1e-3f && math::abs ( halfway [ 1 ] - 0.70711f ) < 1e-3f && math::abs ( halfway [ 0 ] * halfway [ 4 ] + halfway [ 1 ] * halfway [ 5 ] ) < 1e-4f;
+
+			wchar_t pose_temp [ 400 ] = { };
+
+			platform::environment ( L"TEMP", pose_temp, 380 );
+
+			if ( !pose_temp [ 0 ] )
+				base::copy_text ( L"/tmp", pose_temp, 400 );
+
+			base::writer pose_project;
+
+			pose_project.add ( pose_temp ).add ( L"/kiln_self_test_poses.kiln" );
+			posing = posing && model_project_save ( pose_project.text ( ), pose_note ) && model_project_open ( pose_project.text ( ), pose_note ) && model_poses.count ( ) == 1 && model_poses [ 0 ].bones.count ( ) == model_mesh.bones.count ( ) && model_poses [ 0 ].worlds.count ( ) == model_mesh.bones.count ( ) * 16;
+			posing = posing && model_pose_library ( L"remove", L"lifted", 1.0, pose_note ) && model_poses.empty ( ) && !model_pose_library ( L"apply", L"lifted", 1.0, pose_note ) && !model_pose_library ( L"save", L"", 1.0, pose_note );
+			platform::remove_file ( pose_project.text ( ) );
+			model_pose_library ( L"rest", nullptr, 1.0, pose_note );
+			verify ( posing, L"the pose library saves a posed skeleton, applies it fully or blended (rotations stay rigid), goes back to rest, and keeps poses in the project" );
 
 		}
 
