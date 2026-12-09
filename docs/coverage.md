@@ -54,7 +54,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Item | State | Where |
 |---|---|---|
 | Brush painting in 3D and 2D | Done | UV menu, `model_paint_brush`; Paint flat in the UV pane |
-| Stencils | Partial: painted, not from images | Stencil brush mode |
+| Stencils | Done | Stencil brush mode, Stencil image in the paint panel |
 | Clone and smear | Done | Brush modes |
 | Paint layers | Missing | |
 | Vertex colours | Missing | The viewport's vertex format has no colour yet |
