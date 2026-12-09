@@ -30,7 +30,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Item | State | Where |
 |---|---|---|
 | Live modifiers on scene objects (19 kinds) | Done | Inspector, `model_modifier` |
-| Live modifiers on the model itself | Partial: first level of detail, bind pose | Inspector on a picked mesh, `model_mesh_modifiers` |
+| Live modifiers on the model itself | Done | Inspector on a picked mesh, `model_mesh_modifiers` |
 | Edit tools (spin, slide, dissolve, collapse, rip, poke, connect, marks, weights, select tools) | Done | Mesh and Select menus, `model_geometry`, `model_select`, `model_edge_weights` |
 | Numeric input | Done | Fields in every panel, Adjust Last Operation |
 | Curves, NURBS surfaces, text, metaballs | Done | Add menu, `model_generate`; points drag in the viewport |
