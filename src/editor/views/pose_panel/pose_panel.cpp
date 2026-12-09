@@ -76,7 +76,7 @@ float models::editor::draw_pose_library ( float y, float left, float right ) {
 
 	if ( model_poses.empty ( ) ) {
 
-		c.text ( L"Pose the skeleton (IK, aim or a clip), name it above and save.", render::font::SMALL, math::vec2 ( left, y + 8.0f ), ink ( tone::INK_FAINT ), render::align::LEFT, right - left );
+		c.text ( L"Pose the skeleton, name the pose and save it.", render::font::SMALL, math::vec2 ( left, y + 8.0f ), ink ( tone::INK_FAINT ), render::align::LEFT, right - left );
 		y += 22.0f;
 
 	}
