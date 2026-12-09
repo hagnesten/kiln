@@ -666,7 +666,7 @@ bool shell::app::open_path ( const wchar_t* path ) {
 
 	}
 
-	const wchar_t* meshes [ 8 ] = { L".glb", L".gltf", L".fbx", L".obj", L".smd", L".dmx", L".stl", L".ply" };
+	const wchar_t* meshes [ 11 ] = { L".glb", L".gltf", L".fbx", L".obj", L".smd", L".dmx", L".stl", L".ply", L".dae", L".usda", L".usd" };
 
 	for ( const wchar_t* ending : meshes )
 		if ( base::ends_with_folded ( path, ending ) && tool ) {

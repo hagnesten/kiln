@@ -21,6 +21,8 @@
 #include "editor/tools/geometry/geometry.h"
 #include "assets/mesh_tools/mesh_tools.h"
 #include "assets/select_tools/select_tools.h"
+#include "assets/collada_io/collada_io.h"
+#include "assets/usd_io/usd_io.h"
 #include "editor/tools/importer/importer.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/paint/paint.h"
@@ -3451,14 +3453,16 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		if ( !format_temp [ 0 ] )
 			base::copy_text ( L"/tmp", format_temp, 400 );
 
-		for ( int32_t f = 0; formats && f < 2; f++ ) {
+		const wchar_t* format_names [ 4 ] = { L"/kiln_self_test.stl", L"/kiln_self_test.ply", L"/kiln_self_test.dae", L"/kiln_self_test.usda" };
+
+		for ( int32_t f = 0; formats && f < 4; f++ ) {
 
 			base::writer format_path;
 			assets::import_mesh read_back;
 			base::text format_problem;
 			base::list < uint32_t > lod;
 
-			format_path.add ( format_temp ).add ( f ? L"/kiln_self_test.ply" : L"/kiln_self_test.stl" );
+			format_path.add ( format_temp ).add ( format_names [ f ] );
 			formats = model_export_file ( format_path.text ( ), format_note ) && read_import_file ( format_path.text ( ), read_back, format_problem ) && read_back.triangles.count ( ) == assets::lod_triangles ( model_mesh, lod ) * 3;
 
 			float low [ 3 ] = { 1e9f, 1e9f, 1e9f };
@@ -3472,12 +3476,29 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 				}
 
-			formats = formats && math::abs ( high [ 2 ] - low [ 2 ] - 16.0f ) < 0.01f && math::abs ( high [ 0 ] - low [ 0 ] - 16.0f ) < 0.01f;
+			formats = formats && math::abs ( high [ 2 ] - low [ 2 ] - 16.0f ) < 0.01f && math::abs ( high [ 0 ] - low [ 0 ] - 16.0f ) < 0.01f && ( f < 2 || read_back.uvs.count ( ) * 3 == read_back.positions.count ( ) * 2 );
 			platform::remove_file ( format_path.text ( ) );
 
 		}
 
-		verify ( formats, L"a model written as STL and PLY reads back with the same triangles and size" );
+		const char* collada_sample = "<?xml version=\"1.0\"?><COLLADA version=\"1.4.1\"><asset><unit meter=\"1\"/><up_axis>Z_UP</up_axis></asset><library_geometries><geometry id=\"q\"><mesh><source id=\"q-p\"><float_array id=\"q-pa\" count=\"12\">0 0 0 1 0 0 1 1 0 0 1 1</float_array><technique_common><accessor source=\"#q-pa\" count=\"4\" stride=\"3\"/></technique_common></source><vertices id=\"q-v\"><input semantic=\"POSITION\" source=\"#q-p\"/></vertices><polylist count=\"1\"><input semantic=\"VERTEX\" source=\"#q-v\" offset=\"0\"/><vcount>4</vcount><p>0 1 2 3</p></polylist></mesh></geometry></library_geometries></COLLADA>";
+		const char* usd_sample = "#usda 1.0\n(\n    upAxis = \"Z\"\n    metersPerUnit = 0.0254\n)\ndef Mesh \"quad\"\n{\n    int[] faceVertexCounts = [4]\n    int[] faceVertexIndices = [0, 1, 2, 3]\n    point3f[] points = [(0, 0, 0), (2, 0, 0), (2, 2, 0), (0, 2, 5)]\n    texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (\n        interpolation = \"faceVarying\"\n    )\n}\n";
+		assets::import_mesh sample_mesh;
+		bool samples = assets::read_collada ( reinterpret_cast < const uint8_t* > ( collada_sample ), static_cast < uint64_t > ( base::text_length ( collada_sample ) ), sample_mesh ) && sample_mesh.triangles.count ( ) == 6 && sample_mesh.positions.count ( ) == 12;
+		float sample_top = 0.0f;
+
+		for ( int32_t v = 2; v < sample_mesh.positions.count ( ); v += 3 )
+			sample_top = base::max ( sample_top, sample_mesh.positions [ static_cast < size_t > ( v ) ] );
+
+		samples = samples && math::abs ( sample_top - 1.0f / 0.0254f ) < 0.01f;
+		samples = samples && assets::read_usda ( reinterpret_cast < const uint8_t* > ( usd_sample ), static_cast < uint64_t > ( base::text_length ( usd_sample ) ), sample_mesh ) && sample_mesh.triangles.count ( ) == 6 && sample_mesh.uvs.count ( ) == 8;
+		sample_top = 0.0f;
+
+		for ( int32_t v = 2; v < sample_mesh.positions.count ( ); v += 3 )
+			sample_top = base::max ( sample_top, sample_mesh.positions [ static_cast < size_t > ( v ) ] );
+
+		samples = samples && math::abs ( sample_top - 5.0f ) < 0.001f;
+		verify ( formats && samples, L"a model written as STL, PLY, Collada and USD text reads back with the same triangles and size, and Z-up Collada polygons in metres and face-varying USD UVs read correctly" );
 
 		studio_request tiny;
 		base::writer render_note;

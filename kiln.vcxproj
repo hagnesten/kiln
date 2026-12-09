@@ -37,6 +37,7 @@
     <ClCompile Include="src\assets\bc7_encode\bc7_encode.cpp" />
     <ClCompile Include="src\assets\bcn\bcn.cpp" />
     <ClCompile Include="src\assets\body_mesh\body_mesh.cpp" />
+    <ClCompile Include="src\assets\collada_io\collada_io.cpp" />
     <ClCompile Include="src\assets\decimate\decimate.cpp" />
     <ClCompile Include="src\assets\decode\decode.cpp" />
     <ClCompile Include="src\assets\dmx\dmx.cpp" />
@@ -55,6 +56,7 @@
     <ClCompile Include="src\assets\hull_split\hull_split.cpp" />
     <ClCompile Include="src\assets\hull_write\hull_write.cpp" />
     <ClCompile Include="src\assets\ik\ik.cpp" />
+    <ClCompile Include="src\assets\import_corners\import_corners.cpp" />
     <ClCompile Include="src\assets\iostore\iostore.cpp" />
     <ClCompile Include="src\assets\items\items.cpp" />
     <ClCompile Include="src\assets\joints\joints.cpp" />
@@ -133,8 +135,10 @@
     <ClCompile Include="src\assets\subdivide\subdivide.cpp" />
     <ClCompile Include="src\assets\surface_nets\surface_nets.cpp" />
     <ClCompile Include="src\assets\tests\tests.cpp" />
+    <ClCompile Include="src\assets\text_out\text_out.cpp" />
     <ClCompile Include="src\assets\texture\texture.cpp" />
     <ClCompile Include="src\assets\unity\unity.cpp" />
+    <ClCompile Include="src\assets\usd_io\usd_io.cpp" />
     <ClCompile Include="src\assets\uv_angle\uv_angle.cpp" />
     <ClCompile Include="src\assets\uv_unwrap\uv_unwrap.cpp" />
     <ClCompile Include="src\assets\vertex_compact\vertex_compact.cpp" />
@@ -392,6 +396,7 @@
     <ClInclude Include="src\assets\bc7_encode\bc7_encode.h" />
     <ClInclude Include="src\assets\bcn\bcn.h" />
     <ClInclude Include="src\assets\body_mesh\body_mesh.h" />
+    <ClInclude Include="src\assets\collada_io\collada_io.h" />
     <ClInclude Include="src\assets\decimate\decimate.h" />
     <ClInclude Include="src\assets\decode\decode.h" />
     <ClInclude Include="src\assets\dmx\dmx.h" />
@@ -410,6 +415,7 @@
     <ClInclude Include="src\assets\hull_split\hull_split.h" />
     <ClInclude Include="src\assets\hull_write\hull_write.h" />
     <ClInclude Include="src\assets\ik\ik.h" />
+    <ClInclude Include="src\assets\import_corners\import_corners.h" />
     <ClInclude Include="src\assets\iostore\iostore.h" />
     <ClInclude Include="src\assets\items\items.h" />
     <ClInclude Include="src\assets\joints\joints.h" />
@@ -490,8 +496,10 @@
     <ClInclude Include="src\assets\subdivide\subdivide.h" />
     <ClInclude Include="src\assets\surface_nets\surface_nets.h" />
     <ClInclude Include="src\assets\tests\tests.h" />
+    <ClInclude Include="src\assets\text_out\text_out.h" />
     <ClInclude Include="src\assets\texture\texture.h" />
     <ClInclude Include="src\assets\unity\unity.h" />
+    <ClInclude Include="src\assets\usd_io\usd_io.h" />
     <ClInclude Include="src\assets\uv_angle\uv_angle.h" />
     <ClInclude Include="src\assets\uv_unwrap\uv_unwrap.h" />
     <ClInclude Include="src\assets\vertex_compact\vertex_compact.h" />

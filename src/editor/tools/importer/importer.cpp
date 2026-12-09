@@ -4,6 +4,8 @@
 #include "assets/mesh_edit/mesh_edit.h"
 #include "assets/stl_io/stl_io.h"
 #include "assets/ply_io/ply_io.h"
+#include "assets/collada_io/collada_io.h"
+#include "assets/usd_io/usd_io.h"
 #include "base/files/files.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -140,7 +142,35 @@ bool models::read_import_file ( const wchar_t* path, assets::import_mesh& out, b
 
 	}
 
-	problem = base::text ( L"use a .glb, .fbx, .obj, .smd, .dmx, .stl or .ply file" );
+	if ( base::ends_with_folded ( path, L".dae" ) ) {
+
+		if ( !assets::read_collada ( data, size, out ) ) {
+
+			problem = base::text ( L"not a readable Collada .dae with triangles or polygons" );
+
+			return false;
+
+		}
+
+		return true;
+
+	}
+
+	if ( base::ends_with_folded ( path, L".usda" ) || base::ends_with_folded ( path, L".usd" ) ) {
+
+		if ( !assets::read_usda ( data, size, out ) ) {
+
+			problem = base::text ( L"not a readable USD text file with a Mesh; binary .usdc and .usdz are not read yet" );
+
+			return false;
+
+		}
+
+		return true;
+
+	}
+
+	problem = base::text ( L"use a .glb, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae or .usda file" );
 
 	return false;
 

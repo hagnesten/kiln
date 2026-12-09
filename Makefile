@@ -28,6 +28,7 @@ SOURCES = \
 	src/assets/bc7_encode/bc7_encode.cpp \
 	src/assets/bcn/bcn.cpp \
 	src/assets/body_mesh/body_mesh.cpp \
+	src/assets/collada_io/collada_io.cpp \
 	src/assets/decimate/decimate.cpp \
 	src/assets/decode/decode.cpp \
 	src/assets/dmx/dmx.cpp \
@@ -46,6 +47,7 @@ SOURCES = \
 	src/assets/hull_split/hull_split.cpp \
 	src/assets/hull_write/hull_write.cpp \
 	src/assets/ik/ik.cpp \
+	src/assets/import_corners/import_corners.cpp \
 	src/assets/iostore/iostore.cpp \
 	src/assets/items/items.cpp \
 	src/assets/joints/joints.cpp \
@@ -124,8 +126,10 @@ SOURCES = \
 	src/assets/subdivide/subdivide.cpp \
 	src/assets/surface_nets/surface_nets.cpp \
 	src/assets/tests/tests.cpp \
+	src/assets/text_out/text_out.cpp \
 	src/assets/texture/texture.cpp \
 	src/assets/unity/unity.cpp \
+	src/assets/usd_io/usd_io.cpp \
 	src/assets/uv_angle/uv_angle.cpp \
 	src/assets/uv_unwrap/uv_unwrap.cpp \
 	src/assets/vertex_compact/vertex_compact.cpp \
@@ -383,6 +387,7 @@ HEADERS = \
 	src/assets/bc7_encode/bc7_encode.h \
 	src/assets/bcn/bcn.h \
 	src/assets/body_mesh/body_mesh.h \
+	src/assets/collada_io/collada_io.h \
 	src/assets/decimate/decimate.h \
 	src/assets/decode/decode.h \
 	src/assets/dmx/dmx.h \
@@ -401,6 +406,7 @@ HEADERS = \
 	src/assets/hull_split/hull_split.h \
 	src/assets/hull_write/hull_write.h \
 	src/assets/ik/ik.h \
+	src/assets/import_corners/import_corners.h \
 	src/assets/iostore/iostore.h \
 	src/assets/items/items.h \
 	src/assets/joints/joints.h \
@@ -481,8 +487,10 @@ HEADERS = \
 	src/assets/subdivide/subdivide.h \
 	src/assets/surface_nets/surface_nets.h \
 	src/assets/tests/tests.h \
+	src/assets/text_out/text_out.h \
 	src/assets/texture/texture.h \
 	src/assets/unity/unity.h \
+	src/assets/usd_io/usd_io.h \
 	src/assets/uv_angle/uv_angle.h \
 	src/assets/uv_unwrap/uv_unwrap.h \
 	src/assets/vertex_compact/vertex_compact.h \

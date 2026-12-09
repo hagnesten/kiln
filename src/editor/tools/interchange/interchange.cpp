@@ -4,6 +4,8 @@
 #include "assets/fbx_io/fbx_io.h"
 #include "assets/stl_io/stl_io.h"
 #include "assets/ply_io/ply_io.h"
+#include "assets/collada_io/collada_io.h"
+#include "assets/usd_io/usd_io.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 #include "base/files/files.h"
@@ -88,23 +90,29 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 	bool fbx = path && base::ends_with_folded ( path, L".fbx" );
 	bool stl = path && base::ends_with_folded ( path, L".stl" );
 	bool ply = path && base::ends_with_folded ( path, L".ply" );
+	bool dae = path && base::ends_with_folded ( path, L".dae" );
+	bool usd = path && ( base::ends_with_folded ( path, L".usda" ) || base::ends_with_folded ( path, L".usd" ) );
 
-	if ( model_mesh.vertices.empty ( ) || ( !obj && !smd && !dmx && !fbx && !stl && !ply ) ) {
+	if ( model_mesh.vertices.empty ( ) || ( !obj && !smd && !dmx && !fbx && !stl && !ply && !dae && !usd ) ) {
 
-		note.add ( L"Open a model and give a .glb, .fbx, .obj, .smd, .dmx, .stl or .ply path." );
+		note.add ( L"Open a model and give a .glb, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae or .usda path." );
 
 		return false;
 
 	}
 
-	if ( stl || ply ) {
+	if ( stl || ply || dae || usd ) {
 
 		base::list < uint8_t > bytes;
 
 		if ( stl )
 			assets::write_stl ( model_mesh, bytes );
-		else
+		else if ( ply )
 			assets::write_ply ( model_mesh, bytes );
+		else if ( dae )
+			assets::write_collada ( model_mesh, bytes );
+		else
+			assets::write_usda ( model_mesh, bytes );
 
 		if ( !files::write ( path, reinterpret_cast < const char* > ( bytes.data ( ) ), bytes.count ( ) ) ) {
 
@@ -114,7 +122,7 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 
 		}
 
-		note.add ( L"Exported " ).add ( path ).add ( stl ? L" as binary STL, z up: " : L" as binary PLY, y up: " ).number ( lod_corner_count ( model_mesh ) / 3 ).add ( L" triangles" );
+		note.add ( L"Exported " ).add ( path ).add ( stl ? L" as binary STL, z up: " : ply ? L" as binary PLY, y up: " : dae ? L" as Collada 1.4.1, y up, inches: " : L" as USD text, y up, inches: " ).number ( lod_corner_count ( model_mesh ) / 3 ).add ( L" triangles" );
 
 		return true;
 
