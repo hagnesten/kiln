@@ -65,7 +65,7 @@ namespace assets {
 
 	void bind_to_root ( build_model& model );
 
-	constexpr int32_t build_shape_count = 4;
+	constexpr int32_t build_shape_count = 6;
 
 	extern const wchar_t* const build_shape_names [ build_shape_count ];
 
@@ -74,6 +74,10 @@ namespace assets {
 	void build_sphere ( float radius, int32_t rings, int32_t segments, const wchar_t* material, build_part& out );
 
 	void build_cylinder ( float radius, float height, int32_t segments, const wchar_t* material, build_part& out );
+
+	void build_cone ( float radius, float height, int32_t segments, const wchar_t* material, build_part& out );
+
+	void build_torus ( float major, float minor, int32_t rings, int32_t segments, const wchar_t* material, build_part& out );
 
 	void build_plane ( float half, int32_t cuts, const wchar_t* material, build_part& out );
 

@@ -15,9 +15,9 @@ const wchar_t* const shell::template_notes [ template_count ] = { L"Mesh, collis
 
 const uint32_t shell::template_glyphs [ template_count ] = { icons::PACKAGE, icons::PERSON, icons::BOLT, icons::PENCIL, icons::STAR, icons::PERSON };
 
-const wchar_t* const shell::start_shape_titles [ start_shape_count ] = { L"Box", L"Sphere", L"Cylinder", L"Plane" };
+const wchar_t* const shell::start_shape_titles [ start_shape_count ] = { L"Box", L"Sphere", L"Cylinder", L"Plane", L"Cone", L"Torus" };
 
-const uint32_t shell::start_shape_glyphs [ start_shape_count ] = { icons::PACKAGE, icons::STAR, icons::LAYERS, icons::GRID };
+const uint32_t shell::start_shape_glyphs [ start_shape_count ] = { icons::PACKAGE, icons::STAR, icons::LAYERS, icons::GRID, icons::ARROW_UP, icons::REFRESH };
 
 void shell::app::draw_start ( math::rect area ) {
 
@@ -33,25 +33,31 @@ void shell::app::draw_start ( math::rect area ) {
 
 	draw_logo ( math::rect ( left, top, 56.0f, 56.0f ) );
 	canvas.text ( product_name, render::font::DISPLAY, math::vec2 ( left + 72.0f, top + 18.0f ), ink ( plugin::tone::TITLE ) );
-	canvas.text ( L"Model, sculpt, rig, animate and ship meshes and Counter-Strike 2 models.", render::font::UI, math::vec2 ( left + 72.0f, top + 44.0f ), ink ( plugin::tone::INK_SOFT ) );
+	canvas.text ( L"Model, sculpt, rig, animate and render. For stills, video and any game engine.", render::font::UI, math::vec2 ( left + 72.0f, top + 44.0f ), ink ( plugin::tone::INK_SOFT ) );
 
 	float y = top + 92.0f;
 	float half = math::floor ( ( column - 12.0f ) * 0.5f );
 	models::editor* editor = static_cast < models::editor* > ( tool );
 
-	if ( button ( make_id ( "start_archive" ), math::rect ( left, y, half, 34.0f ), archive.ready ? L"Change game archive" : L"Open CS2 game archive", icons::LIBRARY, !archive.ready ) )
-		pending_request = request::OPEN_ARCHIVE;
+	if ( button ( make_id ( "start_new" ), math::rect ( left, y, half, 34.0f ), L"New model", icons::ADD, true ) && editor ) {
 
-	if ( button ( make_id ( "start_file" ), math::rect ( left + half + 12.0f, y, half, 34.0f ), L"Open a model file", icons::FOLDER_OPEN, false ) )
+		base::writer note;
+
+		editor->model_new_empty ( L"box", 32.0f, nullptr, nullptr, note );
+		editor->model_save_note = base::text ( note.text ( ) );
+		pending = base::max ( pending, 3 );
+
+	}
+
+	if ( button ( make_id ( "start_file" ), math::rect ( left + half + 12.0f, y, half, 34.0f ), L"Open a file", icons::FOLDER_OPEN, false ) )
 		pending_request = request::OPEN_FILE;
 
 	y += 54.0f;
 
-	canvas.text ( L"START FROM NOTHING", render::font::TINY, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ) );
-	canvas.text ( L"No game files needed", render::font::SMALL, math::vec2 ( left + column, y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
+	canvas.text ( L"START FROM A SHAPE", render::font::TINY, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ) );
 	y += 14.0f;
 
-	float shape_w = math::floor ( ( column - 36.0f ) / 4.0f );
+	float shape_w = math::floor ( ( column - 12.0f * static_cast < float > ( start_shape_count - 1 ) ) / static_cast < float > ( start_shape_count ) );
 
 	for ( int32_t i = 0; i < start_shape_count; i++ ) {
 
@@ -71,12 +77,14 @@ void shell::app::draw_start ( math::rect area ) {
 
 	y += 54.0f;
 
-	canvas.text ( L"START FROM A TEMPLATE", render::font::TINY, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ) );
+	canvas.text ( L"GAME TEMPLATES  \x00B7  COUNTER-STRIKE 2", render::font::TINY, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ) );
 
-	if ( !archive.ready )
-		canvas.text ( L"Templates come from the game archive; open it first", render::font::SMALL, math::vec2 ( left + column, y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
+	float archive_w = math::ceil ( canvas.measure ( archive.ready ? L"Change game archive" : L"Open game archive", render::font::SMALL ) ) + 40.0f;
 
-	y += 14.0f;
+	if ( button ( make_id ( "start_archive" ), math::rect ( left + column - archive_w, y - 11.0f, archive_w, 24.0f ), archive.ready ? L"Change game archive" : L"Open game archive", icons::LIBRARY, false ) )
+		pending_request = request::OPEN_ARCHIVE;
+
+	y += 20.0f;
 
 	float card_w = math::floor ( ( column - 24.0f ) / 3.0f );
 
@@ -123,6 +131,6 @@ void shell::app::draw_start ( math::rect area ) {
 
 	}
 
-	canvas.text ( L"Kiln writes compiled .vmdl_c, ModelDoc .vmdl source, VPK archives, glTF, OBJ, SMD and DMX. Ctrl+Shift+O opens an archive, Ctrl+O a file.", render::font::SMALL, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, column );
+	canvas.text ( L"Opens and saves glTF, OBJ, SMD and DMX, and Counter-Strike 2 .vmdl_c, .vmdl and VPK. Renders stills and MP4 with its own path tracer. Ctrl+O opens a file.", render::font::SMALL, math::vec2 ( left, y ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, column );
 
 }

@@ -58,7 +58,7 @@ void assets::build_box ( const float* half, const wchar_t* material, build_part&
 
 }
 
-const wchar_t* const assets::build_shape_names [ build_shape_count ] = { L"box", L"sphere", L"cylinder", L"plane" };
+const wchar_t* const assets::build_shape_names [ build_shape_count ] = { L"box", L"sphere", L"cylinder", L"plane", L"cone", L"torus" };
 
 void assets::build_sphere ( float radius, int32_t rings, int32_t segments, const wchar_t* material, build_part& out ) {
 
@@ -237,6 +237,137 @@ void assets::build_plane ( float half, int32_t cuts, const wchar_t* material, bu
 
 }
 
+void assets::build_cone ( float radius, float height, int32_t segments, const wchar_t* material, build_part& out ) {
+
+	out = build_part ( );
+	out.material = base::text ( material ? material : build_default_material );
+	segments = base::max ( segments, 3 );
+
+	float slope = math::sqrt ( height * height + radius * radius );
+
+	for ( int32_t s = 0; s <= segments; s++ ) {
+
+		float u = static_cast < float > ( s ) / static_cast < float > ( segments );
+		float phi = u * 6.28318531f;
+		float c = math::cos ( phi );
+		float d = math::sin ( phi );
+		float nx = c * height / slope;
+		float ny = d * height / slope;
+		float nz = radius / slope;
+
+		for ( int32_t level = 0; level < 2; level++ ) {
+
+			out.positions.push ( level ? 0.0f : c * radius );
+			out.positions.push ( level ? 0.0f : d * radius );
+			out.positions.push ( level ? height * 0.5f : -height * 0.5f );
+			out.normals.push ( nx );
+			out.normals.push ( ny );
+			out.normals.push ( nz );
+			out.uvs.push ( u );
+			out.uvs.push ( level ? 0.0f : 1.0f );
+
+		}
+
+	}
+
+	for ( int32_t s = 0; s < segments; s++ ) {
+
+		uint32_t a = static_cast < uint32_t > ( s * 2 );
+
+		out.triangles.push ( a );
+		out.triangles.push ( a + 2 );
+		out.triangles.push ( a + 1 );
+
+	}
+
+	uint32_t center = static_cast < uint32_t > ( out.positions.count ( ) / 3 );
+
+	out.positions.push ( 0.0f );
+	out.positions.push ( 0.0f );
+	out.positions.push ( -height * 0.5f );
+	out.normals.push ( 0.0f );
+	out.normals.push ( 0.0f );
+	out.normals.push ( -1.0f );
+	out.uvs.push ( 0.5f );
+	out.uvs.push ( 0.5f );
+
+	for ( int32_t s = 0; s <= segments; s++ ) {
+
+		float phi = static_cast < float > ( s ) / static_cast < float > ( segments ) * 6.28318531f;
+
+		out.positions.push ( math::cos ( phi ) * radius );
+		out.positions.push ( math::sin ( phi ) * radius );
+		out.positions.push ( -height * 0.5f );
+		out.normals.push ( 0.0f );
+		out.normals.push ( 0.0f );
+		out.normals.push ( -1.0f );
+		out.uvs.push ( 0.5f + math::cos ( phi ) * 0.5f );
+		out.uvs.push ( 0.5f + math::sin ( phi ) * 0.5f );
+
+	}
+
+	for ( int32_t s = 0; s < segments; s++ ) {
+
+		uint32_t a = center + 1 + static_cast < uint32_t > ( s );
+
+		out.triangles.push ( center );
+		out.triangles.push ( a + 1 );
+		out.triangles.push ( a );
+
+	}
+
+}
+
+void assets::build_torus ( float major, float minor, int32_t rings, int32_t segments, const wchar_t* material, build_part& out ) {
+
+	out = build_part ( );
+	out.material = base::text ( material ? material : build_default_material );
+	rings = base::max ( rings, 3 );
+	segments = base::max ( segments, 3 );
+
+	for ( int32_t i = 0; i <= rings; i++ ) {
+
+		float u = static_cast < float > ( i ) / static_cast < float > ( rings );
+		float cu = math::cos ( u * 6.28318531f );
+		float su = math::sin ( u * 6.28318531f );
+
+		for ( int32_t j = 0; j <= segments; j++ ) {
+
+			float v = static_cast < float > ( j ) / static_cast < float > ( segments );
+			float cv = math::cos ( v * 6.28318531f );
+			float sv = math::sin ( v * 6.28318531f );
+			float normal [ 3 ] = { cv * cu, cv * su, sv };
+
+			out.positions.push ( cu * major + normal [ 0 ] * minor );
+			out.positions.push ( su * major + normal [ 1 ] * minor );
+			out.positions.push ( normal [ 2 ] * minor );
+
+			for ( float value : normal )
+				out.normals.push ( value );
+
+			out.uvs.push ( u );
+			out.uvs.push ( v );
+
+		}
+
+	}
+
+	uint32_t stride = static_cast < uint32_t > ( segments + 1 );
+
+	for ( int32_t i = 0; i < rings; i++ )
+		for ( int32_t j = 0; j < segments; j++ ) {
+
+			uint32_t a = static_cast < uint32_t > ( i ) * stride + static_cast < uint32_t > ( j );
+			uint32_t b = a + stride;
+			const uint32_t order [ 6 ] = { a, b, b + 1, a, b + 1, a + 1 };
+
+			for ( uint32_t corner : order )
+				out.triangles.push ( corner );
+
+		}
+
+}
+
 bool assets::build_shape ( const wchar_t* name, float size, const wchar_t* material, build_part& out ) {
 
 	float half = size > 0.0f ? size * 0.5f : 16.0f;
@@ -253,6 +384,10 @@ bool assets::build_shape ( const wchar_t* name, float size, const wchar_t* mater
 		build_cylinder ( half, half * 2.0f, 32, material, out );
 	else if ( base::same_text ( name, L"plane" ) )
 		build_plane ( half, 8, material, out );
+	else if ( base::same_text ( name, L"cone" ) )
+		build_cone ( half, half * 2.0f, 32, material, out );
+	else if ( base::same_text ( name, L"torus" ) )
+		build_torus ( half * 0.7f, half * 0.3f, 48, 24, material, out );
 	else
 		return false;
 

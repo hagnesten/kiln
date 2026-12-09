@@ -14,7 +14,7 @@ Most CS2 agent models (`characters/models/ctm_*`, `tm_*`) in `pak01` are 24-vert
 
 Kiln writes a whole `.vmdl_c` itself, with no game archive and no template (`assets/model_build`): the render mesh (`MDAT`), the vertex and index buffers (`MBUF`, float positions and UVs and CS2's packed 32-bit normal and tangent), the control block, the external references (`RERL`, each id the MurmurHash64B of the lowercase path with seed `0xEDABCDEF`), the compile info and the model data. The KV3 blocks are written as text and read with Kiln's own KV3 reader, and the document is saved with the same writer as every edited model.
 
-- The start page's Box, Sphere, Cylinder and Plane buttons, `modelnewempty <shape> [size] [path] [material]` and `model_new_empty` start a model from a primitive. The default material is `materials/dev/graygrid.vmat`. New models are skinned from the start: every vertex is bound to a `root` bone, so bones can be added, weights painted and clips made right away.
+- The start page's Box, Sphere, Cylinder, Plane, Cone and Torus buttons, `modelnewempty <shape> [size] [path] [material]` and `model_new_empty` start a model from a primitive. The default material is `materials/dev/graygrid.vmat`. New models are skinned from the start: every vertex is bound to a `root` bone, so bones can be added, weights painted and clips made right away.
 - Opening a `.glb`, `.gltf`, `.obj`, `.smd` or `.dmx` with no model open, `modelimportnew <file> [path] [material]` and `model_import_new` turn the file into a new model, with normals recomputed when the file has none. A file with a skeleton (SMD, DMX or a skinned glTF) brings its bones, ordered parents first, and its vertex weights.
 - Every built model gets a collision hull of its own vertices in a `PHYS` block, with mass and inertia from the hull's volume. Point sets of more than 512 vertices are first reduced to their extreme points in 40 directions. The written hull is read back and must be a valid half-edge mesh with volume; when it is not (a flat plane has no volume), the model is written without physics.
 - Triangles follow CS2's winding: across 857,261 game triangles checked by the gate, the winding agrees with the stored normal for 99.7%, and every built primitive agrees.
@@ -549,7 +549,7 @@ Standalone CS2 clips (`.vnmclip_c`, the animation-graph format) also play. `mode
 | `modelsculptmode <on|off> [brush] [radius] [strength] [mirror]` | Turns viewport sculpt mode on or off and sets its brush. |
 | `modelremesh <mesh> <call> [resolution] [smooth] [project]` | Voxel-remeshes the draw call into one closed surface as one undo step. |
 | `modelboolean <op> <mesh> <call> <other call or -1> <resolution> [shape]` | Combines the draw call with another call (op: union, subtract or intersect) or a shape (`sphere x y z r` or `box x y z hx hy hz`) into one closed surface as one undo step. |
-| `modelnewempty <shape> [size] [path] [material]` | Starts a new model from a box, sphere, cylinder or plane, written from nothing. |
+| `modelnewempty <shape> [size] [path] [material]` | Starts a new model from a box, sphere, cylinder, plane, cone or torus, written from nothing. |
 | `modelimportnew <file> [path] [material]` | Turns a .glb, .obj, .smd or .dmx file into a new model written from nothing. |
 | `modelaim <bone> <chain> <x> <y> <z> [<attachment>]` | Aims a chain of bones at a point. |
 | `modelrootmotion [report\|scale\|offset\|flatten] [<x> <y> <z>]` | Reports or edits the game clip's root motion. |
