@@ -26,7 +26,7 @@ float models::editor::draw_tracking_panel ( math::rect area, float y ) {
 	y += c.paragraph ( L"Camera tracking follows features through filmed footage and works out how the real camera moved, so models can be rendered as if they were in the shot. Load a video or a numbered picture sequence, then Detect, Track, Solve and Apply.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 	model_track_field.browse = plugin::browse_file;
 	model_track_field.browse_types = L"*.avi;*.mp4;*.mov;*.png;*.jpg";
-	text_field ( make_id ( "model_track_path" ), model_track_field, math::rect ( left, y, right - left, 24.0f ), L"C:\\shots\\plate.0001.png", icons::FOLDER, render::font::SMALL );
+	text_field ( make_id ( "model_track_path" ), model_track_field, math::rect ( left, y, right - left, 24.0f ), sample_plate_path, icons::FOLDER, render::font::SMALL );
 	y += 32.0f;
 
 	for ( int32_t k = 0; k < 6; k++ ) {

@@ -776,6 +776,7 @@ HEADERS = \
 	src/editor/shared/local_archive/local_archive.h \
 	src/editor/shared/mcp_args/mcp_args.h \
 	src/editor/shared/model_scene/model_scene.h \
+	src/editor/shared/sample_path/sample_path.h \
 	src/editor/shared/scene_state/scene_state.h \
 	src/editor/shared/scene_types/scene_types.h \
 	src/editor/shared/seq_cache/seq_cache.h \

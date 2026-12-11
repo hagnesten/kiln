@@ -11,6 +11,7 @@
 #include "render/trace/film/film.h"
 #include "render/realtime/realtime.h"
 #include "render/gpu_trace/gpu_trace.h"
+#include "editor/shared/sample_path/sample_path.h"
 #include "render/line_art/line_art.h"
 #include "assets/auto_rig/auto_rig.h"
 #include "assets/abc_io/abc_io.h"

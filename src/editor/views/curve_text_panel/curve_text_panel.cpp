@@ -71,7 +71,7 @@ float models::editor::draw_curve_text_panel ( math::rect area, float y, int32_t 
 		y += c.paragraph ( L"Follow names a curve object for the letters to stand on. Fonts lists .ttf or .otf files separated by |, and letters gives each letter a digit: 0 the interface font, 1 the first listed font and so on.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 		const wchar_t* captions [ 3 ] = { L"follow", L"fonts", L"letters" };
-		const wchar_t* hints [ 3 ] = { L"curve object", L"C:\\Windows\\Fonts\\georgia.ttf", L"0011" };
+		const wchar_t* hints [ 3 ] = { L"curve object", sample_font_path, L"0011" };
 		bool entered [ 3 ] = { };
 
 		for ( int32_t k = 0; k < 3; k++ ) {

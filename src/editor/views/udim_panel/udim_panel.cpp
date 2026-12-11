@@ -30,7 +30,7 @@ float models::editor::draw_udim_panel ( math::rect area, float y ) {
 
 	model_udim_field.browse = plugin::browse_save;
 	model_udim_field.browse_types = L"*.png;*.jpg;*.tga";
-	text_field ( make_id ( "model_udim_pattern" ), model_udim_field, math::rect ( left, y, right - left, 24.0f ), L"C:\\art\\body.<UDIM>.png", icons::FOLDER, render::font::SMALL );
+	text_field ( make_id ( "model_udim_pattern" ), model_udim_field, math::rect ( left, y, right - left, 24.0f ), sample_tile_path, icons::FOLDER, render::font::SMALL );
 	y += 32.0f;
 
 	const wchar_t* labels [ 3 ] = { L"New tiles", L"Load", L"Save" };

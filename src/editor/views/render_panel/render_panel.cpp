@@ -128,7 +128,7 @@ float models::editor::draw_render_settings ( math::rect area, float y ) {
 	c.text ( L"output", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_SOFT ) );
 	model_render_output.browse = plugin::browse_save;
 	model_render_output.browse_types = L"*.png;*.jpg;*.exr;*.mp4";
-	text_field ( make_id ( "model_render_output" ), model_render_output, math::rect ( left, y + 12.0f, right - left, scene_field_height ), L"C:\\renders\\shot.png, .jpg, .exr, .mp4 or a folder", 0, render::font::SMALL );
+	text_field ( make_id ( "model_render_output" ), model_render_output, math::rect ( left, y + 12.0f, right - left, scene_field_height ), sample_render_path, 0, render::font::SMALL );
 	y += scene_field_height + 18.0f;
 
 	const wchar_t* formats [ 4 ] = { L".png", L".jpg", L".exr", L".mp4" };
@@ -296,9 +296,15 @@ float models::editor::draw_render_settings ( math::rect area, float y ) {
 	uint64_t env_load = make_id ( "model_env_load" );
 	uint64_t env_clear = make_id ( "model_env_clear" );
 
+	const wchar_t* sky_leaf = model_sky_path.get ( );
+
+	for ( const wchar_t* at = sky_leaf; *at; at++ )
+		if ( *at == L'/' || *at == L'\\' )
+			sky_leaf = at + 1;
+
 	model_sky_field.browse = plugin::browse_file;
 	model_sky_field.browse_types = L"*.hdr";
-	text_field ( make_id ( "model_env_path" ), model_sky_field, math::rect ( left, y, env_w, 26.0f ), model_sky.width > 0 ? model_sky_path.get ( ) : L"An .hdr sky image", icons::FOLDER, render::font::SMALL );
+	text_field ( make_id ( "model_env_path" ), model_sky_field, math::rect ( left, y, env_w, 26.0f ), model_sky.width > 0 ? sky_leaf : L"An .hdr sky image", icons::FOLDER, render::font::SMALL );
 
 	if ( button ( env_load, math::rect ( left + env_w + 4.0f, y, 60.0f, 26.0f ), L"Load", 0, false ) && model_sky_field.length )
 		model_environment ( L"load", model_sky_field.text, 0.0, -1e30, nullptr, nullptr, note );
