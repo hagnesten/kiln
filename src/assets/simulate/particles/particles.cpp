@@ -133,38 +133,21 @@ int32_t assets::particles_alive ( const sim_cache& cache, int32_t frame ) {
 
 }
 
-bool assets::hair_bake ( const sim_settings& settings, const mod_mesh& emitter, const sim_world& world, int32_t frames, sim_cache& out ) {
+bool assets::hair_roots ( const sim_settings& settings, const mod_mesh& emitter, base::list < float >& roots, base::list < float >& directions ) {
 
 	surface_sampler sampler;
 	base::random random;
-	int32_t strands = base::clamp ( static_cast < int32_t > ( settings.values [ 0 ] ), 1, sim_particle_limit );
-	float length = base::max ( settings.values [ 1 ], 0.01f );
-	int32_t segments = base::clamp ( static_cast < int32_t > ( settings.values [ 2 ] ), 1, 32 );
-	float stiffness = base::clamp ( settings.values [ 3 ], 0.0f, 1.0f );
-	float thickness = base::max ( settings.values [ 4 ], 0.0f );
-	float damping = base::clamp ( settings.values [ 5 ], 0.0f, 1.0f );
+	int32_t strands = hair_strand_count ( settings );
 	float jitter = base::clamp ( settings.values [ 6 ], 0.0f, 1.0f );
-	int32_t knots = segments + 1;
 
-	out = sim_cache ( );
+	roots.clear ( );
+	directions.clear ( );
 	surface_prepare ( emitter, sampler );
 
-	if ( frames <= 0 || sampler.total <= 0.0f )
+	if ( sampler.total <= 0.0f )
 		return false;
 
-	frames = base::max ( 1, base::min ( frames, base::min ( sim_frame_limit, sim_float_limit / ( strands * knots * 3 ) ) ) );
-	out.frames = frames;
-	out.stride = strands * knots * 3;
-	out.grid [ 0 ] = strands;
-	out.grid [ 1 ] = knots;
-	out.data.resize ( static_cast < size_t > ( frames ) * static_cast < size_t > ( out.stride ) );
 	random.seed ( 0x5EED0002ull );
-
-	base::list < float > p;
-	base::list < float > was;
-	float piece = length / static_cast < float > ( segments );
-
-	p.resize ( static_cast < size_t > ( out.stride ) );
 
 	for ( int32_t s = 0; s < strands; s++ ) {
 
@@ -176,14 +159,232 @@ bool assets::hair_bake ( const sim_settings& settings, const mod_mesh& emitter, 
 		for ( int32_t k = 0; k < 3; k++ )
 			normal [ k ] += ( random.unit ( ) * 2.0f - 1.0f ) * jitter;
 
-		float n = math::sqrt ( normal [ 0 ] * normal [ 0 ] + normal [ 1 ] * normal [ 1 ] + normal [ 2 ] * normal [ 2 ] );
+		float n = base::max ( math::sqrt ( normal [ 0 ] * normal [ 0 ] + normal [ 1 ] * normal [ 1 ] + normal [ 2 ] * normal [ 2 ] ), 1e-6f );
 
-		for ( int32_t j = 0; j < knots; j++ )
-			for ( int32_t k = 0; k < 3; k++ )
-				p [ static_cast < size_t > ( ( s * knots + j ) * 3 + k ) ] = root [ k ] + normal [ k ] / base::max ( n, 1e-6f ) * piece * static_cast < float > ( j );
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			roots.push ( root [ k ] );
+			directions.push ( normal [ k ] / n );
+
+		}
 
 	}
 
+	return true;
+
+}
+
+int32_t assets::hair_strand_count ( const sim_settings& settings ) {
+
+	return base::clamp ( static_cast < int32_t > ( settings.values [ 0 ] ), 1, sim_particle_limit );
+
+}
+
+int32_t assets::hair_segment_count ( const sim_settings& settings ) {
+
+	return base::clamp ( static_cast < int32_t > ( settings.values [ 2 ] ), 1, 32 );
+
+}
+
+bool assets::hair_rest ( const sim_settings& settings, const mod_mesh& emitter, base::list < float >& out, base::list < float >& pieces ) {
+
+	base::list < float > roots;
+	base::list < float > normals;
+	int32_t strands = hair_strand_count ( settings );
+	int32_t segments = hair_segment_count ( settings );
+	int32_t knots = segments + 1;
+	float piece = base::max ( settings.values [ 1 ], 0.01f ) / static_cast < float > ( segments );
+	bool groomed = settings.groom.count ( ) == strands * segments * 3;
+	bool trimmed = settings.trim.count ( ) == strands;
+
+	out.clear ( );
+	pieces.clear ( );
+
+	if ( !hair_roots ( settings, emitter, roots, normals ) )
+		return false;
+
+	out.fill ( static_cast < size_t > ( strands * knots * 3 ), 0.0f );
+
+	for ( int32_t s = 0; s < strands; s++ ) {
+
+		float own = piece * ( trimmed ? base::clamp ( settings.trim [ static_cast < size_t > ( s ) ], 0.01f, 1.0f ) : 1.0f );
+		float* chain = out.data ( ) + s * knots * 3;
+
+		pieces.push ( own );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			chain [ k ] = roots [ static_cast < size_t > ( s * 3 + k ) ];
+
+		for ( int32_t j = 1; j < knots; j++ )
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				float direction = groomed ? settings.groom [ static_cast < size_t > ( ( s * segments + j - 1 ) * 3 + k ) ] : normals [ static_cast < size_t > ( s * 3 + k ) ];
+
+				chain [ j * 3 + k ] = chain [ ( j - 1 ) * 3 + k ] + direction * own;
+
+			}
+
+	}
+
+	return true;
+
+}
+
+void assets::hair_store_groom ( sim_settings& settings, const base::list < float >& rest ) {
+
+	int32_t strands = hair_strand_count ( settings );
+	int32_t segments = hair_segment_count ( settings );
+	int32_t knots = segments + 1;
+
+	if ( rest.count ( ) != strands * knots * 3 )
+		return;
+
+	settings.groom.fill ( static_cast < size_t > ( strands * segments * 3 ), 0.0f );
+
+	for ( int32_t s = 0; s < strands; s++ )
+		for ( int32_t j = 1; j < knots; j++ ) {
+
+			const float* a = rest.data ( ) + ( s * knots + j - 1 ) * 3;
+			const float* b = rest.data ( ) + ( s * knots + j ) * 3;
+			float d [ 3 ] = { b [ 0 ] - a [ 0 ], b [ 1 ] - a [ 1 ], b [ 2 ] - a [ 2 ] };
+			float length = base::max ( math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] ), 1e-6f );
+
+			for ( int32_t k = 0; k < 3; k++ )
+				settings.groom [ static_cast < size_t > ( ( s * segments + j - 1 ) * 3 + k ) ] = d [ k ] / length;
+
+		}
+
+}
+
+int32_t assets::hair_comb ( sim_settings& settings, const mod_mesh& emitter, const float* center, float radius, const float* delta, float strength ) {
+
+	base::list < float > rest;
+	base::list < float > pieces;
+
+	if ( !hair_rest ( settings, emitter, rest, pieces ) || radius <= 0.0f )
+		return 0;
+
+	int32_t strands = hair_strand_count ( settings );
+	int32_t knots = hair_segment_count ( settings ) + 1;
+	int32_t moved = 0;
+
+	for ( int32_t s = 0; s < strands; s++ ) {
+
+		float* chain = rest.data ( ) + s * knots * 3;
+		bool touched = false;
+
+		for ( int32_t j = 1; j < knots; j++ ) {
+
+			float* at = chain + j * 3;
+			float d [ 3 ] = { at [ 0 ] - center [ 0 ], at [ 1 ] - center [ 1 ], at [ 2 ] - center [ 2 ] };
+			float distance = math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
+			float goal [ 3 ] = { at [ 0 ], at [ 1 ], at [ 2 ] };
+
+			if ( distance < radius ) {
+
+				float t = distance / radius;
+				float weight = strength * ( 1.0f - t * t ) * ( 1.0f - t * t ) * static_cast < float > ( j ) / static_cast < float > ( knots - 1 );
+
+				for ( int32_t k = 0; k < 3; k++ )
+					goal [ k ] += delta [ k ] * weight;
+
+				touched = true;
+
+			}
+
+			float* before = chain + ( j - 1 ) * 3;
+			float step [ 3 ] = { goal [ 0 ] - before [ 0 ], goal [ 1 ] - before [ 1 ], goal [ 2 ] - before [ 2 ] };
+			float length = base::max ( math::sqrt ( step [ 0 ] * step [ 0 ] + step [ 1 ] * step [ 1 ] + step [ 2 ] * step [ 2 ] ), 1e-6f );
+
+			for ( int32_t k = 0; k < 3; k++ )
+				at [ k ] = before [ k ] + step [ k ] / length * pieces [ static_cast < size_t > ( s ) ];
+
+		}
+
+		moved += touched ? 1 : 0;
+
+	}
+
+	if ( moved )
+		hair_store_groom ( settings, rest );
+
+	return moved;
+
+}
+
+int32_t assets::hair_cut ( sim_settings& settings, const mod_mesh& emitter, const float* center, float radius ) {
+
+	base::list < float > rest;
+	base::list < float > pieces;
+
+	if ( !hair_rest ( settings, emitter, rest, pieces ) || radius <= 0.0f )
+		return 0;
+
+	int32_t strands = hair_strand_count ( settings );
+	int32_t segments = hair_segment_count ( settings );
+	int32_t knots = segments + 1;
+	int32_t cut = 0;
+
+	if ( settings.trim.count ( ) != strands )
+		settings.trim.fill ( static_cast < size_t > ( strands ), 1.0f );
+
+	if ( settings.groom.count ( ) != strands * segments * 3 )
+		hair_store_groom ( settings, rest );
+
+	for ( int32_t s = 0; s < strands; s++ ) {
+
+		const float* chain = rest.data ( ) + s * knots * 3;
+
+		for ( int32_t j = 1; j < knots; j++ ) {
+
+			const float* at = chain + j * 3;
+			float d [ 3 ] = { at [ 0 ] - center [ 0 ], at [ 1 ] - center [ 1 ], at [ 2 ] - center [ 2 ] };
+
+			if ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] >= radius * radius )
+				continue;
+
+			float keep = settings.trim [ static_cast < size_t > ( s ) ] * base::max ( static_cast < float > ( j - 1 ) + 0.5f, 0.5f ) / static_cast < float > ( segments );
+
+			if ( keep < settings.trim [ static_cast < size_t > ( s ) ] ) {
+
+				settings.trim [ static_cast < size_t > ( s ) ] = base::max ( keep, 0.02f );
+				cut++;
+
+			}
+
+			break;
+
+		}
+
+	}
+
+	return cut;
+
+}
+
+bool assets::hair_bake ( const sim_settings& settings, const mod_mesh& emitter, const sim_world& world, int32_t frames, sim_cache& out ) {
+
+	int32_t strands = hair_strand_count ( settings );
+	int32_t segments = hair_segment_count ( settings );
+	float stiffness = base::clamp ( settings.values [ 3 ], 0.0f, 1.0f );
+	float thickness = base::max ( settings.values [ 4 ], 0.0f );
+	float damping = base::clamp ( settings.values [ 5 ], 0.0f, 1.0f );
+	int32_t knots = segments + 1;
+	base::list < float > p;
+	base::list < float > pieces;
+	base::list < float > was;
+
+	out = sim_cache ( );
+
+	if ( frames <= 0 || !hair_rest ( settings, emitter, p, pieces ) )
+		return false;
+
+	frames = base::max ( 1, base::min ( frames, base::min ( sim_frame_limit, sim_float_limit / ( strands * knots * 3 ) ) ) );
+	out.frames = frames;
+	out.stride = strands * knots * 3;
+	out.grid [ 0 ] = strands;
+	out.grid [ 1 ] = knots;
+	out.data.resize ( static_cast < size_t > ( frames ) * static_cast < size_t > ( out.stride ) );
 	was = p;
 
 	float dt = 1.0f / world.fps / static_cast < float > ( sim_substeps );
@@ -229,7 +430,7 @@ bool assets::hair_bake ( const sim_settings& settings, const mod_mesh& emitter, 
 						if ( span < 1e-9f )
 							continue;
 
-						float pull = ( span - piece ) / span;
+						float pull = ( span - pieces [ static_cast < size_t > ( s ) ] ) / span;
 						float share = j == 1 ? 1.0f : 0.5f;
 
 						for ( int32_t k = 0; k < 3; k++ ) {

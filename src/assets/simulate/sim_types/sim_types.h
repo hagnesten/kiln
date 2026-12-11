@@ -56,6 +56,8 @@ namespace assets {
 		sim_kind kind = sim_kind::NONE;
 		float values [ sim_value_count ] = { };
 		base::list < float > pins;
+		base::list < float > groom;
+		base::list < float > trim;
 
 	};
 
