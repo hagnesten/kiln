@@ -286,6 +286,10 @@ void shell::render_main ( ) {
 			pick_file ( asked == request::OPEN_ARCHIVE );
 			break;
 
+		case request::BROWSE:
+			pick_path ( );
+			break;
+
 		case request::CLOSE:
 			PostMessageW ( main_window, WM_CLOSE, 0, 0 );
 			break;
@@ -346,6 +350,72 @@ void shell::pick_file ( bool archive_only ) {
 
 	dialog->Release ( );
 	program->pending = base::max ( program->pending, 2 );
+
+}
+
+void shell::pick_path ( ) {
+
+	plugin::field* target = program->browse_target;
+
+	if ( !target ) {
+
+		program->path_picked ( nullptr );
+
+		return;
+
+	}
+
+	int32_t kind = target->browse;
+	IFileDialog* dialog = nullptr;
+	IShellItem* picked = nullptr;
+	const wchar_t* types = target->browse_types && *target->browse_types ? target->browse_types : L"*.*";
+	COMDLG_FILTERSPEC filters [ 2 ] = { { L"Files for this field", types }, { L"All files", L"*.*" } };
+	HRESULT made = kind == plugin::browse_save ? CoCreateInstance ( CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS ( &dialog ) ) : CoCreateInstance ( CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS ( &dialog ) );
+
+	if ( FAILED ( made ) || !dialog ) {
+
+		program->path_picked ( nullptr );
+
+		return;
+
+	}
+
+	FILEOPENDIALOGOPTIONS options = 0;
+
+	dialog->GetOptions ( &options );
+	options |= FOS_FORCEFILESYSTEM;
+	options &= ~static_cast < FILEOPENDIALOGOPTIONS > ( FOS_OVERWRITEPROMPT );
+
+	if ( kind == plugin::browse_folder )
+		options |= FOS_PICKFOLDERS;
+	else
+		dialog->SetFileTypes ( 2, filters );
+
+	dialog->SetOptions ( options );
+	dialog->SetTitle ( kind == plugin::browse_folder ? L"Pick a folder" : kind == plugin::browse_save ? L"Pick where to save" : L"Pick a file" );
+
+	bool given = false;
+
+	if ( SUCCEEDED ( dialog->Show ( main_window ) ) && SUCCEEDED ( dialog->GetResult ( &picked ) ) ) {
+
+		wchar_t* path = nullptr;
+
+		if ( SUCCEEDED ( picked->GetDisplayName ( SIGDN_FILESYSPATH, &path ) ) ) {
+
+			program->path_picked ( path );
+			given = true;
+			CoTaskMemFree ( path );
+
+		}
+
+		picked->Release ( );
+
+	}
+
+	if ( !given )
+		program->path_picked ( nullptr );
+
+	dialog->Release ( );
 
 }
 

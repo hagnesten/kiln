@@ -425,6 +425,13 @@ float shell::app::draw_input ( uint64_t id, const finder_input& input, plugin::f
 
 	}
 
+	const wchar_t* named = input.name.get ( ) ? input.name.get ( ) : L"";
+	bool wants_folder = base::same_text ( named, L"folder" ) || base::same_text ( named, L"directory" ) || base::same_text ( named, L"root" );
+	bool wants_save = base::same_text ( named, L"output" );
+	bool wants_file = base::same_text ( named, L"file" ) || base::same_text ( named, L"pattern" ) || base::same_text ( named, L"image" ) || base::same_text ( named, L"sound" );
+
+	value.browse = wants_folder ? plugin::browse_folder : wants_save ? plugin::browse_save : wants_file ? plugin::browse_file : 0;
+
 	if ( text_field ( id, value, math::rect ( area.x, area.y, area.w, finder_field ), input.shape.kind == input_kind::VECTOR ? L"x y z" : input.flag ? L"true or false" : L"type a value", 0, render::font::UI ) )
 		submitted = true;
 

@@ -132,8 +132,17 @@ namespace plugin {
 		int32_t anchor = 0;
 		float scroll = 0.0f;
 		uint32_t revision = 0;
+		int32_t browse = 0;
+		const wchar_t* browse_types = nullptr;
+		bool picked = false;
 
 	};
+
+	constexpr int32_t browse_file = 1;
+
+	constexpr int32_t browse_folder = 2;
+
+	constexpr int32_t browse_save = 3;
 
 	struct input {
 

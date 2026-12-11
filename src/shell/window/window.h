@@ -42,6 +42,8 @@ namespace shell {
 
 	void pick_file ( bool archive_only );
 
+	void pick_path ( );
+
 	bool system_light ( );
 
 	long long __stdcall procedure ( HWND__* window, unsigned int message, unsigned long long wide, long long extra );

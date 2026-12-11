@@ -588,6 +588,10 @@ void shell::render_main ( ) {
 			pick_file ( asked == request::OPEN_ARCHIVE );
 			break;
 
+		case request::BROWSE:
+			pick_path ( );
+			break;
+
 		case request::CLOSE:
 			x11.quit = true;
 			break;
@@ -614,6 +618,13 @@ void shell::pick_file ( bool archive_only ) {
 
 	program->log ( plugin::note::INFO, archive_only ? L"On Linux, give the archive path as --archive <pak01_dir.vpk>." : L"On Linux, give the model or mesh path on the command line." );
 	program->pending = base::max ( program->pending, 2 );
+
+}
+
+void shell::pick_path ( ) {
+
+	program->log ( plugin::note::INFO, L"On Linux there is no file dialog yet: type or paste the path into the field." );
+	program->path_picked ( nullptr );
 
 }
 

@@ -298,6 +298,26 @@ bool shell::app::icon_button ( uint64_t id, math::vec2 center, float size, uint3
 
 bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area, const wchar_t* placeholder, uint32_t glyph, render::font role ) {
 
+	bool was_picked = value.picked;
+
+	value.picked = false;
+
+	if ( value.browse && area.w >= 140.0f ) {
+
+		float side = area.h;
+		const wchar_t* tips [ 4 ] = { L"", L"Browse for a file", L"Browse for a folder", L"Browse for where to save" };
+
+		area.w -= side + 4.0f;
+
+		if ( icon_button ( id ^ 0x9E3779B97F4A7C15ull, math::vec2 ( area.right ( ) + 4.0f + side * 0.5f, area.center ( ).y ), side, icons::FOLDER_OPEN, 11.0f, tips [ base::clamp ( value.browse, 0, 3 ) ] ) ) {
+
+			browse_target = &value;
+			pending_request = request::BROWSE;
+
+		}
+
+	}
+
 	plugin::widget& item = state ( id );
 	bool focused_now = focus_id == id;
 
@@ -417,7 +437,21 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 	if ( submitted )
 		field_submit = false;
 
-	return submitted;
+	return submitted || was_picked;
+
+}
+
+void shell::app::path_picked ( const wchar_t* path ) {
+
+	if ( browse_target && path && *path ) {
+
+		set_field_text ( *browse_target, path );
+		browse_target->picked = true;
+
+	}
+
+	browse_target = nullptr;
+	pending = base::max ( pending, 3 );
 
 }
 

@@ -101,6 +101,8 @@ void shell::app::draw_asset_browser ( math::rect area ) {
 
 	float folder_width = math::floor ( column * 0.55f );
 
+	assets_folder.browse = plugin::browse_folder;
+
 	if ( text_field ( make_id ( "assets_folder" ), assets_folder, math::rect ( left, y, folder_width, 32.0f ), L"Folder with .kiln projects, then Enter", icons::FOLDER, render::font::UI ) )
 		scan_asset_folder ( );
 

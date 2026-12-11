@@ -23,6 +23,7 @@ namespace shell {
 		NONE,
 		OPEN_FILE,
 		OPEN_ARCHIVE,
+		BROWSE,
 		FULLSCREEN,
 		WINDOWED,
 		CLOSE,
@@ -87,6 +88,10 @@ namespace shell {
 		bool open_archive ( const wchar_t* path );
 
 		void file_picked ( const wchar_t* path );
+
+		void path_picked ( const wchar_t* path );
+
+		plugin::field* browse_target = nullptr;
 
 		void set_light ( bool wanted );
 
