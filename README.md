@@ -176,6 +176,8 @@ The tables below are grouped by what the tools work on. Pictures of them follow 
 
 ![The sculpt panel with a noise alpha, x and y symmetry and a mask on the top half](docs/media/kiln-sculpt-panel.png)
 
+![Fluid poured from a box, shown as one surface around a passive block](docs/media/kiln-fluid-surface.png)
+
 ![Two filled pencil shapes and a line split by the eraser](docs/media/kiln-pencil-fill.png)
 
 ![A lens node and a color key in the compositor](docs/media/kiln-compositor-key.png)
@@ -357,7 +359,7 @@ Any scene object can be simulated. Pick it, choose a kind in the inspector's Sim
 | soft | Cloth plus shape matching, so the object squashes and springs back | stiffness, shape, pin, damping, iterations, thickness, friction |
 | particles | Points shot from the surface over a frame range, falling and bouncing | count, start, end, lifetime, speed, spread, size, bounce |
 | hair | Strands grown along the normals that sway and droop | strands, length, segments, stiffness, thickness, damping, jitter |
-| fluid | Position-based fluid filling the object's volume, held in a container a few times its width | spacing, stiffness, viscosity, size, container |
+| fluid | Position-based fluid filling the object's volume, held in a container a few times its width, and shown and rendered as one surface wrapped around its drops | spacing, stiffness, viscosity, size, container |
 | smoke | A smoke and fire grid (up to 64 cells a side) that rises from the object with buoyancy and fades out | resolution, density, heat, buoyancy, dissipation, height, fire |
 
 Empties become force fields: wind blows along the empty's z axis, vortex spins around it, attract pulls toward it (a negative strength pushes away), and turbulence adds noisy gusts. Each field has a strength and a falloff, and fields push every kind. Smoke renders as a real volume: light scatters in it, it shades itself, and fire glows by heat. In the viewport, smoke, particles and fluid show as small markers.
@@ -456,7 +458,7 @@ The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries,
 
 ## Tests
 
-`--self-test <report>` runs 144 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 144 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
+`--self-test <report>` runs 145 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 145 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
 
 | Command | Checks |
 | --- | --- |

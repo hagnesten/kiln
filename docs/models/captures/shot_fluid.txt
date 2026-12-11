@@ -1,0 +1,17 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_scene_object op=add name=tank path=docs/models/captures/captures-in/simcube.obj position="0 30 26" scale=2.2
+tool model_scene_object op=add name=block path=docs/models/captures/captures-in/simcube.obj position="6 30 5" scale=1
+tool model_scene_object op=set name=tank color="0.15 0.45 0.85" roughness=0.1
+simulate set block passive
+simulate set tank fluid
+simulate bake 36
+simulate frame 22
+move 1000 600
+frames 12
+shot dark
+theme light
+frames 6
+shot light
