@@ -18,7 +18,7 @@ namespace shell {
 
 	constexpr int32_t console_wrap = 110;
 
-	constexpr int32_t console_word_count = 152;
+	constexpr int32_t console_word_count = 153;
 
 	constexpr float console_row = 18.0f;
 

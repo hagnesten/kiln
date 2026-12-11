@@ -25,6 +25,7 @@ SOURCES = \
 	src/assets/audio/spec/spec.cpp \
 	src/assets/audio/vsnd/vsnd.cpp \
 	src/assets/audio/wave/wave.cpp \
+	src/assets/auto_rig/auto_rig.cpp \
 	src/assets/bc6h/bc6h.cpp \
 	src/assets/bc7_encode/bc7_encode.cpp \
 	src/assets/bcn/bcn.cpp \
@@ -258,6 +259,7 @@ SOURCES = \
 	src/editor/tools/addons/addons.cpp \
 	src/editor/tools/animation/animation.cpp \
 	src/editor/tools/asset_scan/asset_scan.cpp \
+	src/editor/tools/auto_rig_ops/auto_rig_ops.cpp \
 	src/editor/tools/autosave/autosave.cpp \
 	src/editor/tools/bake/bake.cpp \
 	src/editor/tools/blend/blend.cpp \
@@ -368,6 +370,7 @@ SOURCES = \
 	src/editor/tools/vpk_out/vpk_out.cpp \
 	src/editor/tools/weights/weights.cpp \
 	src/editor/tools/workspace_state/workspace_state.cpp \
+	src/editor/views/auto_rig_panel/auto_rig_panel.cpp \
 	src/editor/views/browser/browser.cpp \
 	src/editor/views/cloth_panel/cloth_panel.cpp \
 	src/editor/views/constraint_panel/constraint_panel.cpp \
@@ -501,6 +504,7 @@ HEADERS = \
 	src/assets/audio/spec/spec.h \
 	src/assets/audio/vsnd/vsnd.h \
 	src/assets/audio/wave/wave.h \
+	src/assets/auto_rig/auto_rig.h \
 	src/assets/bc6h/bc6h.h \
 	src/assets/bc7_encode/bc7_encode.h \
 	src/assets/bcn/bcn.h \
@@ -747,6 +751,7 @@ HEADERS = \
 	src/editor/tools/addons/addons.h \
 	src/editor/tools/animation/animation.h \
 	src/editor/tools/asset_scan/asset_scan.h \
+	src/editor/tools/auto_rig_ops/auto_rig_ops.h \
 	src/editor/tools/autosave/autosave.h \
 	src/editor/tools/bake/bake.h \
 	src/editor/tools/blend/blend.h \
@@ -857,6 +862,7 @@ HEADERS = \
 	src/editor/tools/vpk_out/vpk_out.h \
 	src/editor/tools/weights/weights.h \
 	src/editor/tools/workspace_state/workspace_state.h \
+	src/editor/views/auto_rig_panel/auto_rig_panel.h \
 	src/editor/views/browser/browser.h \
 	src/editor/views/cloth_panel/cloth_panel.h \
 	src/editor/views/constraint_panel/constraint_panel.h \

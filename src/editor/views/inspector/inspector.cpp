@@ -149,6 +149,7 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 	float y = draw_render_queue ( area, area.y + 10.0f - inspector_scroll.offset );
 
 	y = draw_here_panel ( area, y - 4.0f );
+	y = draw_auto_rig_panel ( area, y );
 
 	if ( model_pencil_on )
 		y = draw_pencil_panel ( area, y );

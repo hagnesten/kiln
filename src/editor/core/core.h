@@ -10,6 +10,7 @@
 #include "render/trace/scene/scene.h"
 #include "render/trace/film/film.h"
 #include "render/line_art/line_art.h"
+#include "assets/auto_rig/auto_rig.h"
 #include "render/typeface/typeface.h"
 #include "editor/shared/layout/layout.h"
 #include "assets/editable_doc/editable_doc.h"
@@ -1047,6 +1048,16 @@ namespace models {
 		float draw_udim_panel ( math::rect area, float y );
 
 		plugin::field model_udim_field;
+
+		int32_t model_rig_before = -1;
+
+		int32_t model_rig_after = -1;
+
+		bool auto_rig_plan ( const wchar_t* body, assets::rig_plan& plan, base::writer& note );
+
+		bool model_auto_rig ( const wchar_t* op, const wchar_t* body, double controls, base::writer& note );
+
+		float draw_auto_rig_panel ( math::rect area, float y );
 
 		bool model_light_link ( const wchar_t* op, const wchar_t* light, const wchar_t* objects, base::writer& note );
 

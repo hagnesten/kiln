@@ -41,6 +41,7 @@
 #include "render/trace/light_paths/light_paths.h"
 #include "editor/tools/live_trace/live_trace.h"
 #include "editor/tools/udim_ops/udim_ops.h"
+#include "editor/tools/auto_rig_ops/auto_rig_ops.h"
 #include "render/trace/shade/shade.h"
 #include "assets/simulate/deform/deform.h"
 #include "assets/simulate/sim_table/sim_table.h"
@@ -1487,6 +1488,28 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		line.next ( value, 520 );
 		line.next ( letters, 260 );
 		model_curve_text ( op, name, value, letters, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"autorig" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t body [ 32 ] = { };
+		wchar_t flag [ 32 ] = { };
+		double controls = 1.0;
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( body, 32 );
+
+		if ( line.next ( flag, 32 ) )
+			base::parse_real ( flag, controls );
+
+		model_auto_rig ( op, body [ 0 ] ? body : nullptr, controls, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -8260,6 +8283,105 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_object_caches.clear ( );
 		model_scene_revision++;
 		verify ( paths, base::writer ( ).add ( L"light linking limits which objects a light reaches, caustics carry light off a mirror onto a floor no light reaches directly, shadow catchers measure the shadow, holdouts and transparent renders cut alpha: " ).add ( path_note.text ( ) ).text ( ) );
+
+		base::writer rig_auto_note;
+		base::list < float > biped_cloud;
+		base::list < float > animal_cloud;
+
+		auto cloud_box = [ ] ( base::list < float >& out, float x0, float x1, float y0, float y1, float z0, float z1, float step ) {
+
+			for ( float x = x0; x <= x1 + 1e-3f; x += step )
+				for ( float y = y0; y <= y1 + 1e-3f; y += step )
+					for ( float z = z0; z <= z1 + 1e-3f; z += step ) {
+
+						out.push ( x );
+						out.push ( y );
+						out.push ( z );
+
+					}
+
+		};
+
+		cloud_box ( biped_cloud, -3.0f, 3.0f, 7.0f, 13.0f, 0.0f, 44.0f, 2.0f );
+		cloud_box ( biped_cloud, -3.0f, 3.0f, -13.0f, -7.0f, 0.0f, 44.0f, 2.0f );
+		cloud_box ( biped_cloud, 3.0f, 9.0f, 7.0f, 13.0f, 0.0f, 2.0f, 2.0f );
+		cloud_box ( biped_cloud, 3.0f, 9.0f, -13.0f, -7.0f, 0.0f, 2.0f, 2.0f );
+		cloud_box ( biped_cloud, -5.0f, 5.0f, -15.0f, 15.0f, 46.0f, 80.0f, 2.0f );
+		cloud_box ( biped_cloud, -2.0f, 2.0f, 17.0f, 60.0f, 74.0f, 78.0f, 2.0f );
+		cloud_box ( biped_cloud, -2.0f, 2.0f, -60.0f, -17.0f, 74.0f, 78.0f, 2.0f );
+		cloud_box ( biped_cloud, -5.0f, 5.0f, -5.0f, 5.0f, 82.0f, 100.0f, 2.0f );
+
+		cloud_box ( animal_cloud, -40.0f, 40.0f, -10.0f, 10.0f, 30.0f, 50.0f, 4.0f );
+		cloud_box ( animal_cloud, 26.0f, 34.0f, 4.0f, 10.0f, 0.0f, 28.0f, 2.0f );
+		cloud_box ( animal_cloud, 26.0f, 34.0f, -10.0f, -4.0f, 0.0f, 28.0f, 2.0f );
+		cloud_box ( animal_cloud, -34.0f, -26.0f, 4.0f, 10.0f, 0.0f, 28.0f, 2.0f );
+		cloud_box ( animal_cloud, -34.0f, -26.0f, -10.0f, -4.0f, 0.0f, 28.0f, 2.0f );
+		cloud_box ( animal_cloud, 42.0f, 56.0f, -6.0f, 6.0f, 46.0f, 64.0f, 2.0f );
+		cloud_box ( animal_cloud, -56.0f, -42.0f, -1.0f, 1.0f, 40.0f, 42.0f, 2.0f );
+
+		assets::rig_plan biped_plan;
+		assets::rig_plan animal_plan;
+		assets::rig_body guessed = assets::rig_body::BIPED;
+
+		auto joint_at = [ ] ( const assets::rig_plan& plan, const wchar_t* name ) -> const float* {
+
+			int32_t found = assets::rig_find ( plan, name );
+
+			return found >= 0 ? plan.joints [ static_cast < size_t > ( found ) ].position : nullptr;
+
+		};
+
+		bool autos = assets::rig_guess_body ( biped_cloud, guessed ) && guessed == assets::rig_body::BIPED && assets::plan_biped ( biped_cloud, biped_plan );
+
+		autos = autos && biped_plan.joints.count ( ) == 24 && biped_plan.limbs.count ( ) == 4 && math::abs ( biped_plan.crotch - 46.0f ) < 4.0f;
+		autos = autos && joint_at ( biped_plan, L"hand_end_l" ) && joint_at ( biped_plan, L"hand_end_l" ) [ 1 ] > 55.0f && joint_at ( biped_plan, L"hand_end_r" ) [ 1 ] < -55.0f;
+		autos = autos && joint_at ( biped_plan, L"thigh_l" ) [ 1 ] > 3.0f && joint_at ( biped_plan, L"thigh_r" ) [ 1 ] < -3.0f && joint_at ( biped_plan, L"foot_l" ) [ 2 ] < 10.0f && joint_at ( biped_plan, L"head" ) [ 2 ] > 80.0f;
+		autos = autos && joint_at ( biped_plan, L"calf_l" ) [ 2 ] > 15.0f && joint_at ( biped_plan, L"calf_l" ) [ 2 ] < 35.0f && joint_at ( biped_plan, L"upperarm_l" ) [ 1 ] > 8.0f && joint_at ( biped_plan, L"upperarm_l" ) [ 1 ] < 25.0f;
+		autos = autos && assets::rig_guess_body ( animal_cloud, guessed ) && guessed == assets::rig_body::QUADRUPED && assets::plan_quadruped ( animal_cloud, animal_plan ) && animal_plan.joints.count ( ) == 26 && animal_plan.limbs.count ( ) == 4;
+		autos = autos && joint_at ( animal_plan, L"head" ) [ 0 ] > 35.0f && joint_at ( animal_plan, L"tail_end" ) [ 0 ] < -45.0f && joint_at ( animal_plan, L"front_paw_l" ) [ 0 ] > 20.0f && joint_at ( animal_plan, L"front_paw_l" ) [ 1 ] > 3.0f && joint_at ( animal_plan, L"back_paw_r" ) [ 0 ] < -20.0f && joint_at ( animal_plan, L"back_paw_r" ) [ 1 ] < -3.0f;
+
+		if ( autos && model_new_empty ( L"box", 20.0f, L"models/kiln/auto_rig_probe.vmdl", nullptr, rig_auto_note ) ) {
+
+			int32_t bones_before = model_mesh.bones.count ( );
+
+			autos = autos && model_auto_rig ( L"state", L"biped", 0.0, rig_auto_note ) && model_mesh.bones.count ( ) == bones_before;
+			autos = autos && model_auto_rig ( L"biped", nullptr, 1.0, rig_auto_note ) && model_mesh.bones.count ( ) == bones_before + 21 && model_bone_index ( L"hand_l" ) >= 0;
+			autos = autos && scene_find ( L"ctl_hand_l" ).kind == scene_kind::EMPTY && scene_find ( L"pole_knee_r" ).kind == scene_kind::EMPTY && scene_find ( L"ctl_body" ).kind == scene_kind::EMPTY && !model_auto_rig ( L"biped", nullptr, 1.0, rig_auto_note );
+
+			int32_t hand = model_bone_index ( L"hand_l" );
+			float hand_before [ 3 ] = { };
+			float hand_after [ 3 ] = { };
+
+			auto hand_world = [ & ] ( float* out ) {
+
+				const float* m = model_pose_world.data ( ) + static_cast < size_t > ( hand ) * 16;
+
+				out [ 0 ] = m [ 12 ];
+				out [ 1 ] = -m [ 14 ];
+				out [ 2 ] = m [ 13 ];
+
+			};
+
+			autos = autos && model_posed ( ) && hand >= 0;
+
+			if ( autos )
+				hand_world ( hand_before );
+
+			autos = autos && model_scene_node ( L"place", L"ctl_hand_l", L"6 4 4", rig_auto_note );
+			update_bone_constraints ( );
+			autos = autos && model_posed ( );
+
+			if ( autos )
+				hand_world ( hand_after );
+
+			float moved = math::sqrt ( ( hand_after [ 0 ] - hand_before [ 0 ] ) * ( hand_after [ 0 ] - hand_before [ 0 ] ) + ( hand_after [ 1 ] - hand_before [ 1 ] ) * ( hand_after [ 1 ] - hand_before [ 1 ] ) + ( hand_after [ 2 ] - hand_before [ 2 ] ) * ( hand_after [ 2 ] - hand_before [ 2 ] ) );
+
+			autos = autos && moved > 0.5f && model_auto_rig ( L"remove", nullptr, 0.0, rig_auto_note ) && model_bone_index ( L"hand_l" ) < 0 && scene_find ( L"ctl_hand_l" ).kind == scene_kind::NONE && model_mesh.bones.count ( ) == bones_before;
+
+		} else
+			autos = false;
+
+		verify ( autos, base::writer ( ).add ( L"the auto-rig reads two- and four-legged shapes, places crotch, hands, feet, head and tail joints, builds and skins the skeleton, drives the hands with IK controls, and removes it again: " ).add ( rig_auto_note.text ( ) ).text ( ) );
 
 		base::writer udim_note;
 		base::writer udim_path;

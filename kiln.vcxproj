@@ -34,6 +34,7 @@
     <ClCompile Include="src\assets\audio\spec\spec.cpp" />
     <ClCompile Include="src\assets\audio\vsnd\vsnd.cpp" />
     <ClCompile Include="src\assets\audio\wave\wave.cpp" />
+    <ClCompile Include="src\assets\auto_rig\auto_rig.cpp" />
     <ClCompile Include="src\assets\bc6h\bc6h.cpp" />
     <ClCompile Include="src\assets\bc7_encode\bc7_encode.cpp" />
     <ClCompile Include="src\assets\bcn\bcn.cpp" />
@@ -267,6 +268,7 @@
     <ClCompile Include="src\editor\tools\addons\addons.cpp" />
     <ClCompile Include="src\editor\tools\animation\animation.cpp" />
     <ClCompile Include="src\editor\tools\asset_scan\asset_scan.cpp" />
+    <ClCompile Include="src\editor\tools\auto_rig_ops\auto_rig_ops.cpp" />
     <ClCompile Include="src\editor\tools\autosave\autosave.cpp" />
     <ClCompile Include="src\editor\tools\bake\bake.cpp" />
     <ClCompile Include="src\editor\tools\blend\blend.cpp" />
@@ -377,6 +379,7 @@
     <ClCompile Include="src\editor\tools\vpk_out\vpk_out.cpp" />
     <ClCompile Include="src\editor\tools\weights\weights.cpp" />
     <ClCompile Include="src\editor\tools\workspace_state\workspace_state.cpp" />
+    <ClCompile Include="src\editor\views\auto_rig_panel\auto_rig_panel.cpp" />
     <ClCompile Include="src\editor\views\browser\browser.cpp" />
     <ClCompile Include="src\editor\views\cloth_panel\cloth_panel.cpp" />
     <ClCompile Include="src\editor\views\constraint_panel\constraint_panel.cpp" />
@@ -510,6 +513,7 @@
     <ClInclude Include="src\assets\audio\spec\spec.h" />
     <ClInclude Include="src\assets\audio\vsnd\vsnd.h" />
     <ClInclude Include="src\assets\audio\wave\wave.h" />
+    <ClInclude Include="src\assets\auto_rig\auto_rig.h" />
     <ClInclude Include="src\assets\bc6h\bc6h.h" />
     <ClInclude Include="src\assets\bc7_encode\bc7_encode.h" />
     <ClInclude Include="src\assets\bcn\bcn.h" />
@@ -756,6 +760,7 @@
     <ClInclude Include="src\editor\tools\addons\addons.h" />
     <ClInclude Include="src\editor\tools\animation\animation.h" />
     <ClInclude Include="src\editor\tools\asset_scan\asset_scan.h" />
+    <ClInclude Include="src\editor\tools\auto_rig_ops\auto_rig_ops.h" />
     <ClInclude Include="src\editor\tools\autosave\autosave.h" />
     <ClInclude Include="src\editor\tools\bake\bake.h" />
     <ClInclude Include="src\editor\tools\blend\blend.h" />
@@ -866,6 +871,7 @@
     <ClInclude Include="src\editor\tools\vpk_out\vpk_out.h" />
     <ClInclude Include="src\editor\tools\weights\weights.h" />
     <ClInclude Include="src\editor\tools\workspace_state\workspace_state.h" />
+    <ClInclude Include="src\editor\views\auto_rig_panel\auto_rig_panel.h" />
     <ClInclude Include="src\editor\views\browser\browser.h" />
     <ClInclude Include="src\editor\views\cloth_panel\cloth_panel.h" />
     <ClInclude Include="src\editor\views\constraint_panel\constraint_panel.h" />
