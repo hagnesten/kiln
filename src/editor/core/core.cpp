@@ -5851,6 +5851,45 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_refresh_display ( );
 			tinted = tinted && model_display.vertices.count ( ) >= tint_vertices && model_display.vertices [ 0 ].color [ 1 ] > 0.99f && model_display.vertices [ 0 ].color [ 0 ] < 1e-4f;
 			tinted = tinted && model_undo_any ( ) && model_tints.empty ( ) && model_redo_any ( ) && model_tints.count ( ) == tint_vertices * assets::tint_stride;
+
+			base::writer tint_mod_note;
+			int32_t tint_display_before = 0;
+
+			model_refresh_display ( );
+			tint_display_before = assets::count_tinted ( model_display );
+			tinted = tinted && model_mesh_modifiers ( L"add", L"subdivision", -1, L"1", tint_mod_note );
+			model_refresh_display ( );
+			tinted = tinted && assets::count_tinted ( model_display ) > tint_display_before;
+			model_mesh_modifiers ( L"clear", nullptr, -1, nullptr, tint_mod_note );
+			model_refresh_display ( );
+
+			assets::model_mesh tint_grow;
+			base::list < uint8_t > tint_known;
+
+			for ( int32_t v = 0; v < 4; v++ ) {
+
+				assets::model_vertex& made = tint_grow.vertices.emplace ( );
+
+				made.position [ 0 ] = static_cast < float > ( v );
+
+				if ( v < 3 ) {
+
+					made.color [ 1 ] = 0.0f;
+					made.color [ 2 ] = 0.0f;
+
+				}
+
+				tint_known.push ( v < 3 ? 1 : 0 );
+
+			}
+
+			uint32_t tint_faces [ 6 ] = { 0, 1, 2, 0, 1, 3 };
+
+			for ( uint32_t i : tint_faces )
+				tint_grow.indices.push ( i );
+
+			assets::fill_new_tints ( tint_grow, tint_known );
+			tinted = tinted && tint_known [ 3 ] == 1 && tint_grow.vertices [ 3 ].color [ 0 ] > 0.99f && tint_grow.vertices [ 3 ].color [ 1 ] < 1e-3f;
 			tinted = tinted && model_vertex_colors ( L"clear", nullptr, 0.0, -1.0, nullptr, tint_note ) && model_tints.empty ( ) && assets::count_tinted ( model_mesh ) == 0;
 
 			const float* tint_first = model_mesh.vertices [ 0 ].position;

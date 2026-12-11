@@ -12,6 +12,10 @@ namespace assets {
 
 	bool tint_same ( const float* a, const float* b );
 
+	constexpr int32_t tint_fill_passes = 16;
+
+	void fill_new_tints ( model_mesh& mesh, base::list < uint8_t >& known );
+
 	void apply_vertex_tints ( const base::list < float >& tints, model_mesh& mesh );
 
 	void capture_vertex_tints ( const model_mesh& mesh, base::list < float >& out );
