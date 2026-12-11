@@ -12,4 +12,6 @@ namespace models {
 
 	constexpr float sequencer_side = 230.0f;
 
+	constexpr float sequencer_side_least = 216.0f;
+
 }

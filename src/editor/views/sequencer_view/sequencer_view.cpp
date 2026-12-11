@@ -72,8 +72,8 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 
 	float body_y = area.y + sequencer_header + ( wrapped ? sequencer_header - 10.0f : 0.0f );
 	float body_h = area.bottom ( ) - body_y;
-	float side_w = base::min ( sequencer_side, area.w * 0.3f );
-	float preview_h = base::min ( body_h - 20.0f, ( area.w - side_w ) * 0.25f * 9.0f / 16.0f );
+	float side_w = base::min ( sequencer_side, base::max ( area.w * 0.3f, base::min ( sequencer_side_least, area.w * 0.45f ) ) );
+	float preview_h = base::min ( body_h - 34.0f, ( area.w - side_w ) * 0.25f * 9.0f / 16.0f );
 	float preview_w = math::floor ( preview_h * 16.0f / 9.0f );
 	math::rect preview ( area.x + 10.0f, body_y + 6.0f, preview_w, preview_h );
 	math::rect lanes ( preview.right ( ) + 10.0f, body_y, area.w - side_w - preview_w - 20.0f, body_h );
@@ -110,7 +110,8 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 		}
 
 	c.outline ( preview, 0.0f, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
-	c.text ( base::writer ( ).add ( L"Frame " ).number ( model_seq_frame ).add ( L" of " ).number ( assets::seq_length ( project ) ).add ( L",  " ).number ( project.width ).add ( L"\x00D7" ).number ( project.height ).add ( L" at " ).number ( project.fps ).add ( L" fps" ).text ( ), render::font::TINY, math::vec2 ( preview.x, preview.bottom ( ) + 10.0f ), ink ( tone::INK_SOFT ), render::align::LEFT, preview.w );
+	c.text ( base::writer ( ).add ( L"Frame " ).number ( model_seq_frame ).add ( L" of " ).number ( assets::seq_length ( project ) ).text ( ), render::font::TINY, math::vec2 ( preview.x, preview.bottom ( ) + 10.0f ), ink ( tone::INK_SOFT ), render::align::LEFT, preview.w );
+	c.text ( base::writer ( ).number ( project.width ).add ( L"\x00D7" ).number ( project.height ).add ( L", " ).number ( project.fps ).add ( L" fps" ).text ( ), render::font::TINY, math::vec2 ( preview.x, preview.bottom ( ) + 24.0f ), ink ( tone::INK_FAINT ), render::align::LEFT, preview.w );
 
 	float row_h = math::floor ( ( lanes.h - sequencer_ruler - 6.0f ) / static_cast < float > ( assets::seq_channel_count ) );
 	float frame_w = lanes.w / static_cast < float > ( total );
