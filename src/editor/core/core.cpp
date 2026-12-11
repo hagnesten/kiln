@@ -34,6 +34,7 @@
 #include "editor/tools/geometry/geometry.h"
 #include "assets/mesh_tools/mesh_tools.h"
 #include "assets/mesh_coarsen/mesh_coarsen.h"
+#include "editor/views/material_panel/material_panel.h"
 #include "editor/tools/here/here.h"
 #include "editor/tools/send_game/send_game.h"
 #include "editor/tools/scene_sound/scene_sound.h"
@@ -5399,6 +5400,22 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		walked = walked && walk_out [ 0 ] > 480 && walk_out [ 1 ] > 300;
 		walked = walked && walk_reach [ 0 ] / base::max ( walk_out [ 0 ], 1 ) < walk_half * 0.2 && walk_reach [ 1 ] / base::max ( walk_out [ 1 ], 1 ) > walk_reach [ 0 ] / base::max ( walk_out [ 0 ], 1 ) * 4.0;
 		walked = walked && walk_tint [ 0 ] / base::max ( walk_out [ 0 ], 1 ) < 0.9;
+
+		pbr_material panel_probe;
+		bool paneled = material_field_value ( panel_probe, 11 ) == &panel_probe.subsurface_radius && material_field_value ( panel_probe, 0 ) == panel_probe.color && material_field_value ( panel_probe, 14 ) == &panel_probe.volume_density && !material_field_value ( panel_probe, material_field_count );
+		int32_t panel_numbers = 0;
+
+		for ( int32_t f = 0; f < material_field_count; f++ ) {
+
+			paneled = paneled && material_field_infos [ f ].caption && material_field_infos [ f ].about && base::text_length ( material_field_infos [ f ].about ) > 20 && material_field_value ( panel_probe, f );
+			panel_numbers += material_field_infos [ f ].numbers;
+
+			for ( int32_t g = 0; g < f; g++ )
+				paneled = paneled && material_field_value ( panel_probe, f ) != material_field_value ( panel_probe, g );
+
+		}
+
+		verify ( paneled && panel_numbers == 23, L"the Material panel has a field and an explanation for every material value, from color to the medium inside, each bound to its own number" );
 
 		assets::mod_mesh nest_inner;
 		double nest_light [ 3 ] = { };

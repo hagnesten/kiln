@@ -286,6 +286,7 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 
 		tip ( shader_id, L"Open this material's shader nodes under the viewport: textures, noise, ramps and maths that drive its color, roughness, metal and glow in renders", shader_box );
 		y += 34.0f;
+		y = draw_material_panel ( y, left, right, picked.name.get ( ) );
 
 	}
 

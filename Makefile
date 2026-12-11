@@ -407,6 +407,7 @@ SOURCES = \
 	src/editor/views/light_paths_panel/light_paths_panel.cpp \
 	src/editor/views/line_art_panel/line_art_panel.cpp \
 	src/editor/views/live_panel/live_panel.cpp \
+	src/editor/views/material_panel/material_panel.cpp \
 	src/editor/views/model_modifier_panel/model_modifier_panel.cpp \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
 	src/editor/views/motion_panel/motion_panel.cpp \
@@ -924,6 +925,7 @@ HEADERS = \
 	src/editor/views/light_paths_panel/light_paths_panel.h \
 	src/editor/views/line_art_panel/line_art_panel.h \
 	src/editor/views/live_panel/live_panel.h \
+	src/editor/views/material_panel/material_panel.h \
 	src/editor/views/model_modifier_panel/model_modifier_panel.h \
 	src/editor/views/modifier_panel/modifier_panel.h \
 	src/editor/views/motion_panel/motion_panel.h \

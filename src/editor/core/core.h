@@ -521,6 +521,12 @@ namespace models {
 
 		float draw_bone_constraints ( float y, float left, float right );
 
+		float draw_material_panel ( float y, float left, float right, const wchar_t* name );
+
+		plugin::field model_material_fields [ 15 ];
+
+		uint64_t model_material_fields_key = 0;
+
 		bool model_pose_library ( const wchar_t* op, const wchar_t* name, double blend, base::writer& note );
 
 		float draw_pose_library ( float y, float left, float right );
