@@ -31,6 +31,63 @@ void models::editor::draw_pencil ( math::rect view ) {
 		float width = base::clamp ( stroke.thickness * per_unit / depth, 1.0f, 64.0f );
 		render::color tint ( stroke.color [ 0 ], stroke.color [ 1 ], stroke.color [ 2 ], 1.0f );
 
+		if ( stroke.filled && stroke.points.count ( ) >= 9 ) {
+
+			base::list < math::vec2 > outline;
+			float top = 1e30f;
+			float bottom = -1e30f;
+			bool whole = true;
+
+			for ( int32_t p = 0; p + 2 < stroke.points.count ( ) && whole; p += 3 ) {
+
+				float point [ 3 ] = { stroke.points [ static_cast < size_t > ( p ) ], stroke.points [ static_cast < size_t > ( p + 2 ) ], -stroke.points [ static_cast < size_t > ( p + 1 ) ] };
+				math::vec2 at;
+
+				whole = stage::project_point ( model_frame, view, point, at );
+				outline.push ( at );
+				top = base::min ( top, at.y );
+				bottom = base::max ( bottom, at.y );
+
+			}
+
+			top = base::max ( math::floor ( top ), view.y );
+			bottom = base::min ( bottom, view.bottom ( ) );
+
+			for ( float row = top; whole && row < bottom; row += 1.0f ) {
+
+				float crossings [ 32 ];
+				int32_t found = 0;
+				float middle = row + 0.5f;
+
+				for ( int32_t i = 0; i < outline.count ( ) && found < 32; i++ ) {
+
+					math::vec2 a = outline [ static_cast < size_t > ( i ) ];
+					math::vec2 b = outline [ static_cast < size_t > ( ( i + 1 ) % outline.count ( ) ) ];
+
+					if ( ( a.y <= middle ) == ( b.y <= middle ) )
+						continue;
+
+					crossings [ found++ ] = a.x + ( b.x - a.x ) * ( middle - a.y ) / ( b.y - a.y );
+
+				}
+
+				for ( int32_t i = 1; i < found; i++ )
+					for ( int32_t k = i; k > 0 && crossings [ k ] < crossings [ k - 1 ]; k-- ) {
+
+						float swap = crossings [ k ];
+
+						crossings [ k ] = crossings [ k - 1 ];
+						crossings [ k - 1 ] = swap;
+
+					}
+
+				for ( int32_t i = 0; i + 1 < found; i += 2 )
+					c.fill ( math::rect ( crossings [ i ], row, crossings [ i + 1 ] - crossings [ i ], 1.0f ), 0.0f, tint );
+
+			}
+
+		}
+
 		for ( int32_t p = 0; p + 2 < stroke.points.count ( ); p += 3 ) {
 
 			float point [ 3 ] = { stroke.points [ static_cast < size_t > ( p ) ], stroke.points [ static_cast < size_t > ( p + 2 ) ], -stroke.points [ static_cast < size_t > ( p + 1 ) ] };
@@ -75,6 +132,20 @@ bool models::editor::pencil_input ( math::rect view, uint64_t viewport_id ) {
 
 	if ( !model_pencil_on || key_alt )
 		return false;
+
+	if ( model_pencil_erasing ) {
+
+		float point [ 3 ];
+
+		if ( !mouse_down || active_id ( ) != viewport_id || !view.contains ( mouse ) )
+			return mouse_down && active_id ( ) == viewport_id;
+
+		if ( pencil_point_from_screen ( mouse, view, point ) && pencil_erase_at ( point, model_pencil_thickness * 4.0f ) )
+			model_save_note = base::text ( base::writer ( ).add ( L"Rubbed out part of the drawing; " ).number ( model_strokes.count ( ) ).add ( L" strokes are left" ).text ( ) );
+
+		return true;
+
+	}
 
 	if ( press_event && active_id ( ) == viewport_id && view.contains ( mouse ) ) {
 
@@ -126,6 +197,7 @@ bool models::editor::pencil_input ( math::rect view, uint64_t viewport_id ) {
 	if ( model_pencil_live.points.count ( ) >= 6 && model_strokes.count ( ) < pencil_stroke_limit ) {
 
 		model_pencil_live.frame = model_pencil_keyed ? static_cast < int32_t > ( math::floor ( model_scene_time + 0.5f ) ) : -1;
+		model_pencil_live.filled = model_pencil_fill;
 		model_strokes.push ( model_pencil_live );
 		model_scene_revision++;
 		model_save_note = base::text ( base::writer ( ).add ( L"Drew a stroke of " ).number ( model_pencil_live.points.count ( ) / 3 ).add ( L" points on " ).add ( model_pencil_live.layer.get ( ) ).text ( ) );
@@ -200,6 +272,28 @@ float models::editor::draw_pencil_panel ( math::rect area, float y ) {
 			model_pencil ( k ? L"keyed" : L"unkeyed", nullptr, nullptr, nullptr, 0.0, -1, note );
 
 		tip ( id, chip_tips [ k ], box );
+		x += chip_w + 4.0f;
+
+	}
+
+	y += 26.0f;
+	x = left;
+
+	const wchar_t* modes [ 2 ] = { L"Fill shapes", L"Eraser" };
+	const wchar_t* mode_tips [ 2 ] = { L"New strokes close into shapes filled with their color", L"Drag over strokes in the viewport to rub parts of them out; the radius is four times the thickness" };
+
+	for ( int32_t k = 0; k < 2; k++ ) {
+
+		float chip_w = math::ceil ( chip_width ( modes [ k ] ) );
+		uint64_t id = make_id ( "model_pencil_mode", k );
+		math::rect box ( x, y, chip_w, 22.0f );
+
+		c.outline ( box, metric::radius, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
+
+		if ( gauge_chip ( id, box, modes [ k ], k ? model_pencil_erasing : model_pencil_fill, true ) )
+			model_pencil ( k ? L"eraser" : L"fill", nullptr, nullptr, nullptr, 0.0, -1, note );
+
+		tip ( id, mode_tips [ k ], box );
 		x += chip_w + 4.0f;
 
 	}

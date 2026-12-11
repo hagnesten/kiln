@@ -369,6 +369,7 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 			project_vector ( out, entry, L"color", stroke.color, 3 );
 			project_number ( out, entry, L"thickness", stroke.thickness );
 			project_number ( out, entry, L"frame", stroke.frame );
+			project_number ( out, entry, L"filled", stroke.filled ? 1 : 0 );
 			project_floats ( out, entry, L"points", stroke.points );
 
 		}
@@ -593,6 +594,7 @@ void models::read_scene_tree ( const assets::kv3_tree& tree, scene_state& out ) 
 		read_project_vector ( tree, item, L"color", stroke.color, 3 );
 		stroke.thickness = static_cast < float > ( assets::tree_number ( tree, item, L"thickness", 0.4 ) );
 		stroke.frame = static_cast < int32_t > ( assets::tree_number ( tree, item, L"frame", -1.0 ) );
+		stroke.filled = assets::tree_number ( tree, item, L"filled", 0.0 ) > 0.5;
 		read_project_floats ( tree, item, L"points", stroke.points );
 
 	}

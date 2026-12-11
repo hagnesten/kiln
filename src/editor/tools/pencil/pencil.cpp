@@ -171,6 +171,89 @@ bool models::editor::pencil_shown_at ( int32_t stroke, float frame ) const {
 
 }
 
+int32_t models::editor::pencil_erase_at ( const float* center, float radius ) {
+
+	int32_t removed = 0;
+
+	for ( int32_t s = model_strokes.count ( ) - 1; s >= 0; s-- ) {
+
+		if ( !pencil_shown ( s ) )
+			continue;
+
+		base::list < base::list < float > > pieces;
+		pencil_stroke whole = model_strokes [ static_cast < size_t > ( s ) ];
+		int32_t gone = assets::pencil_rub ( whole.points, center, radius, pieces );
+
+		if ( !gone )
+			continue;
+
+		removed += gone;
+		model_strokes.remove_at ( static_cast < size_t > ( s ) );
+
+		for ( int32_t p = 0; p < pieces.count ( ) && model_strokes.count ( ) < pencil_stroke_limit; p++ ) {
+
+			pencil_stroke part = whole;
+
+			part.points = pieces [ static_cast < size_t > ( p ) ];
+			part.filled = false;
+			model_strokes.insert ( static_cast < size_t > ( s + p ), part );
+
+		}
+
+	}
+
+	if ( removed ) {
+
+		model_scene_revision++;
+		redraw ( 2 );
+
+	}
+
+	return removed;
+
+}
+
+void models::editor::pencil_fill_mesh ( const assets::pencil_line& stroke, base::list < float >& positions, base::list < float >& normals, base::list < uint32_t >& triangles ) {
+
+	base::list < uint32_t > faces;
+
+	if ( !stroke.filled || !assets::pencil_fill ( stroke.points, faces ) )
+		return;
+
+	const float* a = stroke.points.data ( ) + faces [ 0 ] * 3;
+	const float* b = stroke.points.data ( ) + faces [ 1 ] * 3;
+	const float* d = stroke.points.data ( ) + faces [ 2 ] * 3;
+	float ab [ 3 ] = { b [ 0 ] - a [ 0 ], b [ 1 ] - a [ 1 ], b [ 2 ] - a [ 2 ] };
+	float ad [ 3 ] = { d [ 0 ] - a [ 0 ], d [ 1 ] - a [ 1 ], d [ 2 ] - a [ 2 ] };
+	float facing [ 3 ] = { ab [ 1 ] * ad [ 2 ] - ab [ 2 ] * ad [ 1 ], ab [ 2 ] * ad [ 0 ] - ab [ 0 ] * ad [ 2 ], ab [ 0 ] * ad [ 1 ] - ab [ 1 ] * ad [ 0 ] };
+	float length = math::sqrt ( facing [ 0 ] * facing [ 0 ] + facing [ 1 ] * facing [ 1 ] + facing [ 2 ] * facing [ 2 ] );
+
+	if ( length < 1e-12f )
+		return;
+
+	for ( int32_t side = 0; side < 2; side++ ) {
+
+		uint32_t first = static_cast < uint32_t > ( positions.count ( ) / 3 );
+
+		for ( int32_t p = 0; p < stroke.points.count ( ); p++ ) {
+
+			positions.push ( stroke.points [ static_cast < size_t > ( p ) ] );
+			normals.push ( facing [ p % 3 ] / length * ( side ? -1.0f : 1.0f ) );
+
+		}
+
+		for ( int32_t t = 0; t + 2 < faces.count ( ); t += 3 ) {
+
+			triangles.push ( first + faces [ static_cast < size_t > ( t ) ] );
+			triangles.push ( first + faces [ static_cast < size_t > ( t + ( side ? 2 : 1 ) ) ] );
+			triangles.push ( first + faces [ static_cast < size_t > ( t + ( side ? 1 : 2 ) ) ] );
+
+		}
+
+	}
+
+}
+
 void models::editor::model_trace_strokes ( render::trace_scene& scene ) {
 
 	base::list < assets::pencil_line > lines;
@@ -186,6 +269,27 @@ void models::editor::model_trace_strokes ( render::trace_scene& scene ) {
 
 		if ( !assets::curve_tube ( stroke.points, stroke.thickness * 0.5f, 6, 1, false, false, 1.0f, tube ) )
 			continue;
+
+		if ( stroke.filled ) {
+
+			base::list < float > flat;
+			base::list < float > flat_normals;
+			base::list < uint32_t > faces;
+			uint32_t base_at = static_cast < uint32_t > ( tube.positions.count ( ) / 3 );
+			bool shaded = tube.normals.count ( ) == tube.positions.count ( );
+
+			pencil_fill_mesh ( stroke, flat, flat_normals, faces );
+
+			for ( float value : flat )
+				tube.positions.push ( value );
+
+			for ( int32_t v = 0; shaded && v < flat_normals.count ( ); v++ )
+				tube.normals.push ( flat_normals [ static_cast < size_t > ( v ) ] );
+
+			for ( uint32_t value : faces )
+				tube.triangles.push ( base_at + value );
+
+		}
 
 		render::trace_material& material = scene.materials.emplace ( );
 		int32_t slot = scene.materials.count ( ) - 1;
@@ -235,6 +339,7 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 
 		model_pencil_on = base::same_text ( verb, L"toggle" ) ? !model_pencil_on : base::same_text ( verb, L"on" );
 		model_pencil_drawing = false;
+		model_pencil_erasing = false;
 		redraw ( 2 );
 		note.add ( model_pencil_on ? L"Drawing: drag in the viewport to draw on a sheet through the 3D cursor, facing you" : L"Stopped drawing" );
 
@@ -317,6 +422,7 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 		made.layer = base::text ( layer && *layer ? layer : model_pencil_layer.get ( ) );
 		made.thickness = thickness > 0.0 ? static_cast < float > ( base::clamp ( thickness, 0.01, 50.0 ) ) : model_pencil_thickness;
 		made.frame = model_pencil_keyed ? static_cast < int32_t > ( math::floor ( model_scene_time + 0.5f ) ) : -1;
+		made.filled = model_pencil_fill;
 
 		for ( int32_t k = 0; k < 3; k++ )
 			made.color [ k ] = model_pencil_color [ k ];
@@ -333,6 +439,65 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 		model_scene_revision++;
 		redraw ( 2 );
 		note.add ( L"Drew a stroke of " ).number ( made.points.count ( ) / 3 ).add ( L" points on " ).add ( made.layer.get ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( verb, L"fill" ) ) {
+
+		if ( index >= 0 && index < model_strokes.count ( ) ) {
+
+			pencil_stroke& stroke = model_strokes [ static_cast < size_t > ( index ) ];
+
+			stroke.filled = !stroke.filled;
+			model_scene_revision++;
+			redraw ( 2 );
+			note.add ( L"Stroke " ).number ( index ).add ( stroke.filled ? L" is filled with its color" : L" is a line again" );
+
+			return true;
+
+		}
+
+		model_pencil_fill = !model_pencil_fill;
+		note.add ( model_pencil_fill ? L"New strokes close into shapes filled with their color" : L"New strokes are lines" );
+		redraw ( 2 );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( verb, L"eraser" ) ) {
+
+		model_pencil_erasing = !model_pencil_erasing;
+		model_pencil_on = model_pencil_erasing || model_pencil_on;
+		model_pencil_drawing = false;
+		note.add ( model_pencil_erasing ? L"Eraser: drag over strokes in the viewport to rub parts of them out" : L"Back to drawing" );
+		redraw ( 2 );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( verb, L"rub" ) ) {
+
+		base::list < float > at;
+		wchar_t twice [ 256 ] = { };
+
+		base::copy_text ( base::writer ( ).add ( points ? points : L"" ).add ( L"; " ).add ( points ? points : L"" ).text ( ), twice, 256 );
+
+		if ( !parse_pencil_points ( twice, at ) ) {
+
+			note.add ( L"Give the point to rub at as x y z, and the radius as thickness." );
+
+			return false;
+
+		}
+
+		float radius = thickness > 0.0 ? static_cast < float > ( thickness ) : model_pencil_thickness * 4.0f;
+		int32_t removed = pencil_erase_at ( at.data ( ), radius );
+
+		note.add ( L"Rubbed out " ).number ( removed ).add ( removed == 1 ? L" point; " : L" points; " ).number ( model_strokes.count ( ) ).add ( L" strokes are left" );
 
 		return true;
 
@@ -377,7 +542,7 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 
 	if ( !base::same_text ( verb, L"convert" ) ) {
 
-		note.add ( L"Pencil ops: on, off, toggle, set, keyed, unkeyed, draw, list, erase, clear, convert." );
+		note.add ( L"Pencil ops: on, off, toggle, set, keyed, unkeyed, draw, fill, eraser, rub, list, erase, clear, convert." );
 
 		return false;
 
@@ -407,6 +572,12 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 
 		for ( uint32_t value : tube.triangles )
 			made.triangles.push ( first + value );
+
+		if ( stroke.filled ) {
+
+			pencil_fill_mesh ( stroke, made.positions, made.normals, made.triangles );
+
+		}
 
 		if ( !used )
 			for ( int32_t k = 0; k < 3; k++ )

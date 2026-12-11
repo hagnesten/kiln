@@ -1620,6 +1620,12 @@ namespace models {
 		bool model_pencil_drawing = false;
 
 		bool model_pencil_keyed = false;
+		bool model_pencil_fill = false;
+		bool model_pencil_erasing = false;
+
+		int32_t pencil_erase_at ( const float* center, float radius );
+
+		void pencil_fill_mesh ( const assets::pencil_line& stroke, base::list < float >& positions, base::list < float >& normals, base::list < uint32_t >& triangles );
 
 		pencil_stroke model_pencil_live;
 

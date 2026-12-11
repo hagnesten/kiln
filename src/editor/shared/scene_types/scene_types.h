@@ -231,6 +231,7 @@ namespace models {
 		float color [ 3 ] = { 0.1f, 0.1f, 0.12f };
 		float thickness = 0.4f;
 		int32_t frame = -1;
+		bool filled = false;
 
 	};
 

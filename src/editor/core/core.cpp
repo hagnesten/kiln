@@ -8378,6 +8378,43 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		while ( model_strokes.count ( ) > pencil_strokes_before )
 			model_strokes.pop ( );
 
+		base::list < float > shape;
+		base::list < uint32_t > shape_faces;
+		base::list < base::list < float > > shape_pieces;
+		const float corner_shape [ 18 ] = { 0.0f, 0.0f, 0.0f, 4.0f, 0.0f, 0.0f, 4.0f, 0.0f, 2.0f, 2.0f, 0.0f, 2.0f, 2.0f, 0.0f, 4.0f, 0.0f, 0.0f, 4.0f };
+		const float rub_at [ 3 ] = { 4.0f, 0.0f, 2.0f };
+		base::writer fill_note;
+		int32_t fill_before = model_strokes.count ( );
+
+		for ( float value : corner_shape )
+			shape.push ( value );
+
+		bool fills = assets::pencil_fill ( shape, shape_faces ) && shape_faces.count ( ) == 12;
+		double fill_area = 0.0;
+		base::writer fill_trace;
+
+		fill_trace.add ( L" faces " ).number ( shape_faces.count ( ) );
+
+		for ( int32_t t = 0; fills && t + 2 < shape_faces.count ( ); t += 3 ) {
+
+			const float* a = shape.data ( ) + shape_faces [ static_cast < size_t > ( t ) ] * 3;
+			const float* b = shape.data ( ) + shape_faces [ static_cast < size_t > ( t + 1 ) ] * 3;
+			const float* d = shape.data ( ) + shape_faces [ static_cast < size_t > ( t + 2 ) ] * 3;
+
+			fill_area += math::abs ( ( b [ 0 ] - a [ 0 ] ) * ( d [ 2 ] - a [ 2 ] ) - ( b [ 2 ] - a [ 2 ] ) * ( d [ 0 ] - a [ 0 ] ) ) * 0.5f;
+
+		}
+
+		fills = fills && math::abs ( static_cast < float > ( fill_area ) - 12.0f ) < 1e-3f && assets::pencil_rub ( shape, rub_at, 0.5f, shape_pieces ) == 1 && shape_pieces.count ( ) == 2 && shape_pieces [ 0 ].count ( ) == 6 && shape_pieces [ 1 ].count ( ) == 9;
+		fills = fills && model_pencil ( L"draw", L"0 0 0; 4 0 0; 4 0 2; 2 0 2; 2 0 4; 0 0 4", L"fill_test", nullptr, 0.2, -1, fill_note ) && model_pencil ( L"fill", nullptr, nullptr, nullptr, 0.0, fill_before, fill_note ) && model_strokes [ static_cast < size_t > ( fill_before ) ].filled;
+		fills = fills && model_pencil ( L"rub", L"4 0 2", nullptr, nullptr, 0.5, -1, fill_note ) && model_strokes.count ( ) == fill_before + 2 && !model_strokes [ static_cast < size_t > ( fill_before ) ].filled && !model_pencil ( L"rub", L"nowhere", nullptr, nullptr, 0.5, -1, fill_note );
+
+		while ( model_strokes.count ( ) > fill_before )
+			model_strokes.pop ( );
+
+		fill_trace.add ( L" area " ).fixed ( fill_area, 3 ).add ( L" pieces " ).number ( shape_pieces.count ( ) ).add ( L" " ).add ( fill_note.text ( ) );
+		verify ( fills, base::writer ( ).add ( L"a pencil shape with an inward corner fills with triangles that cover exactly its area, and rubbing out a point splits the stroke into the pieces on either side:" ).add ( fill_trace.text ( ) ).text ( ) );
+
 		model_pencil_mods = pencil_mods_before;
 		model_pencil_mod_pick = -1;
 		model_scene_revision++;
