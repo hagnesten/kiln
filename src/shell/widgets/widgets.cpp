@@ -414,7 +414,11 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 
 		}
 
+		bool audited = canvas.audit;
+
+		canvas.audit = false;
 		canvas.text ( value.text, role, math::vec2 ( base_at.x - value.scroll, base_at.y ), ink ( plugin::tone::INK ) );
+		canvas.audit = audited;
 
 	}
 
