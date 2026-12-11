@@ -170,7 +170,7 @@ void models::editor::draw_sculpt_tools ( math::rect area ) {
 		model_sculpt_options ( L"method", assets::sculpt_method_names [ method ], note );
 
 	const wchar_t* toggle_names [ 2 ] = { L"face set only", L"dyntopo" };
-	const wchar_t* toggle_tips [ 2 ] = { L"Brushes only change the face set under the pointer; paint sets with the Face set brush", L"After each stroke, split the edges it touched that are longer than the detail size and collapse the ones much shorter than it" };
+	const wchar_t* toggle_tips [ 2 ] = { L"Brushes only change the face set under the pointer; paint sets with the Face set brush", L"After each stroke, split the edges it touched that are longer than the detail size and remove sliver edges under a tenth of it" };
 	int32_t toggled = chip_row ( L"LIMIT", "model_sculpt_toggle", toggle_names, toggle_tips, 2, -1 );
 
 	if ( toggled == 0 )
@@ -181,10 +181,10 @@ void models::editor::draw_sculpt_tools ( math::rect area ) {
 	float state_x = x + 6.0f;
 	base::writer state;
 
-	state.add ( model_sculpt_face_set_only ? L"sets on" : L"sets off" ).add ( model_sculpt_dyntopo ? L", dyntopo " : L"" );
-
 	if ( model_sculpt_dyntopo )
-		state.fixed ( model_sculpt_detail, 2 ).add ( L" units" );
+		state.add ( L"detail " ).fixed ( model_sculpt_detail, 2 );
+	else
+		state.add ( model_sculpt_face_set_only ? L"sets on" : L"sets off" );
 
 	c.text ( state.text ( ), render::font::SMALL, math::vec2 ( state_x, y - sculpt_chip * 0.5f - 6.0f ), ink ( tone::ACCENT ), render::align::LEFT, right - state_x );
 
