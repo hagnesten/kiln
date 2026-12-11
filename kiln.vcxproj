@@ -280,6 +280,7 @@
     <ClCompile Include="src\editor\tools\decimate\decimate.cpp" />
     <ClCompile Include="src\editor\tools\diff\diff.cpp" />
     <ClCompile Include="src\editor\tools\document\document.cpp" />
+    <ClCompile Include="src\editor\tools\dynamic_paint\dynamic_paint.cpp" />
     <ClCompile Include="src\editor\tools\edge_weights\edge_weights.cpp" />
     <ClCompile Include="src\editor\tools\edits\edits.cpp" />
     <ClCompile Include="src\editor\tools\effects\effects.cpp" />
@@ -368,6 +369,7 @@
     <ClCompile Include="src\editor\views\constraint_panel\constraint_panel.cpp" />
     <ClCompile Include="src\editor\views\cursor_mark\cursor_mark.cpp" />
     <ClCompile Include="src\editor\views\curve_handles\curve_handles.cpp" />
+    <ClCompile Include="src\editor\views\dynamic_paint_panel\dynamic_paint_panel.cpp" />
     <ClCompile Include="src\editor\views\edge_panel\edge_panel.cpp" />
     <ClCompile Include="src\editor\views\editor\editor.cpp" />
     <ClCompile Include="src\editor\views\fracture_panel\fracture_panel.cpp" />
@@ -743,6 +745,7 @@
     <ClInclude Include="src\editor\tools\decimate\decimate.h" />
     <ClInclude Include="src\editor\tools\diff\diff.h" />
     <ClInclude Include="src\editor\tools\document\document.h" />
+    <ClInclude Include="src\editor\tools\dynamic_paint\dynamic_paint.h" />
     <ClInclude Include="src\editor\tools\edge_weights\edge_weights.h" />
     <ClInclude Include="src\editor\tools\edits\edits.h" />
     <ClInclude Include="src\editor\tools\effects\effects.h" />
@@ -831,6 +834,7 @@
     <ClInclude Include="src\editor\views\constraint_panel\constraint_panel.h" />
     <ClInclude Include="src\editor\views\cursor_mark\cursor_mark.h" />
     <ClInclude Include="src\editor\views\curve_handles\curve_handles.h" />
+    <ClInclude Include="src\editor\views\dynamic_paint_panel\dynamic_paint_panel.h" />
     <ClInclude Include="src\editor\views\edge_panel\edge_panel.h" />
     <ClInclude Include="src\editor\views\editor\editor.h" />
     <ClInclude Include="src\editor\views\fracture_panel\fracture_panel.h" />

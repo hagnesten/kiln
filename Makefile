@@ -271,6 +271,7 @@ SOURCES = \
 	src/editor/tools/decimate/decimate.cpp \
 	src/editor/tools/diff/diff.cpp \
 	src/editor/tools/document/document.cpp \
+	src/editor/tools/dynamic_paint/dynamic_paint.cpp \
 	src/editor/tools/edge_weights/edge_weights.cpp \
 	src/editor/tools/edits/edits.cpp \
 	src/editor/tools/effects/effects.cpp \
@@ -359,6 +360,7 @@ SOURCES = \
 	src/editor/views/constraint_panel/constraint_panel.cpp \
 	src/editor/views/cursor_mark/cursor_mark.cpp \
 	src/editor/views/curve_handles/curve_handles.cpp \
+	src/editor/views/dynamic_paint_panel/dynamic_paint_panel.cpp \
 	src/editor/views/edge_panel/edge_panel.cpp \
 	src/editor/views/editor/editor.cpp \
 	src/editor/views/fracture_panel/fracture_panel.cpp \
@@ -734,6 +736,7 @@ HEADERS = \
 	src/editor/tools/decimate/decimate.h \
 	src/editor/tools/diff/diff.h \
 	src/editor/tools/document/document.h \
+	src/editor/tools/dynamic_paint/dynamic_paint.h \
 	src/editor/tools/edge_weights/edge_weights.h \
 	src/editor/tools/edits/edits.h \
 	src/editor/tools/effects/effects.h \
@@ -822,6 +825,7 @@ HEADERS = \
 	src/editor/views/constraint_panel/constraint_panel.h \
 	src/editor/views/cursor_mark/cursor_mark.h \
 	src/editor/views/curve_handles/curve_handles.h \
+	src/editor/views/dynamic_paint_panel/dynamic_paint_panel.h \
 	src/editor/views/edge_panel/edge_panel.h \
 	src/editor/views/editor/editor.h \
 	src/editor/views/fracture_panel/fracture_panel.h \

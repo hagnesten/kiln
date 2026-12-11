@@ -1466,6 +1466,12 @@ namespace models {
 
 		void build_pin_overlay ( );
 
+		bool model_dynamic_paint ( const wchar_t* brushes, const wchar_t* color, double radius, double strength, int32_t first, int32_t last, base::writer& note );
+
+		plugin::field model_dynamic_paint_field;
+
+		float draw_dynamic_paint_panel ( math::rect area, float y, int32_t object );
+
 		float draw_cloth_panel ( math::rect area, float y, int32_t object );
 
 		float draw_fracture_panel ( math::rect area, float y, int32_t object );

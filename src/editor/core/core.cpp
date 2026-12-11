@@ -33,6 +33,7 @@
 #include "editor/tools/ocean/ocean.h"
 #include "editor/tools/fracture_ops/fracture_ops.h"
 #include "editor/tools/cloth_pins/cloth_pins.h"
+#include "editor/tools/dynamic_paint/dynamic_paint.h"
 #include "assets/simulate/deform/deform.h"
 #include "assets/simulate/sim_table/sim_table.h"
 #include "editor/shared/disk/disk.h"
@@ -1458,6 +1459,31 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		else
 			model_sculpt_options ( key, value, note );
 
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"dynamicpaint" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t brushes [ 256 ] = { };
+		wchar_t parts [ 5 ] [ 32 ] = { };
+		double numbers [ 5 ] = { -1.0, -1.0, -1.0, 0.0, 0.0 };
+		base::writer note;
+		base::writer color;
+
+		line.next ( brushes, 256 );
+
+		for ( int32_t k = 0; k < 5; k++ )
+			if ( line.next ( parts [ k ], 32 ) )
+				base::parse_real ( parts [ k ], numbers [ k ] );
+
+		if ( parts [ 2 ] [ 0 ] )
+			color.add ( parts [ 0 ] ).add ( L" " ).add ( parts [ 1 ] ).add ( L" " ).add ( parts [ 2 ] );
+
+		model_dynamic_paint ( brushes, color.size ( ) ? color.text ( ) : nullptr, parts [ 3 ] [ 0 ] ? numbers [ 3 ] : 0.0, parts [ 4 ] [ 0 ] ? numbers [ 4 ] : 0.0, -1, -1, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -7351,6 +7377,40 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_objects.pop ( );
 		model_object_caches.clear ( );
 		model_scene_revision++;
+		base::writer paint_note;
+		bool paints = model_new_empty ( L"plane", 40.0f, L"models/kiln/dynamic_paint_probe.vmdl", nullptr, paint_note ) && model_generate ( L"add", L"painter", L"metaball", nullptr, nullptr, L"0 0 0 3", paint_note );
+
+		paints = paints && model_scene_animate ( L"key", L"painter", L"x", L"0 -15", -1.0, paint_note ) && model_scene_animate ( L"key", L"painter", L"x", L"20 15", -1.0, paint_note );
+
+		int32_t near_vertex = -1;
+		int32_t far_vertex = -1;
+
+		for ( int32_t v = 0; v < model_mesh.vertices.count ( ); v++ ) {
+
+			const float* p = model_mesh.vertices [ static_cast < size_t > ( v ) ].position;
+
+			if ( math::abs ( p [ 0 ] ) < 1.0f && math::abs ( p [ 2 ] ) < 1.0f )
+				near_vertex = v;
+
+			if ( math::abs ( p [ 2 ] ) > 15.0f && math::abs ( p [ 0 ] ) < 1.0f )
+				far_vertex = v;
+
+		}
+
+		float far_before [ 4 ] = { };
+
+		for ( int32_t k = 0; paints && far_vertex >= 0 && k < 4; k++ )
+			far_before [ k ] = model_mesh.vertices [ static_cast < size_t > ( far_vertex ) ].color [ k ];
+
+		paints = paints && near_vertex >= 0 && far_vertex >= 0 && model_dynamic_paint ( L"painter", L"0 0 1", 4.0, 0.6, 0, 20, paint_note );
+		paints = paints && model_mesh.vertices [ static_cast < size_t > ( near_vertex ) ].color [ 2 ] > 0.5f && model_mesh.vertices [ static_cast < size_t > ( near_vertex ) ].color [ 0 ] < 0.3f && !model_tints.empty ( );
+
+		for ( int32_t k = 0; paints && k < 4; k++ )
+			paints = model_mesh.vertices [ static_cast < size_t > ( far_vertex ) ].color [ k ] == far_before [ k ];
+
+		paints = paints && !model_dynamic_paint ( L"nobody", nullptr, 0.0, 0.0, -1, -1, paint_note );
+		verify ( paints, base::writer ( ).add ( L"dynamic paint lets a keyed object paint the strip of the model it passes over and leaves the rest alone: " ).add ( paint_note.text ( ) ).text ( ) );
+
 		verify ( cloths, base::writer ( ).add ( L"cloth pin spheres hold their vertices while the rest falls, sewing ties facing borders and pulls them together, and pins and sewing are set per object: " ).add ( cloth_note.text ( ) ).text ( ) );
 
 		verify ( fractures, base::writer ( ).add ( L"fracture splits a cube into closed pieces whose volumes add up to the cube, and breaking an object makes hidden-original rigid pieces: " ).add ( fracture_note.text ( ) ).text ( ) );

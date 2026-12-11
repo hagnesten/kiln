@@ -155,7 +155,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_motion_paths", "Motion paths and onion ghosts for the scene. on, off and toggle trace every object, light, camera and empty that moves over the frame range as a line in the viewport, sampled every `every` frames, with a large mark on each keyed frame and a small one on the rest; the picked item's path is in the accent color. ghosts shows count ghosts each way, step frames apart: scene objects as their bounding boxes where they will be, and grease pencil drawings from neighboring pencil frames, gray before the current frame and accent after (count 0 hides them). state reports how many items move.", "op:state (default), on, off, toggle or ghosts|every#:Frames between path samples, default 1|count#:Ghosts each way for op ghosts, 0 hides them|step#:Frames between ghosts" },
 	{ "model_ocean", "An ocean surface: a tiling patch of deep-water waves made from a Phillips wind spectrum and Kiln's own FFT, with choppy crests from horizontal displacement. It moves with the scene time, so playing the timeline or rendering frames animates it, and it tiles without seams. add places one at the 3D cursor; set changes size (patch width in units), grid (16 to 256 cells per side), wind (m/s), choppiness, height (average wave height in units) and seed; height reports the water height at x y on the current frame; state lists its settings.", "op:state (default), add, set or height|name:Ocean object, default the first one|size#:Patch width in units|grid#:Cells per side|wind#:Wind speed in m/s|choppiness#:Crest sharpness, 0 for round waves|height#:Average wave height in units|seed#:Another sea with the same settings|x#:x for height|y#:y for height" },
 	{ "model_fracture", "Break a scene object into Voronoi pieces: random points inside its bounds split it along the planes halfway between neighbors, every cut is capped so each piece is a closed solid, and the pieces keep the object's transform, color and surface. Each piece becomes its own object centered on itself (name_piece_1, ...), optionally a rigid body so Simulate > Bake drops them, with a small gap between pieces; the original is hidden. The report gives the piece count and how much of the volume they hold.", "name:Object to break, default the picked one|pieces#:2 to 64, default 12|seed#:Another pattern with the same count|gap#:Fraction each piece shrinks toward its center, default 0.02|rigid:yes (default) or no" },
-	{ "model_cloth", "Pinning and sewing for cloth objects (an object that is not cloth yet becomes cloth). pin adds a pin sphere at x y z in scene units, or at the 3D cursor, with a radius: every cloth vertex inside stays where it is while the rest falls and folds; the spheres show as rings in the viewport and are saved with the project. clear removes the pins. sew sets the sewing distance: open borders closer than it to another border are tied with zero-length springs that pull the panels together until they meet, like stitching garment panels (0 turns sewing off). Bake the simulation to see the result.", "op:state (default), pin, clear or sew|name:Cloth object, default the picked one|at:x y z for pin, default the 3D cursor|radius#:Pin sphere radius, default 2|sewing#:Sewing distance in units for op sew" }
+	{ "model_cloth", "Pinning and sewing for cloth objects (an object that is not cloth yet becomes cloth). pin adds a pin sphere at x y z in scene units, or at the 3D cursor, with a radius: every cloth vertex inside stays where it is while the rest falls and folds; the spheres show as rings in the viewport and are saved with the project. clear removes the pins. sew sets the sewing distance: open borders closer than it to another border are tied with zero-length springs that pull the panels together until they meet, like stitching garment panels (0 turns sewing off). Bake the simulation to see the result.", "op:state (default), pin, clear or sew|name:Cloth object, default the picked one|at:x y z for pin, default the 3D cursor|radius#:Pin sphere radius, default 2|sewing#:Sewing distance in units for op sew" },
+	{ "model_dynamic_paint", "Dynamic paint: scene objects act as brushes that color the open model's vertices wherever they pass. Kiln steps the scene through the frame range (keys, constraints and paths all apply), and every model vertex within radius of a brush's surface on any frame blends toward the color with a smooth falloff, so a moving object leaves a trail. The result is the model's vertex colors, saved with the project and one undo step.", "brushes:Comma list of brush objects, default the picked one|color:r g b from 0 to 1, default red|radius#:Reach from the brush surface in units, default 3|strength#:0 to 1 per frame, default 0.5|first#:First frame, default the scene start|last#:Last frame, default the scene end" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2288,6 +2289,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 			base::writer note;
 
 			ok = model_timeline_sound ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"path" ), mcp_args::mcp_number ( args, count, L"start", -1e30 ), mcp_args::mcp_number ( args, count, L"volume", 1.0 ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 139: {
+
+			base::writer note;
+
+			ok = model_dynamic_paint ( mcp_args::mcp_text ( args, count, L"brushes" ), mcp_args::mcp_text ( args, count, L"color" ), mcp_args::mcp_number ( args, count, L"radius", 0.0 ), mcp_args::mcp_number ( args, count, L"strength", 0.0 ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"first", -1.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"last", -1.0 ) ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

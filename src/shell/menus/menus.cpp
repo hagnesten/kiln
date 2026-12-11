@@ -23,7 +23,7 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"Ship", L"send_to_game,@model_send_to_game,-,checks,@model_verify,-,save_vmdl,export_vpk,export_file,@model_export_gltf,@model_export_vmdl" },
 	{ L"Help", L"here,@model_here,finder,shortcuts,console,tour,-,addon_list,addon_reload,@model_addons" },
 	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list,convert_mesh,library_local,-,cursor_to_selection,cursor_to_origin,selection_to_cursor,pivot_cursor,@model_cursor,-,object_edit,object_edit_done,object_edit_cancel,-,slot_add,slot_assign,slot_list,@model_material_slots,-,crease_sharp,bevel_weight_sharp,clear_edge_weights,@model_edge_weights,-,key_location,key_rotation,key_scale,@model_scene_animate" },
-	{ L"Simulate", L"sim_rigid,sim_passive,sim_cloth,cloth_pin,cloth_unpin,cloth_sew,@model_cloth,sim_soft,sim_particles,sim_hair,sim_fluid,sim_smoke,sim_none,-,add_ocean,ocean_state,@model_ocean,-,fracture,@model_fracture,-,field_wind,field_vortex,field_attract,field_turbulence,-,sim_bake,sim_play,sim_stop,sim_clear,sim_list,@model_simulate" }
+	{ L"Simulate", L"sim_rigid,sim_passive,sim_cloth,cloth_pin,cloth_unpin,cloth_sew,@model_cloth,sim_soft,sim_particles,sim_hair,sim_fluid,sim_smoke,sim_none,-,add_ocean,ocean_state,@model_ocean,-,fracture,@model_fracture,dynamic_paint,@model_dynamic_paint,-,field_wind,field_vortex,field_attract,field_turbulence,-,sim_bake,sim_play,sim_stop,sim_clear,sim_list,@model_simulate" }
 };
 
 const wchar_t* const shell::workspace_menus [ 8 ] = {
