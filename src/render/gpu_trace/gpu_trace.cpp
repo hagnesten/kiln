@@ -33,8 +33,6 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 
 		if ( material.shader >= 0 )
 			reason = L"shader node materials";
-		else if ( material.volume_density > 0.0f )
-			reason = L"materials with a volume inside";
 		else if ( material.holdout || material.catcher )
 			reason = L"holdouts and shadow catchers";
 		else if ( material.subsurface > 0.0f && material.subsurface_radius > 0.0f )
@@ -148,8 +146,11 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 			made.color [ k ] = material.color [ k ];
 			made.emission [ k ] = material.emission [ k ];
 			made.subsurface_color [ k ] = material.subsurface_color [ k ];
+			made.volume_color [ k ] = material.volume_color [ k ];
 
 		}
+
+		made.volume_density = material.volume_density;
 
 		made.roughness = material.roughness;
 		made.metallic = material.metallic;

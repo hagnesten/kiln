@@ -60,6 +60,8 @@ namespace render {
 		int32_t normal_width = 0;
 		int32_t normal_height = 0;
 		int32_t normal_mode = 0;
+		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
+		float volume_density = 0.0f;
 
 	};
 

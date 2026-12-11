@@ -60,6 +60,8 @@ struct material_t {
 	int normal_width;
 	int normal_height;
 	int normal_mode;
+	float3 volume_color;
+	float volume_density;
 
 };
 
@@ -101,6 +103,8 @@ struct surface_t {
 	float subsurface;
 	float3 subsurface_color;
 	int material;
+	float3 volume_color;
+	float volume_density;
 
 };
 
@@ -420,6 +424,8 @@ bool surface_at ( float3 ray_start, float3 direction, out surface_t made ) {
 	made.subsurface = 0.0f;
 	made.subsurface_color = float3 ( 1.0f, 0.4f, 0.3f );
 	made.material = -1;
+	made.volume_color = float3 ( 1.0f, 1.0f, 1.0f );
+	made.volume_density = 0.0f;
 
 	if ( ground != 0 && direction.z < -1e-6f ) {
 
@@ -558,6 +564,8 @@ bool surface_at ( float3 ray_start, float3 direction, out surface_t made ) {
 		made.anisotropy = material.anisotropy;
 		made.subsurface = material.subsurface;
 		made.subsurface_color = material.subsurface_color;
+		made.volume_color = material.volume_color;
+		made.volume_density = material.volume_density;
 
 	} else
 		made.roughness = 0.6f;
@@ -1069,12 +1077,59 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 	float first_material = -1.0f;
 	float fade = 0.0f;
 	bool finished = false;
+	int media [ 8 ];
+	int media_count = 0;
+
+	media [ 0 ] = 0;
 
 	[loop]
 	for ( int bounce = 0; bounce <= bounces && !finished; bounce++ ) {
 
 		surface_t surface;
 		bool hit = surface_at ( origin, direction, surface );
+		float medium_density = 0.0f;
+		float3 medium_color = float3 ( 1.0f, 1.0f, 1.0f );
+
+		if ( hit && surface.inside ) {
+
+			medium_density = surface.volume_density;
+			medium_color = surface.volume_color;
+
+		}
+
+		if ( media_count > 0 ) {
+
+			material_t around = materials [ media [ media_count - 1 ] ];
+
+			medium_density = around.volume_density;
+			medium_color = around.volume_color;
+
+		}
+
+		if ( hit && medium_density > 0.0f ) {
+
+			float inner_reach = length ( surface.position - origin );
+			float inner_travel = -log ( max ( 1.0f - random_unit ( state ), 1e-7f ) ) / medium_density;
+
+			if ( inner_travel < inner_reach ) {
+
+				float inner_z = 1.0f - 2.0f * random_unit ( state );
+				float inner_r = sqrt ( max ( 0.0f, 1.0f - inner_z * inner_z ) );
+				float inner_turn = random_unit ( state ) * 6.2831853f;
+
+				throughput *= medium_color;
+
+				if ( bounce == 0 )
+					first_albedo = medium_color;
+
+				origin = origin + direction * inner_travel;
+				direction = float3 ( inner_r * cos ( inner_turn ), inner_r * sin ( inner_turn ), inner_z );
+
+				continue;
+
+			}
+
+		}
 
 		if ( fog_density > 0.0f ) {
 
@@ -1184,6 +1239,39 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 		}
 
 		float side = dot ( wi, surface.geometric ) >= 0.0f ? 1.0f : -1.0f;
+
+		if ( side < 0.0f && !surface.floor_hit && surface.material >= 0 ) {
+
+			if ( surface.inside ) {
+
+				int slot = -1;
+
+				[loop]
+				for ( int m = 0; m < media_count; m++ ) {
+
+					if ( media [ m ] == surface.material )
+						slot = m;
+
+				}
+
+				if ( slot >= 0 ) {
+
+					[loop]
+					for ( int later = slot; later + 1 < media_count; later++ )
+						media [ later ] = media [ later + 1 ];
+
+					media_count = media_count - 1;
+
+				}
+
+			} else if ( media_count < 8 ) {
+
+				media [ media_count ] = surface.material;
+				media_count = media_count + 1;
+
+			}
+
+		}
 
 		origin = surface.position + surface.geometric * trace_offset * side;
 		direction = wi;
