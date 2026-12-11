@@ -12,7 +12,7 @@ namespace shell {
 
 	constexpr int32_t menu_count = 17;
 
-	constexpr int32_t menu_item_room = 40;
+	constexpr int32_t menu_item_room = 80;
 
 	struct app_menu {
 

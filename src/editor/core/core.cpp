@@ -7370,6 +7370,21 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		verify ( findable, L"the command finder titles, scores and lists every command with its inputs" );
 
+		bool menus_fit = true;
+
+		for ( int32_t m = 0; m < shell::menu_count; m++ ) {
+
+			int32_t entries = 1;
+
+			for ( const wchar_t* at = shell::app_menus [ m ].items; *at; at++ )
+				entries += *at == L',' ? 1 : 0;
+
+			menus_fit = menus_fit && entries <= shell::menu_item_room;
+
+		}
+
+		verify ( menus_fit, L"every menu has room for all of its entries, so none is cut off the end" );
+
 		base::text short_title;
 		wchar_t chosen [ shell::chooser_path_room ] = { };
 		platform::folder_entry folder_b;
