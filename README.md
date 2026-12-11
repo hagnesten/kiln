@@ -415,7 +415,7 @@ The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries,
 
 ## Tests
 
-`--self-test <report>` runs 138 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 138 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
+`--self-test <report>` runs 139 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 139 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
 
 | Command | Checks |
 | --- | --- |
