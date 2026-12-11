@@ -37,6 +37,13 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Bezier curves with tangent handles | Done | Add menu, `model_generate` op bezier; handles drag in the viewport |
 | Lattices | Done | Lattice modifier |
 | Geometry nodes with attribute fields | Done | Inspector button, `model_geometry_nodes` |
+| Multiresolution sculpting with levels | Done | `model_multires`; [models](models/README.md#multiresolution) |
+| Retopology: quad remeshing | Done | `model_quad_remesh`, shrinkwrap |
+| Retopology: snap-to-surface drawing | Missing | |
+| Bevel profiles along curves, text on a curve, per-letter fonts | Missing | |
+| Mesh cleanup: merge by distance, fill holes, degenerate dissolve, symmetrize | Missing | |
+| Collections | Done | Outliner, `model_scene_node` op collection |
+| View layers, library overrides | Missing | |
 
 ## Materials
 
@@ -78,6 +85,11 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Graph editor and dope sheet (interpolation, handles, markers) | Done | Timeline under the viewport |
 | Pose library, heat weights, weight transfer | Done | `model_pose_library`, `model_weights` |
 | Object, camera and light animation, follow path | Done | Animation menu, `model_scene_animate` |
+| One-click auto-rig for humans and animals, with controls | Missing | |
+| Grease pencil modifiers and effects | Missing | |
+| Onion skin for skeletons | Done | Clock button in the viewport, `model_onion` |
+| Motion paths, onion skin for scene objects and pencil frames | Missing | |
+| Timeline that plays sound | Missing | Sound plays only in sequencer renders |
 
 ## Simulation
 
@@ -85,6 +97,14 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 |---|---|---|
 | Rigid bodies, cloth, soft bodies, particles, hair, fluid, smoke, fire | Done | Simulate menu, object inspector, `model_simulate` |
 | Force fields | Done | Simulate menu, empties' inspector |
+| Ocean, dynamic paint, cloth sewing and pinning, fracture | Missing | |
+| Hair editing with combing and cutting brushes | Missing | |
+
+## VFX
+
+| Item | State | Where |
+|---|---|---|
+| Camera tracking and solving from video, with masks | Missing | |
 
 ## Rendering
 
@@ -96,7 +116,12 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Point, spot, sun, area and disk lights | Done | `model_scene_light` |
 | Passes and AOVs | Done | Render panel passes |
 | Adaptive sampling, render region, queue with cancel | Done | Render panel, `model_render_queue` |
-| GPU tracing | Missing | The tracer runs on every CPU core |
+| GPU tracing (Direct3D 11 compute, Vulkan) | Missing | The tracer runs on every CPU core |
+| Real-time render mode (reflections, ambient occlusion, bloom, soft shadows, light probes) | Missing | The Lit view has PBR, HDRI and one soft shadow |
+| Denoiser written from scratch | Done | Edge-aware à-trous on lighting over albedo; render panel denoise |
+| Light linking, caustics, holdout and shadow catcher | Missing | |
+| Render layers and view layers | Missing | |
+| Line-art rendering | Missing | |
 | PNG, EXR, JPG | Done | Render panel output |
 | MP4 with audio | Done | Sequencer sound strips, `model_sequencer` |
 
@@ -118,7 +143,12 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Item | State | Where |
 |---|---|---|
 | STL, PLY, Collada, text USD | Done | File menu, `model_export_file`, `model_import_file` |
-| Binary USD, Alembic | Missing | |
+| Binary USD (.usdc) | Missing | |
+| Alembic (meshes, transforms, animation, cameras) | Missing | |
+| glTF/GLB with skeletons, animation and materials | Partial: export is full; import brings positions and a new model, not clips or materials | `model_export_file`, `model_import_new` |
+| FBX with skeletons, animation and materials | Partial: export only | `model_export_file` |
+| OBJ and MTL with materials | Partial: no .mtl written or read | `model_export_file` |
+| UDIM tiled textures | Missing | |
 | Append and link from .kiln | Done | File menu, `model_library` |
 | Asset browser | Done | Shift+F1, `model_assets` |
 
@@ -129,3 +159,13 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Embedded scripting console | Done | Shift+F4, `model_script` |
 | Add-on system | Done | Help menu, `model_addons`; [add-ons](addons/README.md) |
 | Full undo history | Done | Ctrl+Z, History panel, `model_scene_history` |
+| Script command for every tool | Done | `tool <name> key=value` in the console and capture scripts |
+
+## Beyond Blender
+
+| Item | State | Where |
+|---|---|---|
+| Live viewport path tracing that refines while you edit | Missing | |
+| One-step export into CS2/Source 2 | Partial: saves .vmdl_c and packs a VPK; no single "send to game" step | File menu, `model_save`, `model_pack` |
+| A "what can I do here?" panel for whatever is picked | Missing | |
+| Unlimited undo saved with the project | Missing | History holds 64 scene steps and lives in memory |
