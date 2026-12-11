@@ -146,7 +146,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Binary USD (.usdc) | Missing | |
 | Alembic (meshes, transforms, animation, cameras) | Missing | |
 | glTF/GLB with skeletons, animation and materials | Done: export writes colors, emission and the playing clip; a new-model import keeps materials as parts, the skin's bind positions and the first animation as a clip | File menu, `model_export_file`, `model_new` file |
-| FBX with skeletons, animation and materials | Partial: export only | `model_export_file` |
+| FBX with skeletons, animation and materials | Done: export writes bones, skin clusters, materials and the playing clip as curves; a new-model import reads them all back | File menu, `model_export_file`, `model_new` file |
 | OBJ and MTL with materials | Done: one part per material, color, roughness, metal, emission and glass both ways, color textures written as .png, vertex colors | File menu, `model_export_file`, `model_new` file |
 | UDIM tiled textures | Missing | |
 | Append and link from .kiln | Done | File menu, `model_library` |
