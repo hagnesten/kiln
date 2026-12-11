@@ -1,0 +1,27 @@
+size 1920 1080
+theme dark
+modelnewempty torus 24
+frames 8
+tool model_scene_object op=add name=crate path=docs/models/captures/captures-in/simcube.obj position="30 -6 5" scale=2.5 color="0.78 0.42 0.25" roughness=0.5
+tool model_generate op=add name=blob kind=metaball points="-30 4 8 8 -22 4 6 5"
+tool model_scene_object op=move name=blob position="0 0 0" color="0.30 0.55 0.80"
+tool model_material match=graygrid color="0.9 0.9 0.92" roughness=0.15 metallic=1
+move 900 500
+wheel -8
+frames 4
+livetrace scale 0.7
+realtime on
+frames 30
+move 1760 300
+wheel -22
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 30
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

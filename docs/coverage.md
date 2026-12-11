@@ -121,7 +121,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Passes and AOVs | Done | Render panel passes |
 | Adaptive sampling, render region, queue with cancel | Done | Render panel, `model_render_queue` |
 | GPU tracing (Direct3D 11 compute, Vulkan) | Missing | The tracer runs on every CPU core |
-| Real-time render mode (reflections, ambient occlusion, bloom, soft shadows, light probes) | Missing | The Lit view has PBR, HDRI and one soft shadow |
+| Real-time render mode (reflections, ambient occlusion, bloom, soft shadows, light probes) | Done | The Realtime view chip, View > Real-time, `realtime`, `model_realtime`: a deferred engine on the tracer's scene with all five effects, for the viewport and for renders (`realtime` option of `model_render`). It runs on the CPU across all cores, on Windows and Linux alike |
 | Denoiser written from scratch | Done | Edge-aware à-trous on lighting over albedo; render panel denoise |
 | Light linking, caustics, holdout and shadow catcher | Done: lights reach only or all but listed objects, light focuses through glass and off mirrors, holdouts cut alpha, shadow catchers and a transparent background keep only shadows in PNGs | Light and object inspectors, render panel chips, Render menu, `model_light_link`, `model_holdout`, `model_light_paths`, `lightlink`, `holdout`, `lightpaths` |
 | Render layers and view layers | Done: every view layer renders to its own file in one step | Render menu, inspector View layers, `model_render_layers`, `renderlayers` |

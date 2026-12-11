@@ -375,6 +375,24 @@ The rig comes with controls in a rig_controls collection: ctl_body moves the who
 
 ![A blocky dog auto-rigged with a spine, tail, neck and four IK legs](../media/model-auto-rig-animal.png)
 
+## Real-time render
+
+The Realtime chip beside Traced, View > Show the real-time render in the viewport, `realtime on` and `model_realtime` light the viewport with Kiln's real-time engine (`render/realtime`). It shares the path tracer's scene, lights, materials and sky, so it is a fast stand-in for the final look: the picture below took about a quarter of a second a frame.
+
+| Effect | How it works | Switch |
+| --- | --- | --- |
+| Soft shadows | Every light is sampled across its size and checked for blockers, so shadows soften with distance | `realtime shadows`, `realtime samples <1-16>` |
+| Light probes | A grid of probes is baked through the scene; each stores the light arriving from every direction and surfaces blend the nearest eight for bounced light | `realtime probes` |
+| Ambient occlusion | Points around each pixel are compared with what is on screen to darken creases and contact areas | `realtime occlusion` |
+| Reflections | Smooth surfaces follow the mirrored ray across the screen and show what it meets, with the sky where it leaves the picture | `realtime reflections` |
+| Bloom | Very bright areas are blurred at several sizes and added back as a glow | `realtime bloom` |
+
+A dozen frames are averaged for smooth edges, and the view starts over whenever the camera or the scene changes. The Real-time render section of the inspector has a chip for each effect and "use for renders", which makes renders use this engine instead of the path tracer (`realtime render 1`, or `realtime=true` on `model_render`). The engine runs on the CPU across all cores and gives the same picture on Windows and Linux.
+
+![The Realtime view: a chrome torus reflecting a crate, with soft shadows and bloom](../media/model-realtime.png)
+
+![The same scene rendered at 1920x1080 with the real-time engine](../media/model-realtime-render.png)
+
 ## Live path tracing in the viewport
 
 The Traced chip beside Lit, Clay and the other shading modes, View > Path trace the viewport live (Shift+Alt+Z), `livetrace on` and `model_live_trace` turn the viewport into a live render (`editor/tools/live_trace`). Kiln's path tracer renders the viewport camera with the render settings, materials, lights and scene, adding one sample every frame into a running average, so the image starts noisy and clears up in a second or two. A badge counts the samples. Moving the view, editing the model, changing a material or moving an object starts it over at once, so the final look follows every edit. The Live path tracing section under the render settings sets where it stops refining (128, 256 or 1024 samples) and how many of the viewport's pixels it traces (25%, 40% or 70%); very bright single samples are clamped so they do not leave sparkles. Picking another shading mode turns it off.
