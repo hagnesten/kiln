@@ -4,6 +4,7 @@
 #include "shell/finder/finder.h"
 #include "shell/keymap/keymap.h"
 #include "shell/console/console.h"
+#include "shell/chooser/chooser.h"
 #include "base/writer/writer.h"
 #include "render/gpu/gpu.h"
 #include "render/canvas/canvas.h"
@@ -190,6 +191,22 @@ namespace shell {
 		void open_asset_browser ( const wchar_t* folder );
 
 		void scan_asset_folder ( );
+
+		void open_chooser ( int32_t purpose );
+
+		void chooser_enter ( const wchar_t* folder );
+
+		void chooser_filter ( );
+
+		void close_chooser ( bool given );
+
+		void chooser_accept ( );
+
+		bool chooser_key ( uint32_t code );
+
+		void draw_chooser ( );
+
+		chooser_state chooser;
 
 		void draw_console ( math::rect area );
 

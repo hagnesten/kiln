@@ -9,6 +9,7 @@
 #include "editor/views/grid/grid.h"
 #include "editor/tools/mcp/mcp.h"
 #include "shell/finder/finder.h"
+#include "shell/chooser/chooser.h"
 #include "shell/keymap/keymap.h"
 #include "shell/menus/menus.h"
 #include "shell/shortcuts/shortcuts.h"
@@ -7366,6 +7367,32 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		}
 
 		verify ( findable, L"the command finder titles, scores and lists every command with its inputs" );
+
+		base::text short_title;
+		wchar_t chosen [ shell::chooser_path_room ] = { };
+		platform::folder_entry folder_b;
+		platform::folder_entry file_a;
+
+		folder_b.name = base::text ( L"beta" );
+		folder_b.folder = true;
+		file_a.name = base::text ( L"Alpha.obj" );
+		shell::finder_title ( "model_gpu_trace", short_title );
+
+		bool chooses = base::same_text ( short_title.get ( ), L"GPU trace" ) && shell::chooser_before ( folder_b, file_a ) && !shell::chooser_before ( file_a, folder_b ) && shell::chooser_matches ( L"shot.PNG", L"*.jpg;*.png" ) && !shell::chooser_matches ( L"shot.exr", L"*.jpg;*.png" ) && shell::chooser_matches ( L"anything", L"" );
+
+		shell::chooser_parent ( L"/home/kiln/renders/", chosen );
+		chooses = chooses && base::same_text ( chosen, L"/home/kiln" );
+		shell::chooser_parent ( L"/home", chosen );
+		chooses = chooses && base::same_text ( chosen, L"/" );
+		shell::chooser_parent ( L"C:\\renders", chosen );
+		chooses = chooses && base::same_text ( chosen, L"C:\\" );
+		shell::chooser_parent ( L"C:\\", chosen );
+		chooses = chooses && base::same_text ( chosen, L"C:\\" );
+		shell::chooser_join ( L"/home/kiln", L"/tmp/a.png", chosen );
+		chooses = chooses && base::same_text ( chosen, L"/tmp/a.png" ) && shell::chooser_rooted ( L"D:\\x" ) && !shell::chooser_rooted ( L"renders/x" );
+		shell::chooser_join ( L"renders", L"a.png", chosen );
+		chooses = chooses && chosen [ 7 ] == shell::chooser_slash && base::same_text ( chosen + 8, L"a.png" );
+		verify ( chooses, L"the file chooser sorts folders first, filters by type and walks up and into folders on both path styles" );
 
 		bool mapped = true;
 		base::writer culprit;

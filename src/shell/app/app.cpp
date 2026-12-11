@@ -138,6 +138,9 @@ void shell::app::frame ( double seconds ) {
 		if ( finder.open )
 			draw_finder ( );
 
+		if ( chooser.open )
+			draw_chooser ( );
+
 	}
 
 	draw_tip ( );
@@ -500,6 +503,18 @@ void shell::app::handle_keys ( ) {
 		if ( shortcut_capture_key ( code ) )
 			continue;
 
+		if ( chooser_key ( code ) )
+			continue;
+
+		if ( chooser.open ) {
+
+			if ( focused_field )
+				edit_keys ( *focused_field, code );
+
+			continue;
+
+		}
+
 		if ( shortcuts_open && !finder.open && menu_open < 0 && !focused_field && code == keys::ESCAPE ) {
 
 			shortcuts_open = false;
@@ -560,6 +575,26 @@ bool shell::app::text_command ( const wchar_t* word, const wchar_t* rest ) {
 	if ( base::same_text ( word, L"finder" ) ) {
 
 		open_finder ( rest );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"chooser" ) ) {
+
+		while ( rest && *rest == L' ' )
+			rest++;
+
+		if ( rest && base::same_text ( rest, L"close" ) )
+			close_chooser ( false );
+		else {
+
+			if ( rest && *rest )
+				set_field_text ( chooser.folder, rest );
+
+			open_chooser ( chooser_for_model );
+
+		}
 
 		return true;
 

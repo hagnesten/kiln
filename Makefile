@@ -497,6 +497,7 @@ SOURCES = \
 	src/shell/asset_browser/asset_browser.cpp \
 	src/shell/bridge/bridge.cpp \
 	src/shell/capture/capture.cpp \
+	src/shell/chooser/chooser.cpp \
 	src/shell/chrome/chrome.cpp \
 	src/shell/console/console.cpp \
 	src/shell/finder/finder.cpp \
@@ -1012,6 +1013,7 @@ HEADERS = \
 	src/shell/asset_browser/asset_browser.h \
 	src/shell/bridge/bridge.h \
 	src/shell/capture/capture.h \
+	src/shell/chooser/chooser.h \
 	src/shell/chrome/chrome.h \
 	src/shell/console/console.h \
 	src/shell/finder/finder.h \

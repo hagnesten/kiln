@@ -1,0 +1,30 @@
+theme dark
+modelimportnew docs/models/captures/captures-in/autorig/human.obj models/kiln/chooser_human.vmdl
+frames 8
+size 1920 1080
+frames 4
+workspace Layout
+frames 6
+chooser docs/models/captures/captures-in
+frames 6
+shot dark
+click 660 222
+frames 6
+shot dark_picked
+key escape
+frames 3
+theme light
+frames 4
+chooser docs/models/captures/captures-in
+frames 6
+shot light
+key escape
+frames 3
+theme dark
+size 1100 700
+frames 4
+chooser docs/models/captures/captures-in
+frames 6
+shot narrow
+key escape
+frames 3
