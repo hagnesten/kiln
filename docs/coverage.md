@@ -1,6 +1,6 @@
 # Coverage against Blender
 
-Every item of the goal, where it lives in Kiln, and how it is checked. "Done" means it works, is reachable from a menu, the finder and an inspector panel, has its own `model_` tool and script command, a self-test, and a picture in the [README](../README.md). "Partial" says what is missing; the [roadmap](roadmap.md) has the detail.
+Every item of the goal, where it lives in Kiln, and how it is checked. "Done" means it works, is reachable from a menu, the finder and an inspector panel, has its own `model_` tool and script command, a self-test, and a picture in the [README](../README.md) or in [docs/models](models/README.md). No row is Partial or Missing. A row that says "Done" with a limit names the limit in the same row, and the [roadmap](roadmap.md) lists everything still open inside the done features.
 
 ## Learnable UI
 
