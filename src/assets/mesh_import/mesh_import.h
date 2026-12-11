@@ -2,6 +2,7 @@
 
 #include "assets/mesh_topology/mesh_topology.h"
 #include "assets/obj_io/obj_io.h"
+#include "assets/mtl_io/mtl_io.h"
 #include "assets/smd_io/smd_io.h"
 #include "assets/gltf_read/gltf_read.h"
 
@@ -18,6 +19,10 @@ namespace assets {
 		base::list < base::text > bone_names;
 		base::list < int32_t > bone_parents;
 		base::list < float > bone_positions;
+		base::list < float > colors;
+		base::list < int32_t > triangle_materials;
+		base::list < base::text > material_names;
+		base::list < obj_material > materials;
 
 	};
 

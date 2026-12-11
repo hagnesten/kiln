@@ -105,6 +105,15 @@ bool assets::import_from_obj ( const obj_scene& scene, import_mesh& out ) {
 		out.uvs.push ( has_uv ? scene.uvs [ static_cast < size_t > ( key.uv ) * 2 ] : 0.0f );
 		out.uvs.push ( has_uv ? scene.uvs [ static_cast < size_t > ( key.uv ) * 2 + 1 ] : 0.0f );
 
+		if ( scene.colors.count ( ) == scene.positions.count ( ) ) {
+
+			for ( int32_t k = 0; k < 3; k++ )
+				out.colors.push ( scene.colors [ static_cast < size_t > ( key.position ) * 3 + static_cast < size_t > ( k ) ] );
+
+			out.colors.push ( 1.0f );
+
+		}
+
 	}
 
 	if ( !any_normal )
@@ -113,6 +122,9 @@ bool assets::import_from_obj ( const obj_scene& scene, import_mesh& out ) {
 	for ( int32_t c = 0; c + 2 < corners; c += 3 )
 		for ( int32_t k = 0; k < 3; k++ )
 			out.triangles.push ( static_cast < uint32_t > ( corner_vertex [ static_cast < size_t > ( c + k ) ] ) );
+
+	out.triangle_materials = scene.triangle_materials;
+	out.material_names = scene.material_names;
 
 	return !out.triangles.empty ( );
 

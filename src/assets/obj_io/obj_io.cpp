@@ -1,5 +1,6 @@
 #include "assets/obj_io/obj_io.h"
 #include "base/scan/scan.h"
+#include "base/strings/strings.h"
 #include "base/math/math.h"
 
 void assets::write_real ( base::writer& out, float value ) {
@@ -41,7 +42,7 @@ void assets::narrow_text ( const wchar_t* text, base::list < char >& out ) {
 
 }
 
-void assets::write_obj ( const model_mesh& mesh, const wchar_t* name, base::list < char >& out ) {
+void assets::write_obj ( const model_mesh& mesh, const wchar_t* name, base::list < char >& out, const wchar_t* library ) {
 
 	base::writer line;
 
@@ -68,12 +69,46 @@ void assets::write_obj ( const model_mesh& mesh, const wchar_t* name, base::list
 
 	};
 
+	bool colored = false;
+
+	for ( const model_vertex& vertex : mesh.vertices )
+		colored = colored || vertex.color [ 0 ] != 1.0f || vertex.color [ 1 ] != 1.0f || vertex.color [ 2 ] != 1.0f;
+
+	if ( library && *library ) {
+
+		line.add ( L"mtllib " ).add ( library ).add ( L"\n" );
+		emit ( );
+
+	}
+
 	line.add ( L"o " ).add ( name && *name ? name : L"model" ).add ( L"\n" );
 	emit ( );
 
 	for ( const model_vertex& vertex : mesh.vertices ) {
 
-		triple ( L"v", vertex.position );
+		if ( colored ) {
+
+			line.add ( L"v" );
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				line.add ( L" " );
+				write_real ( line, vertex.position [ k ] );
+
+			}
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				line.add ( L" " );
+				write_real ( line, vertex.color [ k ] );
+
+			}
+
+			line.add ( L"\n" );
+			emit ( );
+
+		} else
+			triple ( L"v", vertex.position );
 		triple ( L"vn", vertex.normal );
 		line.add ( L"vt " );
 		write_real ( line, vertex.uv [ 0 ] );
@@ -120,6 +155,7 @@ bool assets::read_obj ( const uint8_t* data, uint64_t size, obj_scene& out ) {
 	out = obj_scene ( );
 
 	base::scanner text;
+	int32_t current_material = -1;
 
 	text.at = reinterpret_cast < const char* > ( data );
 	text.end = text.at + size;
@@ -130,6 +166,8 @@ bool assets::read_obj ( const uint8_t* data, uint64_t size, obj_scene& out ) {
 
 		bool position = base::scan_word ( text, "v" );
 		bool normal = !position && base::scan_word ( text, "vn" );
+		bool use = !position && !normal && base::scan_word ( text, "usemtl" );
+		bool library = !position && !normal && !use && base::scan_word ( text, "mtllib" );
 
 		if ( position || normal ) {
 
@@ -141,6 +179,49 @@ bool assets::read_obj ( const uint8_t* data, uint64_t size, obj_scene& out ) {
 
 			for ( float component : value )
 				( normal ? out.normals : out.positions ).push ( component );
+
+			float tint [ 3 ] = { 1.0f, 1.0f, 1.0f };
+
+			if ( position && base::scan_float ( text, tint [ 0 ] ) && base::scan_float ( text, tint [ 1 ] ) && base::scan_float ( text, tint [ 2 ] ) ) {
+
+				while ( out.colors.count ( ) + 3 < out.positions.count ( ) )
+					out.colors.push ( 1.0f );
+
+				for ( float component : tint )
+					out.colors.push ( component );
+
+			}
+
+		}
+		else if ( use || library ) {
+
+			char name [ 512 ] = { };
+			base::writer made;
+
+			base::scan_token ( text, name, 512 );
+
+			for ( const char* at = name; *at; at++ )
+				made.add ( static_cast < wchar_t > ( static_cast < uint8_t > ( *at ) ) );
+
+			if ( use ) {
+
+				int32_t found = -1;
+
+				for ( int32_t m = 0; m < out.material_names.count ( ) && found < 0; m++ )
+					if ( base::same_text ( out.material_names [ static_cast < size_t > ( m ) ].get ( ), made.text ( ) ) )
+						found = m;
+
+				if ( found < 0 ) {
+
+					out.material_names.push ( base::text ( made.text ( ) ) );
+					found = out.material_names.count ( ) - 1;
+
+				}
+
+				current_material = found;
+
+			} else
+				out.library = base::text ( made.text ( ) );
 
 		}
 		else if ( base::scan_word ( text, "vt" ) ) {
@@ -191,6 +272,8 @@ bool assets::read_obj ( const uint8_t* data, uint64_t size, obj_scene& out ) {
 
 				const int32_t order [ 3 ] = { 0, k, k + 1 };
 
+				out.triangle_materials.push ( current_material );
+
 				for ( int32_t c : order ) {
 
 					out.triangles.push ( corners [ 0 ] [ c ] );
@@ -221,6 +304,10 @@ bool assets::read_obj ( const uint8_t* data, uint64_t size, obj_scene& out ) {
 	}
 
 	int32_t positions = out.positions.count ( ) / 3;
+
+	if ( !out.colors.empty ( ) )
+		while ( out.colors.count ( ) < out.positions.count ( ) )
+			out.colors.push ( 1.0f );
 
 	for ( int32_t index : out.triangles )
 		if ( index < 0 || index >= positions )

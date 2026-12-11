@@ -15,6 +15,10 @@ namespace assets {
 		base::list < int32_t > triangle_uvs;
 		base::list < base::text > groups;
 		int32_t bad_lines = 0;
+		base::list < float > colors;
+		base::text library;
+		base::list < base::text > material_names;
+		base::list < int32_t > triangle_materials;
 
 	};
 
@@ -22,7 +26,7 @@ namespace assets {
 
 	void narrow_text ( const wchar_t* text, base::list < char >& out );
 
-	void write_obj ( const model_mesh& mesh, const wchar_t* name, base::list < char >& out );
+	void write_obj ( const model_mesh& mesh, const wchar_t* name, base::list < char >& out, const wchar_t* library = nullptr );
 
 	bool read_obj ( const uint8_t* data, uint64_t size, obj_scene& out );
 
