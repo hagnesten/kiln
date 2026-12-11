@@ -408,7 +408,9 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 			float a = width_to ( base::min ( value.caret, value.anchor ) );
 			float b = width_to ( base::max ( value.caret, value.anchor ) );
 
-			canvas.fill ( math::rect ( base_at.x + a - value.scroll, area.y + 4.0f, b - a, area.h - 8.0f ), 0.0f, ink ( plugin::tone::SELECT ) );
+			float select_h = base::min ( area.h - 8.0f, 19.0f );
+
+			canvas.fill ( math::rect ( base_at.x + a - value.scroll, math::round ( area.center ( ).y - select_h * 0.5f ), b - a, select_h ), 0.0f, ink ( plugin::tone::SELECT ) );
 
 		}
 
@@ -422,8 +424,10 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 		double since = clock - caret_time;
 		bool lit = since < 0.6 || since >= 30.0 || static_cast < int64_t > ( ( since - 0.6 ) / 0.53 ) % 2 == 1;
 
+		float caret_h = base::min ( area.h - 10.0f, 15.0f );
+
 		if ( lit )
-			canvas.fill ( math::rect ( base_at.x + caret_x - value.scroll - 0.5f, area.y + 5.0f, 1.0f, area.h - 10.0f ), 0.0f, ink ( plugin::tone::INK ) );
+			canvas.fill ( math::rect ( base_at.x + caret_x - value.scroll - 0.5f, math::round ( area.center ( ).y - caret_h * 0.5f ), 1.0f, caret_h ), 0.0f, ink ( plugin::tone::INK ) );
 
 		if ( since < 30.0 )
 			pending = base::max ( pending, 1 );
