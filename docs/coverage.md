@@ -89,7 +89,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Grease pencil modifiers and effects | Missing | |
 | Onion skin for skeletons | Done | Clock button in the viewport, `model_onion` |
 | Motion paths, onion skin for scene objects and pencil frames | Missing | |
-| Timeline that plays sound | Missing | Sound plays only in sequencer renders |
+| Timeline that plays sound | Done: waveform under the ruler, plays in step with the scene, scrubs, goes into .mp4 renders, saved with the project; Windows plays through waveOut, Linux through the ALSA PCM device | Animation menu, inspector Timeline sound, `model_timeline_sound`, `timelinesound` |
 
 ## Simulation
 

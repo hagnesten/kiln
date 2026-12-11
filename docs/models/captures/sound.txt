@@ -1,0 +1,22 @@
+size 1920 1080
+theme dark
+modelnewempty torus 48
+frames 8
+timelinesound load docs/models/captures/captures-in/beat.wav 12
+frames 10
+move 1760 400
+wheel -30
+frames 20
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+move 940 250
+wheel -30
+frames 20
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

@@ -323,6 +323,14 @@ The curves button on the timeline opens a curve pane for the picked bone of the 
 
 ![Curve editor for neck_1 with keys at frames 60 and 120](../media/model-curves.png)
 
+## Timeline sound
+
+`timelinesound load <file> [start]` (or `model_timeline_sound`, Animation > Put a sound on the timeline, or the Timeline sound section of the inspector) puts a .wav, .mp3 or game .vsnd_c on the scene timeline, decoded by Kiln's own readers and kept as 16-bit stereo (`editor/tools/scene_sound`). The timeline shows it as a waveform row under the ruler, from its start frame to its end; drag the waveform sideways to move it. While the scene plays, the sound plays from the matching point and is restarted whenever it drifts more than 80 ms from the scene clock, which keeps it in step across loops and frame-rate hiccups. Clicking the ruler while stopped plays 120 ms from that frame, so scrubbing is heard. Volume (0 to 4) and mute apply to playback and renders alike. An .mp4 render of the scene mixes the sound in at 48 kHz, resampled so each video frame lines up with its scene frame. Projects keep the sound's path, start, volume and mute.
+
+Playback goes through waveOut on Windows. On Linux, Kiln talks to the kernel's ALSA PCM device (`/dev/snd/pcmC*D*p`) directly: it sets the hardware parameters with its own `snd_pcm_hw_params` block, falls back to 48 kHz with its own resampling when the device does not take the file's rate, and feeds the device from a thread.
+
+![A beat on the timeline from frame 12, with its waveform and the Timeline sound section](../media/model-timeline-sound.png)
+
 ## Onion skin
 
 While a clip plays or is paused, the clock button in the viewport corner turns on onion skin: ghost skeletons of the poses before (gray) and after (accent) the current frame. `modelonion <step> [<count>]` (or `model_onion`) sets how many frames apart they are and how many there are each way, up to 4. Looping clips wrap around, and one-shot clips stop at their ends. Step 0 turns it off.
