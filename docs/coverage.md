@@ -147,7 +147,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Alembic (meshes, transforms, animation, cameras) | Missing | |
 | glTF/GLB with skeletons, animation and materials | Partial: export is full; import brings positions and a new model, not clips or materials | `model_export_file`, `model_import_new` |
 | FBX with skeletons, animation and materials | Partial: export only | `model_export_file` |
-| OBJ and MTL with materials | Partial: no .mtl written or read | `model_export_file` |
+| OBJ and MTL with materials | Done: one part per material, color, roughness, metal, emission and glass both ways, color textures written as .png, vertex colors | File menu, `model_export_file`, `model_new` file |
 | UDIM tiled textures | Missing | |
 | Append and link from .kiln | Done | File menu, `model_library` |
 | Asset browser | Done | Shift+F1, `model_assets` |
