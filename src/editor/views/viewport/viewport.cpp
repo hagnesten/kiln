@@ -193,6 +193,9 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	if ( !gizmo_busy && hair_groom_input ( view, id ) )
 		gizmo_busy = true;
 
+	if ( !gizmo_busy && retopo_input ( view, id ) )
+		gizmo_busy = true;
+
 	if ( !gizmo_busy && key_alt && active_id ( ) == id && press_event && !key_control && view.contains ( mouse ) ) {
 
 		float placed [ 3 ];
@@ -364,6 +367,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	draw_tex_ring ( view );
 	draw_vertex_paint_ring ( view );
 	draw_groom_ring ( view );
+	draw_retopo ( view );
 	draw_cursor_mark ( view );
 	draw_object_edit_bar ( view );
 	draw_transform_gizmo ( view );

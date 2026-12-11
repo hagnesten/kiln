@@ -134,6 +134,7 @@
     <ClCompile Include="src\assets\resource\resource.cpp" />
     <ClCompile Include="src\assets\resource_writer\resource_writer.cpp" />
     <ClCompile Include="src\assets\retarget\retarget.cpp" />
+    <ClCompile Include="src\assets\retopology\retopology.cpp" />
     <ClCompile Include="src\assets\sculpt\sculpt.cpp" />
     <ClCompile Include="src\assets\sculpt_session\sculpt_session.cpp" />
     <ClCompile Include="src\assets\select_modes\select_modes.cpp" />
@@ -334,6 +335,7 @@
     <ClCompile Include="src\editor\tools\render_queue\render_queue.cpp" />
     <ClCompile Include="src\editor\tools\retarget\retarget.cpp" />
     <ClCompile Include="src\editor\tools\retopo\retopo.cpp" />
+    <ClCompile Include="src\editor\tools\retopology\retopology.cpp" />
     <ClCompile Include="src\editor\tools\save\save.cpp" />
     <ClCompile Include="src\editor\tools\saved_history\saved_history.cpp" />
     <ClCompile Include="src\editor\tools\scene\scene.cpp" />
@@ -397,6 +399,7 @@
     <ClCompile Include="src\editor\views\pose_panel\pose_panel.cpp" />
     <ClCompile Include="src\editor\views\render_panel\render_panel.cpp" />
     <ClCompile Include="src\editor\views\render_strip\render_strip.cpp" />
+    <ClCompile Include="src\editor\views\retopo_panel\retopo_panel.cpp" />
     <ClCompile Include="src\editor\views\scene_inspector\scene_inspector.cpp" />
     <ClCompile Include="src\editor\views\scene_overlay\scene_overlay.cpp" />
     <ClCompile Include="src\editor\views\scene_timeline\scene_timeline.cpp" />
@@ -592,6 +595,7 @@
     <ClInclude Include="src\assets\resource\resource.h" />
     <ClInclude Include="src\assets\resource_writer\resource_writer.h" />
     <ClInclude Include="src\assets\retarget\retarget.h" />
+    <ClInclude Include="src\assets\retopology\retopology.h" />
     <ClInclude Include="src\assets\sculpt\sculpt.h" />
     <ClInclude Include="src\assets\sculpt_session\sculpt_session.h" />
     <ClInclude Include="src\assets\select_modes\select_modes.h" />
@@ -804,6 +808,7 @@
     <ClInclude Include="src\editor\tools\render_queue\render_queue.h" />
     <ClInclude Include="src\editor\tools\retarget\retarget.h" />
     <ClInclude Include="src\editor\tools\retopo\retopo.h" />
+    <ClInclude Include="src\editor\tools\retopology\retopology.h" />
     <ClInclude Include="src\editor\tools\save\save.h" />
     <ClInclude Include="src\editor\tools\saved_history\saved_history.h" />
     <ClInclude Include="src\editor\tools\scene\scene.h" />
@@ -867,6 +872,7 @@
     <ClInclude Include="src\editor\views\pose_panel\pose_panel.h" />
     <ClInclude Include="src\editor\views\render_panel\render_panel.h" />
     <ClInclude Include="src\editor\views\render_strip\render_strip.h" />
+    <ClInclude Include="src\editor\views\retopo_panel\retopo_panel.h" />
     <ClInclude Include="src\editor\views\scene_inspector\scene_inspector.h" />
     <ClInclude Include="src\editor\views\scene_overlay\scene_overlay.h" />
     <ClInclude Include="src\editor\views\scene_timeline\scene_timeline.h" />

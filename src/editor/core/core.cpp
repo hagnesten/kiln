@@ -36,6 +36,7 @@
 #include "editor/tools/dynamic_paint/dynamic_paint.h"
 #include "editor/tools/hair_groom/hair_groom.h"
 #include "editor/tools/curve_text/curve_text.h"
+#include "editor/tools/retopology/retopology.h"
 #include "assets/simulate/deform/deform.h"
 #include "assets/simulate/sim_table/sim_table.h"
 #include "editor/shared/disk/disk.h"
@@ -1481,6 +1482,43 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		line.next ( value, 520 );
 		line.next ( letters, 260 );
 		model_curve_text ( op, name, value, letters, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"retopo" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t part [ 128 ] = { };
+		base::writer note;
+		base::writer points;
+		double value = 0.0;
+
+		line.next ( op, 32 );
+
+		if ( base::same_text ( op, L"face" ) || base::same_text ( op, L"point" ) || base::same_text ( op, L"triangle" ) ) {
+
+			for ( int32_t k = 0; k < 12 && line.next ( part, 128 ); k++ )
+				points.add ( k ? L" " : L"" ).add ( part );
+
+			model_retopo ( op, nullptr, nullptr, points.text ( ), 0.0, note );
+			model_save_note = base::text ( note.text ( ) );
+
+			return true;
+
+		}
+
+		wchar_t target [ 128 ] = { };
+
+		if ( line.next ( target, 128 ) && base::parse_real ( target, value ) )
+			target [ 0 ] = 0;
+		else if ( line.next ( part, 128 ) )
+			base::parse_real ( part, value );
+
+		model_retopo ( op, target, nullptr, nullptr, value, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -7576,6 +7614,36 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_object_caches.clear ( );
 		model_scene_revision++;
 		verify ( styles, base::writer ( ).add ( L"curves sweep built-in and drawn profiles with capped ends, text follows a curve and keeps per-letter font choices: " ).add ( style_note.text ( ) ).text ( ) );
+
+		base::writer retopo_note;
+		int32_t retopo_before = model_objects.count ( );
+
+		model_cursor_point [ 0 ] = model_cursor_point [ 1 ] = model_cursor_point [ 2 ] = 0.0f;
+
+		bool retopos = model_generate ( L"add", L"blob", L"metaball", nullptr, nullptr, L"0 0 0 6", retopo_note ) && model_retopo ( L"draw", L"blob", nullptr, nullptr, 0.0, retopo_note ) && model_retopo_on;
+
+		retopos = retopos && model_retopo ( L"face", nullptr, nullptr, L"8 -3 -3 8 3 -3 8 3 3 8 -3 3", 0.0, retopo_note ) && model_retopo ( L"face", nullptr, nullptr, L"8 3 -3 3 8 -3 3 8 3 8 3 3", 0.0, retopo_note );
+
+		int32_t drawn_index = scene_find ( L"blob_retopo" ).index;
+
+		retopos = retopos && drawn_index >= 0 && model_objects [ static_cast < size_t > ( drawn_index ) ].positions.count ( ) == 18 && model_objects [ static_cast < size_t > ( drawn_index ) ].triangles.count ( ) == 12 && assets::retopo_border_edges ( model_objects [ static_cast < size_t > ( drawn_index ) ].triangles ) == 6;
+		retopos = retopos && assets::retopo_worst_gap ( model_objects [ static_cast < size_t > ( drawn_index ) ].positions, model_retopo_surface ) <= retopo_offset ( ) * 1.5f + 1e-3f;
+		retopos = retopos && !model_retopo ( L"face", nullptr, nullptr, L"8 0 0 8 1 0", 0.0, retopo_note );
+		retopos = retopos && model_retopo ( L"point", nullptr, nullptr, L"-8 -3 -3", 0.0, retopo_note ) && model_retopo ( L"point", nullptr, nullptr, L"-8 -3 3", 0.0, retopo_note ) && model_retopo ( L"point", nullptr, nullptr, L"-8 3 3", 0.0, retopo_note ) && model_retopo ( L"point", nullptr, nullptr, L"-8 3 -3", 0.0, retopo_note );
+		retopos = retopos && model_retopo_points.count ( ) == 6 && model_objects [ static_cast < size_t > ( drawn_index ) ].triangles.count ( ) == 18;
+		retopos = retopos && model_retopo ( L"relax", nullptr, nullptr, nullptr, 5.0, retopo_note ) && model_retopo ( L"snap", nullptr, nullptr, nullptr, 0.0, retopo_note ) && model_retopo ( L"state", nullptr, nullptr, nullptr, 0.0, retopo_note ) && base::contains_folded ( retopo_note.text ( ), L"3 quads" );
+		retopos = retopos && model_retopo ( L"off", nullptr, nullptr, nullptr, 0.0, retopo_note ) && !model_retopo_on;
+
+		while ( model_objects.count ( ) > retopo_before )
+			model_objects.pop ( );
+
+		model_retopo_target = base::text ( );
+		model_retopo_object = base::text ( );
+		model_retopo_points.clear ( );
+		model_retopo_surface_for = -1;
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		verify ( retopos, base::writer ( ).add ( L"retopology faces land on the reference surface, share corners with the faces beside them, carry a quad strip on from click points, relax and snap: " ).add ( retopo_note.text ( ) ).text ( ) );
 
 		base::writer paint_note;
 		bool paints = model_new_empty ( L"plane", 40.0f, L"models/kiln/dynamic_paint_probe.vmdl", nullptr, paint_note ) && model_generate ( L"add", L"painter", L"metaball", nullptr, nullptr, L"0 0 0 3", paint_note );

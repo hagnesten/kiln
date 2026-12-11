@@ -1516,6 +1516,54 @@ namespace models {
 
 		float draw_hair_panel ( math::rect area, float y, int32_t object );
 
+		bool model_retopo_on = false;
+
+		bool model_retopo_held = false;
+
+		base::text model_retopo_target;
+
+		base::text model_retopo_object;
+
+		base::list < float > model_retopo_points;
+
+		float model_retopo_merge = 0.0f;
+
+		float model_retopo_offset = -1.0f;
+
+		float model_retopo_size = 1.0f;
+
+		render::trace_scene model_retopo_surface;
+
+		int32_t model_retopo_surface_for = -1;
+
+		int32_t model_retopo_surface_size = 0;
+
+		float model_retopo_surface_matrix [ 12 ] = { };
+
+		bool retopo_objects ( int32_t& target, int32_t& object, bool create, base::writer& note );
+
+		bool retopo_prepare ( int32_t target );
+
+		float retopo_merge ( );
+
+		float retopo_offset ( );
+
+		void retopo_refresh ( int32_t object );
+
+		bool retopo_commit ( const float* points, int32_t count, base::writer& note );
+
+		bool retopo_place ( const float* point, bool close, base::writer& note );
+
+		bool model_retopo ( const wchar_t* op, const wchar_t* target, const wchar_t* object, const wchar_t* points, double value, base::writer& note );
+
+		bool retopo_pick ( math::vec2 at, math::rect view, float* source );
+
+		bool retopo_input ( math::rect view, uint64_t viewport_id );
+
+		void draw_retopo ( math::rect view );
+
+		float draw_retopo_panel ( math::rect area, float y, int32_t object );
+
 		bool model_dynamic_paint (const wchar_t* brushes, const wchar_t* color, double radius, double strength, int32_t first, int32_t last, base::writer& note );
 
 		plugin::field model_dynamic_paint_field;

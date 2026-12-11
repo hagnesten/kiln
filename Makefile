@@ -125,6 +125,7 @@ SOURCES = \
 	src/assets/resource/resource.cpp \
 	src/assets/resource_writer/resource_writer.cpp \
 	src/assets/retarget/retarget.cpp \
+	src/assets/retopology/retopology.cpp \
 	src/assets/sculpt/sculpt.cpp \
 	src/assets/sculpt_session/sculpt_session.cpp \
 	src/assets/select_modes/select_modes.cpp \
@@ -325,6 +326,7 @@ SOURCES = \
 	src/editor/tools/render_queue/render_queue.cpp \
 	src/editor/tools/retarget/retarget.cpp \
 	src/editor/tools/retopo/retopo.cpp \
+	src/editor/tools/retopology/retopology.cpp \
 	src/editor/tools/save/save.cpp \
 	src/editor/tools/saved_history/saved_history.cpp \
 	src/editor/tools/scene/scene.cpp \
@@ -388,6 +390,7 @@ SOURCES = \
 	src/editor/views/pose_panel/pose_panel.cpp \
 	src/editor/views/render_panel/render_panel.cpp \
 	src/editor/views/render_strip/render_strip.cpp \
+	src/editor/views/retopo_panel/retopo_panel.cpp \
 	src/editor/views/scene_inspector/scene_inspector.cpp \
 	src/editor/views/scene_overlay/scene_overlay.cpp \
 	src/editor/views/scene_timeline/scene_timeline.cpp \
@@ -583,6 +586,7 @@ HEADERS = \
 	src/assets/resource/resource.h \
 	src/assets/resource_writer/resource_writer.h \
 	src/assets/retarget/retarget.h \
+	src/assets/retopology/retopology.h \
 	src/assets/sculpt/sculpt.h \
 	src/assets/sculpt_session/sculpt_session.h \
 	src/assets/select_modes/select_modes.h \
@@ -795,6 +799,7 @@ HEADERS = \
 	src/editor/tools/render_queue/render_queue.h \
 	src/editor/tools/retarget/retarget.h \
 	src/editor/tools/retopo/retopo.h \
+	src/editor/tools/retopology/retopology.h \
 	src/editor/tools/save/save.h \
 	src/editor/tools/saved_history/saved_history.h \
 	src/editor/tools/scene/scene.h \
@@ -858,6 +863,7 @@ HEADERS = \
 	src/editor/views/pose_panel/pose_panel.h \
 	src/editor/views/render_panel/render_panel.h \
 	src/editor/views/render_strip/render_strip.h \
+	src/editor/views/retopo_panel/retopo_panel.h \
 	src/editor/views/scene_inspector/scene_inspector.h \
 	src/editor/views/scene_overlay/scene_overlay.h \
 	src/editor/views/scene_timeline/scene_timeline.h \
