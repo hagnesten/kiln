@@ -361,6 +361,18 @@ void shell::chord_text ( const key_chord& chord, base::writer& out ) {
 
 	}
 
+	const uint32_t marks [ 11 ] = { 0xDB, 0xDD, 0xDC, 0xBA, 0xDE, 0xBC, 0xBE, 0xBF, 0xC0, 0xBB, 0xBD };
+	const wchar_t* const shown [ 11 ] = { L"[", L"]", L"\\", L";", L"'", L",", L".", L"/", L"`", L"=", L"-" };
+
+	for ( int32_t i = 0; i < 11; i++ )
+		if ( chord.code == marks [ i ] ) {
+
+			out.add ( shown [ i ] );
+
+			return;
+
+		}
+
 	wchar_t single [ 2 ] = { static_cast < wchar_t > ( chord.code ), 0 };
 
 	out.add ( single );
