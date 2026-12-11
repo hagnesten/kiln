@@ -63,8 +63,13 @@ namespace assets {
 		float thickness = 0.4f;
 		float glow = 0.0f;
 		float push = 0.0f;
+		bool filled = false;
 
 	};
+
+	bool pencil_fill ( const base::list < float >& points, base::list < uint32_t >& triangles );
+
+	int32_t pencil_rub ( const base::list < float >& points, const float* center, float radius, base::list < base::list < float > >& pieces );
 
 	int32_t pencil_mod_find ( const wchar_t* name );
 

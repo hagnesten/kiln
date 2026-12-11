@@ -439,3 +439,138 @@ bool assets::apply_pencil_mod ( const pencil_mod& mod, float frame, base::list <
 	return true;
 
 }
+
+bool assets::pencil_fill ( const base::list < float >& points, base::list < uint32_t >& triangles ) {
+
+	int32_t count = points.count ( ) / 3;
+
+	triangles.clear ( );
+
+	if ( count < 3 )
+		return false;
+
+	float normal [ 3 ] = { };
+
+	for ( int32_t i = 0; i < count; i++ ) {
+
+		const float* a = points.data ( ) + i * 3;
+		const float* b = points.data ( ) + ( ( i + 1 ) % count ) * 3;
+
+		normal [ 0 ] += ( a [ 1 ] - b [ 1 ] ) * ( a [ 2 ] + b [ 2 ] );
+		normal [ 1 ] += ( a [ 2 ] - b [ 2 ] ) * ( a [ 0 ] + b [ 0 ] );
+		normal [ 2 ] += ( a [ 0 ] - b [ 0 ] ) * ( a [ 1 ] + b [ 1 ] );
+
+	}
+
+	int32_t drop = math::abs ( normal [ 0 ] ) > math::abs ( normal [ 1 ] ) ? ( math::abs ( normal [ 0 ] ) > math::abs ( normal [ 2 ] ) ? 0 : 2 ) : ( math::abs ( normal [ 1 ] ) > math::abs ( normal [ 2 ] ) ? 1 : 2 );
+	int32_t u = ( drop + 1 ) % 3;
+	int32_t v = ( drop + 2 ) % 3;
+	float turn = normal [ drop ] >= 0.0f ? 1.0f : -1.0f;
+	base::list < int32_t > left;
+
+	if ( math::abs ( normal [ drop ] ) < 1e-12f )
+		return false;
+
+	for ( int32_t i = 0; i < count; i++ )
+		left.push ( i );
+
+	auto cross = [ & ] ( int32_t a, int32_t b, int32_t c ) {
+
+		const float* p = points.data ( ) + a * 3;
+		const float* q = points.data ( ) + b * 3;
+		const float* r = points.data ( ) + c * 3;
+
+		return ( ( q [ u ] - p [ u ] ) * ( r [ v ] - p [ v ] ) - ( q [ v ] - p [ v ] ) * ( r [ u ] - p [ u ] ) ) * turn;
+
+	};
+
+	int32_t guard = count * count + 8;
+
+	while ( left.count ( ) > 3 && guard-- > 0 ) {
+
+		bool clipped = false;
+
+		for ( int32_t i = 0; i < left.count ( ) && !clipped; i++ ) {
+
+			int32_t a = left [ static_cast < size_t > ( ( i + left.count ( ) - 1 ) % left.count ( ) ) ];
+			int32_t b = left [ static_cast < size_t > ( i ) ];
+			int32_t c = left [ static_cast < size_t > ( ( i + 1 ) % left.count ( ) ) ];
+
+			if ( cross ( a, b, c ) <= 0.0f )
+				continue;
+
+			bool empty = true;
+
+			for ( int32_t k = 0; k < left.count ( ) && empty; k++ ) {
+
+				int32_t p = left [ static_cast < size_t > ( k ) ];
+
+				if ( p == a || p == b || p == c )
+					continue;
+
+				empty = !( cross ( a, b, p ) >= 0.0f && cross ( b, c, p ) >= 0.0f && cross ( c, a, p ) >= 0.0f );
+
+			}
+
+			if ( !empty )
+				continue;
+
+			triangles.push ( static_cast < uint32_t > ( a ) );
+			triangles.push ( static_cast < uint32_t > ( b ) );
+			triangles.push ( static_cast < uint32_t > ( c ) );
+			left.remove_at ( static_cast < size_t > ( i ) );
+			clipped = true;
+
+		}
+
+		if ( !clipped )
+			left.remove_at ( 0 );
+
+	}
+
+	if ( left.count ( ) == 3 )
+		for ( int32_t k = 0; k < 3; k++ )
+			triangles.push ( static_cast < uint32_t > ( left [ static_cast < size_t > ( k ) ] ) );
+
+	return triangles.count ( ) >= 3;
+
+}
+
+int32_t assets::pencil_rub ( const base::list < float >& points, const float* center, float radius, base::list < base::list < float > >& pieces ) {
+
+	int32_t count = points.count ( ) / 3;
+	int32_t removed = 0;
+	base::list < float > run;
+
+	pieces.clear ( );
+
+	for ( int32_t i = 0; i < count; i++ ) {
+
+		const float* p = points.data ( ) + i * 3;
+		float d [ 3 ] = { p [ 0 ] - center [ 0 ], p [ 1 ] - center [ 1 ], p [ 2 ] - center [ 2 ] };
+		bool gone = d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] < radius * radius;
+
+		if ( !gone ) {
+
+			for ( int32_t k = 0; k < 3; k++ )
+				run.push ( p [ k ] );
+
+			continue;
+
+		}
+
+		removed++;
+
+		if ( run.count ( ) >= 6 )
+			pieces.push ( run );
+
+		run.clear ( );
+
+	}
+
+	if ( run.count ( ) >= 6 )
+		pieces.push ( run );
+
+	return removed;
+
+}
