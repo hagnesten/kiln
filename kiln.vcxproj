@@ -166,6 +166,8 @@
     <ClCompile Include="src\assets\text_out\text_out.cpp" />
     <ClCompile Include="src\assets\texture\texture.cpp" />
     <ClCompile Include="src\assets\thumbnail\thumbnail.cpp" />
+    <ClCompile Include="src\assets\track_features\track_features.cpp" />
+    <ClCompile Include="src\assets\track_solve\track_solve.cpp" />
     <ClCompile Include="src\assets\udim\udim.cpp" />
     <ClCompile Include="src\assets\unity\unity.cpp" />
     <ClCompile Include="src\assets\usd_crate\usd_crate.cpp" />
@@ -376,6 +378,7 @@
     <ClCompile Include="src\editor\tools\subdivide\subdivide.cpp" />
     <ClCompile Include="src\editor\tools\templates\templates.cpp" />
     <ClCompile Include="src\editor\tools\thumbs\thumbs.cpp" />
+    <ClCompile Include="src\editor\tools\tracking_ops\tracking_ops.cpp" />
     <ClCompile Include="src\editor\tools\transform\transform.cpp" />
     <ClCompile Include="src\editor\tools\turntable\turntable.cpp" />
     <ClCompile Include="src\editor\tools\udim_ops\udim_ops.cpp" />
@@ -439,6 +442,7 @@
     <ClCompile Include="src\editor\views\sound_panel\sound_panel.cpp" />
     <ClCompile Include="src\editor\views\tex_paint_view\tex_paint_view.cpp" />
     <ClCompile Include="src\editor\views\timeline\timeline.cpp" />
+    <ClCompile Include="src\editor\views\tracking_panel\tracking_panel.cpp" />
     <ClCompile Include="src\editor\views\transform_gizmo\transform_gizmo.cpp" />
     <ClCompile Include="src\editor\views\udim_panel\udim_panel.cpp" />
     <ClCompile Include="src\editor\views\vertex_paint_view\vertex_paint_view.cpp" />
@@ -658,6 +662,8 @@
     <ClInclude Include="src\assets\text_out\text_out.h" />
     <ClInclude Include="src\assets\texture\texture.h" />
     <ClInclude Include="src\assets\thumbnail\thumbnail.h" />
+    <ClInclude Include="src\assets\track_features\track_features.h" />
+    <ClInclude Include="src\assets\track_solve\track_solve.h" />
     <ClInclude Include="src\assets\udim\udim.h" />
     <ClInclude Include="src\assets\unity\unity.h" />
     <ClInclude Include="src\assets\usd_crate\usd_crate.h" />
@@ -879,6 +885,7 @@
     <ClInclude Include="src\editor\tools\subdivide\subdivide.h" />
     <ClInclude Include="src\editor\tools\templates\templates.h" />
     <ClInclude Include="src\editor\tools\thumbs\thumbs.h" />
+    <ClInclude Include="src\editor\tools\tracking_ops\tracking_ops.h" />
     <ClInclude Include="src\editor\tools\transform\transform.h" />
     <ClInclude Include="src\editor\tools\turntable\turntable.h" />
     <ClInclude Include="src\editor\tools\udim_ops\udim_ops.h" />
@@ -942,6 +949,7 @@
     <ClInclude Include="src\editor\views\sound_panel\sound_panel.h" />
     <ClInclude Include="src\editor\views\tex_paint_view\tex_paint_view.h" />
     <ClInclude Include="src\editor\views\timeline\timeline.h" />
+    <ClInclude Include="src\editor\views\tracking_panel\tracking_panel.h" />
     <ClInclude Include="src\editor\views\transform_gizmo\transform_gizmo.h" />
     <ClInclude Include="src\editor\views\udim_panel\udim_panel.h" />
     <ClInclude Include="src\editor\views\vertex_paint_view\vertex_paint_view.h" />

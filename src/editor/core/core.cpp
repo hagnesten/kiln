@@ -78,6 +78,8 @@
 #include "assets/usd_io/usd_io.h"
 #include "assets/usdc_io/usdc_io.h"
 #include "assets/vtf_io/vtf_io.h"
+#include "editor/tools/tracking_ops/tracking_ops.h"
+#include "render/png/png.h"
 #include "editor/tools/importer/importer.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/paint/paint.h"
@@ -1512,6 +1514,43 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 			base::parse_real ( flag, controls );
 
 		model_auto_rig ( op, body [ 0 ] ? body : nullptr, controls, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"trackcamera" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t tail [ 520 ] = { };
+		wchar_t piece [ 520 ] = { };
+		double value = -1.0;
+		bool numeric = false;
+		base::writer text;
+		base::writer note;
+
+		line.next ( op, 32 );
+
+		bool wants_number = base::same_text ( op, L"detect" ) || base::same_text ( op, L"track" ) || base::same_text ( op, L"solve" ) || base::same_text ( op, L"frame" ) || base::same_text ( op, L"view" );
+
+		while ( line.next ( piece, 520 ) ) {
+
+			if ( wants_number && !numeric && base::parse_real ( piece, value ) ) {
+
+				numeric = true;
+
+				continue;
+
+			}
+
+			text.add ( text.size ( ) ? L" " : L"" ).add ( piece );
+
+		}
+
+		base::copy_text ( text.text ( ), tail, 520 );
+		model_track_camera ( op, tail [ 0 ] ? tail : nullptr, value, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -8866,6 +8905,184 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			studios = false;
 
 		verify ( studios, base::writer ( ).add ( L"Source 1 compile: a skinned quad keeps three bones, weights, materials and its inverse bind pose, a 70,000-vertex strip splits into meshes under 65,535 vertices as a static prop, damaged files are refused, and Send to Garry's Mod writes .mdl, .vvd, .vtx, .vmt and .vtf: " ).add ( studio_note.text ( ) ).text ( ) );
+
+		base::writer track_note;
+		base::list < assets::track_path > track_paths;
+		base::list < double > track_truth;
+		assets::track_solution track_found;
+		const wchar_t* track_problem = nullptr;
+		uint64_t track_seed = 0x9E3779B97F4A7C15ull;
+
+		auto track_random = [ & ] ( ) {
+
+			track_seed = track_seed * 6364136223846793005ull + 1442695040888963407ull;
+
+			return static_cast < double > ( ( track_seed >> 33 ) & 0xFFFFFF ) / 16777216.0;
+
+		};
+
+		for ( int32_t p = 0; p < 80; p++ ) {
+
+			track_truth.push ( track_random ( ) * 8.0 - 4.0 );
+			track_truth.push ( track_random ( ) * 6.0 - 3.0 );
+			track_truth.push ( 8.0 + track_random ( ) * 8.0 );
+
+		}
+
+		for ( int32_t p = 0; p < 80; p++ ) {
+
+			assets::track_path path;
+
+			path.marks.resize ( 24 );
+
+			for ( int32_t f = 0; f < 24; f++ ) {
+
+				double turn_vector [ 3 ] = { 0.0, -0.01 * f, 0.002 * f };
+				double turn [ 9 ];
+				double center [ 3 ] = { 3.0 * f / 23.0, 0.5 * f / 23.0, 0.2 * f / 23.0 };
+				double seen [ 3 ];
+
+				assets::track_rotate ( turn_vector, turn );
+
+				for ( int32_t r = 0; r < 3; r++ )
+					seen [ r ] = turn [ r * 3 ] * ( track_truth [ static_cast < size_t > ( p * 3 ) ] - center [ 0 ] ) + turn [ r * 3 + 1 ] * ( track_truth [ static_cast < size_t > ( p * 3 + 1 ) ] - center [ 1 ] ) + turn [ r * 3 + 2 ] * ( track_truth [ static_cast < size_t > ( p * 3 + 2 ) ] - center [ 2 ] );
+
+				assets::track_mark& mark = path.marks [ static_cast < size_t > ( f ) ];
+
+				mark.x = static_cast < float > ( 640.0 + 1000.0 * seen [ 0 ] / seen [ 2 ] );
+				mark.y = static_cast < float > ( 360.0 + 1000.0 * seen [ 1 ] / seen [ 2 ] );
+				mark.seen = seen [ 2 ] > 0.1 && mark.x > 4.0f && mark.y > 4.0f && mark.x < 1276.0f && mark.y < 716.0f;
+
+			}
+
+			track_paths.push ( static_cast < assets::track_path&& > ( path ) );
+
+		}
+
+		bool tracks = assets::track_solve ( track_paths, 24, 1280, 720, 1000.0, track_found, track_problem ) && track_found.solved == 24 && track_found.error < 0.05;
+
+		if ( tracks ) {
+
+			double first [ 3 ];
+			double middle [ 3 ];
+			double last [ 3 ];
+
+			assets::track_center ( track_found.cameras [ 0 ], first );
+			assets::track_center ( track_found.cameras [ 12 ], middle );
+			assets::track_center ( track_found.cameras [ 23 ], last );
+
+			double far_way = math::sqrt ( ( last [ 0 ] - first [ 0 ] ) * ( last [ 0 ] - first [ 0 ] ) + ( last [ 1 ] - first [ 1 ] ) * ( last [ 1 ] - first [ 1 ] ) + ( last [ 2 ] - first [ 2 ] ) * ( last [ 2 ] - first [ 2 ] ) );
+			double half_way = math::sqrt ( ( middle [ 0 ] - first [ 0 ] ) * ( middle [ 0 ] - first [ 0 ] ) + ( middle [ 1 ] - first [ 1 ] ) * ( middle [ 1 ] - first [ 1 ] ) + ( middle [ 2 ] - first [ 2 ] ) * ( middle [ 2 ] - first [ 2 ] ) );
+
+			tracks = far_way > 1e-6 && math::abs ( static_cast < float > ( half_way / far_way - 12.0 / 23.0 ) ) < 0.01f;
+			track_note.add ( L"synthetic solve " ).fixed ( static_cast < float > ( track_found.error ), 4 ).add ( L" px, half-way ratio " ).fixed ( static_cast < float > ( half_way / base::max ( far_way, 1e-9 ) ), 4 ).add ( L". " );
+
+		} else
+			track_note.add ( track_problem ? track_problem : L"synthetic solve failed" ).add ( L" " ).number ( track_found.solved ).add ( L" solved, " ).fixed ( static_cast < float > ( track_found.error ), 3 ).add ( L" px. " );
+
+		const double track_few [ 3 ] = { 0.0, 0.0, 0.0 };
+		double track_spin [ 9 ];
+		double track_system [ 4 ] = { 2.0, 1.0, 1.0, 3.0 };
+		double track_answer [ 2 ] = { 5.0, 10.0 };
+
+		assets::track_rotate ( track_few, track_spin );
+		tracks = tracks && track_spin [ 0 ] == 1.0 && track_spin [ 4 ] == 1.0 && track_spin [ 1 ] == 0.0 && assets::track_linear ( track_system, track_answer, 2 ) && math::abs ( static_cast < float > ( track_answer [ 0 ] - 1.0 ) ) < 1e-6f && math::abs ( static_cast < float > ( track_answer [ 1 ] - 3.0 ) ) < 1e-6f;
+
+		if ( tracks ) {
+
+			wchar_t track_temp [ 400 ] = { };
+			base::writer track_first;
+			base::writer track_masks;
+			base::list < uint8_t > plate;
+			int32_t cameras_before = model_cameras.count ( );
+			int32_t empties_before = model_empties.count ( );
+			int32_t channels_before = model_channels.count ( );
+			int32_t end_before = model_scene_end;
+
+			platform::environment ( L"TEMP", track_temp, 380 );
+
+			if ( !track_temp [ 0 ] )
+				platform::environment ( L"TMPDIR", track_temp, 380 );
+
+			for ( int32_t f = 0; f < 12; f++ ) {
+
+				base::writer file;
+				base::list < float > light;
+
+				light.fill ( 320 * 240, 0.06f );
+
+				for ( int32_t p = 0; p < 80; p++ ) {
+
+					double depth = track_truth [ static_cast < size_t > ( p * 3 + 2 ) ] - 2.0;
+					double px = 160.0 + 311.0 * ( track_truth [ static_cast < size_t > ( p * 3 ) ] * 0.6 - 1.2 * f / 11.0 + 0.6 ) / depth;
+					double py = 120.0 + 311.0 * ( track_truth [ static_cast < size_t > ( p * 3 + 1 ) ] * 0.6 ) / depth;
+					float strength = 0.35f + 0.6f * static_cast < float > ( ( p * 37 ) % 11 ) / 10.0f;
+
+					for ( int32_t dy = -7; dy <= 7; dy++ )
+						for ( int32_t dx = -7; dx <= 7; dx++ ) {
+
+							int32_t x = static_cast < int32_t > ( px ) + dx;
+							int32_t y = static_cast < int32_t > ( py ) + dy;
+
+							if ( x < 0 || y < 0 || x >= 320 || y >= 240 )
+								continue;
+
+							float ox = static_cast < float > ( x ) - static_cast < float > ( px );
+							float oy = static_cast < float > ( y ) - static_cast < float > ( py );
+
+							light [ static_cast < size_t > ( y * 320 + x ) ] += strength * math::exp ( -( ox * ox + oy * oy ) / 9.0f );
+
+						}
+
+				}
+
+				plate.resize ( 320 * 240 * 4 );
+
+				for ( int32_t i = 0; i < 320 * 240; i++ ) {
+
+					uint8_t level = static_cast < uint8_t > ( base::clamp ( light [ static_cast < size_t > ( i ) ], 0.0f, 1.0f ) * 255.0f );
+
+					plate [ static_cast < size_t > ( i * 4 ) ] = level;
+					plate [ static_cast < size_t > ( i * 4 + 1 ) ] = level;
+					plate [ static_cast < size_t > ( i * 4 + 2 ) ] = level;
+					plate [ static_cast < size_t > ( i * 4 + 3 ) ] = 255;
+
+				}
+
+				file.add ( track_temp [ 0 ] ? track_temp : L"/tmp" ).add ( L"/kiln_plate." ).number ( 1001 + f ).add ( L".png" );
+				tracks = tracks && render::write_png ( file.text ( ), plate.data ( ), 320, 240 );
+
+			}
+
+			track_first.add ( track_temp [ 0 ] ? track_temp : L"/tmp" ).add ( L"/kiln_plate.1001.png" );
+			tracks = tracks && !model_track_camera ( L"detect", nullptr, -1.0, track_note ) && !model_track_camera ( L"load", L"nothing_here.png", -1.0, track_note ) && model_track_camera ( L"load", track_first.text ( ), -1.0, track_note ) && model_track.frames == 12 && model_track.width == 320;
+			tracks = tracks && !model_track_camera ( L"mask", L"0.5 0.5 0.2 0.9", -1.0, track_note ) && model_track_camera ( L"mask", L"0.0 0.0 0.12 0.12", -1.0, track_note ) && model_track_camera ( L"detect", nullptr, 70.0, track_note ) && model_track.paths.count ( ) >= 30;
+
+			for ( const assets::track_path& path : model_track.paths )
+				tracks = tracks && !( path.marks [ 0 ].x < 0.12f * 320.0f && path.marks [ 0 ].y < 0.12f * 240.0f );
+
+			tracks = tracks && !model_track_camera ( L"solve", nullptr, 35.0, track_note ) && model_track_camera ( L"track", nullptr, 70.0, track_note ) && model_track.tracked && model_track_camera ( L"solve", nullptr, 35.0, track_note ) && model_track.solution.solved >= 10 && model_track.solution.error < 1.0;
+			tracks = tracks && model_track_camera ( L"apply", nullptr, -1.0, track_note ) && scene_find ( tracking_camera_name ).kind == scene_kind::CAMERA && model_channels.count ( ) >= channels_before + 6 && scene_find ( L"track_1" ).kind == scene_kind::EMPTY;
+			tracks = tracks && model_track_camera ( L"frame", nullptr, 5.0, track_note ) && model_track.frame == 5 && model_track_camera ( L"state", nullptr, -1.0, track_note ) && model_track_camera ( L"clear", nullptr, -1.0, track_note ) && model_track.frames == 0;
+
+			for ( int32_t f = 0; f < 12; f++ )
+				platform::remove_file ( base::writer ( ).add ( track_temp [ 0 ] ? track_temp : L"/tmp" ).add ( L"/kiln_plate." ).number ( 1001 + f ).add ( L".png" ).text ( ) );
+
+			while ( model_cameras.count ( ) > cameras_before )
+				model_cameras.pop ( );
+
+			while ( model_empties.count ( ) > empties_before )
+				model_empties.pop ( );
+
+			while ( model_channels.count ( ) > channels_before )
+				model_channels.pop ( );
+
+			model_scene_end = end_before;
+			model_scene_revision++;
+
+		}
+
+		verify ( tracks, base::writer ( ).add ( L"camera tracking: a synthetic 24-frame shot solves to under 0.05 px with the right camera spacing, and a rendered 12-frame plate loads, masks, detects, tracks, solves and lands in the scene as a keyed camera with markers: " ).add ( track_note.text ( ) ).text ( ) );
 
 		base::writer udim_note;
 		base::writer udim_path;

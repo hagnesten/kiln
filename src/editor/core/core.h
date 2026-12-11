@@ -14,6 +14,8 @@
 #include "assets/auto_rig/auto_rig.h"
 #include "assets/abc_io/abc_io.h"
 #include "assets/studio_mdl/studio_mdl.h"
+#include "assets/track_features/track_features.h"
+#include "loader/images/images.h"
 #include "render/typeface/typeface.h"
 #include "editor/shared/layout/layout.h"
 #include "assets/editable_doc/editable_doc.h"
@@ -1065,6 +1067,22 @@ namespace models {
 		bool model_auto_rig ( const wchar_t* op, const wchar_t* body, double controls, base::writer& note );
 
 		float draw_auto_rig_panel ( math::rect area, float y );
+
+		assets::track_session model_track;
+
+		plugin::field model_track_field;
+
+		bool tracking_picture ( int32_t index, loader::picture& out );
+
+		bool tracking_pyramid ( int32_t index, assets::track_pyramid& out );
+
+		void tracking_detect ( const assets::track_image& image, int32_t frame, int32_t wanted );
+
+		bool model_track_camera ( const wchar_t* op, const wchar_t* text, double value, base::writer& note );
+
+		void draw_track_view ( math::rect view );
+
+		float draw_tracking_panel ( math::rect area, float y );
 
 		bool model_realtime ( const wchar_t* op, double value, base::writer& note );
 

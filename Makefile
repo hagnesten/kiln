@@ -157,6 +157,8 @@ SOURCES = \
 	src/assets/text_out/text_out.cpp \
 	src/assets/texture/texture.cpp \
 	src/assets/thumbnail/thumbnail.cpp \
+	src/assets/track_features/track_features.cpp \
+	src/assets/track_solve/track_solve.cpp \
 	src/assets/udim/udim.cpp \
 	src/assets/unity/unity.cpp \
 	src/assets/usd_crate/usd_crate.cpp \
@@ -367,6 +369,7 @@ SOURCES = \
 	src/editor/tools/subdivide/subdivide.cpp \
 	src/editor/tools/templates/templates.cpp \
 	src/editor/tools/thumbs/thumbs.cpp \
+	src/editor/tools/tracking_ops/tracking_ops.cpp \
 	src/editor/tools/transform/transform.cpp \
 	src/editor/tools/turntable/turntable.cpp \
 	src/editor/tools/udim_ops/udim_ops.cpp \
@@ -430,6 +433,7 @@ SOURCES = \
 	src/editor/views/sound_panel/sound_panel.cpp \
 	src/editor/views/tex_paint_view/tex_paint_view.cpp \
 	src/editor/views/timeline/timeline.cpp \
+	src/editor/views/tracking_panel/tracking_panel.cpp \
 	src/editor/views/transform_gizmo/transform_gizmo.cpp \
 	src/editor/views/udim_panel/udim_panel.cpp \
 	src/editor/views/vertex_paint_view/vertex_paint_view.cpp \
@@ -649,6 +653,8 @@ HEADERS = \
 	src/assets/text_out/text_out.h \
 	src/assets/texture/texture.h \
 	src/assets/thumbnail/thumbnail.h \
+	src/assets/track_features/track_features.h \
+	src/assets/track_solve/track_solve.h \
 	src/assets/udim/udim.h \
 	src/assets/unity/unity.h \
 	src/assets/usd_crate/usd_crate.h \
@@ -870,6 +876,7 @@ HEADERS = \
 	src/editor/tools/subdivide/subdivide.h \
 	src/editor/tools/templates/templates.h \
 	src/editor/tools/thumbs/thumbs.h \
+	src/editor/tools/tracking_ops/tracking_ops.h \
 	src/editor/tools/transform/transform.h \
 	src/editor/tools/turntable/turntable.h \
 	src/editor/tools/udim_ops/udim_ops.h \
@@ -933,6 +940,7 @@ HEADERS = \
 	src/editor/views/sound_panel/sound_panel.h \
 	src/editor/views/tex_paint_view/tex_paint_view.h \
 	src/editor/views/timeline/timeline.h \
+	src/editor/views/tracking_panel/tracking_panel.h \
 	src/editor/views/transform_gizmo/transform_gizmo.h \
 	src/editor/views/udim_panel/udim_panel.h \
 	src/editor/views/vertex_paint_view/vertex_paint_view.h \
