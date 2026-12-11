@@ -1,6 +1,6 @@
 # Kiln
 
-Kiln is a 3D modeling studio: model, sculpt, rig, animate, bake and render meshes for stills, video and any game engine. It opens and saves FBX, glTF, OBJ, SMD, DMX, STL and PLY, renders with its own path tracer and writes MP4, and also reads and writes compiled Source 2 `.vmdl_c` models directly. It is written in C++ without the C runtime or third-party libraries and ships as a single executable.
+Kiln is a 3D modeling studio: model, sculpt, rig, animate, bake and render meshes for stills, video and any game engine. It opens and saves FBX, glTF, OBJ, SMD, DMX, STL, PLY, Collada, USD and Alembic, renders with its own path tracer on the processor or the graphics card and writes MP4, and also reads and writes compiled Source 2 `.vmdl_c` models directly. It is written in C++ without the C runtime or third-party libraries. On Windows it is a single executable; on Linux it is one static program plus a small helper for the graphics card.
 
 ![Kiln with the chicken open in the Layout workspace](docs/media/kiln-layout.png)
 
@@ -12,12 +12,12 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | --- | --- |
 | Layout | Outline, viewport, inspector and history |
 | Model | Selection, mesh edits, subdivision, voxel remesh and decimation, in clay shading |
-| Sculpt | Eleven brushes with mirror, stroke spacing and front-face masking |
+| Sculpt | Twenty-two brushes with symmetry, masks, face sets, alphas and stroke methods |
 | Weights | Painting skin weights on the picked bone, and heat weights (Weights > Heat weights for the selected vertices): each bone's influence spreads over the surface like heat from the bone, so joints bend smoothly and nearby limbs do not grab each other the way straight-line distance does. `model_weights op=heat`. |
 | Rig | Bones, attachments and hitboxes in the viewport, and a pose library: pick a bone, name the current pose and save it, then apply any saved pose, mixed with the current one by a blend amount, or go back to rest. Poses match bones by name and are saved with the project (`model_pose_library`, `poselibrary` in the console). Bone constraints sit in the same panel: copy location, copy rotation, track to, stretch to, limit location, child of and two-bone IK with a pole, aimed at other bones or scene empties, worked out on top of clips or the rest pose so animating an empty drives the rig (`model_bone_constraints`). |
 | Animate | Clips, the animation graph, curves, keys and onion skins |
 | Physics | Collision hulls, spheres, capsules, triangle meshes and ragdoll joints |
-| Ship | Model checks, then `.vmdl_c`, VPK, ModelDoc `.vmdl` or glTF output |
+| Ship | Model checks, then Send to a game (CS2, Godot, Unity, Unreal, Roblox, Garry's Mod, Team Fortress 2), or `.vmdl_c`, VPK, ModelDoc `.vmdl`, glTF, Alembic or Source 1 output |
 
 ![The Sculpt workspace with the brush panel beside a torus](docs/media/kiln-sculpt.png)
 
@@ -42,7 +42,7 @@ Inputs take the shape their description gives them, so nothing has to be typed f
 
 ![A color input with its picker open](docs/media/kiln-form.png)
 
-Under the title bar, each workspace has its own menus (Model has File, Edit, View, Add, Select, Mesh, UV and Help), and every item shows its shortcut. Hovering an item explains what it does. An item that needs inputs, such as Render (F12) or Save project (Ctrl+S), opens its form in the finder with the inputs it already knows filled in.
+Under the title bar, each workspace has its own menus (Model has File, Edit, View, Add, Object, Select, Mesh, UV and Help), and every item shows its shortcut. Hovering an item explains what it does. An item that needs inputs, such as Render (F12) or Save project (Ctrl+S), opens its form in the finder with the inputs it already knows filled in.
 
 F1, or Help > Keyboard shortcuts, opens the shortcuts tab: every action with its menu and up to two shortcuts, searchable by name, menu or key. Click a shortcut and press new keys to rebind it. Backspace removes it, and a shortcut taken from another action is cleared there. Rebound keys are saved in `%APPDATA%\Kiln\keys.txt`.
 
@@ -85,7 +85,7 @@ The stills come from Kiln's path tracer, and the videos are encoded by Kiln's ow
 
 ![Ember, light studio](docs/media/showcase/ember-light.png)
 
-The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an amphitheatre from about 1,400 shapes on one bone: three tiers of 80 arches with pilasters, attic windows, cornices, seven terraced seating rings and a broken section on one side. The result is 1.7 million triangles, painted and path-traced ([turntable](docs/media/showcase/colosseum-turntable.mp4)).
+The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an amphitheater from about 1,400 shapes on one bone: three tiers of 80 arches with pilasters, attic windows, cornices, seven terraced seating rings and a broken section on one side. The result is 1.7 million triangles, painted and path-traced ([turntable](docs/media/showcase/colosseum-turntable.mp4)).
 
 ![Colosseum built in Kiln](docs/media/showcase/colosseum-dark.png)
 ## Modeling
@@ -94,22 +94,20 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | --- | --- |
 | Subdivision | Loop subdivision, one to three levels. Open and non-manifold edges stay sharp, UV seams stay closed, and UVs and skin weights are interpolated. |
 | Sculpting | Twenty-two brushes: draw, clay, inflate, blob, smooth, flatten, scrape, fill, pinch, crease, grab, layer, snake hook, thumb, rotate, elastic, pose, boundary, cloth, multiplane, mask and face set. Masks protect the surface from every other brush (clear, fill, invert, or from the selection), and face sets with "face set only" keep a stroke inside one part. Symmetry works on any mix of x, y and z, up to eight copies of each dab. Alphas (noise, square, ring, stripes, dots) shape each dab, and strokes can space dabs evenly, place one per pointer move, airbrush while held, draw a straight line or make one anchored dab. Dyntopo splits the touched edges longer than a detail size after each stroke; the same split is the Refine edit. Vertices are welded by position so seams never open, and each stroke is one undo step. Every option is in the sculpt panel with a tip, and in `model_sculpt_options`. |
-
-![The sculpt panel with a noise alpha, x and y symmetry and a mask on the top half](docs/media/kiln-sculpt-panel.png)
 | Voxel remesh | Rebuilds a draw call as one closed, even surface. Inside is decided by six ray-crossing votes per grid corner, the surface is meshed with surface nets, every vertex is projected onto the nearest original triangle, and UVs and skin weights carry over by barycentric interpolation. |
 | Booleans | Union, subtract and intersect between two draw calls or a call and a sphere or box, on the same distance fields as the remesher: closed results, cuts that follow the shapes exactly, attributes carried over. |
 | Body builder | Builds a skinned body around a skeleton from capsules, spheres, boxes, ellipsoids and rings that blend smoothly, then unwraps it. |
 | Mesh edits | Vertex, edge and face selection, edge loops and rings, a move/turn/scale gizmo with proportional falloff, extrude, inset, rounded bevels, loop cut, knife, bridge, fill, grid fill, split, merge, mirror and flip, with normals and tangents recomputed. |
-| Gizmo | Move, turn and scale handles with Global or Local axes (Local follows the selection's normal, or a scene object's own turn) and a Median, Bounds or Origin pivot, chosen from chips above the viewport's mode shelf. Shift snaps moves to 0.1, 1 or 10 units and turns to 15 degrees. While dragging, type a number for an exact amount (Backspace corrects it); `model_gizmo` takes the same settings and an exact axis and amount. |
+| Gizmo | Move, turn and scale handles with Global or Local axes (Local follows the selection's normal, or a scene object's own turn) and a Median, Bounds, Origin or Cursor pivot, chosen from chips above the viewport's mode shelf. Shift snaps moves to 0.1, 1 or 10 units and turns to 15 degrees. While dragging, type a number for an exact amount (Backspace corrects it); `model_gizmo` takes the same settings and an exact axis and amount. |
 | 3D cursor | Alt+click in the viewport places the 3D cursor on the surface under the pointer, or on the ground. The Cursor pivot chip turns and scales vertices and scene items about it, new generated objects and empties appear at it, and the Object menu has Cursor to selection, Cursor to world origin and Selection to cursor. It is saved with the project; `model_cursor` and the `cursor` console command do the same. |
 | More edits | Poke (a center vertex in each face), collapse (Alt+M, each connected group to its center), dissolve (Ctrl+X, remove vertices and fill the hole), connect (J, a new edge across a quad), spin (sweep faces around the vertical axis; 360 degrees closes the ring), rip (V, tear along a line of vertices), slide (Shift+V, along the edges by a fraction) and mark sharp (a hard shading edge along a line). New vertices take blended UVs, and each edit is one undo step. |
 | Selection | Linked (Ctrl+L), more (Ctrl+=) and less (Ctrl+-), shortest path between two vertices, and similar (faces facing within an angle of a selected face). All of them treat vertices split at UV seams as one. |
-| Coverage | [docs/coverage.md](docs/coverage.md) lists every Blender feature Kiln aims to match, whether it is done or partial, and where to find it. |
+| Coverage | [docs/coverage.md](docs/coverage.md) lists every Blender feature Kiln aims to match, its state and any stated limit, and where to find it. |
 | Finding your way | Find a command (Ctrl+K, F3 or the title-bar search) with workspace suggestions, recent and pinned commands and a form for every input; a skippable first-run tour; Adjust Last Operation; a searchable shortcuts tab where any shortcut can be changed. See [docs/learning](docs/learning/README.md). |
 | Live modifiers on the model | Pick the mesh in the outline and the inspector shows the model's own modifier stack: mirror, array, solidify, bevel, subdivision, decimate, remesh, displace, smooth, weld, screw, skin, wireframe and triangulate run live on every level of detail in the viewport and in renders, while the mesh you edit stays as it is. The vertices they make take the bones, weights and colors of the nearest original vertex, so a posed or animated model still bends with its skeleton. Each can be turned off or removed; Mesh menu entries add the common ones. Saved with the project and undoable; `model_mesh_modifiers`. |
 | Control point handles | Picking a curve, NURBS surface or metaball shows its control points as handles in the viewport, joined in order; drag one and the shape follows, moving in the plane facing you. Add > Bezier curve (`model_generate` op bezier, or curve mode 2) gives each point of a curve two round tangent handles that bend it on either side; dragging the point carries its handles along. Each drag is one undo step. `model_generate` op point moves a point to exact coordinates. |
 | Geometry nodes | A picked scene object's Geometry nodes button (or Add > Geometry nodes) opens a node graph that builds its mesh before its modifiers: object, grid, cube and sphere sources; transform, join, subdivide, smooth, solidify, wireframe, noise and merge; scatter for random points on a surface and instance for a shape on every point, standing along its normal. Field nodes give a value for every point: position, normal, index, random, noise field and field math (add, subtract, multiply, divide, minimum, maximum) feed set position, which moves each point by its value, and delete where, which removes points above a threshold. Scatter, rocky, beads, terrain (a grid lifted by a noise field) and sparse (scattered cubes thinned by a random field) examples load from the side column, and Apply to the mesh bakes the result. Saved with the project; `model_geometry_nodes`. |
-| Object motion blur | With the render panel's shutter above 0 and more than one frame, moving scene objects blur along their path: each frame traces twelve moments across the shutter, sharing its samples, and blends them, on top of the camera's own motion blur. When a clip is rendered, the skinned model blurs too: each moment moves every vertex from this frame's pose towards the next. |
+| Object motion blur | With the render panel's shutter above 0 and more than one frame, moving scene objects blur along their path: each frame traces twelve moments across the shutter, sharing its samples, and blends them, on top of the camera's own motion blur. When a clip is rendered, the skinned model blurs too: each moment moves every vertex from this frame's pose toward the next. |
 | HDRI environment | The render panel's environment row (or Render > Light renders with an .hdr environment, `model_environment`) loads an equirectangular Radiance .hdr: it lights the model from every direction, shows behind it where rays miss, tints the floor, and turns, brightens, hides behind the model or keeps the studio lights on request. The viewport's Lit view uses the same image: it shows behind the model and lights it from prefiltered levels, sharp in glossy reflections and soft in rough ones. Background renders keep their own copy, and the project remembers it. |
 | PBR viewport | The Lit view shades with the same physically based model as renders (GGX highlights, Fresnel, image-based ambient light and a soft shadow from the key light), and the color, roughness and metal set for a material in the Material panel or `model_material` show in it straight away; clearing the material brings back the material's own textures. |
 | Volumes inside objects | A material's volume density and volume color (`model_material` volume and volume_color, in the finder's Material form) fill a clear object with a medium that light scatters through, picking up the color at each scatter: milk, juice, wax, marble or smoke under glass. Alongside the scene's fog and simulated smoke and fire, this covers Kiln's volumetrics. |
@@ -118,7 +116,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Compositor | Render > Compositor nodes opens a node editor under the viewport. Every render passes through its graph before it is saved, on the linear image: render, albedo and depth inputs; blur, glare, exposure, color balance (lift, gamma, gain, saturation), vignette, invert, mix (mix, add, multiply, screen) and depth fog; and the output. Click a chip to add a node, drag from a right dot to a left dot to link, click a linked dot to unlink, drag titles to move and the grid to pan; the side column explains the picked node and sets its values. Saved with the project; `model_compositor`. |
 | Grease pencil | Add > Draw with the grease pencil turns drawing on: drag in the viewport to draw strokes on a sheet through the 3D cursor, facing you, with a layer, color and thickness. Key to this frame makes a layer show its latest drawn frame, so drawing on several frames animates. Strokes draw over the viewport, render as thin tubes, turn into a mesh object with To mesh, and are saved with the project. `model_pencil`. |
 | Editing scene objects | A scene object's Edit mesh button opens its own mesh where it stands, with every model tool: select, gizmo, extrude, bevel, sculpt and the rest. A bar over the viewport says what is being edited; Done puts the mesh back (place, parent, modifiers, slots and weights stay) and reopens the model, Cancel drops the edits. Generated objects become plain meshes when edited. `model_edit_object`. |
-| Material slots | A scene object can carry up to 16 extra materials, each with a color, roughness and metal. The inspector's Material slots panel adds them and gives the picked one the faces pointing up, sideways or down, or all faces; `model_material_slots` also takes faces facing a direction or above or below a height. Modifiers carry slots onto the faces they make, and the viewport now shows each object's color and every slot's color. |
+| Material slots | A scene object can carry up to 16 extra materials, each with a color, roughness and metal. The inspector's Material slots panel adds them and gives the picked one the faces pointing up, sideways or down, or all faces; `model_material_slots` also takes faces facing a direction or above or below a height. Modifiers carry slots onto the faces they make, and the viewport shows each object's color and every slot's color. |
 | Edge weights | Crease and bevel weights from 0 to 1 on a scene object's edges. Subdivision keeps creased edges sharper, fully sharp at 1, and passes the weights down every level; a bevel modifier with weights at 1 chamfers only edges with a bevel weight, each by width times the weight. The inspector's Edge weights panel marks every edge sharper than an angle, or every edge, or clears them, and the viewport draws marked edges (magenta crease, blue bevel). `model_edge_weights` also takes exact edges. |
 | Generated objects | Add > Curve, NURBS surface, Text or Metaballs makes a scene object whose mesh is rebuilt from a few settings. Curves are tubes or flat ribbons through control points (Catmull-Rom or B-spline), with sides, resolution, closing and taper. NURBS surfaces are a grid of weighted control points with a chosen degree. Text is solid lettering in the interface font, holes and all, with size, depth and spacing. Metaballs melt into each other, and a negative radius carves. Curve and NURBS points can be other scene empties, so moving an empty reshapes the object. The inspector's "Generated from" panel switches the kind and edits every value; Convert to mesh (Object menu) freezes it into ordinary triangles. `model_generate` does the same over MCP. |
 | Baking | High-to-low tangent-space normal and ambient occlusion maps through the path tracer's tree, on every core, with PNG and material output. |
@@ -139,7 +137,9 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | OBJ with materials | Exporting to .obj writes a .mtl beside it with every material's color, roughness, metal, emission and glass, saves each game color texture as a .png it points to, and writes vertex colors. Importing an .obj as a new model reads its .mtl: each material becomes its own part with those values, so a red, a gold and a glass block arrive as three materials. |
 | Vertex colors | UV > Vertex paint (or `model_vertex_colors`) turns the viewport into a vertex brush: dragging on the model blends the brush color into the vertices under the ring, and the color shades smoothly across each face in the Lit and Albedo views. The inspector sets color, radius and strength, fills the selected vertices (or all of them) and clears them. Colors are keyed to vertex positions, so they survive edits that rebuild the mesh; vertices an edit adds take the blend of the colored vertices around them, and live modifiers carry the colors onto the vertices they make; they save with the project and every stroke is one undo step. |
 | Paint layers | The texture paint panel's Layers list (or UV > Add a paint layer, `model_paint_layers`) stacks up to 16 layers on the texture being painted. Each keeps its own paint and coverage; the brush paints the picked layer, or the bottom texture, and the visible layers blend over it by coverage times opacity. Hide, remove, opacity and Merge all change the blend without repainting. The texture you see and render is always the blended result. The project keeps the layers apart, and every layer change is one undo step. |
-| Rendering | An offline path tracer for studio renders and turntables written as H.264 MP4. |
+| Rendering | A path tracer for studio renders and turntables written as H.264 MP4. It runs on the processor, or on the graphics card (Direct3D 11 on Windows, OpenGL 4.3 on Linux) for scenes without textures, volumes or HDR skies. The Traced view path traces the viewport while you work, and the Realtime view and render mode draw reflections, ambient occlusion, bloom, soft shadows and light probes without tracing. |
+
+![The sculpt panel with a noise alpha, x and y symmetry and a mask on the top half](docs/media/kiln-sculpt-panel.png)
 
 ![The Mesh menu with every edit and its shortcut, after poking a box](docs/media/kiln-edit-tools.png)
 
@@ -280,7 +280,7 @@ Each scene object has a live modifier stack. The object keeps its own triangles,
 | wireframe | Square struts along every edge |
 | triangulate | Kept for stacks from other tools; Kiln meshes are already triangles |
 | curve | Bends the object along a path through empties |
-| lattice | Free-form 2Ã—2Ã—2 cage whose corners follow eight empties |
+| lattice | Free-form 2x2x2 cage whose corners follow eight empties |
 | armature | Follows a bone of the model's skeleton as it is posed |
 
 A modifier that cannot run, such as a boolean with no target, is skipped, and the inspector says which one and why.
@@ -306,7 +306,7 @@ When the scene has animation, a dope sheet sits under the viewport. Click the ru
 
 ### Simulation
 
-Any scene object can be simulated. Pick it, choose a kind in the inspector's Simulation section or the Simulate menu, then Bake (Ctrl+Shift+B). Every simulation bakes together, so they bump into each other. Play (Ctrl+Shift+P) loops the result in the viewport, and video renders step through it one frame at a time. Gravity is 386 units/sÂ² (inches), and the ground is the floor at height 0.
+Any scene object can be simulated. Pick it, choose a kind in the inspector's Simulation section or the Simulate menu, then Bake (Ctrl+Shift+B). Every simulation bakes together, so they bump into each other. Play (Ctrl+Shift+P) loops the result in the viewport, and video renders step through it one frame at a time. Gravity is 386 units per second squared (inches), and the ground is the floor at height 0.
 
 | Kind | What it does | Values |
 | --- | --- | --- |
@@ -329,6 +329,43 @@ Simulation kinds and field settings are saved in the `.kiln` project. The baked 
 
 ![Smoke and fire rising from the starter scene's torus](docs/media/kiln-smoke.png)
 
+## More tools
+
+Each of these has its own section, with pictures, in [docs/models](docs/models/README.md).
+
+| Tool | What it does | Where | Details |
+| --- | --- | --- | --- |
+| Auto-rig | Places a skeleton in a human or four-legged mesh, skins it with heat weights and adds IK controls | Rig > Auto-rig, `model_auto_rig` | [One-click auto-rig](docs/models/README.md#one-click-auto-rig) |
+| Camera tracking | Finds and follows features in footage, solves the camera and puts it in the scene | View > Track camera, `model_track_camera` | [Camera tracking](docs/models/README.md#camera-tracking) |
+| Graphics card tracing | Runs the path tracer as a compute program | View > Path trace on the graphics card, `model_gpu_trace` | [Path tracing on the graphics card](docs/models/README.md#path-tracing-on-the-graphics-card) |
+| Real-time render | Reflections, ambient occlusion, bloom, soft shadows and light probes without tracing | The Realtime view chip, `model_realtime` | [Real-time render](docs/models/README.md#real-time-render) |
+| Live path tracing | Path traces the viewport while you work | The Traced view chip, `model_live_trace` | [Live path tracing](docs/models/README.md#live-path-tracing-in-the-viewport) |
+| Light paths | Light linking, caustics, holdouts and shadow catchers | Render menu, `model_light_link`, `model_light_paths`, `model_holdout` | [Light linking](docs/models/README.md#light-linking-caustics-holdouts-and-shadow-catchers) |
+| Line art | Inks silhouettes, creases and borders over a render | Render > Line art, `model_line_art` | [Line-art rendering](docs/models/README.md#line-art-rendering) |
+| View layers | Named sets of collections that render apart | View > New view layer, `model_view_layer`, `model_render_layers` | [View layers](docs/models/README.md#view-layers-and-render-layers) |
+| Library overrides | Local changes on top of a linked object | File menu, `model_library_override` | [Library overrides](docs/models/README.md#library-overrides) |
+| UDIM | Textures spread over numbered UV tiles | UV menu, `model_udim` | [UDIM tiled textures](docs/models/README.md#udim-tiled-textures) |
+| Curve profiles and text | Bevel profiles along a curve, text on a path, a font per letter | Add menu, `model_curve_text` | [Bevel profiles and text on curves](docs/models/README.md#bevel-profiles-and-text-on-curves) |
+| Retopology drawing | Draws new faces that snap onto the surface | Object > Draw retopology, `model_retopo` | [Drawing retopology](docs/models/README.md#drawing-retopology-on-a-surface) |
+| Pencil modifiers | Smooth, noise, build, shadow, glow and outline on pencil strokes | Add menu, `model_pencil_modifier` | [Grease pencil modifiers](docs/models/README.md#grease-pencil-modifiers-and-effects) |
+| Hair grooming | Comb, cut and regrow hair in the viewport | Simulate menu, `model_hair` | [Grooming hair](docs/models/README.md#grooming-hair) |
+| Cloth pins and sewing | Pins cloth at the 3D cursor and sews nearby borders | Simulate menu, `model_cloth` | [Cloth pins and sewing](docs/models/README.md#cloth-pins-and-sewing) |
+| Dynamic paint | A moving object paints the model along its path | Simulate menu, `model_dynamic_paint` | [Dynamic paint](docs/models/README.md#dynamic-paint) |
+| Fracture | Breaks an object into pieces that fall as rigid bodies | Simulate menu, `model_fracture` | [Fracture](docs/models/README.md#fracture) |
+| Ocean | A wave surface that moves with the scene's time | Add > Ocean, `model_ocean` | [Ocean](docs/models/README.md#ocean) |
+| Motion paths and ghosts | The path of moving items, and neighboring frames drawn faintly | View menu, `model_motion_paths` | [Motion paths and ghosts](docs/models/README.md#motion-paths-and-ghosts) |
+| Timeline sound | A .wav on the timeline, heard while scrubbing and mixed into video | Animation menu, `model_timeline_sound` | [Timeline sound](docs/models/README.md#timeline-sound) |
+| Alembic and binary USD | Meshes, cameras and point caches in and out | File menu, `model_alembic` | [Alembic](docs/models/README.md#alembic), [Binary USD](docs/models/README.md#binary-usd) |
+| Source 1 export | `.mdl`, `.vvd`, `.vtx` and `.vtf` for Garry's Mod and Team Fortress 2 | Ship menu, `model_source1` | [Source 1 models](docs/models/README.md#source-1-models) |
+
+![A blocky figure rigged in one step](docs/media/model-auto-rig.png)
+
+![The solved camera and tracked features over the footage](docs/media/model-track-camera.png)
+
+![The real-time engine in the viewport](docs/media/model-realtime.png)
+
+![Line art over a render](docs/media/model-line-art.png)
+
 ## Source 2
 
 - Start a model from nothing (a box, sphere, cylinder, plane, cone or torus, or any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx`): Kiln writes every block of the `.vmdl_c` itself, with no game files needed.
@@ -342,7 +379,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 129 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 160 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
@@ -376,7 +413,7 @@ The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries,
 
 ## Tests
 
-Each test runs headless against the game archive and writes a report.
+`--self-test <report>` runs 137 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 137 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
 
 | Command | Checks |
 | --- | --- |
