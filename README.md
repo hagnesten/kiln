@@ -112,7 +112,7 @@ The tables below are grouped by what the tools work on. Pictures of them follow 
 | Decimation | Quadric edge collapse that keeps seams and open edges. |
 | Mesh cleanup | Merge by distance, fill holes, degenerate dissolve, symmetrize (rebuild one half as a welded mirror) and snap to symmetry. |
 | Retopology | Quad remeshing that follows a smoothed curvature field with every vertex on the original surface, and shrinkwrap onto another surface. |
-| Multiresolution | Kept subdivision levels: sculpt on the top level, switch levels with exact undo, bake down to the level you ship. |
+| Multiresolution | Kept subdivision levels: sculpt on the top level, switch levels with exact undo, bake down to the level you ship. Picking a mesh shows the levels in the inspector's Multires section, next to Retopology (quad remesh) and Bake. |
 | Body builder | Builds a skinned body around a skeleton from capsules, spheres, boxes, ellipsoids and rings that blend smoothly, then unwraps it. |
 | Live modifiers on the model | Pick the mesh in the outline and the inspector shows the model's own modifier stack: mirror, array, solidify, bevel, subdivision, decimate, remesh, displace, smooth, weld, screw, skin, wireframe and triangulate run live on every level of detail in the viewport and in renders, while the mesh you edit stays as it is. The vertices they make take the bones, weights and colors of the nearest original vertex, so a posed or animated model still bends with its skeleton. Each can be turned off or removed; Mesh menu entries add the common ones. Saved with the project and undoable; `model_mesh_modifiers`. |
 | Edge weights | Crease and bevel weights from 0 to 1 on a scene object's edges. Subdivision keeps creased edges sharper, fully sharp at 1, and passes the weights down every level; a bevel modifier with weights at 1 chamfers only edges with a bevel weight, each by width times the weight. The inspector's Edge weights panel marks every edge sharper than an angle, or every edge, or clears them, and the viewport draws marked edges (magenta crease, blue bevel). `model_edge_weights` also takes exact edges. |
@@ -275,6 +275,8 @@ A `.kiln` project holds the whole working state in one file: the model, painted 
 Picking a material in the outline opens the Material panel in the inspector, with a field for every one of these values and a hover explanation on each.
 
 ![The Material panel with a field for every material value](docs/media/kiln-material-panel.png)
+
+![A picked mesh with its Multires levels, Retopology and Bake sections](docs/media/kiln-detail-panel.png)
 
 ![Glass, clearcoat, subsurface wrap and anisotropic metal](docs/media/kiln-materials.png)
 
