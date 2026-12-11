@@ -727,7 +727,25 @@ namespace models {
 
 		render::typeface model_text_face;
 
-		bool build_generated ( const scene_generator& generator, const base::list < float >& points, assets::mod_mesh& out );
+		bool build_generated ( const scene_generator& generator, const base::list < float >& points, assets::mod_mesh& out, const base::list < float >* follow = nullptr, const base::list < float >* profile = nullptr );
+
+		render::typeface* text_face ( int32_t slot, const wchar_t* fonts );
+
+		bool text_letters ( const wchar_t* text, float size, int32_t steps, const wchar_t* fonts, const wchar_t* letter_fonts, base::list < text_letter >& out );
+
+		bool generator_path ( int32_t object, const scene_matrix& into, base::list < float >& out );
+
+		bool model_curve_text ( const wchar_t* op, const wchar_t* name, const wchar_t* value, const wchar_t* letters, base::writer& note );
+
+		base::list < base::text > model_font_paths;
+
+		base::list < render::typeface > model_fonts;
+
+		plugin::field model_curve_text_fields [ 4 ];
+
+		int32_t model_curve_text_for = -1;
+
+		float draw_curve_text_panel ( math::rect area, float y, int32_t object );
 
 		bool scan_assets ( const wchar_t* folder, base::list < asset_entry >& out, base::writer& note );
 

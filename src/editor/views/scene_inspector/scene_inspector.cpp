@@ -321,6 +321,7 @@ float models::editor::draw_scene_inspector ( math::rect area, float y ) {
 		if ( model_objects [ static_cast < size_t > ( model_scene_pick.index ) ].library.empty ( ) ) {
 
 			y = draw_generator_panel ( area, y, model_scene_pick.index );
+			y = draw_curve_text_panel ( area, y, model_scene_pick.index );
 			y = draw_slot_panel ( area, y, model_scene_pick.index );
 			y = draw_edge_panel ( area, y, model_scene_pick.index );
 			y = draw_modifier_panel ( area, y, model_scene_pick.index );

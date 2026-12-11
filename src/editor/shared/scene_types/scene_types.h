@@ -11,6 +11,15 @@
 
 namespace models {
 
+	struct text_letter {
+
+		base::list < float > points;
+		base::list < int32_t > ends;
+		float center = 0.0f;
+		float width = 0.0f;
+
+	};
+
 	struct scene_sound {
 
 		base::text path;
@@ -179,6 +188,10 @@ namespace models {
 
 		generator_kind kind = generator_kind::NONE;
 		base::text source;
+		base::text profile;
+		base::text follow;
+		base::text fonts;
+		base::text letter_fonts;
 		base::list < float > points;
 		float values [ generator_value_count ] = { };
 

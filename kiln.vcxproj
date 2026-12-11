@@ -60,6 +60,7 @@
     <ClCompile Include="src\assets\generators\meta_mesh\meta_mesh.cpp" />
     <ClCompile Include="src\assets\generators\ocean_mesh\ocean_mesh.cpp" />
     <ClCompile Include="src\assets\generators\outline_mesh\outline_mesh.cpp" />
+    <ClCompile Include="src\assets\generators\profile_mesh\profile_mesh.cpp" />
     <ClCompile Include="src\assets\geometry_nodes\geometry_nodes.cpp" />
     <ClCompile Include="src\assets\gltf\gltf.cpp" />
     <ClCompile Include="src\assets\gltf_anim\gltf_anim.cpp" />
@@ -276,6 +277,7 @@
     <ClCompile Include="src\editor\tools\cloth_pins\cloth_pins.cpp" />
     <ClCompile Include="src\editor\tools\companions\companions.cpp" />
     <ClCompile Include="src\editor\tools\compositor_ops\compositor_ops.cpp" />
+    <ClCompile Include="src\editor\tools\curve_text\curve_text.cpp" />
     <ClCompile Include="src\editor\tools\curves\curves.cpp" />
     <ClCompile Include="src\editor\tools\decimate\decimate.cpp" />
     <ClCompile Include="src\editor\tools\diff\diff.cpp" />
@@ -370,6 +372,7 @@
     <ClCompile Include="src\editor\views\constraint_panel\constraint_panel.cpp" />
     <ClCompile Include="src\editor\views\cursor_mark\cursor_mark.cpp" />
     <ClCompile Include="src\editor\views\curve_handles\curve_handles.cpp" />
+    <ClCompile Include="src\editor\views\curve_text_panel\curve_text_panel.cpp" />
     <ClCompile Include="src\editor\views\dynamic_paint_panel\dynamic_paint_panel.cpp" />
     <ClCompile Include="src\editor\views\edge_panel\edge_panel.cpp" />
     <ClCompile Include="src\editor\views\editor\editor.cpp" />
@@ -514,6 +517,7 @@
     <ClInclude Include="src\assets\generators\meta_mesh\meta_mesh.h" />
     <ClInclude Include="src\assets\generators\ocean_mesh\ocean_mesh.h" />
     <ClInclude Include="src\assets\generators\outline_mesh\outline_mesh.h" />
+    <ClInclude Include="src\assets\generators\profile_mesh\profile_mesh.h" />
     <ClInclude Include="src\assets\geometry_nodes\geometry_nodes.h" />
     <ClInclude Include="src\assets\gltf\gltf.h" />
     <ClInclude Include="src\assets\gltf_anim\gltf_anim.h" />
@@ -743,6 +747,7 @@
     <ClInclude Include="src\editor\tools\cloth_pins\cloth_pins.h" />
     <ClInclude Include="src\editor\tools\companions\companions.h" />
     <ClInclude Include="src\editor\tools\compositor_ops\compositor_ops.h" />
+    <ClInclude Include="src\editor\tools\curve_text\curve_text.h" />
     <ClInclude Include="src\editor\tools\curves\curves.h" />
     <ClInclude Include="src\editor\tools\decimate\decimate.h" />
     <ClInclude Include="src\editor\tools\diff\diff.h" />
@@ -837,6 +842,7 @@
     <ClInclude Include="src\editor\views\constraint_panel\constraint_panel.h" />
     <ClInclude Include="src\editor\views\cursor_mark\cursor_mark.h" />
     <ClInclude Include="src\editor\views\curve_handles\curve_handles.h" />
+    <ClInclude Include="src\editor\views\curve_text_panel\curve_text_panel.h" />
     <ClInclude Include="src\editor\views\dynamic_paint_panel\dynamic_paint_panel.h" />
     <ClInclude Include="src\editor\views\edge_panel\edge_panel.h" />
     <ClInclude Include="src\editor\views\editor\editor.h" />

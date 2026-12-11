@@ -13,7 +13,11 @@ namespace models {
 
 	};
 
+	constexpr int32_t font_slot_limit = 9;
+
 	extern const generator_info generator_infos [ generator_kind_count ];
+
+	void place_letters ( const base::list < text_letter >& letters, float depth, const base::list < float >& path, assets::mod_mesh& out );
 
 	int32_t find_generator_kind ( const wchar_t* name );
 

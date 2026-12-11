@@ -5,6 +5,7 @@
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
 #include "editor/tools/ocean/ocean.h"
+#include "assets/generators/profile_mesh/profile_mesh.h"
 #include "render/software/software.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -143,10 +144,58 @@ void models::flatten_contour ( const render::outline& shape, int32_t first, int3
 
 }
 
-bool models::editor::text_outline ( const wchar_t* text, float size, int32_t steps, base::list < float >& points, base::list < int32_t >& ends ) {
+render::typeface* models::editor::text_face ( int32_t slot, const wchar_t* fonts ) {
 
-	points.clear ( );
-	ends.clear ( );
+	if ( slot > 0 && fonts && *fonts ) {
+
+		const wchar_t* at = fonts;
+		wchar_t path [ 520 ] = { };
+
+		for ( int32_t k = 1; *at && k <= slot; k++ ) {
+
+			int32_t n = 0;
+
+			while ( *at == L';' || *at == L'|' || *at == L' ' )
+				at++;
+
+			while ( *at && *at != L';' && *at != L'|' && n < 519 )
+				path [ n++ ] = *at++;
+
+			path [ n ] = 0;
+
+			if ( k < slot )
+				path [ 0 ] = 0;
+
+		}
+
+		while ( path [ 0 ] ) {
+
+			int32_t n = base::text_length ( path );
+
+			if ( n == 0 || path [ n - 1 ] != L' ' )
+				break;
+
+			path [ n - 1 ] = 0;
+
+		}
+
+		if ( path [ 0 ] ) {
+
+			for ( int32_t f = 0; f < model_font_paths.count ( ); f++ )
+				if ( base::same_text ( model_font_paths [ static_cast < size_t > ( f ) ].get ( ), path ) )
+					return model_fonts [ static_cast < size_t > ( f ) ].loaded ( ) ? &model_fonts [ static_cast < size_t > ( f ) ] : text_face ( 0, nullptr );
+
+			model_font_paths.push ( base::text ( path ) );
+
+			render::typeface& made = model_fonts.emplace ( );
+
+			made.load ( path );
+
+			return made.loaded ( ) ? &made : text_face ( 0, nullptr );
+
+		}
+
+	}
 
 	if ( !model_text_face_tried ) {
 
@@ -167,41 +216,236 @@ bool models::editor::text_outline ( const wchar_t* text, float size, int32_t ste
 
 	}
 
-	if ( !model_text_face.loaded ( ) )
-		return false;
+	return model_text_face.loaded ( ) ? &model_text_face : nullptr;
 
-	float scale = size / base::max ( model_text_face.cap > 0.0f ? model_text_face.cap : model_text_face.units * 0.7f, 1.0f );
+}
+
+bool models::editor::text_letters ( const wchar_t* text, float size, int32_t steps, const wchar_t* fonts, const wchar_t* letter_fonts, base::list < text_letter >& out ) {
+
+	out.clear ( );
+
 	float pen = 0.0f;
 	uint16_t previous = 0;
+	render::typeface* previous_face = nullptr;
+	int32_t index = 0;
+	int32_t slots = letter_fonts ? base::text_length ( letter_fonts ) : 0;
 
-	for ( const wchar_t* at = text ? text : L""; *at; at++ ) {
+	for ( const wchar_t* at = text ? text : L""; *at; at++, index++ ) {
 
-		uint16_t glyph = model_text_face.glyph_index ( static_cast < uint32_t > ( *at ) );
+		int32_t slot = index < slots && letter_fonts [ index ] >= L'0' && letter_fonts [ index ] <= L'9' ? static_cast < int32_t > ( letter_fonts [ index ] - L'0' ) : 0;
+		render::typeface* face = text_face ( slot, fonts );
+
+		if ( !face )
+			return false;
+
+		float scale = size / base::max ( face->cap > 0.0f ? face->cap : face->units * 0.7f, 1.0f );
+		uint16_t glyph = face->glyph_index ( static_cast < uint32_t > ( *at ) );
 		render::outline shape;
+		text_letter& letter = out.emplace ( );
 
-		if ( previous )
-			pen += model_text_face.kerning ( previous, glyph );
+		if ( previous && previous_face == face )
+			pen += face->kerning ( previous, glyph ) * scale;
 
-		if ( model_text_face.glyph_outline ( glyph, shape ) ) {
+		float advance = face->advance ( glyph ) * scale;
+
+		if ( face->glyph_outline ( glyph, shape ) ) {
 
 			int32_t first = 0;
 
 			for ( int32_t end : shape.ends ) {
 
-				flatten_contour ( shape, first, end, steps, scale, pen * scale, points );
-				ends.push ( points.count ( ) / 2 - 1 );
+				flatten_contour ( shape, first, end, steps, scale, pen, letter.points );
+				letter.ends.push ( letter.points.count ( ) / 2 - 1 );
 				first = end + 1;
 
 			}
 
 		}
 
-		pen += model_text_face.advance ( glyph );
+		letter.center = pen + advance * 0.5f;
+		letter.width = advance;
+		pen += advance;
 		previous = glyph;
+		previous_face = face;
+
+	}
+
+	return !out.empty ( );
+
+}
+
+bool models::editor::text_outline ( const wchar_t* text, float size, int32_t steps, base::list < float >& points, base::list < int32_t >& ends ) {
+
+	base::list < text_letter > letters;
+
+	points.clear ( );
+	ends.clear ( );
+
+	if ( !text_letters ( text, size, steps, nullptr, nullptr, letters ) )
+		return false;
+
+	for ( const text_letter& letter : letters ) {
+
+		int32_t offset = points.count ( ) / 2;
+
+		for ( float value : letter.points )
+			points.push ( value );
+
+		for ( int32_t end : letter.ends )
+			ends.push ( end + offset );
 
 	}
 
 	return !ends.empty ( );
+
+}
+
+void models::place_letters ( const base::list < text_letter >& letters, float depth, const base::list < float >& path, assets::mod_mesh& out ) {
+
+	out = assets::mod_mesh ( );
+
+	int32_t count = path.count ( ) / 3;
+	base::list < float > lengths;
+
+	if ( count < 2 )
+		return;
+
+	lengths.push ( 0.0f );
+
+	for ( int32_t i = 1; i < count; i++ ) {
+
+		const float* a = path.data ( ) + ( i - 1 ) * 3;
+		const float* b = path.data ( ) + i * 3;
+
+		lengths.push ( lengths.back ( ) + math::sqrt ( ( b [ 0 ] - a [ 0 ] ) * ( b [ 0 ] - a [ 0 ] ) + ( b [ 1 ] - a [ 1 ] ) * ( b [ 1 ] - a [ 1 ] ) + ( b [ 2 ] - a [ 2 ] ) * ( b [ 2 ] - a [ 2 ] ) ) );
+
+	}
+
+	for ( const text_letter& letter : letters ) {
+
+		assets::mod_mesh made;
+
+		if ( letter.ends.empty ( ) || !assets::outline_mesh ( letter.points, letter.ends, depth, made ) )
+			continue;
+
+		float s = letter.center;
+		int32_t segment = 1;
+
+		while ( segment < count - 1 && lengths [ static_cast < size_t > ( segment ) ] < s )
+			segment++;
+
+		float span = base::max ( lengths [ static_cast < size_t > ( segment ) ] - lengths [ static_cast < size_t > ( segment - 1 ) ], 1e-6f );
+		float t = ( s - lengths [ static_cast < size_t > ( segment - 1 ) ] ) / span;
+		const float* a = path.data ( ) + ( segment - 1 ) * 3;
+		const float* b = path.data ( ) + segment * 3;
+		float at [ 3 ] = { a [ 0 ] + ( b [ 0 ] - a [ 0 ] ) * t, a [ 1 ] + ( b [ 1 ] - a [ 1 ] ) * t, a [ 2 ] + ( b [ 2 ] - a [ 2 ] ) * t };
+		float along [ 3 ] = { ( b [ 0 ] - a [ 0 ] ) / span, ( b [ 1 ] - a [ 1 ] ) / span, ( b [ 2 ] - a [ 2 ] ) / span };
+		float up [ 3 ] = { 0.0f, 0.0f, 1.0f };
+		float lift = along [ 2 ];
+
+		if ( math::abs ( lift ) > 0.95f ) {
+
+			up [ 0 ] = 0.0f;
+			up [ 1 ] = 1.0f;
+			up [ 2 ] = 0.0f;
+			lift = along [ 1 ];
+
+		}
+
+		for ( int32_t k = 0; k < 3; k++ )
+			up [ k ] -= along [ k ] * lift;
+
+		float up_length = base::max ( math::sqrt ( up [ 0 ] * up [ 0 ] + up [ 1 ] * up [ 1 ] + up [ 2 ] * up [ 2 ] ), 1e-6f );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			up [ k ] /= up_length;
+
+		float side [ 3 ] = { along [ 1 ] * up [ 2 ] - along [ 2 ] * up [ 1 ], along [ 2 ] * up [ 0 ] - along [ 0 ] * up [ 2 ], along [ 0 ] * up [ 1 ] - along [ 1 ] * up [ 0 ] };
+		uint32_t first = static_cast < uint32_t > ( out.positions.count ( ) / 3 );
+		bool normals = made.normals.count ( ) == made.positions.count ( );
+
+		for ( int32_t v = 0; v + 2 < made.positions.count ( ); v += 3 ) {
+
+			float x = -made.positions [ static_cast < size_t > ( v ) ] - letter.center;
+			float y = made.positions [ static_cast < size_t > ( v + 1 ) ];
+			float z = made.positions [ static_cast < size_t > ( v + 2 ) ];
+
+			for ( int32_t k = 0; k < 3; k++ )
+				out.positions.push ( at [ k ] + along [ k ] * x + side [ k ] * y + up [ k ] * z );
+
+			if ( normals ) {
+
+				float nx = -made.normals [ static_cast < size_t > ( v ) ];
+				float ny = made.normals [ static_cast < size_t > ( v + 1 ) ];
+				float nz = made.normals [ static_cast < size_t > ( v + 2 ) ];
+
+				for ( int32_t k = 0; k < 3; k++ )
+					out.normals.push ( along [ k ] * nx + side [ k ] * ny + up [ k ] * nz );
+
+			}
+
+		}
+
+		for ( float uv : made.uvs )
+			out.uvs.push ( uv );
+
+		for ( uint32_t corner : made.triangles )
+			out.triangles.push ( first + corner );
+
+	}
+
+}
+
+bool models::editor::generator_path ( int32_t object, const scene_matrix& into, base::list < float >& out ) {
+
+	out.clear ( );
+
+	if ( object < 0 || object >= model_objects.count ( ) )
+		return false;
+
+	const scene_generator& curve = model_objects [ static_cast < size_t > ( object ) ].generator;
+
+	if ( curve.kind != generator_kind::CURVE )
+		return false;
+
+	base::list < float > points = curve.points;
+	base::list < float > local;
+	scene_matrix world;
+	const float* v = curve.values;
+
+	if ( points.empty ( ) )
+		generator_defaults ( curve.kind, points );
+
+	if ( v [ 4 ] > 1.5f ) {
+
+		base::list < float > knots;
+
+		if ( points.count ( ) % 9 == 0 && points.count ( ) >= 18 )
+			knots = points;
+		else
+			assets::bezier_from_anchors ( points, v [ 3 ] > 0.5f, knots );
+
+		assets::bezier_polyline ( knots, v [ 3 ] > 0.5f, base::max ( static_cast < int32_t > ( v [ 2 ] ), 2 ), local );
+
+	} else
+		assets::curve_samples ( points, v [ 3 ] > 0.5f, v [ 4 ] > 0.5f, base::max ( static_cast < int32_t > ( v [ 2 ] ), 2 ), local );
+
+	scene_world ( scene_ref { scene_kind::OBJECT, object }, world );
+
+	for ( int32_t i = 0; i + 2 < local.count ( ); i += 3 ) {
+
+		float there [ 3 ];
+		float here [ 3 ];
+
+		matrix_point ( world, local.data ( ) + i, there );
+		matrix_point ( into, there, here );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out.push ( here [ k ] );
+
+	}
+
+	return out.count ( ) >= 6;
 
 }
 
@@ -264,7 +508,59 @@ bool models::editor::generator_mesh ( int32_t object, assets::mod_mesh& out, uin
 	if ( points.empty ( ) && generator.kind != generator_kind::TEXT )
 		generator_defaults ( generator.kind, points );
 
+	base::list < float > follow_path;
+	base::list < float > profile;
+
+	if ( generator.kind == generator_kind::TEXT && !generator.follow.empty ( ) ) {
+
+		scene_ref path_ref = scene_find ( generator.follow.get ( ) );
+
+		if ( path_ref.kind == scene_kind::OBJECT && path_ref.index != object )
+			generator_path ( path_ref.index, inverse, follow_path );
+
+	}
+
+	if ( generator.kind == generator_kind::CURVE && !generator.profile.empty ( ) ) {
+
+		if ( assets::profile_shape ( generator.profile.get ( ), profile ) ) {
+
+			for ( float& value : profile )
+				value *= generator.values [ 0 ];
+
+		} else {
+
+			scene_ref shape_ref = scene_find ( generator.profile.get ( ) );
+
+			if ( shape_ref.kind == scene_kind::OBJECT && shape_ref.index != object && model_objects [ static_cast < size_t > ( shape_ref.index ) ].generator.kind == generator_kind::CURVE ) {
+
+				base::list < float > shape_points = model_objects [ static_cast < size_t > ( shape_ref.index ) ].generator.points;
+
+				if ( shape_points.empty ( ) )
+					generator_defaults ( generator_kind::CURVE, shape_points );
+
+				for ( int32_t i = 0; i + 2 < shape_points.count ( ); i += 3 ) {
+
+					profile.push ( shape_points [ static_cast < size_t > ( i ) ] );
+					profile.push ( shape_points [ static_cast < size_t > ( i + 1 ) ] );
+
+				}
+
+			}
+
+		}
+
+	}
+
 	if ( key ) {
+
+		const base::text* words [ 4 ] = { &generator.profile, &generator.follow, &generator.fonts, &generator.letter_fonts };
+
+		for ( const base::text* word : words )
+			if ( !word->empty ( ) )
+				hash_bytes ( *key, word->get ( ), static_cast < size_t > ( word->size ( ) ) * sizeof ( wchar_t ) );
+
+		hash_bytes ( *key, follow_path.data ( ), static_cast < size_t > ( follow_path.count ( ) ) * sizeof ( float ) );
+		hash_bytes ( *key, profile.data ( ), static_cast < size_t > ( profile.count ( ) ) * sizeof ( float ) );
 
 		int32_t kind = static_cast < int32_t > ( generator.kind );
 
@@ -287,17 +583,39 @@ bool models::editor::generator_mesh ( int32_t object, assets::mod_mesh& out, uin
 
 	}
 
-	return build_generated ( generator, points, out );
+	return build_generated ( generator, points, out, follow_path.empty ( ) ? nullptr : &follow_path, profile.empty ( ) ? nullptr : &profile );
 
 }
 
-bool models::editor::build_generated ( const scene_generator& generator, const base::list < float >& points, assets::mod_mesh& out ) {
+bool models::editor::build_generated ( const scene_generator& generator, const base::list < float >& points, assets::mod_mesh& out, const base::list < float >* follow, const base::list < float >* profile ) {
 
 	const float* v = generator.values;
 
 	switch ( generator.kind ) {
 
 		case generator_kind::CURVE: {
+
+			if ( profile && profile->count ( ) >= 4 ) {
+
+				base::list < float > path;
+
+				if ( v [ 4 ] > 1.5f ) {
+
+					base::list < float > knots;
+
+					if ( points.count ( ) % 9 == 0 && points.count ( ) >= 18 )
+						knots = points;
+					else
+						assets::bezier_from_anchors ( points, v [ 3 ] > 0.5f, knots );
+
+					assets::bezier_polyline ( knots, v [ 3 ] > 0.5f, static_cast < int32_t > ( v [ 2 ] ), path );
+
+				} else
+					assets::curve_samples ( points, v [ 3 ] > 0.5f, v [ 4 ] > 0.5f, static_cast < int32_t > ( v [ 2 ] ), path );
+
+				return assets::curve_sweep ( path, *profile, v [ 3 ] > 0.5f, 1.0f, v [ 5 ], out );
+
+			}
 
 			if ( v [ 4 ] > 1.5f ) {
 
@@ -346,8 +664,42 @@ bool models::editor::build_generated ( const scene_generator& generator, const b
 
 			base::list < float > outline;
 			base::list < int32_t > ends;
+			base::list < text_letter > letters;
 
-			if ( !text_outline ( generator.source.get ( ), v [ 0 ], base::clamp ( static_cast < int32_t > ( v [ 2 ] ), 1, 16 ), outline, ends ) )
+			if ( !text_letters ( generator.source.get ( ), v [ 0 ], base::clamp ( static_cast < int32_t > ( v [ 2 ] ), 1, 16 ), generator.fonts.get ( ), generator.letter_fonts.get ( ), letters ) )
+				return false;
+
+			for ( int32_t l = 0; l < letters.count ( ) && v [ 3 ] != 0.0f; l++ )
+				for ( int32_t i = 0; i + 1 < letters [ static_cast < size_t > ( l ) ].points.count ( ); i += 2 ) {
+
+					letters [ static_cast < size_t > ( l ) ].points [ static_cast < size_t > ( i ) ] += v [ 3 ] * static_cast < float > ( l );
+
+					if ( i == 0 )
+						letters [ static_cast < size_t > ( l ) ].center += v [ 3 ] * static_cast < float > ( l );
+
+				}
+
+			if ( follow && follow->count ( ) >= 6 ) {
+
+				place_letters ( letters, base::max ( v [ 1 ], 0.0f ), *follow, out );
+
+				return !out.triangles.empty ( );
+
+			}
+
+			for ( const text_letter& letter : letters ) {
+
+				int32_t offset = outline.count ( ) / 2;
+
+				for ( float value : letter.points )
+					outline.push ( value );
+
+				for ( int32_t end : letter.ends )
+					ends.push ( end + offset );
+
+			}
+
+			if ( ends.empty ( ) )
 				return false;
 
 			return assets::outline_mesh ( outline, ends, base::max ( v [ 1 ], 0.0f ), out );

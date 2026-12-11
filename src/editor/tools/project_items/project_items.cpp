@@ -156,6 +156,17 @@ void models::read_project_object ( const assets::kv3_tree& tree, int32_t item, s
 		read_project_vector ( tree, item, L"generator_values", made.generator.values, generator_value_count );
 		read_project_floats ( tree, item, L"generator_points", made.generator.points );
 
+		base::text* extras [ 4 ] = { &made.generator.profile, &made.generator.follow, &made.generator.fonts, &made.generator.letter_fonts };
+		const wchar_t* extra_keys [ 4 ] = { L"generator_profile", L"generator_follow", L"generator_fonts", L"generator_letter_fonts" };
+
+		for ( int32_t k = 0; k < 4; k++ ) {
+
+			const wchar_t* value = assets::tree_string ( tree, item, extra_keys [ k ] );
+
+			*extras [ k ] = base::text ( value ? value : L"" );
+
+		}
+
 	}
 
 	int32_t shapes = assets::tree_child ( tree, item, L"shapes" );
@@ -273,6 +284,13 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 		project_text ( out, item, L"generator_source", object.generator.source.get ( ) ? object.generator.source.get ( ) : L"" );
 		project_vector ( out, item, L"generator_values", object.generator.values, generator_value_count );
 		project_floats ( out, item, L"generator_points", object.generator.points );
+
+		const base::text* extras [ 4 ] = { &object.generator.profile, &object.generator.follow, &object.generator.fonts, &object.generator.letter_fonts };
+		const wchar_t* extra_keys [ 4 ] = { L"generator_profile", L"generator_follow", L"generator_fonts", L"generator_letter_fonts" };
+
+		for ( int32_t k = 0; k < 4; k++ )
+			if ( !extras [ k ]->empty ( ) )
+				project_text ( out, item, extra_keys [ k ], extras [ k ]->get ( ) );
 
 	}
 

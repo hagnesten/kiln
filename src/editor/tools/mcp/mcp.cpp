@@ -157,7 +157,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_fracture", "Break a scene object into Voronoi pieces: random points inside its bounds split it along the planes halfway between neighbors, every cut is capped so each piece is a closed solid, and the pieces keep the object's transform, color and surface. Each piece becomes its own object centered on itself (name_piece_1, ...), optionally a rigid body so Simulate > Bake drops them, with a small gap between pieces; the original is hidden. The report gives the piece count and how much of the volume they hold.", "name:Object to break, default the picked one|pieces#:2 to 64, default 12|seed#:Another pattern with the same count|gap#:Fraction each piece shrinks toward its center, default 0.02|rigid:yes (default) or no" },
 	{ "model_cloth", "Pinning and sewing for cloth objects (an object that is not cloth yet becomes cloth). pin adds a pin sphere at x y z in scene units, or at the 3D cursor, with a radius: every cloth vertex inside stays where it is while the rest falls and folds; the spheres show as rings in the viewport and are saved with the project. clear removes the pins. sew sets the sewing distance: open borders closer than it to another border are tied with zero-length springs that pull the panels together until they meet, like stitching garment panels (0 turns sewing off). Bake the simulation to see the result.", "op:state (default), pin, clear or sew|name:Cloth object, default the picked one|at:x y z for pin, default the 3D cursor|radius#:Pin sphere radius, default 2|sewing#:Sewing distance in units for op sew" },
 	{ "model_dynamic_paint", "Dynamic paint: scene objects act as brushes that color the open model's vertices wherever they pass. Kiln steps the scene through the frame range (keys, constraints and paths all apply), and every model vertex within radius of a brush's surface on any frame blends toward the color with a smooth falloff, so a moving object leaves a trail. The result is the model's vertex colors, saved with the project and one undo step.", "brushes:Comma list of brush objects, default the picked one|color:r g b from 0 to 1, default red|radius#:Reach from the brush surface in units, default 3|strength#:0 to 1 per frame, default 0.5|first#:First frame, default the scene start|last#:Last frame, default the scene end" },
-	{ "model_hair", "Groom an object's hair (Simulate > Hair). comb pulls the strands within radius of a point toward direction, more at the tips, keeping every segment's length; cut shortens each strand at the first point that lies inside the radius; reset grows the hair back. comb_brush and cut_brush turn on brushing in the viewport, where dragging across the hair combs or cuts it under the ring, and off stops it. The grooming is stored per strand, used by every bake and saved with the project.", "op:state (default), comb, cut, reset, comb_brush, cut_brush or off|name:Hair object, default the picked one|at:x y z in scene units for comb and cut, default the 3D cursor|direction:x y z, how far and which way to comb|radius#:Brush radius in units, default 4|strength#:0 to 1, default 0.8" }
+	{ "model_hair", "Groom an object's hair (Simulate > Hair). comb pulls the strands within radius of a point toward direction, more at the tips, keeping every segment's length; cut shortens each strand at the first point that lies inside the radius; reset grows the hair back. comb_brush and cut_brush turn on brushing in the viewport, where dragging across the hair combs or cuts it under the ring, and off stops it. The grooming is stored per strand, used by every bake and saved with the project.", "op:state (default), comb, cut, reset, comb_brush, cut_brush or off|name:Hair object, default the picked one|at:x y z in scene units for comb and cut, default the 3D cursor|direction:x y z, how far and which way to comb|radius#:Brush radius in units, default 4|strength#:0 to 1, default 0.8" },
+	{ "model_curve_text", "Bevel profiles, text on a curve and per-letter fonts for generated objects. profile sets the shape a curve sweeps along its path: round (the default tube), square, star, diamond, gear or half, sized by the curve's radius, or the name of another curve object whose control points (x and y) draw the profile at their own size. follow makes a text object's letters stand on a curve object's path, each letter placed at its distance along the curve and turned with it; an empty value sets the text straight again. fonts gives a text object a list of .ttf or .otf files separated by | and letters one digit per character: 0 is the interface font and 1 to 9 pick from the list, so each letter can have its own font. state reports the settings.", "op:state (default), profile, follow or fonts|name:Curve or text object, default the picked one|value:Profile shape or curve name, curve to follow, or the font list|letters:Font digit per letter for op fonts" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2290,6 +2291,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 			base::writer note;
 
 			ok = model_timeline_sound ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"path" ), mcp_args::mcp_number ( args, count, L"start", -1e30 ), mcp_args::mcp_number ( args, count, L"volume", 1.0 ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 141: {
+
+			base::writer note;
+
+			ok = model_curve_text ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"name" ), mcp_args::mcp_text ( args, count, L"value" ), mcp_args::mcp_text ( args, count, L"letters" ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

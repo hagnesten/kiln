@@ -51,6 +51,7 @@ SOURCES = \
 	src/assets/generators/meta_mesh/meta_mesh.cpp \
 	src/assets/generators/ocean_mesh/ocean_mesh.cpp \
 	src/assets/generators/outline_mesh/outline_mesh.cpp \
+	src/assets/generators/profile_mesh/profile_mesh.cpp \
 	src/assets/geometry_nodes/geometry_nodes.cpp \
 	src/assets/gltf/gltf.cpp \
 	src/assets/gltf_anim/gltf_anim.cpp \
@@ -267,6 +268,7 @@ SOURCES = \
 	src/editor/tools/cloth_pins/cloth_pins.cpp \
 	src/editor/tools/companions/companions.cpp \
 	src/editor/tools/compositor_ops/compositor_ops.cpp \
+	src/editor/tools/curve_text/curve_text.cpp \
 	src/editor/tools/curves/curves.cpp \
 	src/editor/tools/decimate/decimate.cpp \
 	src/editor/tools/diff/diff.cpp \
@@ -361,6 +363,7 @@ SOURCES = \
 	src/editor/views/constraint_panel/constraint_panel.cpp \
 	src/editor/views/cursor_mark/cursor_mark.cpp \
 	src/editor/views/curve_handles/curve_handles.cpp \
+	src/editor/views/curve_text_panel/curve_text_panel.cpp \
 	src/editor/views/dynamic_paint_panel/dynamic_paint_panel.cpp \
 	src/editor/views/edge_panel/edge_panel.cpp \
 	src/editor/views/editor/editor.cpp \
@@ -505,6 +508,7 @@ HEADERS = \
 	src/assets/generators/meta_mesh/meta_mesh.h \
 	src/assets/generators/ocean_mesh/ocean_mesh.h \
 	src/assets/generators/outline_mesh/outline_mesh.h \
+	src/assets/generators/profile_mesh/profile_mesh.h \
 	src/assets/geometry_nodes/geometry_nodes.h \
 	src/assets/gltf/gltf.h \
 	src/assets/gltf_anim/gltf_anim.h \
@@ -734,6 +738,7 @@ HEADERS = \
 	src/editor/tools/cloth_pins/cloth_pins.h \
 	src/editor/tools/companions/companions.h \
 	src/editor/tools/compositor_ops/compositor_ops.h \
+	src/editor/tools/curve_text/curve_text.h \
 	src/editor/tools/curves/curves.h \
 	src/editor/tools/decimate/decimate.h \
 	src/editor/tools/diff/diff.h \
@@ -828,6 +833,7 @@ HEADERS = \
 	src/editor/views/constraint_panel/constraint_panel.h \
 	src/editor/views/cursor_mark/cursor_mark.h \
 	src/editor/views/curve_handles/curve_handles.h \
+	src/editor/views/curve_text_panel/curve_text_panel.h \
 	src/editor/views/dynamic_paint_panel/dynamic_paint_panel.h \
 	src/editor/views/edge_panel/edge_panel.h \
 	src/editor/views/editor/editor.h \

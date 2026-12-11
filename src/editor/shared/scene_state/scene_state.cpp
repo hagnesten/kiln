@@ -180,6 +180,10 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 
 		h.whole ( static_cast < int32_t > ( item.generator.kind ) );
 		h.words ( item.generator.source );
+		h.words ( item.generator.profile );
+		h.words ( item.generator.follow );
+		h.words ( item.generator.fonts );
+		h.words ( item.generator.letter_fonts );
 		h.floats ( item.generator.points.data ( ), item.generator.points.count ( ) );
 		h.floats ( item.generator.values, generator_value_count );
 		h.words ( item.library );

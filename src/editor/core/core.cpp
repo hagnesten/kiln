@@ -35,6 +35,7 @@
 #include "editor/tools/cloth_pins/cloth_pins.h"
 #include "editor/tools/dynamic_paint/dynamic_paint.h"
 #include "editor/tools/hair_groom/hair_groom.h"
+#include "editor/tools/curve_text/curve_text.h"
 #include "assets/simulate/deform/deform.h"
 #include "assets/simulate/sim_table/sim_table.h"
 #include "editor/shared/disk/disk.h"
@@ -1460,6 +1461,26 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		else
 			model_sculpt_options ( key, value, note );
 
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"curvetext" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t name [ 128 ] = { };
+		wchar_t value [ 520 ] = { };
+		wchar_t letters [ 260 ] = { };
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( name, 128 );
+		line.next ( value, 520 );
+		line.next ( letters, 260 );
+		model_curve_text ( op, name, value, letters, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -7484,6 +7505,77 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_object_caches.clear ( );
 		model_scene_revision++;
 		verify ( hairs, base::writer ( ).add ( L"hair combing bends strands toward the stroke without stretching them, cutting shortens the strands the brush touches, the bake uses the groom, and the hair tool combs, resets and brushes: " ).add ( hair_note.text ( ) ).text ( ) );
+
+		base::list < float > sweep_path;
+		base::list < float > sweep_square;
+		base::list < float > sweep_star;
+		assets::mod_mesh swept;
+		const float rail_points [ 9 ] = { 0, 0, 0, 10, 0, 0, 20, 0, 0 };
+
+		for ( float value : rail_points )
+			sweep_path.push ( value );
+
+		bool styles = assets::profile_shape ( L"square", sweep_square ) && sweep_square.count ( ) == 8 && assets::profile_shape ( L"star", sweep_star ) && sweep_star.count ( ) == 20 && !assets::profile_shape ( L"blob", sweep_star );
+
+		styles = styles && assets::curve_sweep ( sweep_path, sweep_square, false, 2.0f, 1.0f, swept ) && swept.positions.count ( ) == 60 && swept.triangles.count ( ) == 60 && swept.normals.count ( ) == swept.positions.count ( );
+
+		float sweep_high = -1e30f;
+
+		for ( int32_t v = 2; v < swept.positions.count ( ); v += 3 )
+			sweep_high = base::max ( sweep_high, swept.positions [ static_cast < size_t > ( v ) ] );
+
+		styles = styles && math::abs ( sweep_high - 2.0f ) < 1e-4f;
+
+		base::writer style_note;
+		int32_t styles_before = model_objects.count ( );
+
+		model_cursor_point [ 0 ] = model_cursor_point [ 1 ] = model_cursor_point [ 2 ] = 0.0f;
+		styles = styles && model_generate ( L"add", L"rail", L"curve", nullptr, nullptr, nullptr, style_note ) && model_generate ( L"add", L"outline", L"curve", nullptr, nullptr, L"0 -1 0 1 0 0 0 1 0 -1 0 0", style_note );
+
+		assets::mod_mesh round_rail;
+		assets::mod_mesh star_rail;
+		assets::mod_mesh shaped_rail;
+		int32_t rail_index = scene_find ( L"rail" ).index;
+
+		styles = styles && generator_mesh ( rail_index, round_rail, nullptr ) && model_curve_text ( L"profile", L"rail", L"star", nullptr, style_note ) && generator_mesh ( rail_index, star_rail, nullptr ) && star_rail.triangles.count ( ) != round_rail.triangles.count ( );
+		styles = styles && model_curve_text ( L"profile", L"rail", L"outline", nullptr, style_note ) && generator_mesh ( rail_index, shaped_rail, nullptr ) && !shaped_rail.triangles.empty ( ) && !model_curve_text ( L"profile", L"rail", L"nothing_here", nullptr, style_note );
+		styles = styles && model_curve_text ( L"profile", L"rail", L"round", nullptr, style_note ) && model_objects [ static_cast < size_t > ( rail_index ) ].generator.profile.empty ( );
+		styles = styles && model_generate ( L"add", L"sign", L"text", L"KILN KILN", nullptr, nullptr, style_note );
+
+		assets::mod_mesh straight_sign;
+		assets::mod_mesh bent_sign;
+		int32_t sign_index = scene_find ( L"sign" ).index;
+		auto height_span = [ ] ( const assets::mod_mesh& mesh ) {
+
+			float low = 1e30f;
+			float high = -1e30f;
+
+			for ( int32_t v = 2; v < mesh.positions.count ( ); v += 3 ) {
+
+				low = base::min ( low, mesh.positions [ static_cast < size_t > ( v ) ] );
+				high = base::max ( high, mesh.positions [ static_cast < size_t > ( v ) ] );
+
+			}
+
+			return high - low;
+
+		};
+
+		bool have_font = generator_mesh ( sign_index, straight_sign, nullptr );
+
+		if ( have_font ) {
+
+			styles = styles && model_curve_text ( L"follow", L"sign", L"rail", nullptr, style_note ) && generator_mesh ( sign_index, bent_sign, nullptr ) && !bent_sign.triangles.empty ( ) && height_span ( bent_sign ) > height_span ( straight_sign ) + 2.0f;
+			styles = styles && !model_curve_text ( L"follow", L"sign", L"sign", nullptr, style_note ) && model_curve_text ( L"fonts", L"sign", L"missing_font.ttf", L"01010", style_note ) && generator_mesh ( sign_index, bent_sign, nullptr ) && !model_curve_text ( L"fonts", L"sign", nullptr, L"0x", style_note );
+
+		}
+
+		while ( model_objects.count ( ) > styles_before )
+			model_objects.pop ( );
+
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		verify ( styles, base::writer ( ).add ( L"curves sweep built-in and drawn profiles with capped ends, text follows a curve and keeps per-letter font choices: " ).add ( style_note.text ( ) ).text ( ) );
 
 		base::writer paint_note;
 		bool paints = model_new_empty ( L"plane", 40.0f, L"models/kiln/dynamic_paint_probe.vmdl", nullptr, paint_note ) && model_generate ( L"add", L"painter", L"metaball", nullptr, nullptr, L"0 0 0 3", paint_note );
