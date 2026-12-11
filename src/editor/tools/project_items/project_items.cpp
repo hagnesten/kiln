@@ -139,6 +139,7 @@ void models::read_project_object ( const assets::kv3_tree& tree, int32_t item, s
 			made.sim.values [ k ] = assets::sim_infos [ simulated ].defaults [ k ];
 
 		read_project_vector ( tree, item, L"simulation_values", made.sim.values, assets::sim_value_count );
+		read_project_floats ( tree, item, L"simulation_pins", made.sim.pins );
 
 	}
 
@@ -293,6 +294,9 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 
 		project_text ( out, item, L"simulation", assets::sim_infos [ static_cast < int32_t > ( object.sim.kind ) ].name );
 		project_vector ( out, item, L"simulation_values", object.sim.values, assets::sim_value_count );
+
+		if ( !object.sim.pins.empty ( ) )
+			project_floats ( out, item, L"simulation_pins", object.sim.pins );
 
 	}
 

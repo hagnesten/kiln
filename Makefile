@@ -264,6 +264,7 @@ SOURCES = \
 	src/editor/tools/checks/checks.cpp \
 	src/editor/tools/clip_edit/clip_edit.cpp \
 	src/editor/tools/clip_files/clip_files.cpp \
+	src/editor/tools/cloth_pins/cloth_pins.cpp \
 	src/editor/tools/companions/companions.cpp \
 	src/editor/tools/compositor_ops/compositor_ops.cpp \
 	src/editor/tools/curves/curves.cpp \
@@ -354,6 +355,7 @@ SOURCES = \
 	src/editor/tools/weights/weights.cpp \
 	src/editor/tools/workspace_state/workspace_state.cpp \
 	src/editor/views/browser/browser.cpp \
+	src/editor/views/cloth_panel/cloth_panel.cpp \
 	src/editor/views/constraint_panel/constraint_panel.cpp \
 	src/editor/views/cursor_mark/cursor_mark.cpp \
 	src/editor/views/curve_handles/curve_handles.cpp \
@@ -725,6 +727,7 @@ HEADERS = \
 	src/editor/tools/checks/checks.h \
 	src/editor/tools/clip_edit/clip_edit.h \
 	src/editor/tools/clip_files/clip_files.h \
+	src/editor/tools/cloth_pins/cloth_pins.h \
 	src/editor/tools/companions/companions.h \
 	src/editor/tools/compositor_ops/compositor_ops.h \
 	src/editor/tools/curves/curves.h \
@@ -815,6 +818,7 @@ HEADERS = \
 	src/editor/tools/weights/weights.h \
 	src/editor/tools/workspace_state/workspace_state.h \
 	src/editor/views/browser/browser.h \
+	src/editor/views/cloth_panel/cloth_panel.h \
 	src/editor/views/constraint_panel/constraint_panel.h \
 	src/editor/views/cursor_mark/cursor_mark.h \
 	src/editor/views/curve_handles/curve_handles.h \

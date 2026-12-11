@@ -340,6 +340,7 @@ float models::editor::draw_scene_inspector ( math::rect area, float y ) {
 			y += 38.0f;
 			y = draw_shape_panel ( area, y, model_scene_pick.index );
 			y = draw_sim_panel ( area, y, model_scene_pick );
+			y = draw_cloth_panel ( area, y, model_scene_pick.index );
 			y = draw_fracture_panel ( area, y, model_scene_pick.index );
 
 		}

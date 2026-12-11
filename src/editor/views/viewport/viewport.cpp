@@ -45,6 +45,7 @@ void models::editor::build_model_overlay ( ) {
 
 	build_scene_overlay ( );
 	build_motion_overlay ( );
+	build_pin_overlay ( );
 	model_lines_scene = model_scene_revision;
 	model_lines_pick = model_scene_pick;
 

@@ -1462,6 +1462,12 @@ namespace models {
 
 		plugin::field model_fracture_field;
 
+		bool model_cloth ( const wchar_t* op, const wchar_t* name, const wchar_t* at, double radius, double sewing, base::writer& note );
+
+		void build_pin_overlay ( );
+
+		float draw_cloth_panel ( math::rect area, float y, int32_t object );
+
 		float draw_fracture_panel ( math::rect area, float y, int32_t object );
 
 		bool model_pencil ( const wchar_t* op, const wchar_t* points, const wchar_t* layer, const wchar_t* color, double thickness, int32_t index, base::writer& note );

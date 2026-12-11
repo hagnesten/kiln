@@ -32,6 +32,9 @@
 #include "editor/tools/motion_paths/motion_paths.h"
 #include "editor/tools/ocean/ocean.h"
 #include "editor/tools/fracture_ops/fracture_ops.h"
+#include "editor/tools/cloth_pins/cloth_pins.h"
+#include "assets/simulate/deform/deform.h"
+#include "assets/simulate/sim_table/sim_table.h"
 #include "editor/shared/disk/disk.h"
 #include "assets/select_tools/select_tools.h"
 #include "assets/collada_io/collada_io.h"
@@ -1455,6 +1458,35 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		else
 			model_sculpt_options ( key, value, note );
 
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"cloth" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t name [ 128 ] = { };
+		wchar_t parts [ 4 ] [ 32 ] = { };
+		double numbers [ 4 ] = { };
+		int32_t read = 0;
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( name, 128 );
+
+		for ( int32_t k = 0; k < 4; k++ )
+			if ( line.next ( parts [ k ], 32 ) && base::parse_real ( parts [ k ], numbers [ k ] ) )
+				read++;
+
+		base::writer at;
+
+		if ( base::same_text ( op, L"pin" ) && read >= 3 )
+			at.fixed ( numbers [ 0 ], 4 ).add ( L" " ).fixed ( numbers [ 1 ], 4 ).add ( L" " ).fixed ( numbers [ 2 ], 4 );
+
+		model_cloth ( op, name, at.size ( ) ? at.text ( ) : nullptr, base::same_text ( op, L"pin" ) ? ( read >= 4 ? numbers [ 3 ] : ( read == 1 ? numbers [ 0 ] : 0.0 ) ) : 0.0, numbers [ 0 ], note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -7235,6 +7267,92 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		model_object_caches.clear ( );
 		model_scene_revision++;
+		auto sheet = [ & ] ( assets::mod_mesh& mesh, float x0, float width, int32_t columns, int32_t rows, float height ) {
+
+			uint32_t first = static_cast < uint32_t > ( mesh.positions.count ( ) / 3 );
+
+			for ( int32_t j = 0; j <= rows; j++ )
+				for ( int32_t i = 0; i <= columns; i++ ) {
+
+					mesh.positions.push ( x0 + width * static_cast < float > ( i ) / static_cast < float > ( columns ) );
+					mesh.positions.push ( 10.0f * static_cast < float > ( j ) / static_cast < float > ( rows ) );
+					mesh.positions.push ( height );
+
+				}
+
+			for ( int32_t j = 0; j < rows; j++ )
+				for ( int32_t i = 0; i < columns; i++ ) {
+
+					uint32_t a = first + static_cast < uint32_t > ( j * ( columns + 1 ) + i );
+					uint32_t b = a + 1;
+					uint32_t c = a + static_cast < uint32_t > ( columns + 1 );
+					uint32_t d = c + 1;
+					const uint32_t corners [ 6 ] = { a, b, d, a, d, c };
+
+					for ( uint32_t corner : corners )
+						mesh.triangles.push ( corner );
+
+				}
+
+		};
+
+		assets::mod_mesh drape;
+		assets::sim_settings drape_settings;
+		assets::sim_world drape_world;
+		assets::sim_cache drape_cache;
+
+		sheet ( drape, 0.0f, 10.0f, 6, 6, 40.0f );
+		drape_settings.kind = assets::sim_kind::CLOTH;
+
+		for ( int32_t k = 0; k < assets::sim_value_count; k++ )
+			drape_settings.values [ k ] = assets::sim_infos [ static_cast < int32_t > ( assets::sim_kind::CLOTH ) ].defaults [ k ];
+
+		drape_settings.pins.push ( 0.0f );
+		drape_settings.pins.push ( 0.0f );
+		drape_settings.pins.push ( 40.0f );
+		drape_settings.pins.push ( 0.5f );
+
+		bool cloths = assets::deform_bake ( drape_settings, drape, drape_world, 20, drape_cache );
+
+		const float* last_frame = drape_cache.data.data ( ) + static_cast < size_t > ( drape_cache.frames - 1 ) * static_cast < size_t > ( drape_cache.stride );
+		int32_t far_corner = 6 * 7 + 6;
+
+		cloths = cloths && last_frame [ 2 ] == 40.0f && last_frame [ 0 ] == 0.0f && last_frame [ far_corner * 3 + 2 ] < 35.0f;
+
+		assets::mod_mesh panels;
+		assets::sim_settings sew_settings = drape_settings;
+		assets::sim_world calm_world;
+		assets::sim_cache sew_cache;
+		assets::deform_state sew_state;
+
+		sheet ( panels, 0.0f, 4.0f, 2, 4, 20.0f );
+		sheet ( panels, 5.0f, 4.0f, 2, 4, 20.0f );
+		sew_settings.pins.clear ( );
+		sew_settings.values [ 7 ] = 1.5f;
+		calm_world.gravity = 0.0f;
+		calm_world.ground = -1000.0f;
+		assets::deform_prepare ( sew_settings, panels, sew_state );
+		cloths = cloths && sew_state.seams.count ( ) / 2 == 5 && assets::deform_bake ( sew_settings, panels, calm_world, 60, sew_cache );
+
+		const float* sewn = sew_cache.data.data ( ) + static_cast < size_t > ( sew_cache.frames - 1 ) * static_cast < size_t > ( sew_cache.stride );
+		int32_t left_edge = 2;
+		int32_t right_edge = 15;
+
+		cloths = cloths && math::abs ( sewn [ right_edge * 3 ] - sewn [ left_edge * 3 ] ) < 0.3f;
+
+		base::writer cloth_note;
+		double unused_settings = 0.0;
+
+		cloths = cloths && model_generate ( L"add", L"flag", L"nurbs", nullptr, nullptr, nullptr, cloth_note ) && model_cloth ( L"pin", L"flag", L"1 2 3", 1.5, unused_settings, cloth_note ) && model_cloth ( L"sew", L"flag", nullptr, 0.0, 2.5, cloth_note );
+
+		const scene_object& flag = model_objects [ static_cast < size_t > ( scene_find ( L"flag" ).index ) ];
+
+		cloths = cloths && flag.sim.kind == assets::sim_kind::CLOTH && flag.sim.pins.count ( ) == 4 && flag.sim.pins [ 3 ] == 1.5f && flag.sim.values [ 7 ] == 2.5f && model_cloth ( L"clear", L"flag", nullptr, 0.0, 0.0, cloth_note ) && model_objects [ static_cast < size_t > ( scene_find ( L"flag" ).index ) ].sim.pins.empty ( );
+		model_objects.pop ( );
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		verify ( cloths, base::writer ( ).add ( L"cloth pin spheres hold their vertices while the rest falls, sewing ties facing borders and pulls them together, and pins and sewing are set per object: " ).add ( cloth_note.text ( ) ).text ( ) );
+
 		verify ( fractures, base::writer ( ).add ( L"fracture splits a cube into closed pieces whose volumes add up to the cube, and breaking an object makes hidden-original rigid pieces: " ).add ( fracture_note.text ( ) ).text ( ) );
 
 		verify ( oceans, base::writer ( ).add ( L"the ocean's FFT is exact on a delta and a single wave, its waves reach the asked height, move with time, tile without seams, and the ocean object rebuilds per frame: " ).add ( ocean_note.text ( ) ).text ( ) );
