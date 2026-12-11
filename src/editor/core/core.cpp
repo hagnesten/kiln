@@ -31,6 +31,7 @@
 #include "editor/tools/scene_sound/scene_sound.h"
 #include "editor/tools/motion_paths/motion_paths.h"
 #include "editor/tools/ocean/ocean.h"
+#include "editor/tools/fracture_ops/fracture_ops.h"
 #include "editor/shared/disk/disk.h"
 #include "assets/select_tools/select_tools.h"
 #include "assets/collada_io/collada_io.h"
@@ -1454,6 +1455,30 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		else
 			model_sculpt_options ( key, value, note );
 
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"fracture" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t name [ 128 ] = { };
+		wchar_t parts [ 4 ] [ 32 ] = { };
+		double values [ 3 ] = { 12.0, 1.0, 0.02 };
+		base::writer note;
+
+		line.next ( name, 128 );
+
+		for ( int32_t k = 0; k < 4; k++ )
+			line.next ( parts [ k ], 32 );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			if ( parts [ k ] [ 0 ] )
+				base::parse_real ( parts [ k ], values [ k ] );
+
+		model_fracture ( name, static_cast < int32_t > ( values [ 0 ] ), static_cast < int32_t > ( values [ 1 ] ), values [ 2 ], !base::same_text ( parts [ 3 ], L"no" ), note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -7169,6 +7194,49 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		sea_object.name = base::text ( L"sea" );
 		model_scene_object ( L"remove", sea_object, ocean_note );
+		assets::mod_mesh cube;
+		const float cube_points [ 24 ] = { 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1 };
+		const uint32_t cube_faces [ 36 ] = { 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7 };
+
+		for ( float value : cube_points )
+			cube.positions.push ( value );
+
+		for ( uint32_t corner : cube_faces )
+			cube.triangles.push ( corner );
+
+		base::list < float > cube_seeds;
+		base::list < assets::fracture_piece > cube_pieces;
+		float cube_total = 0.0f;
+		int32_t cube_open = 0;
+
+		assets::fracture_seeds ( cube, 8, 7, cube_seeds );
+
+		bool fractures = math::abs ( assets::mesh_volume ( cube, nullptr ) - 1.0f ) < 1e-5f && assets::open_edges ( cube ) == 0 && assets::fracture_mesh ( cube, cube_seeds, cube_pieces ) && cube_pieces.count ( ) >= 6;
+
+		for ( const assets::fracture_piece& piece : cube_pieces ) {
+
+			cube_total += piece.volume;
+			cube_open += assets::open_edges ( piece.mesh );
+			fractures = fractures && piece.volume > 0.0f;
+
+		}
+
+		base::writer fracture_note;
+
+		fracture_note.number ( cube_pieces.count ( ) ).add ( L" cube pieces, volume " ).fixed ( cube_total, 4 ).add ( L", " ).number ( cube_open ).add ( L" open edges; " );
+		fractures = fractures && math::abs ( cube_total - 1.0f ) < 1e-3f && cube_open == 0;
+		int32_t objects_before = model_objects.count ( );
+
+		fractures = fractures && model_generate ( L"add", L"rock", L"metaball", nullptr, nullptr, nullptr, fracture_note ) && model_fracture ( L"rock", 5, 2, 0.0, true, fracture_note ) && model_objects.count ( ) > objects_before + 2;
+		fractures = fractures && model_objects [ static_cast < size_t > ( scene_find ( L"rock" ).index ) ].links.hidden && scene_find ( L"rock_piece_1" ).kind == scene_kind::OBJECT && model_objects [ static_cast < size_t > ( scene_find ( L"rock_piece_1" ).index ) ].sim.kind == assets::sim_kind::RIGID && base::contains_folded ( fracture_note.text ( ), L"closed pieces" );
+
+		while ( model_objects.count ( ) > objects_before )
+			model_objects.pop ( );
+
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		verify ( fractures, base::writer ( ).add ( L"fracture splits a cube into closed pieces whose volumes add up to the cube, and breaking an object makes hidden-original rigid pieces: " ).add ( fracture_note.text ( ) ).text ( ) );
+
 		verify ( oceans, base::writer ( ).add ( L"the ocean's FFT is exact on a delta and a single wave, its waves reach the asked height, move with time, tile without seams, and the ocean object rebuilds per frame: " ).add ( ocean_note.text ( ) ).text ( ) );
 
 		verify ( motions, base::writer ( ).add ( L"motion paths sample a keyed object across the range without moving the playhead, pencil frames hold until the next key, and ghosts draw objects and pencil frames around the current frame: " ).add ( motion_note.text ( ) ).text ( ) );

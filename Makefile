@@ -46,6 +46,7 @@ SOURCES = \
 	src/assets/fbx_anim/fbx_anim.cpp \
 	src/assets/fbx_io/fbx_io.cpp \
 	src/assets/fbx_scene/fbx_scene.cpp \
+	src/assets/fracture/fracture.cpp \
 	src/assets/generators/curve_mesh/curve_mesh.cpp \
 	src/assets/generators/meta_mesh/meta_mesh.cpp \
 	src/assets/generators/ocean_mesh/ocean_mesh.cpp \
@@ -274,6 +275,7 @@ SOURCES = \
 	src/editor/tools/effects/effects.cpp \
 	src/editor/tools/environment/environment.cpp \
 	src/editor/tools/fork/fork.cpp \
+	src/editor/tools/fracture_ops/fracture_ops.cpp \
 	src/editor/tools/game_clips/game_clips.cpp \
 	src/editor/tools/generators/generators.cpp \
 	src/editor/tools/geometry/geometry.cpp \
@@ -357,6 +359,7 @@ SOURCES = \
 	src/editor/views/curve_handles/curve_handles.cpp \
 	src/editor/views/edge_panel/edge_panel.cpp \
 	src/editor/views/editor/editor.cpp \
+	src/editor/views/fracture_panel/fracture_panel.cpp \
 	src/editor/views/generator_panel/generator_panel.cpp \
 	src/editor/views/gizmo/gizmo.cpp \
 	src/editor/views/graph/graph.cpp \
@@ -491,6 +494,7 @@ HEADERS = \
 	src/assets/fbx_anim/fbx_anim.h \
 	src/assets/fbx_io/fbx_io.h \
 	src/assets/fbx_scene/fbx_scene.h \
+	src/assets/fracture/fracture.h \
 	src/assets/generators/curve_mesh/curve_mesh.h \
 	src/assets/generators/meta_mesh/meta_mesh.h \
 	src/assets/generators/ocean_mesh/ocean_mesh.h \
@@ -732,6 +736,7 @@ HEADERS = \
 	src/editor/tools/effects/effects.h \
 	src/editor/tools/environment/environment.h \
 	src/editor/tools/fork/fork.h \
+	src/editor/tools/fracture_ops/fracture_ops.h \
 	src/editor/tools/game_clips/game_clips.h \
 	src/editor/tools/generators/generators.h \
 	src/editor/tools/geometry/geometry.h \
@@ -815,6 +820,7 @@ HEADERS = \
 	src/editor/views/curve_handles/curve_handles.h \
 	src/editor/views/edge_panel/edge_panel.h \
 	src/editor/views/editor/editor.h \
+	src/editor/views/fracture_panel/fracture_panel.h \
 	src/editor/views/generator_panel/generator_panel.h \
 	src/editor/views/gizmo/gizmo.h \
 	src/editor/views/graph/graph.h \

@@ -126,6 +126,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"add_metaball", "model_generate", L"op=add;kind=metaball", L"Add metaballs", { }, { } },
 	{ L"add_ocean", "model_generate", L"op=add;kind=ocean", L"Add an ocean that moves with the scene", { }, { } },
 	{ L"ocean_state", "model_ocean", L"op=state", L"Ocean settings", { }, { } },
+	{ L"fracture", "model_fracture", L"pieces=12", L"Break the picked object into pieces", { }, { } },
 	{ L"convert_mesh", "model_generate", L"op=convert;name=@picked", L"Convert the picked object to a mesh", { }, { } },
 	{ L"weights_heat", "model_weights", L"op=heat", L"Heat weights for the selected vertices", { }, { } },
 	{ L"constraint_list", "model_bone_constraints", L"op=list", L"List bone constraints", { }, { } },

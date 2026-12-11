@@ -153,7 +153,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_timeline_sound", "A sound on the scene timeline, drawn as a waveform under the ruler. It plays in step with the scene animation (resyncing whenever playback drifts or loops), a short piece plays when you click the ruler to scrub, and .mp4 renders of the scene carry it as their audio track. load reads a .wav, .mp3 or a game .vsnd_c and places it at frame start; start moves it to another frame (dragging the waveform does the same); volume sets its loudness (0 to 4); mute, unmute and clear; state reports its length and where it sits. Saved with the project.", "op:state (default), load, start, volume, mute, unmute or clear|path:Sound file for load|start#:Frame where the sound begins|volume#:Loudness, 1 is as recorded" },
 	{ "model_undo_history","Undo history with no limit on its length, saved inside the .kiln project so a reopened project can still undo and redo every model edit and scene change it ever had (model steps keep their changed blocks; scene steps keep their states, paint patches, layers and new canvases, each distinct scene state stored once). state reports the counts and the memory they take; keep (or on) and off choose whether projects carry the history; forget drops every step without changing the model or the scene.", "op:state (default), keep, on, off or forget" },
 	{ "model_motion_paths", "Motion paths and onion ghosts for the scene. on, off and toggle trace every object, light, camera and empty that moves over the frame range as a line in the viewport, sampled every `every` frames, with a large mark on each keyed frame and a small one on the rest; the picked item's path is in the accent color. ghosts shows count ghosts each way, step frames apart: scene objects as their bounding boxes where they will be, and grease pencil drawings from neighboring pencil frames, gray before the current frame and accent after (count 0 hides them). state reports how many items move.", "op:state (default), on, off, toggle or ghosts|every#:Frames between path samples, default 1|count#:Ghosts each way for op ghosts, 0 hides them|step#:Frames between ghosts" },
-	{ "model_ocean", "An ocean surface: a tiling patch of deep-water waves made from a Phillips wind spectrum and Kiln's own FFT, with choppy crests from horizontal displacement. It moves with the scene time, so playing the timeline or rendering frames animates it, and it tiles without seams. add places one at the 3D cursor; set changes size (patch width in units), grid (16 to 256 cells per side), wind (m/s), choppiness, height (average wave height in units) and seed; height reports the water height at x y on the current frame; state lists its settings.", "op:state (default), add, set or height|name:Ocean object, default the first one|size#:Patch width in units|grid#:Cells per side|wind#:Wind speed in m/s|choppiness#:Crest sharpness, 0 for round waves|height#:Average wave height in units|seed#:Another sea with the same settings|x#:x for height|y#:y for height" }
+	{ "model_ocean", "An ocean surface: a tiling patch of deep-water waves made from a Phillips wind spectrum and Kiln's own FFT, with choppy crests from horizontal displacement. It moves with the scene time, so playing the timeline or rendering frames animates it, and it tiles without seams. add places one at the 3D cursor; set changes size (patch width in units), grid (16 to 256 cells per side), wind (m/s), choppiness, height (average wave height in units) and seed; height reports the water height at x y on the current frame; state lists its settings.", "op:state (default), add, set or height|name:Ocean object, default the first one|size#:Patch width in units|grid#:Cells per side|wind#:Wind speed in m/s|choppiness#:Crest sharpness, 0 for round waves|height#:Average wave height in units|seed#:Another sea with the same settings|x#:x for height|y#:y for height" },
+	{ "model_fracture", "Break a scene object into Voronoi pieces: random points inside its bounds split it along the planes halfway between neighbors, every cut is capped so each piece is a closed solid, and the pieces keep the object's transform, color and surface. Each piece becomes its own object centered on itself (name_piece_1, ...), optionally a rigid body so Simulate > Bake drops them, with a small gap between pieces; the original is hidden. The report gives the piece count and how much of the volume they hold.", "name:Object to break, default the picked one|pieces#:2 to 64, default 12|seed#:Another pattern with the same count|gap#:Fraction each piece shrinks toward its center, default 0.02|rigid:yes (default) or no" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2286,6 +2287,22 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 			base::writer note;
 
 			ok = model_timeline_sound ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"path" ), mcp_args::mcp_number ( args, count, L"start", -1e30 ), mcp_args::mcp_number ( args, count, L"volume", 1.0 ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 137: {
+
+			base::writer note;
+			const wchar_t* rigid = mcp_args::mcp_text ( args, count, L"rigid" );
+
+			ok = model_fracture ( mcp_args::mcp_text ( args, count, L"name" ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"pieces", 12.0 ) ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"seed", 1.0 ) ), mcp_args::mcp_number ( args, count, L"gap", 0.02 ), !rigid || !base::same_text ( rigid, L"no" ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

@@ -1458,6 +1458,12 @@ namespace models {
 
 		bool model_ocean ( const wchar_t* op, const wchar_t* name, const double* settings, double x, double y, base::writer& note );
 
+		bool model_fracture ( const wchar_t* name, int32_t pieces, int32_t seed, double gap, bool rigid, base::writer& note );
+
+		plugin::field model_fracture_field;
+
+		float draw_fracture_panel ( math::rect area, float y, int32_t object );
+
 		bool model_pencil ( const wchar_t* op, const wchar_t* points, const wchar_t* layer, const wchar_t* color, double thickness, int32_t index, base::writer& note );
 
 		bool pencil_input ( math::rect view, uint64_t viewport_id );
