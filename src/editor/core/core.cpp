@@ -5399,6 +5399,94 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		walked = walked && walk_reach [ 0 ] / base::max ( walk_out [ 0 ], 1 ) < walk_half * 0.2 && walk_reach [ 1 ] / base::max ( walk_out [ 1 ], 1 ) > walk_reach [ 0 ] / base::max ( walk_out [ 0 ], 1 ) * 4.0;
 		walked = walked && walk_tint [ 0 ] / base::max ( walk_out [ 0 ], 1 ) < 0.9;
 
+		assets::mod_mesh nest_inner;
+		double nest_light [ 3 ] = { };
+		bool nested = true;
+
+		assets::geo_cube ( 2.0f, nest_inner );
+
+		for ( int32_t pass = 0; pass < 3; pass++ ) {
+
+			render::trace_scene nest_scene;
+			render::trace_settings nest_settings;
+			base::random nest_random;
+
+			nest_scene.positions = volume_box.positions;
+			nest_scene.normals = volume_box.normals;
+			nest_scene.indices = volume_box.triangles;
+
+			for ( int32_t f = 0; f < volume_box.triangles.count ( ) / 3; f++ )
+				nest_scene.triangle_materials.push ( 0 );
+
+			if ( pass > 0 ) {
+
+				uint32_t first = static_cast < uint32_t > ( nest_scene.positions.count ( ) / 3 );
+
+				for ( float value : nest_inner.positions )
+					nest_scene.positions.push ( value );
+
+				for ( float value : nest_inner.normals )
+					nest_scene.normals.push ( value );
+
+				for ( uint32_t value : nest_inner.triangles )
+					nest_scene.indices.push ( value + first );
+
+				for ( int32_t f = 0; f < nest_inner.triangles.count ( ) / 3; f++ )
+					nest_scene.triangle_materials.push ( 1 );
+
+			}
+
+			for ( int32_t m = 0; m < 2; m++ ) {
+
+				render::trace_material& made = nest_scene.materials.emplace ( );
+
+				made.color [ 0 ] = made.color [ 1 ] = made.color [ 2 ] = 1.0f;
+				made.transmission = 1.0f;
+				made.ior = 1.0f;
+				made.roughness = 0.0f;
+				made.volume_density = m == 0 ? 1.5f : 0.0f;
+				made.volume_color [ 0 ] = made.volume_color [ 1 ] = made.volume_color [ 2 ] = 0.0f;
+
+			}
+
+			if ( pass == 2 ) {
+
+				nest_scene.materials [ 1 ].transmission = 0.0f;
+				nest_scene.materials [ 1 ].color [ 0 ] = nest_scene.materials [ 1 ].color [ 1 ] = nest_scene.materials [ 1 ].color [ 2 ] = 0.0f;
+				nest_scene.materials [ 1 ].emission [ 0 ] = nest_scene.materials [ 1 ].emission [ 1 ] = nest_scene.materials [ 1 ].emission [ 2 ] = 1.0f;
+
+			}
+
+			render::build_trace_bvh ( nest_scene );
+			nest_settings.ground = false;
+			nest_settings.bounces = 24;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				nest_settings.sky_top [ k ] = nest_settings.sky_horizon [ k ] = nest_settings.background [ k ] = pass == 2 ? 0.0f : 1.0f;
+
+			nest_random.seed ( 55 );
+
+			for ( int32_t s = 0; s < 6000; s++ ) {
+
+				render::trace_ray nest_ray;
+				render::trace_sample_out nest_out;
+
+				nest_ray.origin [ 0 ] = -20.0f;
+				nest_ray.origin [ 1 ] = 0.3f;
+				nest_ray.origin [ 2 ] = 0.2f;
+				nest_ray.direction [ 0 ] = 1.0f;
+				render::prepare_ray ( nest_ray );
+				render::trace_path ( nest_scene, nest_settings, nest_ray, nest_random, nest_out );
+				nest_light [ pass ] += nest_out.radiance [ 0 ] / 6000.0;
+
+			}
+
+		}
+
+		nested = nest_light [ 0 ] < 0.012 && math::abs ( static_cast < float > ( nest_light [ 1 ] - 0.0498 ) ) < 0.015f && math::abs ( static_cast < float > ( nest_light [ 2 ] - 0.2231 ) ) < 0.04f;
+		notes.add ( L"models note nested media let through " ).fixed ( nest_light [ 0 ], 4 ).add ( L" alone, " ).fixed ( nest_light [ 1 ], 4 ).add ( L" with a clear bubble inside (0.0498 expected), and " ).fixed ( nest_light [ 2 ], 4 ).add ( L" of a light inside (0.2231 expected)\n" );
+		verify ( nested, L"media nest: a ray inside a dense medium keeps scattering until it reaches an object inside it, a clear bubble inside lets it travel free, and the dense medium takes over again on the way out" );
+
 		render::trace_scene walk_gpu_scene;
 		render::trace_settings walk_gpu_settings;
 		render::trace_camera walk_gpu_camera;

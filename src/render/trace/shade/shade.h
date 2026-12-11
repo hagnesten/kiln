@@ -52,6 +52,8 @@ namespace render {
 
 	constexpr int32_t subsurface_steps = 256;
 
+	constexpr int32_t trace_media_limit = 8;
+
 	bool subsurface_walk ( const trace_scene& scene, const trace_settings& settings, base::random& random, trace_surface& surface, float* tint );
 
 	void trace_path ( const trace_scene& scene, const trace_settings& settings, trace_ray ray, base::random& random, trace_sample_out& out );

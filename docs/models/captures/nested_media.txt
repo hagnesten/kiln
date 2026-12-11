@@ -1,0 +1,12 @@
+size 1920 1080
+theme dark
+modelnewempty sphere 14
+frames 8
+tool model_scene_object op=add name=core path=docs/models/captures/captures-in/simcube.obj position="-1.2 0 2.4" scale=0.1 color="0.9 0.15 0.1" roughness=0.4
+tool model_scene_object op=add name=bubble path=docs/models/captures/captures-in/simcube.obj position="1.2 0.5 3.8" scale=0.08 color="1 1 1" roughness=0.02
+tool model_material match=scene/bubble color="1 1 1" roughness=0.02 transmission=1 ior=1.0
+tool model_material match=graygrid color="1 1 1" roughness=0.02 transmission=1 ior=1.33 volume=0.1 volume_color="1 0.75 0.35"
+tool model_scene_light op=add name=key kind=disk position="25 45 35" target="0 0 3" power=14 size=10
+tool model_scene_light op=add name=back kind=disk position="-25 -45 22" target="0 0 3" power=4 size=6
+tool model_render path=docs/models/captures/captures-out/nested_media/nested.png width=1920 height=1080 samples=256 bounces=16 lights=scene zoom=1.1 pitch=10
+shot dark_1920

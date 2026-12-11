@@ -1004,6 +1004,8 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 	float fade = 0.0f;
 	bool seek_lights = false;
 	bool diffuse_seen = false;
+	int32_t media [ trace_media_limit ];
+	int32_t media_count = 0;
 
 	for ( int32_t bounce = 0; bounce <= settings.bounces; bounce++ ) {
 
@@ -1068,13 +1070,27 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 
 		}
 
-		if ( hit && surface.inside && surface.volume_density > 0.0f ) {
+		float medium_density = hit && surface.inside ? surface.volume_density : 0.0f;
+		float medium_color [ 3 ] = { surface.volume_color [ 0 ], surface.volume_color [ 1 ], surface.volume_color [ 2 ] };
+
+		if ( media_count > 0 ) {
+
+			const trace_material& around = scene.materials [ static_cast < size_t > ( media [ media_count - 1 ] ) ];
+
+			medium_density = around.volume_density;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				medium_color [ k ] = around.volume_color [ k ];
+
+		}
+
+		if ( hit && medium_density > 0.0f ) {
 
 			float dx = surface.point [ 0 ] - ray.origin [ 0 ];
 			float dy = surface.point [ 1 ] - ray.origin [ 1 ];
 			float dz = surface.point [ 2 ] - ray.origin [ 2 ];
 			float limit = math::sqrt ( dx * dx + dy * dy + dz * dz );
-			float travel = -math::log ( base::max ( 1.0f - random.unit ( ), 1e-7f ) ) / surface.volume_density;
+			float travel = -math::log ( base::max ( 1.0f - random.unit ( ), 1e-7f ) ) / medium_density;
 
 			if ( travel < limit ) {
 
@@ -1088,7 +1104,7 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 
 				for ( int32_t k = 0; k < 3; k++ ) {
 
-					throughput [ k ] *= surface.volume_color [ k ];
+					throughput [ k ] *= medium_color [ k ];
 					next.origin [ k ] = ray.origin [ k ] + ray.direction [ k ] * travel;
 
 				}
@@ -1103,7 +1119,7 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 					out.background = false;
 
 					for ( int32_t k = 0; k < 3; k++ )
-						out.albedo [ k ] = surface.volume_color [ k ];
+						out.albedo [ k ] = medium_color [ k ];
 
 				}
 
@@ -1292,6 +1308,27 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 		}
 
 		float side = wi [ 0 ] * surface.geometric [ 0 ] + wi [ 1 ] * surface.geometric [ 1 ] + wi [ 2 ] * surface.geometric [ 2 ] >= 0.0f ? 1.0f : -1.0f;
+
+		if ( side < 0.0f && !surface.floor && surface.material >= 0 && surface.material < scene.materials.count ( ) ) {
+
+			if ( surface.inside ) {
+
+				for ( int32_t m = media_count - 1; m >= 0; m-- )
+					if ( media [ m ] == surface.material ) {
+
+						for ( int32_t later = m; later + 1 < media_count; later++ )
+							media [ later ] = media [ later + 1 ];
+
+						media_count--;
+
+						break;
+
+					}
+
+			} else if ( media_count < trace_media_limit )
+				media [ media_count++ ] = surface.material;
+
+		}
 
 		for ( int32_t k = 0; k < 3; k++ ) {
 
