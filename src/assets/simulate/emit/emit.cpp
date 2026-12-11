@@ -84,6 +84,47 @@ void assets::sim_collide ( const sim_world& world, float* point, const float* pr
 	for ( const sim_collider& collider : world.colliders ) {
 
 		float d [ 3 ] = { point [ 0 ] - collider.center [ 0 ], point [ 1 ] - collider.center [ 1 ], point [ 2 ] - collider.center [ 2 ] };
+
+		if ( collider.box ) {
+
+			int32_t axis = -1;
+			float least = 1e30f;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				float inside = collider.half [ k ] + thickness - math::abs ( d [ k ] );
+
+				if ( inside <= 0.0f ) {
+
+					axis = -1;
+					least = -1.0f;
+
+					break;
+
+				}
+
+				if ( inside < least ) {
+
+					least = inside;
+					axis = k;
+
+				}
+
+			}
+
+			if ( axis < 0 )
+				continue;
+
+			point [ axis ] = collider.center [ axis ] + ( d [ axis ] < 0.0f ? -1.0f : 1.0f ) * ( collider.half [ axis ] + thickness );
+
+			for ( int32_t k = 0; k < 3; k++ )
+				if ( k != axis )
+					point [ k ] += ( previous [ k ] - point [ k ] ) * friction;
+
+			continue;
+
+		}
+
 		float distance = math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
 		float reach = collider.radius + thickness;
 

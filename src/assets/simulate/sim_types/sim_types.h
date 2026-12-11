@@ -90,6 +90,8 @@ namespace assets {
 		float center [ 3 ] = { };
 		float radius = 0.0f;
 		float velocity [ 3 ] = { };
+		float half [ 3 ] = { };
+		bool box = false;
 
 	};
 

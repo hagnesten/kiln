@@ -10,6 +10,7 @@
 #include "editor/tools/mcp/mcp.h"
 #include "shell/finder/finder.h"
 #include "shell/chooser/chooser.h"
+#include "assets/simulate/emit/emit.h"
 #include "render/shader_port/shader_port.h"
 #include "render/shader_words/shader_words.h"
 #include "shell/keymap/keymap.h"
@@ -9779,6 +9780,22 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		paints = paints && !model_dynamic_paint ( L"nobody", nullptr, 0.0, 0.0, -1, -1, paint_note );
 		verify ( paints, base::writer ( ).add ( L"dynamic paint lets a keyed object paint the strip of the model it passes over and leaves the rest alone: " ).add ( paint_note.text ( ) ).text ( ) );
 
+		assets::sim_world box_world;
+		assets::sim_collider& crate = box_world.colliders.emplace ( );
+		float near_top [ 3 ] = { 3.0f, -2.0f, 19.5f };
+		float near_side [ 3 ] = { 9.8f, 0.0f, 12.0f };
+		float outside [ 3 ] = { 14.0f, 0.0f, 12.0f };
+		const float before [ 3 ] = { 3.0f, -2.0f, 22.0f };
+
+		crate.center [ 2 ] = 10.0f;
+		crate.half [ 0 ] = crate.half [ 1 ] = crate.half [ 2 ] = 10.0f;
+		crate.radius = 10.0f;
+		crate.box = true;
+		box_world.ground = -100.0f;
+		assets::sim_collide ( box_world, near_top, before, 0.5f, 0.0f );
+		assets::sim_collide ( box_world, near_side, before, 0.5f, 0.0f );
+		assets::sim_collide ( box_world, outside, before, 0.5f, 0.0f );
+		verify ( math::abs ( near_top [ 2 ] - 20.5f ) < 1e-4f && math::abs ( near_top [ 0 ] - 3.0f ) < 1e-4f && math::abs ( near_side [ 0 ] - 10.5f ) < 1e-4f && math::abs ( near_side [ 2 ] - 12.0f ) < 1e-4f && math::abs ( outside [ 0 ] - 14.0f ) < 1e-4f, L"cloth, particles, hair and fluid rest on the flat faces of a box-shaped passive object instead of on a sphere around it" );
 		verify ( cloths, base::writer ( ).add ( L"cloth pin spheres hold their vertices while the rest falls, sewing ties facing borders and pulls them together, and pins and sewing are set per object: " ).add ( cloth_note.text ( ) ).text ( ) );
 
 		verify ( fractures, base::writer ( ).add ( L"fracture splits a cube into closed pieces whose volumes add up to the cube, and breaking an object makes hidden-original rigid pieces: " ).add ( fracture_note.text ( ) ).text ( ) );

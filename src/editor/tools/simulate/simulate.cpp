@@ -186,6 +186,32 @@ void models::editor::scene_sim_world ( assets::sim_world& out ) {
 
 		collider.radius = ( half [ 0 ] + half [ 1 ] + half [ 2 ] ) / 3.0f;
 
+		int32_t corners = 0;
+		bool flat_sided = true;
+
+		for ( int32_t v = 0; v + 2 < mesh.positions.count ( ); v += 3 ) {
+
+			int32_t planes = 0;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				float value = mesh.positions [ static_cast < size_t > ( v + k ) ];
+				float slack = base::max ( half [ k ] * 0.02f, 1e-4f );
+
+				planes += value - low [ k ] < slack || high [ k ] - value < slack ? 1 : 0;
+
+			}
+
+			flat_sided = flat_sided && planes > 0;
+			corners += planes == 3 ? 1 : 0;
+
+		}
+
+		collider.box = flat_sided && corners >= 8;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			collider.half [ k ] = half [ k ];
+
 	}
 
 }
@@ -456,8 +482,7 @@ bool models::editor::model_sim_bake ( int32_t frames, base::writer& note ) {
 				wall.center [ k ] = collider.center [ k ];
 
 			wall.radius = collider.radius;
-			wall.half [ 0 ] = wall.half [ 1 ] = wall.half [ 2 ] = collider.radius;
-			wall.moving = false;
+			wall.half [ 0 ] = wall.half [ 1 ] = wall.half [ 2 ] = collider.radius;			wall.moving = false;
 
 		}
 
