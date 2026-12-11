@@ -97,6 +97,7 @@
     <ClCompile Include="src\assets\modifiers\generate\generate.cpp" />
     <ClCompile Include="src\assets\modifiers\reshape\reshape.cpp" />
     <ClCompile Include="src\assets\modifiers\stack\stack.cpp" />
+    <ClCompile Include="src\assets\mtl_io\mtl_io.cpp" />
     <ClCompile Include="src\assets\nm_anim\nm_anim.cpp" />
     <ClCompile Include="src\assets\nm_blend\nm_blend.cpp" />
     <ClCompile Include="src\assets\nm_build\nm_build.cpp" />
@@ -176,6 +177,7 @@
     <ClCompile Include="src\base\inflate\inflate.cpp" />
     <ClCompile Include="src\base\json\json.cpp" />
     <ClCompile Include="src\base\leb\leb.cpp" />
+    <ClCompile Include="src\base\long_writer\long_writer.cpp" />
     <ClCompile Include="src\base\lz4\lz4.cpp" />
     <ClCompile Include="src\base\lzma\lzma.cpp" />
     <ClCompile Include="src\base\math\math.cpp" />
@@ -528,6 +530,7 @@
     <ClInclude Include="src\assets\modifiers\modifier_types\modifier_types.h" />
     <ClInclude Include="src\assets\modifiers\reshape\reshape.h" />
     <ClInclude Include="src\assets\modifiers\stack\stack.h" />
+    <ClInclude Include="src\assets\mtl_io\mtl_io.h" />
     <ClInclude Include="src\assets\nm_anim\nm_anim.h" />
     <ClInclude Include="src\assets\nm_blend\nm_blend.h" />
     <ClInclude Include="src\assets\nm_build\nm_build.h" />
@@ -610,6 +613,7 @@
     <ClInclude Include="src\base\json\json.h" />
     <ClInclude Include="src\base\leb\leb.h" />
     <ClInclude Include="src\base\list\list.h" />
+    <ClInclude Include="src\base\long_writer\long_writer.h" />
     <ClInclude Include="src\base\lz4\lz4.h" />
     <ClInclude Include="src\base\lzma\lzma.h" />
     <ClInclude Include="src\base\math\math.h" />

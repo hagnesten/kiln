@@ -7,6 +7,7 @@
 #include "assets/hull_write/hull_write.h"
 #include "base/murmur/murmur.h"
 #include "base/writer/writer.h"
+#include "base/long_writer/long_writer.h"
 #include "base/utf8/utf8.h"
 #include "base/strings/strings.h"
 #include "base/sort/sort.h"
@@ -858,7 +859,7 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 
 	}
 
-	auto real = [ ] ( base::writer& text, float value ) {
+	auto real = [ ] ( base::long_writer& text, float value ) {
 
 		if ( value < 0.0f )
 			text.add ( L"-" );
@@ -867,7 +868,7 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 
 	};
 
-	auto vector = [ & ] ( base::writer& text, const float* v ) {
+	auto vector = [ & ] ( base::long_writer& text, const float* v ) {
 
 		text.add ( L"[ " );
 		real ( text, v [ 0 ] );
@@ -879,7 +880,7 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 
 	};
 
-	auto parse = [ & ] ( const base::writer& text, kv3_tree& tree ) {
+	auto parse = [ & ] ( const base::long_writer& text, kv3_tree& tree ) {
 
 		int32_t length = base::utf8_from_wide ( text.text ( ), text.size ( ), nullptr, 0 );
 		base::list < char > bytes;
@@ -904,7 +905,7 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 
 	};
 
-	base::writer mesh;
+	base::long_writer mesh;
 
 	mesh.add ( kv3_text_header ).add ( L"\n{\n_class = \"CRenderMesh\"\nm_sceneObjects =\n[\n{\nm_vMinBounds = " );
 	vector ( mesh, low );
@@ -963,7 +964,7 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 
 	if ( model.collision ) {
 
-		base::writer physics;
+		base::long_writer physics;
 		uint32_t surface_hash = base::murmur2_lower ( build_surface, base::murmur_seed );
 		uint32_t group_hash = base::murmur2_lower ( L"default", base::murmur_seed );
 
@@ -992,7 +993,7 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 
 	}
 
-	base::writer control;
+	base::long_writer control;
 
 	control.add ( kv3_text_header ).add ( L"\n{\nembedded_meshes =\n[\n{\nname = \"" ).add ( mesh_name ).add ( L"_lod0\"\nmesh_index = 0\ndata_block = 0\nvbib_block = 1\nmorph_block = -1\nmorph_texture = resource:\"\"\n},\n]\npool_size_hint_mesh = 240\n" );
 
@@ -1012,7 +1013,7 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 
 	build_resource_refs ( materials, refs.raw );
 
-	base::writer info;
+	base::long_writer info;
 
 	info.add ( kv3_text_header ).add ( L"\n{\nm_InputDependencies = [ ]\nm_AdditionalInputDependencies = [ ]\nm_ArgumentDependencies = [ ]\nm_SpecialDependencies =\n[\n{\nm_String = \"ModelDoc Compiler Version\"\nm_CompilerIdentifier = \"CompileModel\"\nm_nFingerprint = 3\nm_nUserData = 0\n},\n]\n" );
 	info.add ( L"m_AdditionalRelatedFiles = [ ]\nm_ChildResourceList = [ ]\nm_WeakReferenceList = [ ]\nm_SearchableUserData =\n{\nvertex_attributes = \"vPositionOs (POSITION0),vTexCoord (TEXCOORD0),nPackedFrame (NORMAL0)" ).add ( model.bones.empty ( ) ? L"" : L",vBlendIndices (BLENDINDICES0),vBlendWeight (BLENDWEIGHT0)" ).add ( L"\"\nuv_sets = 1\nmorph = 0\nmodel_is_modeldoc = 1\nmodel_lod_count = 0\n" );
@@ -1026,7 +1027,7 @@ bool assets::build_model_doc ( const build_model& model, editable_doc& out, base
 	if ( !parse ( info, info_block.tree ) )
 		return false;
 
-	base::writer data;
+	base::long_writer data;
 
 	data.add ( kv3_text_header ).add ( L"\n{\nm_name = \"" ).add ( path ).add ( L"\"\nm_modelInfo =\n{\nm_nFlags = 0\nm_vHullMin = [ 0.0, 0.0, 0.0 ]\nm_vHullMax = [ 0.0, 0.0, 0.0 ]\nm_vViewMin = [ 0.0, 0.0, 0.0 ]\nm_vViewMax = [ 0.0, 0.0, 0.0 ]\nm_flMass = 0.0\nm_vEyePosition = [ 0.0, 0.0, 0.0 ]\nm_flMaxEyeDeflection = 0.0\nm_sSurfaceProperty = \"\"\nm_keyValueText = \"\"\n}\n" );
 	data.add ( L"m_ExtParts = [ ]\nm_refMeshes = [ resource:\"\", ]\nm_refMeshGroupMasks = [ -1 ]\nm_refPhysGroupMasks = [ ]\nm_refLODGroupMasks = [ 255 ]\nm_lodGroupSwitchDistances = [ ]\nm_refPhysicsData = [ ]\nm_refPhysicsHitboxData = [ ]\nm_refAnimGroups = [ ]\nm_refSequenceGroups = [ ]\nm_meshGroups = [ ]\nm_materialGroups =\n[\n{\nm_name = \"default\"\nm_materials =\n[\n" );

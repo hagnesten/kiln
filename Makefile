@@ -88,6 +88,7 @@ SOURCES = \
 	src/assets/modifiers/generate/generate.cpp \
 	src/assets/modifiers/reshape/reshape.cpp \
 	src/assets/modifiers/stack/stack.cpp \
+	src/assets/mtl_io/mtl_io.cpp \
 	src/assets/nm_anim/nm_anim.cpp \
 	src/assets/nm_blend/nm_blend.cpp \
 	src/assets/nm_build/nm_build.cpp \
@@ -167,6 +168,7 @@ SOURCES = \
 	src/base/inflate/inflate.cpp \
 	src/base/json/json.cpp \
 	src/base/leb/leb.cpp \
+	src/base/long_writer/long_writer.cpp \
 	src/base/lz4/lz4.cpp \
 	src/base/lzma/lzma.cpp \
 	src/base/math/math.cpp \
@@ -519,6 +521,7 @@ HEADERS = \
 	src/assets/modifiers/modifier_types/modifier_types.h \
 	src/assets/modifiers/reshape/reshape.h \
 	src/assets/modifiers/stack/stack.h \
+	src/assets/mtl_io/mtl_io.h \
 	src/assets/nm_anim/nm_anim.h \
 	src/assets/nm_blend/nm_blend.h \
 	src/assets/nm_build/nm_build.h \
@@ -601,6 +604,7 @@ HEADERS = \
 	src/base/json/json.h \
 	src/base/leb/leb.h \
 	src/base/list/list.h \
+	src/base/long_writer/long_writer.h \
 	src/base/lz4/lz4.h \
 	src/base/lzma/lzma.h \
 	src/base/math/math.h \
