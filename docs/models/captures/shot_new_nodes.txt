@@ -1,0 +1,37 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 10
+tool model_compositor op=reset
+tool model_compositor op=add kind=lens x=210 y=20 values="0.25 0.02"
+tool model_compositor op=add kind=albedo x=210 y=170
+tool model_compositor op=add kind=key x=440 y=60 values="0.8 0.8 0.8 0.25 0.1"
+tool model_compositor op=move node=1 x=680 y=70
+tool model_compositor op=link node=0 target=2 socket=0
+tool model_compositor op=link node=2 target=4 socket=0
+tool model_compositor op=link node=3 target=4 socket=1
+tool model_compositor op=link node=4 target=1 socket=0
+tool model_compositor op=show
+frames 12
+click 560 892
+move 1000 1010
+frames 8
+shot comp_dark
+theme light
+frames 6
+shot comp_light
+theme dark
+tool model_compositor op=hide
+tool model_shader op=reset material=materials/dev/graygrid.vmat
+tool model_shader op=image material=materials/dev/graygrid.vmat values=docs/models/captures/captures-in/stripes.png
+tool model_shader op=add kind=image x=200 y=40 values="4"
+tool model_shader op=link node=1 target=0 socket=0
+tool model_shader op=show
+frames 12
+click 300 892
+move 1000 400
+frames 8
+shot image_dark
+theme light
+frames 6
+shot image_light

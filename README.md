@@ -141,6 +141,10 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 
 ![The sculpt panel with a noise alpha, x and y symmetry and a mask on the top half](docs/media/kiln-sculpt-panel.png)
 
+![A lens node and a color key in the compositor](docs/media/kiln-compositor-key.png)
+
+![The image node with its picture field in the shader editor](docs/media/kiln-image-node.png)
+
 ![The Mesh menu with every edit and its shortcut, after poking a box](docs/media/kiln-edit-tools.png)
 
 ![Local axes and the bounds pivot on the gizmo](docs/media/kiln-gizmo-options.png)
