@@ -1,0 +1,12 @@
+size 1920 1080
+plugin load vpk
+plugin load models
+assets @archive models/chicken/chicken.vmdl_c
+frames 20
+modelopen models/chicken/chicken.vmdl_c
+frames 10
+modelgameclip animation/anims/chicken/world/chick_trick04.vnmclip
+frames 10
+modelrender captures-out/renders/skeleton_sharp width=1920 height=1080 samples=32 frames=2 first=40 step=6 animate=true shutter=0
+modelrender captures-out/renders/skeleton_blur width=1920 height=1080 samples=32 frames=2 first=40 step=6 animate=true shutter=1
+frames 4

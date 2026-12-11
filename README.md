@@ -186,6 +186,8 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 
 ![The KILN text sliding past the torus during the shutter, blurred along its path](docs/media/kiln-object-motion-blur.png)
 
+![The chicken's trick clip at frame 40: sharp with the shutter closed, and with the shutter open its legs and tail feathers blur along their motion](docs/media/kiln-skeleton-blur.png)
+
 ![The gold torus lit by a sunset .hdr: the sky behind and the sun's highlight on the metal](docs/media/kiln-hdri-render.png)
 
 ![The same sunset .hdr in the viewport's Lit view: the sky behind the torus and its reflection on the glossy top](docs/media/kiln-hdri-viewport.png)
