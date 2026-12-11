@@ -109,6 +109,13 @@ void shell::app::frame ( double seconds ) {
 		if ( editor )
 			editor->model_key_bindings = bindings_ready ? &bindings [ 0 ] [ 0 ] : nullptr;
 
+		if ( editor && finder.built && finder.addons_seen != editor->model_addon_revision ) {
+
+			build_finder ( );
+			finder.query_seen = ~0u;
+
+		}
+
 		if ( console.open )
 			draw_console ( work_area );
 		else if ( shortcuts_open )

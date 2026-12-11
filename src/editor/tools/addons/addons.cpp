@@ -192,6 +192,7 @@ bool models::editor::model_addon_load ( const wchar_t* folder, base::writer& not
 
 	model_addons.clear ( );
 	model_addons_loaded = true;
+	model_addon_revision++;
 
 	if ( folder && *folder )
 		model_addon_folder = base::text ( folder );

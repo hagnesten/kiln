@@ -53,6 +53,7 @@ namespace shell {
 
 		bool open = false;
 		bool built = false;
+		int32_t addons_seen = 0;
 		bool focus_query = false;
 		plugin::field query;
 		uint32_t query_seen = ~0u;

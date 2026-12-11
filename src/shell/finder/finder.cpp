@@ -301,6 +301,8 @@ void shell::app::build_finder ( ) {
 		}
 
 	}
+
+	finder.addons_seen = editor ? editor->model_addon_revision : 0;
 	finder.built = true;
 	load_finder_marks ( );
 

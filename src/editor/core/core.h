@@ -620,6 +620,7 @@ namespace models {
 		base::text model_addon_folder;
 
 		bool model_addons_loaded = false;
+		int32_t model_addon_revision = 0;
 
 		int32_t find_addon ( const wchar_t* name );
 
