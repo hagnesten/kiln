@@ -1,0 +1,31 @@
+size 1920 1080
+theme dark
+modelnewempty torus 48
+frames 8
+tool model_cursor op=set values="4 0 0"
+tool model_scene_light op=add
+tool model_cursor op=set values="8 0 0"
+modelselect above 2
+modelgeometry extrude 1.5
+tool model_scene_camera op=add
+tool model_cursor op=set values="12 0 4"
+modelselect clear
+modelselect mesh 0
+modelgeometry normals
+tool model_cursor op=set values="0 0 0"
+tool model_project op=save path=docs/models/captures/captures-out/history_probe.kiln
+tool model_undo_history op=forget
+tool model_project op=open path=docs/models/captures/captures-out/history_probe.kiln
+modelundo
+undohistory
+frames 10
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

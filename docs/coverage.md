@@ -158,7 +158,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 |---|---|---|
 | Embedded scripting console | Done | Shift+F4, `model_script` |
 | Add-on system | Done | Help menu, `model_addons`; [add-ons](addons/README.md) |
-| Full undo history | Done | Ctrl+Z, History panel, `model_scene_history` |
+| Full undo history | Done | Ctrl+Z, History panel, `model_scene_history`, no step limit |
 | Script command for every tool | Done | `tool <name> key=value` in the console and capture scripts |
 
 ## Beyond Blender
@@ -169,4 +169,4 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | One-step export into CS2/Source 2 | Done: compiled model and clip into a CS2 addon, ModelDoc source beside it, missing materials named; the same step sends to Godot, Unity, Unreal and Roblox in their formats, units and folders | Ship menu, Ctrl+Shift+G, inspector Send to a game, `model_send_to_game`, `sendtogame` |
 | Export to Source 1 games (Garry's Mod, TF2) as compiled .mdl/.vvd/.vtx | Missing | |
 | A "what can I do here?" panel for whatever is picked | Done | Top of the inspector, F2, Help menu, `model_here`, `here` in the console; 15 places, each with its explanation and runnable actions |
-| Unlimited undo saved with the project | Missing | History holds 64 scene steps and lives in memory |
+| Unlimited undo saved with the project | Done | No step limit; the .kiln project keeps every model and scene step; History panel lock, Edit menu, `model_undo_history`, `undohistory` |

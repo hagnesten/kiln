@@ -498,6 +498,10 @@ Keys:
 
 `modelproject save|open <path.kiln>` (or `model_project`) saves the whole working state as one binary KV3 file: the model as written by the editable-document saver, every painted canvas (color, base, mask and height layers), materials, cameras, lights, objects with their geometry, and the open clip with its skeleton. Opening rebuilds the canvases and reattaches the clip. The self-test saves a project, opens it, saves it again and requires the same bytes.
 
+The project also carries the whole undo history, which has no length limit (`editor/tools/saved_history`). Model steps keep the blocks they changed, before and after: KV3 trees as binary KV3 and raw buffers as bytes. Scene steps keep their paint patches, layer stacks and new canvases. The scene before and after each step is written with the same scene writer the project itself uses, and each distinct scene state is stored once in a pool, since one step's after is the next one's before. A reopened project undoes and redoes everything it could before it was saved, in the same order. The lock button in the History panel header, Edit > Undo history, `undohistory [state|keep|off|forget]` and `model_undo_history` show the step counts and their memory, choose whether projects keep the history, or drop it without touching the model.
+
+![A project reopened with its history: the extrude and normals edits and the scene steps are all still there to undo](../media/model-saved-undo.png)
+
 ## Building bodies from the skeleton
 
 `modelbody <spec.txt or lines;...> [mesh=] [call=] [only=1] [margin=]` (or `model_body`) builds a new skinned mesh around the open model's skeleton and imports it into a draw call as one undo step. A description lists shapes on bones, with offsets in model units (x forward, y left, z up) from the bone's bind position:
