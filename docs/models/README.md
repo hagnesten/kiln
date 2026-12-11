@@ -388,18 +388,20 @@ The path tracer also runs on the graphics card as a compute program (`render/sha
 
 When a scene needs something from the right-hand column the render still finishes, on the processor, and its note says which feature caused it. `gputrace` names the device in use.
 
-Both systems run the same shader source. On Linux Kiln rewrites `trace.hlsli` into GLSL itself (`render/shader_port`) and the driver compiles it.
+Both systems run the same shader source. On Linux Kiln compiles `trace.hlsli` into SPIR-V itself (`render/shader_tree` parses it, `render/shader_words` writes the SPIR-V) for Vulkan, and also rewrites it as GLSL (`render/shader_port`) for OpenGL, which is used when no Vulkan driver is there.
 
 | | Windows | Linux |
 | --- | --- | --- |
-| Interface | Direct3D 11 compute | OpenGL 4.3 compute through EGL, no window needed |
-| Shader | Compiled into the program at build time | Rewritten to GLSL at run time, compiled by the driver |
+| Interface | Direct3D 11 compute | Vulkan 1.1 compute; OpenGL 4.3 compute through EGL as the fallback. No window needed |
+| Shader | Compiled into the program at build time | Compiled to SPIR-V by Kiln at run time; for OpenGL, rewritten to GLSL and compiled by the driver |
 | Where it runs | Inside Kiln | In `kiln-gpu`, a small helper beside the program |
 | Without a card | The software Direct3D device | The driver's software renderer, or the processor tracer |
 
-Kiln on Linux is one static program with no C library, so it cannot load a graphics driver. `kiln-gpu` is the part that can: Kiln starts it the first time the card is asked for, hands it the scene and the shader through a file, and reads the finished buffers back. It keeps the compiled shader and the uploaded scene between pictures, so the Traced view does not start over on every sample. If the helper or an OpenGL 4.3 driver is missing, the render finishes on the processor and the note says why. Vulkan is not used: it takes SPIR-V, which would need a second shader compiler, and OpenGL compute reaches the same cards.
+Kiln's shader compiler covers what the tracing program uses: structs, constant and structured buffers, functions with `out` and `inout` values, loops with `break` and `continue`, swizzles, and the math functions the tracer calls. It is not a general HLSL compiler.
 
-The Linux path was checked against the processor tracer on Mesa's software driver (llvmpipe): total light within 0.1% and the same material on 6133 of 6144 pixels. No Linux machine with a real card was available to run it on.
+Kiln on Linux is one static program with no C library, so it cannot load a graphics driver. `kiln-gpu` is the part that can: Kiln starts it the first time the card is asked for, hands it the scene and the shader through a file, and reads the finished buffers back. It keeps the compiled shader and the uploaded scene between pictures, so the Traced view does not start over on every sample. If the helper or a driver is missing, the render finishes on the processor and the note says why. `gputrace` names the interface and the device, for example "Vulkan, llvmpipe".
+
+Both Linux paths were checked against the processor tracer on Mesa's software driver (llvmpipe): total light within 0.1% and the same material on 6133 of 6144 pixels, through Vulkan and through OpenGL. No Linux machine with a real card was available to run it on.
 
 ![The test scene path traced on the graphics card at 1920x1080 with 64 samples](../media/model-gpu-trace.png)
 

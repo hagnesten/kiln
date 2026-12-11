@@ -137,7 +137,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | OBJ with materials | Exporting to .obj writes a .mtl beside it with every material's color, roughness, metal, emission and glass, saves each game color texture as a .png it points to, and writes vertex colors. Importing an .obj as a new model reads its .mtl: each material becomes its own part with those values, so a red, a gold and a glass block arrive as three materials. |
 | Vertex colors | UV > Vertex paint (or `model_vertex_colors`) turns the viewport into a vertex brush: dragging on the model blends the brush color into the vertices under the ring, and the color shades smoothly across each face in the Lit and Albedo views. The inspector sets color, radius and strength, fills the selected vertices (or all of them) and clears them. Colors are keyed to vertex positions, so they survive edits that rebuild the mesh; vertices an edit adds take the blend of the colored vertices around them, and live modifiers carry the colors onto the vertices they make; they save with the project and every stroke is one undo step. |
 | Paint layers | The texture paint panel's Layers list (or UV > Add a paint layer, `model_paint_layers`) stacks up to 16 layers on the texture being painted. Each keeps its own paint and coverage; the brush paints the picked layer, or the bottom texture, and the visible layers blend over it by coverage times opacity. Hide, remove, opacity and Merge all change the blend without repainting. The texture you see and render is always the blended result. The project keeps the layers apart, and every layer change is one undo step. |
-| Rendering | A path tracer for studio renders and turntables written as H.264 MP4. It runs on the processor, or on the graphics card (Direct3D 11 on Windows, OpenGL 4.3 on Linux) for scenes without textures, volumes or HDR skies. The Traced view path traces the viewport while you work, and the Realtime view and render mode draw reflections, ambient occlusion, bloom, soft shadows and light probes without tracing. |
+| Rendering | A path tracer for studio renders and turntables written as H.264 MP4. It runs on the processor, or on the graphics card (Direct3D 11 on Windows, Vulkan on Linux) for scenes without textures, volumes or HDR skies. The Traced view path traces the viewport while you work, and the Realtime view and render mode draw reflections, ambient occlusion, bloom, soft shadows and light probes without tracing. |
 
 ![The sculpt panel with a noise alpha, x and y symmetry and a mask on the top half](docs/media/kiln-sculpt-panel.png)
 
@@ -405,17 +405,17 @@ The `Makefile` builds a static x86-64 ELF with clang and lld, with no C runtime 
 make -j16 CONFIG=release
 ```
 
-`ARCH=arm64` builds the same program for 64-bit ARM Linux with clang's cross target; no sysroot is needed for `kiln` itself because it links nothing. All 137 self-tests pass on that build under QEMU's user-mode emulation. It has not been run on ARM hardware, and its `kiln-gpu` helper needs an ARM64 `libc.so.6` to link against (`LIBC=`).
+`ARCH=arm64` builds the same program for 64-bit ARM Linux with clang's cross target; no sysroot is needed for `kiln` itself because it links nothing. The self-tests pass on that build under QEMU's user-mode emulation (137 at the last ARM64 run). It has not been run on ARM hardware, and its `kiln-gpu` helper needs an ARM64 `libc.so.6` to link against (`LIBC=`).
 
 The binary is written to `build/linux/release/kiln`; `CONFIG=debug` (the default) adds the test modes. On Linux Kiln opens its own window by talking the X11 protocol over the display socket, with the same undecorated frame as on Windows. Moving, resizing, maximizing and minimizing go through the window manager. The interface and the 3D viewport are drawn by the software renderer (`render/software`, `render/software_scene`), which shades the viewport like the Direct3D path: all view modes, textured materials and overlay lines, without shadows. Fonts come from the system font folders. Pass a model or mesh path on the command line, and `--archive <pak01_dir.vpk>` for a game archive, or use File > Open, which opens Kiln's own file chooser.
 
-The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries, so it cannot reach a graphics driver; `kiln-gpu` is a small helper that can, and Kiln starts it when a render or the Traced view is set to use the graphics card. It path traces with OpenGL 4.3 compute through EGL and needs no window. Keep the two files together; without the helper, renders use the processor.
+The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries, so it cannot reach a graphics driver; `kiln-gpu` is a small helper that can, and Kiln starts it when a render or the Traced view is set to use the graphics card. It path traces with Vulkan compute, using SPIR-V that Kiln's own shader compiler writes, or with OpenGL 4.3 compute where there is no Vulkan driver, and needs no window. Keep the two files together; without the helper, renders use the processor.
 
 ![Kiln on Linux, its software renderer lighting the torus with the sunset .hdr](docs/media/kiln-linux.png)
 
 ## Tests
 
-`--self-test <report>` runs 137 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 137 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
+`--self-test <report>` runs 138 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 138 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
 
 | Command | Checks |
 | --- | --- |
@@ -436,4 +436,5 @@ The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries,
 | `src/assets` | Source 2 resources, KV3, models, meshes, hulls, remeshing, sculpting and file formats |
 | `src/editor` | The model editor: views, tools, MCP table and test modes |
 | `src/shell` | Window, widgets, theme, workspaces, start page, capture and MCP server |
-| `tools/gpu_helper` | `kiln-gpu`, the Linux helper that path traces through OpenGL compute |
+| `tools/gpu_helper` | `kiln-gpu`, the Linux helper that path traces through Vulkan or OpenGL compute |
+| `tools/vulkan_trace` | The helper's Vulkan side |
