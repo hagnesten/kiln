@@ -46,6 +46,7 @@ namespace assets {
 		base::list < gltf_material > materials;
 		base::list < gltf_image > images;
 		base::list < gltf_clip > clips;
+		float unit_scale = 1.0f;
 
 	};
 

@@ -162,9 +162,11 @@ bool assets::build_glb ( const gltf_input& input, base::list < uint8_t >& out ) 
 
 		for ( int32_t i = 0; i < 3; i++ ) {
 
-			put_float ( vertex.position [ i ] );
-			low [ i ] = base::min ( low [ i ], vertex.position [ i ] );
-			high [ i ] = base::max ( high [ i ], vertex.position [ i ] );
+			float scaled = vertex.position [ i ] * input.unit_scale;
+
+			put_float ( scaled );
+			low [ i ] = base::min ( low [ i ], scaled );
+			high [ i ] = base::max ( high [ i ], scaled );
 
 		}
 
@@ -293,6 +295,9 @@ bool assets::build_glb ( const gltf_input& input, base::list < uint8_t >& out ) 
 
 			invert_rigid ( bone.world, inverse );
 
+			for ( int32_t i = 12; i < 15; i++ )
+				inverse [ i ] *= input.unit_scale;
+
 			for ( float value : inverse )
 				put_float ( value );
 
@@ -331,7 +336,7 @@ bool assets::build_glb ( const gltf_input& input, base::list < uint8_t >& out ) 
 
 			for ( int32_t f = 0; f < clip.frames; f++ )
 				for ( int32_t i = 0; i < 3; i++ )
-					put_float ( clip.poses [ static_cast < size_t > ( f * bone_count + b ) ].position [ i ] );
+					put_float ( clip.poses [ static_cast < size_t > ( f * bone_count + b ) ].position [ i ] * input.unit_scale );
 
 			end_view ( move_view );
 			add_accessor ( move_view, 0, 5126, clip.frames, "VEC3", 12 );
@@ -395,7 +400,7 @@ bool assets::build_glb ( const gltf_input& input, base::list < uint8_t >& out ) 
 		j.key ( "translation" ).open_array ( );
 
 		for ( int32_t i = 0; i < 3; i++ )
-			gltf_number ( j, bone.position [ i ] );
+			gltf_number ( j, bone.position [ i ] * input.unit_scale );
 
 		j.close_array ( ).key ( "rotation" ).open_array ( );
 

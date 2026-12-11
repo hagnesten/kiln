@@ -165,7 +165,7 @@ bool models::set_vertex_positions_doc ( assets::editable_doc& doc, const base::l
 
 }
 
-bool models::editor::model_export_gltf ( const wchar_t* path, base::writer& note ) {
+bool models::editor::model_export_gltf ( const wchar_t* path, base::writer& note, float unit_scale ) {
 
 	if ( model_mesh.vertices.empty ( ) || !path || !*path ) {
 
@@ -179,6 +179,7 @@ bool models::editor::model_export_gltf ( const wchar_t* path, base::writer& note
 	base::list < uint8_t > glb;
 
 	model_gltf_input ( model_mesh, &model_anims, model_game_path.get ( ), input );
+	input.unit_scale = unit_scale;
 
 	for ( int32_t i = 0; i < input.parts.count ( ) && i < input.part_materials.count ( ); i++ ) {
 
