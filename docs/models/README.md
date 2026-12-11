@@ -339,6 +339,14 @@ The new mesh is its own scene object, `<reference>_retopo`, so it saves, undoes,
 
 ![A clean quad cage drawn around an egg-shaped metaball, with three waiting points of the next quad](../media/model-retopo.png)
 
+## UDIM tiled textures
+
+UVs can reach past the first unit square onto further tiles, each with its own image (`assets/udim`, `editor/tools/udim_ops`). Tile 1001 is the first square, 1002 the one to its right and 1011 the one above it; the UV pane draws the tile grid with every tile's number once UVs leave the first square. UV > Give every UV island its own UDIM tile, `udim spread` and `model_udim` op spread center each island in its own tile, and op move (`udim move 1002`) sends the selected vertices' UVs into one tile.
+
+UV > Give every UDIM tile its own image (`udim new [size]`) makes a blank image per tile the UVs reach, and UV > Load UDIM tile images (`udim load <pattern> [size]`) reads them from files named by a pattern holding `<UDIM>` or `1001`, such as `C:\art\body.<UDIM>.png`; missing tiles stay blank. Kiln packs the tiles into one painting grid and moves every triangle's UVs from its tile into its cell, so the viewport, texture painting and renders all use the right image without any change to the shaders. UV > Save UDIM tile images writes each tile back to its own file. The UDIM tiles section of the inspector, shown while painting or with the UV pane open, has the pattern field and the New tiles, Load and Save buttons; the sets save with the project.
+
+![A box with every face on its own UDIM tile, 1001 to 1006, and the UV pane's tile grid](../media/model-udim.png)
+
 ## Live path tracing in the viewport
 
 The Traced chip beside Lit, Clay and the other shading modes, View > Path trace the viewport live (Shift+Alt+Z), `livetrace on` and `model_live_trace` turn the viewport into a live render (`editor/tools/live_trace`). Kiln's path tracer renders the viewport camera with the render settings, materials, lights and scene, adding one sample every frame into a running average, so the image starts noisy and clears up in a second or two. A badge counts the samples. Moving the view, editing the model, changing a material or moving an object starts it over at once, so the final look follows every edit. The Live path tracing section under the render settings sets where it stops refining (128, 256 or 1024 samples) and how many of the viewport's pixels it traces (25%, 40% or 70%); very bright single samples are clamped so they do not leave sparkles. Picking another shading mode turns it off.

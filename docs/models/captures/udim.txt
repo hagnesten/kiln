@@ -1,0 +1,20 @@
+size 1920 1080
+theme dark
+modelnewempty box 20
+frames 8
+udim spread
+udim load docs/models/captures/captures-in/udim/tile.<UDIM>.png 256
+tool model_uv op=show mesh=0 call=0
+move 900 400
+wheel -3
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100
