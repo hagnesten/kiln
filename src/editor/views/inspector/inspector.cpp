@@ -333,7 +333,10 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 			} else
 				kv3_value_text ( tree, cell, value );
 
-			c.text ( column.key.get ( ), render::font::SMALL, math::vec2 ( left, y + row_h * 0.5f ), ink ( tone::INK_SOFT ), render::align::LEFT, key_right - left - 6.0f );
+			if ( c.measure ( column.key.get ( ), render::font::SMALL ) > key_right - left - 6.0f )
+				tip ( make_id ( "model_inspect_key", static_cast < int32_t > ( y ) ), column.key.get ( ), math::rect ( left, y, key_right - left, row_h ) );
+
+			c.name_text ( column.key.get ( ), render::font::SMALL, math::vec2 ( left, y + row_h * 0.5f ), ink ( tone::INK_SOFT ), key_right - left - 6.0f );
 			c.text ( value.text ( ), render::font::SMALL, math::vec2 ( key_right, y + row_h * 0.5f ), ink ( tone::INK ), render::align::LEFT, right - key_right );
 			y += row_h;
 

@@ -219,7 +219,10 @@ void models::editor::draw_model_graph ( math::rect area ) {
 		if ( field_y + row_h > fields_area.bottom ( ) )
 			break;
 
-		c.text ( fields [ static_cast < size_t > ( k ) ].key.get ( ), render::font::SMALL, math::vec2 ( column_x, field_y + row_h * 0.5f ), ink ( tone::INK_SOFT ), render::align::LEFT, label_w - 6.0f );
+		if ( c.measure ( fields [ static_cast < size_t > ( k ) ].key.get ( ), render::font::SMALL ) > label_w - 6.0f )
+			tip ( make_id ( "model_graph_key", k ), fields [ static_cast < size_t > ( k ) ].key.get ( ), math::rect ( column_x, field_y, label_w, row_h ) );
+
+		c.name_text ( fields [ static_cast < size_t > ( k ) ].key.get ( ), render::font::SMALL, math::vec2 ( column_x, field_y + row_h * 0.5f ), ink ( tone::INK_SOFT ), label_w - 6.0f );
 
 		math::rect box ( column_x + label_w, field_y + 1.0f, column_w - label_w, row_h - 2.0f );
 
