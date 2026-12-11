@@ -184,6 +184,94 @@ void render::gpu_trace_frame ( const trace_scene& scene, const trace_settings& s
 
 }
 
+void render::gpu_trace_sized ( trace_buffers& buffers, const trace_settings& settings ) {
+
+	size_t count = static_cast < size_t > ( settings.width ) * static_cast < size_t > ( settings.height );
+
+	buffers.width = settings.width;
+	buffers.height = settings.height;
+	buffers.color.resize ( count * 3 );
+	buffers.albedo.resize ( count * 3 );
+	buffers.normal.resize ( count * 3 );
+	buffers.depth.resize ( count );
+	buffers.ids.resize ( count );
+	buffers.facets.resize ( count * 3 );
+	buffers.alpha.resize ( count );
+
+}
+
+void render::gpu_trace_store ( trace_buffers& buffers, int32_t which, const float* from, size_t count, float share ) {
+
+	for ( size_t i = 0; i < count; i++ ) {
+
+		const float* texel = from + i * 4;
+
+		if ( which == 0 ) {
+
+			for ( size_t k = 0; k < 3; k++ )
+				buffers.color [ i * 3 + k ] = math::finite ( texel [ k ] ) ? texel [ k ] * share : 0.0f;
+
+			buffers.alpha [ i ] = 1.0f;
+
+		} else if ( which == 1 ) {
+
+			for ( size_t k = 0; k < 3; k++ )
+				buffers.albedo [ i * 3 + k ] = texel [ k ] * share;
+
+			buffers.depth [ i ] = texel [ 3 ] * share;
+
+		} else if ( which == 2 ) {
+
+			for ( size_t k = 0; k < 3; k++ )
+				buffers.normal [ i * 3 + k ] = texel [ k ] * share;
+
+		} else {
+
+			for ( size_t k = 0; k < 3; k++ )
+				buffers.facets [ i * 3 + k ] = texel [ k ];
+
+			buffers.ids [ i ] = static_cast < int32_t > ( texel [ 3 ] );
+
+		}
+
+	}
+
+}
+
+void render::gpu_trace_finish ( trace_buffers& buffers, const trace_settings& settings ) {
+
+	int32_t low_x = static_cast < int32_t > ( base::clamp ( settings.region.low [ 0 ], 0.0f, 1.0f ) * static_cast < float > ( settings.width ) );
+	int32_t high_x = static_cast < int32_t > ( base::clamp ( settings.region.high [ 0 ], 0.0f, 1.0f ) * static_cast < float > ( settings.width ) + 0.999f );
+	int32_t low_y = static_cast < int32_t > ( base::clamp ( settings.region.low [ 1 ], 0.0f, 1.0f ) * static_cast < float > ( settings.height ) );
+	int32_t high_y = static_cast < int32_t > ( base::clamp ( settings.region.high [ 1 ], 0.0f, 1.0f ) * static_cast < float > ( settings.height ) + 0.999f );
+
+	for ( int32_t y = 0; y < settings.height; y++ )
+		for ( int32_t x = 0; x < settings.width; x++ ) {
+
+			if ( x >= low_x && x < high_x && y >= low_y && y < high_y )
+				continue;
+
+			size_t at = static_cast < size_t > ( y ) * static_cast < size_t > ( settings.width ) + static_cast < size_t > ( x );
+
+			for ( size_t k = 0; k < 3; k++ ) {
+
+				buffers.color [ at * 3 + k ] = settings.background [ k ];
+				buffers.albedo [ at * 3 + k ] = settings.background [ k ];
+				buffers.normal [ at * 3 + k ] = 0.0f;
+				buffers.facets [ at * 3 + k ] = 0.0f;
+
+			}
+
+			buffers.depth [ at ] = 0.0f;
+			buffers.ids [ at ] = -1;
+
+		}
+
+	if ( settings.denoise )
+		denoise_trace ( buffers );
+
+}
+
 #if defined ( _WIN32 )
 
 #include <windows.h>
@@ -463,15 +551,7 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 	size_t count = static_cast < size_t > ( pixels );
 	float share = 1.0f / static_cast < float > ( samples );
 
-	buffers.width = settings.width;
-	buffers.height = settings.height;
-	buffers.color.resize ( count * 3 );
-	buffers.albedo.resize ( count * 3 );
-	buffers.normal.resize ( count * 3 );
-	buffers.depth.resize ( count );
-	buffers.ids.resize ( count );
-	buffers.facets.resize ( count * 3 );
-	buffers.alpha.resize ( count );
+	gpu_trace_sized ( buffers, settings );
 
 	for ( int32_t which = 0; which < gpu_trace_outputs; which++ ) {
 
@@ -489,75 +569,12 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 
 		}
 
-		const float* from = static_cast < const float* > ( mapped.pData );
-
-		for ( size_t i = 0; i < count; i++ ) {
-
-			const float* texel = from + i * 4;
-
-			if ( which == 0 ) {
-
-				for ( size_t k = 0; k < 3; k++ )
-					buffers.color [ i * 3 + k ] = math::finite ( texel [ k ] ) ? texel [ k ] * share : 0.0f;
-
-				buffers.alpha [ i ] = 1.0f;
-
-			} else if ( which == 1 ) {
-
-				for ( size_t k = 0; k < 3; k++ )
-					buffers.albedo [ i * 3 + k ] = texel [ k ] * share;
-
-				buffers.depth [ i ] = texel [ 3 ] * share;
-
-			} else if ( which == 2 ) {
-
-				for ( size_t k = 0; k < 3; k++ )
-					buffers.normal [ i * 3 + k ] = texel [ k ] * share;
-
-			} else {
-
-				for ( size_t k = 0; k < 3; k++ )
-					buffers.facets [ i * 3 + k ] = texel [ k ];
-
-				buffers.ids [ i ] = static_cast < int32_t > ( texel [ 3 ] );
-
-			}
-
-		}
-
+		gpu_trace_store ( buffers, which, static_cast < const float* > ( mapped.pData ), count, share );
 		tracer.context->Unmap ( tracer.staging, 0 );
 
 	}
 
-	int32_t low_x = static_cast < int32_t > ( base::clamp ( settings.region.low [ 0 ], 0.0f, 1.0f ) * static_cast < float > ( settings.width ) );
-	int32_t high_x = static_cast < int32_t > ( base::clamp ( settings.region.high [ 0 ], 0.0f, 1.0f ) * static_cast < float > ( settings.width ) + 0.999f );
-	int32_t low_y = static_cast < int32_t > ( base::clamp ( settings.region.low [ 1 ], 0.0f, 1.0f ) * static_cast < float > ( settings.height ) );
-	int32_t high_y = static_cast < int32_t > ( base::clamp ( settings.region.high [ 1 ], 0.0f, 1.0f ) * static_cast < float > ( settings.height ) + 0.999f );
-
-	for ( int32_t y = 0; y < settings.height; y++ )
-		for ( int32_t x = 0; x < settings.width; x++ ) {
-
-			if ( x >= low_x && x < high_x && y >= low_y && y < high_y )
-				continue;
-
-			size_t at = static_cast < size_t > ( y ) * static_cast < size_t > ( settings.width ) + static_cast < size_t > ( x );
-
-			for ( size_t k = 0; k < 3; k++ ) {
-
-				buffers.color [ at * 3 + k ] = settings.background [ k ];
-				buffers.albedo [ at * 3 + k ] = settings.background [ k ];
-				buffers.normal [ at * 3 + k ] = 0.0f;
-				buffers.facets [ at * 3 + k ] = 0.0f;
-
-			}
-
-			buffers.depth [ at ] = 0.0f;
-			buffers.ids [ at ] = -1;
-
-		}
-
-	if ( settings.denoise )
-		denoise_trace ( buffers );
+	gpu_trace_finish ( buffers, settings );
 
 	return true;
 
@@ -565,7 +582,41 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 
 #else
 
+#include "render/gpu_wire/gpu_wire.h"
+#include "render/shader_port/shader_port.h"
+#include "platform/syscalls/syscalls.h"
+#include "platform/process/process.h"
+#include "platform/network/network.h"
+#include "platform/files/files.h"
+#include "base/writer/writer.h"
+#include "base/strings/strings.h"
+
+static_assert ( sizeof ( render::gpu_frame ) == render::gpu_wire_frame && __builtin_offsetof ( render::gpu_frame, sample_index ) == render::gpu_wire_sample_at && __builtin_offsetof ( render::gpu_frame, tile_x ) == render::gpu_wire_tile_x_at && __builtin_offsetof ( render::gpu_frame, tile_y ) == render::gpu_wire_tile_y_at );
+
 void render::gpu_trace_release ( gpu_tracer& tracer ) {
+
+	using namespace platform::kernel;
+
+	if ( tracer.helper > 0 ) {
+
+		char quit = gpu_wire_quit;
+		int32_t status = 0;
+
+		call ( WRITE, tracer.helper_in, reinterpret_cast < long > ( &quit ), 1 );
+		call ( CLOSE, tracer.helper_in );
+		call ( CLOSE, tracer.helper_out );
+
+		if ( call ( WAIT4, tracer.helper, reinterpret_cast < long > ( &status ), 1, 0 ) == 0 ) {
+
+			call ( KILL, tracer.helper, 9 );
+			call ( WAIT4, tracer.helper, reinterpret_cast < long > ( &status ), 0, 0 );
+
+		}
+
+		call ( UNLINKAT, HERE, reinterpret_cast < long > ( tracer.request_path ), 0 );
+		call ( UNLINKAT, HERE, reinterpret_cast < long > ( tracer.reply_path ), 0 );
+
+	}
 
 	tracer = gpu_tracer ( );
 
@@ -573,28 +624,329 @@ void render::gpu_trace_release ( gpu_tracer& tracer ) {
 
 bool render::gpu_trace_start ( gpu_tracer& tracer, const wchar_t*& problem ) {
 
-	tracer.tried = true;
-	problem = L"on Linux Kiln is one static program and cannot load the system's Vulkan driver, so tracing runs on the processor";
+	using namespace platform::kernel;
 
-	return false;
+	if ( tracer.helper > 0 )
+		return true;
+
+	if ( tracer.tried ) {
+
+		problem = tracer.problem_text [ 0 ] ? tracer.problem_text : L"the graphics card could not run the tracer earlier in this session";
+
+		return false;
+
+	}
+
+	tracer.tried = true;
+
+	wchar_t program [ 600 ] = { };
+	char helper_path [ 700 ] = { };
+	int32_t length = platform::executable_path ( program, 580 );
+	int32_t cut = length;
+
+	while ( cut > 0 && program [ cut - 1 ] != L'/' )
+		cut--;
+
+	base::copy_text ( L"kiln-gpu", program + cut, 600 - cut );
+
+	if ( !platform::exists ( program ) || !path_bytes ( program, helper_path, 700 ) ) {
+
+		base::copy_text ( L"the kiln-gpu helper that talks to the graphics driver is not beside the program", tracer.problem_text, 256 );
+		problem = tracer.problem_text;
+
+		return false;
+
+	}
+
+	int32_t to_helper [ 2 ] = { -1, -1 };
+	int32_t from_helper [ 2 ] = { -1, -1 };
+	long self = call ( GETPID );
+	char in_text [ 16 ] = { };
+	char out_text [ 16 ] = { };
+	base::writer request_wide;
+	base::writer reply_wide;
+
+	request_wide.add ( L"/tmp/kiln-gpu-" ).number ( self ).add ( L"-" ).number ( static_cast < int64_t > ( reinterpret_cast < uintptr_t > ( &tracer ) & 0xFFFFFF ) ).add ( L".request" );
+	reply_wide.add ( L"/tmp/kiln-gpu-" ).number ( self ).add ( L"-" ).number ( static_cast < int64_t > ( reinterpret_cast < uintptr_t > ( &tracer ) & 0xFFFFFF ) ).add ( L".reply" );
+	path_bytes ( request_wide.text ( ), tracer.request_path, 128 );
+	path_bytes ( reply_wide.text ( ), tracer.reply_path, 128 );
+
+	if ( failed ( call ( PIPE2, reinterpret_cast < long > ( to_helper ), 0 ) ) || failed ( call ( PIPE2, reinterpret_cast < long > ( from_helper ), 0 ) ) ) {
+
+		base::copy_text ( L"no pipe could be made to the graphics helper", tracer.problem_text, 256 );
+		problem = tracer.problem_text;
+
+		return false;
+
+	}
+
+	int32_t n = 0;
+
+	for ( int32_t value = to_helper [ 0 ], digits = value >= 100 ? 3 : value >= 10 ? 2 : 1; n < digits; n++ ) {
+
+		int32_t place = digits - 1 - n;
+		int32_t scaled = place == 2 ? value / 100 : place == 1 ? value / 10 : value;
+
+		in_text [ n ] = static_cast < char > ( '0' + scaled % 10 );
+
+	}
+
+	n = 0;
+
+	for ( int32_t value = from_helper [ 1 ], digits = value >= 100 ? 3 : value >= 10 ? 2 : 1; n < digits; n++ ) {
+
+		int32_t place = digits - 1 - n;
+		int32_t scaled = place == 2 ? value / 100 : place == 1 ? value / 10 : value;
+
+		out_text [ n ] = static_cast < char > ( '0' + scaled % 10 );
+
+	}
+
+	char* values [ 6 ] = { helper_path, tracer.request_path, tracer.reply_path, in_text, out_text, nullptr };
+	char** environment = platform::environment_block ( );
+	long child = call ( CLONE, 17, 0, 0, 0, 0 );
+
+	if ( child == 0 ) {
+
+		call ( CLOSE, to_helper [ 1 ] );
+		call ( CLOSE, from_helper [ 0 ] );
+		call ( EXECVE, reinterpret_cast < long > ( helper_path ), reinterpret_cast < long > ( values ), reinterpret_cast < long > ( environment ) );
+		call ( EXIT_GROUP, 127 );
+
+	}
+
+	call ( CLOSE, to_helper [ 0 ] );
+	call ( CLOSE, from_helper [ 1 ] );
+
+	if ( failed ( child ) ) {
+
+		call ( CLOSE, to_helper [ 1 ] );
+		call ( CLOSE, from_helper [ 0 ] );
+		base::copy_text ( L"the graphics helper could not be started", tracer.problem_text, 256 );
+		problem = tracer.problem_text;
+
+		return false;
+
+	}
+
+	tracer.helper = static_cast < int32_t > ( child );
+	tracer.helper_in = to_helper [ 1 ];
+	tracer.helper_out = from_helper [ 0 ];
+	tracer.shader_sent = false;
+	tracer.scene_key = 0;
+	tracer.scene_sent = false;
+
+	return true;
 
 }
 
 bool render::gpu_trace_upload ( gpu_tracer& tracer, const trace_scene& scene, uint64_t scene_key ) {
 
-	return false;
+	return tracer.helper > 0;
 
 }
 
 bool render::gpu_trace_targets ( gpu_tracer& tracer, int32_t pixels ) {
 
-	return false;
+	return tracer.helper > 0;
 
 }
 
 bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uint64_t scene_key, const trace_settings& settings, const trace_camera& camera, trace_buffers& buffers, const wchar_t*& problem ) {
 
-	return gpu_trace_start ( tracer, problem );
+	using namespace platform::kernel;
+
+	problem = nullptr;
+
+	if ( settings.width < 1 || settings.height < 1 || static_cast < int64_t > ( settings.width ) * settings.height > 64000000 ) {
+
+		problem = L"the picture size is out of range for the graphics card";
+
+		return false;
+
+	}
+
+	if ( !gpu_trace_supports ( scene, settings, camera, problem ) || !gpu_trace_start ( tracer, problem ) )
+		return false;
+
+	gpu_wire_request request;
+	gpu_frame frame;
+	base::list < char > shader;
+	base::list < gpu_extra > extras;
+	base::list < gpu_material > materials;
+	base::list < gpu_light > lights;
+	trace_node no_node;
+	const float no_triangle [ 9 ] = { };
+	int32_t samples = base::max ( settings.samples, 1 );
+	bool fresh = !tracer.scene_sent || tracer.scene_key != scene_key;
+
+	gpu_trace_frame ( scene, settings, camera, frame );
+	frame.seed = static_cast < uint32_t > ( settings.seed ^ ( settings.seed >> 32 ) );
+	request.width = settings.width;
+	request.height = settings.height;
+	request.samples = samples;
+	request.tile = gpu_trace_tile;
+	request.scene_sent = fresh ? 1 : 0;
+
+	for ( size_t i = 0; i < sizeof ( gpu_frame ); i++ )
+		request.frame [ i ] = reinterpret_cast < const uint8_t* > ( &frame ) [ i ];
+
+	if ( !tracer.shader_sent ) {
+
+		const char* source = nullptr;
+		const char* trouble = nullptr;
+		int32_t source_size = 0;
+
+		if ( !trace_shader_source ( source, source_size ) || !port_compute ( source, source_size, shader, trouble ) ) {
+
+			base::copy_text ( L"the tracing shader could not be turned into GLSL", tracer.problem_text, 256 );
+			problem = tracer.problem_text;
+
+			return false;
+
+		}
+
+		request.shader_bytes = shader.count ( );
+
+	}
+
+	const void* data [ gpu_trace_inputs ] = { };
+	int64_t file = platform::open_write ( base::writer ( ).add ( tracer.request_path ).text ( ) );
+
+	if ( fresh ) {
+
+		gpu_trace_pack ( scene, extras, materials, lights );
+		data [ 0 ] = scene.nodes.empty ( ) ? static_cast < const void* > ( &no_node ) : scene.nodes.data ( );
+		data [ 1 ] = scene.packed.empty ( ) ? static_cast < const void* > ( no_triangle ) : scene.packed.data ( );
+		data [ 2 ] = extras.data ( );
+		data [ 3 ] = materials.data ( );
+		data [ 4 ] = lights.data ( );
+		request.buffer_bytes [ 0 ] = static_cast < int32_t > ( sizeof ( trace_node ) ) * base::max ( scene.nodes.count ( ), 1 );
+		request.buffer_bytes [ 1 ] = 36 * base::max ( scene.packed.count ( ) / 9, 1 );
+		request.buffer_bytes [ 2 ] = static_cast < int32_t > ( sizeof ( gpu_extra ) ) * extras.count ( );
+		request.buffer_bytes [ 3 ] = static_cast < int32_t > ( sizeof ( gpu_material ) ) * materials.count ( );
+		request.buffer_bytes [ 4 ] = static_cast < int32_t > ( sizeof ( gpu_light ) ) * lights.count ( );
+
+	}
+
+	bool wrote = file != platform::no_file && platform::write ( file, &request, sizeof ( request ) ) == static_cast < int64_t > ( sizeof ( request ) );
+
+	if ( wrote && request.shader_bytes )
+		wrote = platform::write ( file, shader.data ( ), static_cast < uint64_t > ( request.shader_bytes ) ) == request.shader_bytes;
+
+	for ( int32_t i = 0; wrote && fresh && i < gpu_trace_inputs; i++ )
+		wrote = platform::write ( file, data [ i ], static_cast < uint64_t > ( request.buffer_bytes [ i ] ) ) == request.buffer_bytes [ i ];
+
+	if ( file != platform::no_file )
+		platform::close ( file );
+
+	char go = gpu_wire_go;
+	char answer = 0;
+
+	if ( !wrote || call ( WRITE, tracer.helper_in, reinterpret_cast < long > ( &go ), 1 ) != 1 ) {
+
+		problem = L"the request could not be handed to the graphics helper";
+
+		return false;
+
+	}
+
+	for ( ; ; ) {
+
+		long ready = platform::poll_socket ( tracer.helper_out, 1, 20 );
+
+		if ( settings.stop && *settings.stop ) {
+
+			tracer.tried = false;
+			gpu_trace_release ( tracer );
+
+			return false;
+
+		}
+
+		if ( ready == 0 || ready == -4 )
+			continue;
+
+		if ( failed ( ready ) || call ( READ, tracer.helper_out, reinterpret_cast < long > ( &answer ), 1 ) != 1 ) {
+
+			gpu_trace_release ( tracer );
+			tracer.tried = true;
+			base::copy_text ( L"the graphics helper stopped while tracing", tracer.problem_text, 256 );
+			problem = tracer.problem_text;
+
+			return false;
+
+		}
+
+		break;
+
+	}
+
+	platform::mapping reply_file;
+	bool mapped = platform::map_file ( base::writer ( ).add ( tracer.reply_path ).text ( ), false, reply_file );
+	const gpu_wire_reply* reply = mapped && reply_file.size >= sizeof ( gpu_wire_reply ) ? reinterpret_cast < const gpu_wire_reply* > ( reply_file.data ) : nullptr;
+	size_t count = static_cast < size_t > ( settings.width ) * static_cast < size_t > ( settings.height );
+	bool fine = reply && reply->magic == gpu_wire_magic && reply->ok && answer == gpu_wire_done && reply_file.size >= sizeof ( gpu_wire_reply ) + count * 16 * gpu_trace_outputs;
+
+	if ( reply ) {
+
+		for ( int32_t i = 0; i < 127; i++ )
+			tracer.adapter [ i ] = static_cast < wchar_t > ( static_cast < uint8_t > ( reply->adapter [ i ] ) );
+
+		tracer.software = reply->software != 0;
+
+	}
+
+	if ( !fine ) {
+
+		base::writer why;
+
+		why.add ( L"the graphics driver refused the tracer" );
+
+		if ( reply && reply->problem [ 0 ] ) {
+
+			char brief [ 180 ] = { };
+
+			for ( int32_t i = 0; i < 179 && reply->problem [ i ]; i++ )
+				brief [ i ] = reply->problem [ i ] == '\n' ? ' ' : reply->problem [ i ];
+
+			why.add ( L": " ).add ( brief );
+
+		}
+
+		base::copy_text ( why.text ( ), tracer.problem_text, 256 );
+		problem = tracer.problem_text;
+
+		if ( mapped )
+			platform::unmap_file ( reply_file );
+
+		gpu_trace_release ( tracer );
+		tracer.tried = true;
+		base::copy_text ( why.text ( ), tracer.problem_text, 256 );
+		problem = tracer.problem_text;
+
+		return false;
+
+	}
+
+	tracer.shader_sent = true;
+	tracer.scene_sent = true;
+	tracer.scene_key = scene_key;
+	gpu_trace_sized ( buffers, settings );
+
+	const float* planes = reinterpret_cast < const float* > ( reply_file.data + sizeof ( gpu_wire_reply ) );
+
+	for ( int32_t which = 0; which < gpu_trace_outputs; which++ )
+		gpu_trace_store ( buffers, which, planes + count * 4 * static_cast < size_t > ( which ), count, 1.0f / static_cast < float > ( samples ) );
+
+	platform::unmap_file ( reply_file );
+
+	if ( settings.rows_done )
+		__atomic_store_n ( settings.rows_done, settings.height, __ATOMIC_RELAXED );
+
+	gpu_trace_finish ( buffers, settings );
+
+	return true;
 
 }
 

@@ -116,8 +116,32 @@ namespace render {
 		bool tried = false;
 		bool software = false;
 		wchar_t adapter [ 128 ] = { };
+		int32_t helper = 0;
+		int32_t helper_in = -1;
+		int32_t helper_out = -1;
+		bool shader_sent = false;
+		bool scene_sent = false;
+		char request_path [ 128 ] = { };
+		char reply_path [ 128 ] = { };
+		wchar_t problem_text [ 256 ] = { };
 
 	};
+
+#if defined ( _WIN32 )
+
+	constexpr const wchar_t* gpu_trace_backend = L"Direct3D 11";
+
+#else
+
+	constexpr const wchar_t* gpu_trace_backend = L"OpenGL compute";
+
+#endif
+
+	void gpu_trace_sized ( trace_buffers& buffers, const trace_settings& settings );
+
+	void gpu_trace_store ( trace_buffers& buffers, int32_t which, const float* from, size_t count, float share );
+
+	void gpu_trace_finish ( trace_buffers& buffers, const trace_settings& settings );
 
 	bool gpu_trace_supports ( const trace_scene& scene, const trace_settings& settings, const trace_camera& camera, const wchar_t*& reason );
 

@@ -472,6 +472,7 @@ SOURCES = \
 	src/render/png/png.cpp \
 	src/render/raster/raster.cpp \
 	src/render/realtime/realtime.cpp \
+	src/render/shader_port/shader_port.cpp \
 	src/render/software/software.cpp \
 	src/render/software_scene/software_scene.cpp \
 	src/render/symbols/symbols.cpp \
@@ -979,6 +980,7 @@ HEADERS = \
 	src/render/fonts/fonts.h \
 	src/render/gpu/gpu.h \
 	src/render/gpu_trace/gpu_trace.h \
+	src/render/gpu_wire/gpu_wire.h \
 	src/render/h264/h264.h \
 	src/render/h264_decode/h264_decode.h \
 	src/render/h264_encode/h264_encode.h \
@@ -987,6 +989,7 @@ HEADERS = \
 	src/render/png/png.h \
 	src/render/raster/raster.h \
 	src/render/realtime/realtime.h \
+	src/render/shader_port/shader_port.h \
 	src/render/software/software.h \
 	src/render/software_scene/software_scene.h \
 	src/render/symbols/symbols.h \
@@ -1036,12 +1039,28 @@ HEADERS = \
 
 OBJECTS = $(SOURCES:%.cpp=$(OUT)/obj/%.o)
 
+EMULATION ?= elf_x86_64
+LOADER ?= /lib64/ld-linux-x86-64.so.2
+LIBC ?= /usr/lib/x86_64-linux-gnu/libc.so.6
+SHADER_TEXT = $(OUT)/obj/trace_hlsli.o
+HELPER_SOURCES = tools/gpu_helper/gpu_helper.cpp
+HELPER_HEADERS = tools/gpu_helper/gpu_helper.h src/render/gpu_wire/gpu_wire.h src/platform/syscalls/syscalls.h
+
 .PHONY: all clean
 
-all: $(OUT)/kiln
+all: $(OUT)/kiln $(OUT)/kiln-gpu
 
-$(OUT)/kiln: $(OBJECTS)
-	$(LD) -static -nostdlib -e _start --gc-sections $(OBJECTS) -o $@
+$(SHADER_TEXT): src/render/shaders/trace.hlsli
+	@mkdir -p $(dir $@)
+	$(LD) -m $(EMULATION) -r -b binary $< -o $@
+
+$(OUT)/kiln: $(OBJECTS) $(SHADER_TEXT)
+	$(LD) -static -nostdlib -e _start --gc-sections $(OBJECTS) $(SHADER_TEXT) -o $@
+
+$(OUT)/kiln-gpu: $(HELPER_SOURCES) $(HELPER_HEADERS)
+	@mkdir -p $(OUT)/obj/tools
+	$(CXX) $(CXXFLAGS) -Itools -c $(HELPER_SOURCES) -o $(OUT)/obj/tools/gpu_helper.o
+	$(LD) -nostdlib -e _start --dynamic-linker $(LOADER) $(OUT)/obj/tools/gpu_helper.o $(LIBC) -o $@
 
 $(OUT)/obj/%.o: %.cpp
 	@mkdir -p $(dir $@)

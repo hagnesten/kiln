@@ -10,6 +10,7 @@
 #include "editor/tools/mcp/mcp.h"
 #include "shell/finder/finder.h"
 #include "shell/chooser/chooser.h"
+#include "render/shader_port/shader_port.h"
 #include "shell/keymap/keymap.h"
 #include "shell/menus/menus.h"
 #include "shell/shortcuts/shortcuts.h"
@@ -9073,7 +9074,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			for ( int32_t k = 0; k < 3; k++ )
 				gpus = gpus && math::abs ( static_cast < float > ( sums [ 1 ] [ k ] / base::max ( sums [ 0 ] [ k ], 1e-6 ) - 1.0 ) ) < 0.04f;
 
-			gpu_note.add ( L"on " ).add ( gpu_probe.adapter [ 0 ] ? gpu_probe.adapter : L"a Direct3D 11 device" ).add ( gpu_probe.software ? L" (software)" : L"" ).add ( L": light ratio " ).fixed ( static_cast < float > ( sums [ 1 ] [ 0 ] / base::max ( sums [ 0 ] [ 0 ], 1e-6 ) ), 4 ).add ( L" " ).fixed ( static_cast < float > ( sums [ 1 ] [ 1 ] / base::max ( sums [ 0 ] [ 1 ], 1e-6 ) ), 4 ).add ( L" " ).fixed ( static_cast < float > ( sums [ 1 ] [ 2 ] / base::max ( sums [ 0 ] [ 2 ], 1e-6 ) ), 4 ).add ( L", same material on " ).number ( same_ids ).add ( L" of " ).number ( pixels ).add ( L" pixels" );
+			gpu_note.add ( L"on " ).add ( gpu_probe.adapter [ 0 ] ? gpu_probe.adapter : render::gpu_trace_backend ).add ( gpu_probe.software ? L" (software)" : L"" ).add ( L": light ratio " ).fixed ( static_cast < float > ( sums [ 1 ] [ 0 ] / base::max ( sums [ 0 ] [ 0 ], 1e-6 ) ), 4 ).add ( L" " ).fixed ( static_cast < float > ( sums [ 1 ] [ 1 ] / base::max ( sums [ 0 ] [ 1 ], 1e-6 ) ), 4 ).add ( L" " ).fixed ( static_cast < float > ( sums [ 1 ] [ 2 ] / base::max ( sums [ 0 ] [ 2 ], 1e-6 ) ), 4 ).add ( L", same material on " ).number ( same_ids ).add ( L" of " ).number ( pixels ).add ( L" pixels" );
 
 		} else
 			gpu_note.add ( L"no graphics card run: " ).add ( gpu_why ? gpu_why : L"the checks before it failed" );
@@ -9084,7 +9085,37 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		render::gpu_trace_release ( model_gpu_tracer );
 		model_gpu_reason = nullptr;
-		verify ( gpus && gpu_toggled, base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses fog and textures with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials: " ).add ( gpu_note.text ( ) ).text ( ) );
+		notes.add ( L"models note graphics card " ).add ( gpu_note.text ( ) ).add ( L"\n" );
+
+		const char* port_from = nullptr;
+		const char* port_trouble = nullptr;
+		int32_t port_size = 0;
+		base::list < char > ported;
+		bool ports = render::trace_shader_source ( port_from, port_size ) && render::port_compute ( port_from, port_size, ported, port_trouble );
+
+		ported.push ( 0 );
+
+		auto ported_has = [ & ] ( const char* part ) {
+
+			for ( const char* at = ported.data ( ); *at; at++ ) {
+
+				int32_t n = 0;
+
+				while ( part [ n ] && at [ n ] == part [ n ] )
+					n++;
+
+				if ( !part [ n ] )
+					return true;
+
+			}
+
+			return false;
+
+		};
+
+		ports = ports && ported_has ( "#version 430" ) && ported_has ( "void main ( ) { uvec3 id = gl_GlobalInvocationID;" ) && ported_has ( "layout ( local_size_x = 8, local_size_y = 8, local_size_z = 1 ) in;" ) && ported_has ( "layout ( std140, binding = 0 ) uniform frame_block" ) && ported_has ( "triangle_t triangles_at ( int port_at ) { int port_base = port_at * 9;" ) && ported_has ( "layout ( std430, binding = 8 ) buffer out_facet_block { vec4 out_facet [ ]; };" ) && ported_has ( "nodes_at ( stack [ depth ] )" ) && ported_has ( "lights_at ( i )" ) && !ported_has ( "float3" ) && !ported_has ( "[loop]" ) && !ported_has ( "static" ) && !ported_has ( "register" ) && !ported_has ( "SV_" );
+		verify ( ports, L"the tracing program is rewritten as an OpenGL compute shader: buffers become bindings with readers, the constant block and the entry point carry over" );
+		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses fog and textures with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials: " ).add ( gpu_note.text ( ) ).text ( ) );
 
 		base::writer track_note;
 		base::list < assets::track_path > track_paths;

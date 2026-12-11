@@ -270,7 +270,7 @@ bool models::editor::model_gpu_trace ( const wchar_t* op, base::writer& note ) {
 	note.add ( L"Path tracing on the graphics card is " ).add ( model_render_settings.gpu ? L"on" : L"off" ).add ( L". " );
 
 	if ( ready )
-		note.add ( L"Device: " ).add ( model_gpu_tracer.adapter [ 0 ] ? model_gpu_tracer.adapter : L"Direct3D 11" ).add ( model_gpu_tracer.software ? L" (software device)." : L"." );
+		note.add ( L"Device: " ).add ( model_gpu_tracer.adapter [ 0 ] ? model_gpu_tracer.adapter : render::gpu_trace_backend ).add ( model_gpu_tracer.software ? L" (software device)." : L"." );
 	else
 		note.add ( L"No device: " ).add ( problem ? problem : L"unknown reason" ).add ( L"." );
 

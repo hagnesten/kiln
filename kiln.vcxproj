@@ -481,6 +481,7 @@
     <ClCompile Include="src\render\png\png.cpp" />
     <ClCompile Include="src\render\raster\raster.cpp" />
     <ClCompile Include="src\render\realtime\realtime.cpp" />
+    <ClCompile Include="src\render\shader_port\shader_port.cpp" />
     <ClCompile Include="src\render\software\software.cpp" />
     <ClCompile Include="src\render\software_scene\software_scene.cpp" />
     <ClCompile Include="src\render\symbols\symbols.cpp" />
@@ -988,6 +989,7 @@
     <ClInclude Include="src\render\fonts\fonts.h" />
     <ClInclude Include="src\render\gpu\gpu.h" />
     <ClInclude Include="src\render\gpu_trace\gpu_trace.h" />
+    <ClInclude Include="src\render\gpu_wire\gpu_wire.h" />
     <ClInclude Include="src\render\h264\h264.h" />
     <ClInclude Include="src\render\h264_decode\h264_decode.h" />
     <ClInclude Include="src\render\h264_encode\h264_encode.h" />
@@ -996,6 +998,7 @@
     <ClInclude Include="src\render\png\png.h" />
     <ClInclude Include="src\render\raster\raster.h" />
     <ClInclude Include="src\render\realtime\realtime.h" />
+    <ClInclude Include="src\render\shader_port\shader_port.h" />
     <ClInclude Include="src\render\software\software.h" />
     <ClInclude Include="src\render\software_scene\software_scene.h" />
     <ClInclude Include="src\render\symbols\symbols.h" />
