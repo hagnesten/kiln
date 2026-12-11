@@ -482,6 +482,8 @@
     <ClCompile Include="src\render\raster\raster.cpp" />
     <ClCompile Include="src\render\realtime\realtime.cpp" />
     <ClCompile Include="src\render\shader_port\shader_port.cpp" />
+    <ClCompile Include="src\render\shader_tree\shader_tree.cpp" />
+    <ClCompile Include="src\render\shader_words\shader_words.cpp" />
     <ClCompile Include="src\render\software\software.cpp" />
     <ClCompile Include="src\render\software_scene\software_scene.cpp" />
     <ClCompile Include="src\render\symbols\symbols.cpp" />
@@ -999,6 +1001,8 @@
     <ClInclude Include="src\render\raster\raster.h" />
     <ClInclude Include="src\render\realtime\realtime.h" />
     <ClInclude Include="src\render\shader_port\shader_port.h" />
+    <ClInclude Include="src\render\shader_tree\shader_tree.h" />
+    <ClInclude Include="src\render\shader_words\shader_words.h" />
     <ClInclude Include="src\render\software\software.h" />
     <ClInclude Include="src\render\software_scene\software_scene.h" />
     <ClInclude Include="src\render\symbols\symbols.h" />

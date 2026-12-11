@@ -11,6 +11,7 @@
 #include "shell/finder/finder.h"
 #include "shell/chooser/chooser.h"
 #include "render/shader_port/shader_port.h"
+#include "render/shader_words/shader_words.h"
 #include "shell/keymap/keymap.h"
 #include "shell/menus/menus.h"
 #include "shell/shortcuts/shortcuts.h"
@@ -9115,6 +9116,40 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		ports = ports && ported_has ( "#version 430" ) && ported_has ( "void main ( ) { uvec3 id = gl_GlobalInvocationID;" ) && ported_has ( "layout ( local_size_x = 8, local_size_y = 8, local_size_z = 1 ) in;" ) && ported_has ( "layout ( std140, binding = 0 ) uniform frame_block" ) && ported_has ( "triangle_t triangles_at ( int port_at ) { int port_base = port_at * 9;" ) && ported_has ( "layout ( std430, binding = 8 ) buffer out_facet_block { vec4 out_facet [ ]; };" ) && ported_has ( "nodes_at ( stack [ depth ] )" ) && ported_has ( "lights_at ( i )" ) && !ported_has ( "float3" ) && !ported_has ( "[loop]" ) && !ported_has ( "static" ) && !ported_has ( "register" ) && !ported_has ( "SV_" );
 		verify ( ports, L"the tracing program is rewritten as an OpenGL compute shader: buffers become bindings with readers, the constant block and the entry point carry over" );
+
+		base::list < uint32_t > compiled;
+		const char* compile_trouble = nullptr;
+		const char* small = "cbuffer frame : register ( b0 ) { float3 eye; int count; }; RWStructuredBuffer < float4 > out_color : register ( u0 ); float twice ( float v, out float half ) { half = v * 0.5f; return v + v; } [numthreads ( 4, 2, 1 )] void run ( uint3 id : SV_DispatchThreadID ) { float half = 0.0f; float sum = 0.0f; for ( int i = 0; i < count; i++ ) { if ( i == 3 ) continue; sum += twice ( float ( i ), half ); } out_color [ id.x ] = float4 ( eye * sum, half ); }";
+		int32_t small_size = 0;
+
+		while ( small [ small_size ] )
+			small_size++;
+
+		bool compiles = render::words_compile ( small, small_size, compiled, compile_trouble ) && compiled.count ( ) > 60 && compiled [ 0 ] == render::words_magic && compiled [ 1 ] == render::words_version && compiled [ 3 ] > 40;
+		int32_t loops = 0;
+		int32_t calls_made = 0;
+		int32_t sizes_seen = 0;
+
+		for ( int32_t at = 5; compiles && at < compiled.count ( ); ) {
+
+			uint32_t word = compiled [ static_cast < size_t > ( at ) ];
+			int32_t length = static_cast < int32_t > ( word >> 16 );
+			uint32_t op = word & 0xFFFFu;
+
+			loops += op == 246 ? 1 : 0;
+			calls_made += op == 57 ? 1 : 0;
+
+			if ( op == 16 && length == 6 )
+				sizes_seen = compiled [ static_cast < size_t > ( at + 3 ) ] == 4 && compiled [ static_cast < size_t > ( at + 4 ) ] == 2 ? 1 : 0;
+
+			compiles = length > 0;
+			at += length;
+
+		}
+
+		compiles = compiles && loops == 1 && calls_made == 1 && sizes_seen == 1 && !render::words_compile ( "void run ( uint3 id : SV_DispatchThreadID ) { missing = 1; }", 60, compiled, compile_trouble ) && compile_trouble;
+		compiles = compiles && render::words_compile ( port_from, port_size, compiled, compile_trouble ) && compiled.count ( ) > 4000;
+		verify ( compiles, L"Kiln's shader compiler turns the tracing program into SPIR-V for Vulkan: a loop, a call with an out value and the thread counts come through, and an unknown name is refused" );
 		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses fog and textures with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials: " ).add ( gpu_note.text ( ) ).text ( ) );
 
 		base::writer track_note;

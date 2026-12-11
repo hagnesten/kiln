@@ -584,6 +584,7 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 
 #include "render/gpu_wire/gpu_wire.h"
 #include "render/shader_port/shader_port.h"
+#include "render/shader_words/shader_words.h"
 #include "platform/syscalls/syscalls.h"
 #include "platform/process/process.h"
 #include "platform/network/network.h"
@@ -772,6 +773,7 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 	gpu_wire_request request;
 	gpu_frame frame;
 	base::list < char > shader;
+	base::list < uint32_t > words;
 	base::list < gpu_extra > extras;
 	base::list < gpu_material > materials;
 	base::list < gpu_light > lights;
@@ -808,6 +810,9 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 
 		request.shader_bytes = shader.count ( );
 
+		if ( words_compile ( source, source_size, words, trouble ) )
+			request.words_bytes = words.count ( ) * 4;
+
 	}
 
 	const void* data [ gpu_trace_inputs ] = { };
@@ -833,6 +838,9 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 
 	if ( wrote && request.shader_bytes )
 		wrote = platform::write ( file, shader.data ( ), static_cast < uint64_t > ( request.shader_bytes ) ) == request.shader_bytes;
+
+	if ( wrote && request.words_bytes )
+		wrote = platform::write ( file, words.data ( ), static_cast < uint64_t > ( request.words_bytes ) ) == request.words_bytes;
 
 	for ( int32_t i = 0; wrote && fresh && i < gpu_trace_inputs; i++ )
 		wrote = platform::write ( file, data [ i ], static_cast < uint64_t > ( request.buffer_bytes [ i ] ) ) == request.buffer_bytes [ i ];

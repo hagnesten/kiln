@@ -133,7 +133,7 @@ namespace render {
 
 #else
 
-	constexpr const wchar_t* gpu_trace_backend = L"OpenGL compute";
+	constexpr const wchar_t* gpu_trace_backend = L"Vulkan or OpenGL compute";
 
 #endif
 

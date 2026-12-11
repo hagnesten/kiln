@@ -473,6 +473,8 @@ SOURCES = \
 	src/render/raster/raster.cpp \
 	src/render/realtime/realtime.cpp \
 	src/render/shader_port/shader_port.cpp \
+	src/render/shader_tree/shader_tree.cpp \
+	src/render/shader_words/shader_words.cpp \
 	src/render/software/software.cpp \
 	src/render/software_scene/software_scene.cpp \
 	src/render/symbols/symbols.cpp \
@@ -990,6 +992,8 @@ HEADERS = \
 	src/render/raster/raster.h \
 	src/render/realtime/realtime.h \
 	src/render/shader_port/shader_port.h \
+	src/render/shader_tree/shader_tree.h \
+	src/render/shader_words/shader_words.h \
 	src/render/software/software.h \
 	src/render/software_scene/software_scene.h \
 	src/render/symbols/symbols.h \
@@ -1052,8 +1056,8 @@ EMULATION ?= elf_x86_64
 LOADER ?= /lib64/ld-linux-x86-64.so.2
 LIBC ?= /usr/lib/x86_64-linux-gnu/libc.so.6
 SHADER_TEXT = $(OUT)/obj/trace_hlsli.o
-HELPER_SOURCES = tools/gpu_helper/gpu_helper.cpp
-HELPER_HEADERS = tools/gpu_helper/gpu_helper.h src/render/gpu_wire/gpu_wire.h src/platform/syscalls/syscalls.h
+HELPER_SOURCES = tools/gpu_helper/gpu_helper.cpp tools/vulkan_trace/vulkan_trace.cpp
+HELPER_HEADERS = tools/gpu_helper/gpu_helper.h tools/vulkan_trace/vulkan_trace.h src/render/gpu_wire/gpu_wire.h src/platform/syscalls/syscalls.h
 
 .PHONY: all clean
 
@@ -1068,8 +1072,9 @@ $(OUT)/kiln: $(OBJECTS) $(SHADER_TEXT)
 
 $(OUT)/kiln-gpu: $(HELPER_SOURCES) $(HELPER_HEADERS)
 	@mkdir -p $(OUT)/obj/tools
-	$(CXX) $(CXXFLAGS) -Itools -c $(HELPER_SOURCES) -o $(OUT)/obj/tools/gpu_helper.o
-	$(LD) -nostdlib -e _start --dynamic-linker $(LOADER) $(OUT)/obj/tools/gpu_helper.o $(LIBC) -o $@
+	$(CXX) $(CXXFLAGS) -Itools -c tools/gpu_helper/gpu_helper.cpp -o $(OUT)/obj/tools/gpu_helper.o
+	$(CXX) $(CXXFLAGS) -Itools -c tools/vulkan_trace/vulkan_trace.cpp -o $(OUT)/obj/tools/vulkan_trace.o
+	$(LD) -nostdlib -e _start --dynamic-linker $(LOADER) $(OUT)/obj/tools/gpu_helper.o $(OUT)/obj/tools/vulkan_trace.o $(LIBC) -o $@
 
 $(OUT)/obj/%.o: %.cpp
 	@mkdir -p $(dir $@)
