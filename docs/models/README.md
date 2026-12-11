@@ -385,7 +385,8 @@ The path tracer also runs on the graphics card as a compute program (`render/sha
 | Color textures, normal maps and cutout holes, sampled from one packed buffer with the same filtering as the processor | |
 | Area, point, spot, sun and disk lights with soft shadows | Smoke and fire volumes |
 | Media inside objects, nested | |
-| Rough, metal, glass, clearcoat, sheen, anisotropy, the subsurface wrap and the subsurface walk | An HDR environment picture |
+| Rough, metal, glass, clearcoat, sheen, anisotropy, the subsurface wrap and the subsurface walk | |
+| HDR environment pictures, packed with a shared exponent per pixel | |
 | Depth of field, scene fog, camera motion blur and caustics | |
 | Holdouts, shadow catchers, a transparent background and light linking | |
 
