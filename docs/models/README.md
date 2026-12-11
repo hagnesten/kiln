@@ -381,8 +381,8 @@ The path tracer also runs on the graphics card as a compute program (`render/sha
 
 | Traced on the graphics card | Traced on the processor instead |
 | --- | --- |
-| Triangles, the ground and the sky gradient | Cutout materials, shader node materials |
-| Color textures and normal maps, sampled from one packed buffer with the same filtering as the processor | |
+| Triangles, the ground and the sky gradient | Shader node materials |
+| Color textures, normal maps and cutout holes, sampled from one packed buffer with the same filtering as the processor | |
 | Area, point, spot, sun and disk lights with soft shadows | Smoke and fire volumes, volume materials, fog |
 | Rough, metal, glass, clearcoat, sheen, anisotropy and the subsurface wrap | An HDR environment picture, a transparent background |
 | Depth of field | Caustics, light linking, holdouts and shadow catchers, motion blur |
