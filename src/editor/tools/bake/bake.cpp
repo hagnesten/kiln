@@ -295,6 +295,9 @@ bool models::editor::model_bake_scene ( const render::trace_scene& scene, int32_
 		for ( const wchar_t* at = slash; *at && *at != L'.'; at++ )
 			fallback.add ( *at );
 
+		if ( !*slash || *slash == L'.' )
+			fallback.add ( L"model" );
+
 		fallback.add ( L"_baked.vmat" );
 		game_material = fallback.text ( );
 
