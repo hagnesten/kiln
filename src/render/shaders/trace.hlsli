@@ -23,6 +23,16 @@ struct extra_t {
 	int original;
 	float3 normal_c;
 	float spare;
+	float2 uv_a;
+	float2 uv_b;
+	float2 uv_c;
+	float2 uv_spare;
+
+};
+
+struct texel_t {
+
+	uint word;
 
 };
 
@@ -42,6 +52,10 @@ struct material_t {
 	float spare_a;
 	float3 subsurface_color;
 	float spare_b;
+	int texture_at;
+	int texture_width;
+	int texture_height;
+	int texture_spare;
 
 };
 
@@ -123,6 +137,7 @@ StructuredBuffer < triangle_t > triangles : register ( t1 );
 StructuredBuffer < extra_t > extras : register ( t2 );
 StructuredBuffer < material_t > materials : register ( t3 );
 StructuredBuffer < light_t > lights : register ( t4 );
+StructuredBuffer < texel_t > texels : register ( t5 );
 RWStructuredBuffer < float4 > out_color : register ( u0 );
 RWStructuredBuffer < float4 > out_albedo : register ( u1 );
 RWStructuredBuffer < float4 > out_normal : register ( u2 );
@@ -260,6 +275,45 @@ bool trace_scene ( float3 origin, float3 direction, float limit, bool any_hit, o
 
 }
 
+float3 texel_color ( int at ) {
+
+	uint word = texels [ at ].word;
+	float3 made = float3 ( float ( word & 255u ), float ( ( word >> 8u ) & 255u ), float ( ( word >> 16u ) & 255u ) ) * ( 1.0f / 255.0f );
+
+	return made * made;
+
+}
+
+int whole_below ( float value ) {
+
+	int made = int ( value );
+
+	if ( float ( made ) > value )
+		made = made - 1;
+
+	return made;
+
+}
+
+float3 texture_color ( int start, int wide, int tall, float u, float v ) {
+
+	float x = ( u - float ( whole_below ( u ) ) ) * float ( wide ) - 0.5f;
+	float y = ( v - float ( whole_below ( v ) ) ) * float ( tall ) - 0.5f;
+	int x0 = whole_below ( x );
+	int y0 = whole_below ( y );
+	float fx = x - float ( x0 );
+	float fy = y - float ( y0 );
+	int xa = ( x0 + wide ) % wide;
+	int xb = ( x0 + 1 + wide ) % wide;
+	int ya = ( y0 + tall ) % tall;
+	int yb = ( y0 + 1 + tall ) % tall;
+	float3 top = texel_color ( start + ya * wide + xa ) * ( 1.0f - fx ) + texel_color ( start + ya * wide + xb ) * fx;
+	float3 bottom = texel_color ( start + yb * wide + xa ) * ( 1.0f - fx ) + texel_color ( start + yb * wide + xb ) * fx;
+
+	return top * ( 1.0f - fy ) + bottom * fy;
+
+}
+
 bool surface_at ( float3 origin, float3 direction, out surface_t made ) {
 
 	float distance = trace_far;
@@ -345,6 +399,17 @@ bool surface_at ( float3 origin, float3 direction, out surface_t made ) {
 		material_t material = materials [ extra.material ];
 
 		made.albedo = material.color;
+
+		if ( material.texture_width > 0 && material.texture_height > 0 ) {
+
+			float share = 1.0f - where.x - where.y;
+			float u = extra.uv_a.x * share + extra.uv_b.x * where.x + extra.uv_c.x * where.y;
+			float v = extra.uv_a.y * share + extra.uv_b.y * where.x + extra.uv_c.y * where.y;
+
+			made.albedo = material.color * texture_color ( material.texture_at, material.texture_width, material.texture_height, u, v );
+
+		}
+
 		made.emission = material.emission;
 		made.roughness = material.roughness;
 		made.metallic = material.metallic;

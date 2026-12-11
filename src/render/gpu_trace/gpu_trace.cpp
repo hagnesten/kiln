@@ -20,13 +20,23 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 	else if ( camera.moving )
 		reason = L"camera motion blur";
 
+	int64_t texel_total = 0;
+
+	for ( const trace_texture& texture : scene.textures )
+		texel_total += static_cast < int64_t > ( base::max ( texture.width, 0 ) ) * static_cast < int64_t > ( base::max ( texture.height, 0 ) );
+
+	if ( !reason && texel_total > gpu_texel_limit )
+		reason = L"more texture than the graphics card path holds";
+
 	for ( const trace_material& material : scene.materials ) {
 
 		if ( reason )
 			break;
 
-		if ( material.texture >= 0 || material.normal >= 0 || material.cutout )
-			reason = L"textured materials";
+		if ( material.normal >= 0 )
+			reason = L"normal mapped materials";
+		else if ( material.cutout )
+			reason = L"cutout materials";
 		else if ( material.shader >= 0 )
 			reason = L"shader node materials";
 		else if ( material.volume_density > 0.0f )
@@ -46,14 +56,55 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 
 }
 
-void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >& extras, base::list < gpu_material >& materials, base::list < gpu_light >& lights ) {
+void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >& extras, base::list < gpu_material >& materials, base::list < gpu_light >& lights, base::list < uint32_t >& texels ) {
 
 	int32_t triangles = scene.order.count ( );
 	int32_t points = scene.normals.count ( ) / 3;
+	int32_t uv_points = scene.uvs.count ( ) / 2;
+	base::list < int32_t > texture_at;
 
 	extras.clear ( );
 	materials.clear ( );
 	lights.clear ( );
+	texels.clear ( );
+
+	for ( const trace_texture& texture : scene.textures ) {
+
+		bool used = false;
+
+		for ( const trace_material& material : scene.materials )
+			used = used || ( material.texture >= 0 && material.texture < scene.textures.count ( ) && &scene.textures [ static_cast < size_t > ( material.texture ) ] == &texture );
+
+		size_t count = static_cast < size_t > ( base::max ( texture.width, 0 ) ) * static_cast < size_t > ( base::max ( texture.height, 0 ) );
+
+		if ( !used || !count || texture.texels.count ( ) < static_cast < int32_t > ( count * 4 ) ) {
+
+			texture_at.push ( -1 );
+
+			continue;
+
+		}
+
+		texture_at.push ( texels.count ( ) );
+
+		for ( size_t i = 0; i < count; i++ ) {
+
+			uint32_t word = 0;
+
+			for ( size_t k = 0; k < 4; k++ ) {
+
+				float value = base::clamp ( texture.texels [ i * 4 + k ], 0.0f, 1.0f );
+				uint32_t part = static_cast < uint32_t > ( ( k < 3 ? math::sqrt ( value ) : value ) * 255.0f + 0.5f );
+
+				word |= part << ( k * 8 );
+
+			}
+
+			texels.push ( word );
+
+		}
+
+	}
 
 	for ( int32_t i = 0; i < triangles; i++ ) {
 
@@ -67,6 +118,11 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 
 			for ( int32_t k = 0; k < 3 && index < static_cast < uint32_t > ( points ); k++ )
 				into [ corner ] [ k ] = scene.normals [ static_cast < size_t > ( index ) * 3 + static_cast < size_t > ( k ) ];
+
+			float* uv = corner == 0 ? made.uv_a : corner == 1 ? made.uv_b : made.uv_c;
+
+			for ( int32_t k = 0; k < 2 && index < static_cast < uint32_t > ( uv_points ); k++ )
+				uv [ k ] = scene.uvs [ static_cast < size_t > ( index ) * 2 + static_cast < size_t > ( k ) ];
 
 		}
 
@@ -101,6 +157,17 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 		made.clearcoat_roughness = material.clearcoat_roughness;
 		made.anisotropy = material.anisotropy;
 		made.subsurface = material.subsurface;
+
+		if ( material.texture >= 0 && material.texture < texture_at.count ( ) && texture_at [ static_cast < size_t > ( material.texture ) ] >= 0 ) {
+
+			const trace_texture& texture = scene.textures [ static_cast < size_t > ( material.texture ) ];
+
+			made.texture_at = texture_at [ static_cast < size_t > ( material.texture ) ];
+			made.texture_width = texture.width;
+			made.texture_height = texture.height;
+
+		}
+
 		materials.push ( made );
 
 	}
@@ -137,6 +204,9 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 
 	if ( lights.empty ( ) )
 		lights.push ( gpu_light ( ) );
+
+	if ( texels.empty ( ) )
+		texels.push ( 0xFFFFFFFFu );
 
 }
 
@@ -392,11 +462,13 @@ bool render::gpu_trace_upload ( gpu_tracer& tracer, const trace_scene& scene, ui
 	trace_node no_node;
 	const float no_triangle [ 9 ] = { };
 
-	gpu_trace_pack ( scene, extras, materials, lights );
+	base::list < uint32_t > texels;
 
-	const void* data [ gpu_trace_inputs ] = { scene.nodes.empty ( ) ? static_cast < const void* > ( &no_node ) : scene.nodes.data ( ), scene.packed.empty ( ) ? static_cast < const void* > ( no_triangle ) : scene.packed.data ( ), extras.data ( ), materials.data ( ), lights.data ( ) };
-	const uint32_t strides [ gpu_trace_inputs ] = { sizeof ( trace_node ), 36, sizeof ( gpu_extra ), sizeof ( gpu_material ), sizeof ( gpu_light ) };
-	const uint32_t counts [ gpu_trace_inputs ] = { static_cast < uint32_t > ( base::max ( scene.nodes.count ( ), 1 ) ), static_cast < uint32_t > ( base::max ( scene.packed.count ( ) / 9, 1 ) ), static_cast < uint32_t > ( extras.count ( ) ), static_cast < uint32_t > ( materials.count ( ) ), static_cast < uint32_t > ( lights.count ( ) ) };
+	gpu_trace_pack ( scene, extras, materials, lights, texels );
+
+	const void* data [ gpu_trace_inputs ] = { scene.nodes.empty ( ) ? static_cast < const void* > ( &no_node ) : scene.nodes.data ( ), scene.packed.empty ( ) ? static_cast < const void* > ( no_triangle ) : scene.packed.data ( ), extras.data ( ), materials.data ( ), lights.data ( ), texels.data ( ) };
+	const uint32_t strides [ gpu_trace_inputs ] = { sizeof ( trace_node ), 36, sizeof ( gpu_extra ), sizeof ( gpu_material ), sizeof ( gpu_light ), 4 };
+	const uint32_t counts [ gpu_trace_inputs ] = { static_cast < uint32_t > ( base::max ( scene.nodes.count ( ), 1 ) ), static_cast < uint32_t > ( base::max ( scene.packed.count ( ) / 9, 1 ) ), static_cast < uint32_t > ( extras.count ( ) ), static_cast < uint32_t > ( materials.count ( ) ), static_cast < uint32_t > ( lights.count ( ) ), static_cast < uint32_t > ( texels.count ( ) ) };
 
 	for ( int32_t i = 0; i < gpu_trace_inputs; i++ ) {
 
@@ -779,6 +851,7 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 	base::list < gpu_extra > extras;
 	base::list < gpu_material > materials;
 	base::list < gpu_light > lights;
+	base::list < uint32_t > texels;
 	trace_node no_node;
 	const float no_triangle [ 9 ] = { };
 	int32_t samples = base::max ( settings.samples, 1 );
@@ -822,7 +895,9 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 
 	if ( fresh ) {
 
-		gpu_trace_pack ( scene, extras, materials, lights );
+		gpu_trace_pack ( scene, extras, materials, lights, texels );
+		data [ 5 ] = texels.data ( );
+		request.buffer_bytes [ 5 ] = 4 * texels.count ( );
 		data [ 0 ] = scene.nodes.empty ( ) ? static_cast < const void* > ( &no_node ) : scene.nodes.data ( );
 		data [ 1 ] = scene.packed.empty ( ) ? static_cast < const void* > ( no_triangle ) : scene.packed.data ( );
 		data [ 2 ] = extras.data ( );

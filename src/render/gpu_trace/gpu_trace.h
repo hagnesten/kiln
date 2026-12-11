@@ -15,7 +15,9 @@ namespace render {
 
 	constexpr int32_t gpu_trace_tile = 256;
 
-	constexpr int32_t gpu_trace_inputs = 5;
+	constexpr int32_t gpu_trace_inputs = 6;
+
+	constexpr int32_t gpu_texel_limit = 1 << 26;
 
 	constexpr int32_t gpu_trace_outputs = 4;
 
@@ -27,6 +29,10 @@ namespace render {
 		int32_t original = 0;
 		float normal_c [ 3 ] = { };
 		float spare = 0.0f;
+		float uv_a [ 2 ] = { };
+		float uv_b [ 2 ] = { };
+		float uv_c [ 2 ] = { };
+		float uv_spare [ 2 ] = { };
 
 	};
 
@@ -46,6 +52,10 @@ namespace render {
 		float spare_a = 0.0f;
 		float subsurface_color [ 3 ] = { 1.0f, 0.4f, 0.3f };
 		float spare_b = 0.0f;
+		int32_t texture_at = 0;
+		int32_t texture_width = 0;
+		int32_t texture_height = 0;
+		int32_t texture_spare = 0;
 
 	};
 
@@ -155,7 +165,7 @@ namespace render {
 
 	void gpu_trace_release ( gpu_tracer& tracer );
 
-	void gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >& extras, base::list < gpu_material >& materials, base::list < gpu_light >& lights );
+	void gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >& extras, base::list < gpu_material >& materials, base::list < gpu_light >& lights, base::list < uint32_t >& texels );
 
 	void gpu_trace_frame ( const trace_scene& scene, const trace_settings& settings, const trace_camera& camera, gpu_frame& out );
 
