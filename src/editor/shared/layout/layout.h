@@ -54,6 +54,7 @@ namespace layout {
 		float cross_minimum = 0.0f;
 		uint32_t icon = 0;
 		bool collapsible = false;
+		float share = 1.0f;
 
 	};
 

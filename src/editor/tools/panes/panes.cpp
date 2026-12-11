@@ -41,8 +41,8 @@ void models::editor::model_layout_setup ( ) {
 	layout::pane_spec specs [ pane_count ];
 
 	specs [ pane_outliner ] = { "outliner", L"Outliner", layout::edge::LEFT, 0, outliner_width, 200.0f, metric::field + 8.0f, 260.0f, 140.0f, icons::LIST, true };
-	specs [ pane_inspector ] = { "inspector", L"Inspector", layout::edge::RIGHT, 0, inspector_width, 240.0f, metric::field + 8.0f, 420.0f, 200.0f, icons::INFO, true };
-	specs [ pane_history ] = { "history", L"History", layout::edge::RIGHT, 0, inspector_width, 240.0f, metric::field + 8.0f, 180.0f, 100.0f, icons::HISTORY, true };
+	specs [ pane_inspector ] = { "inspector", L"Inspector", layout::edge::RIGHT, 0, inspector_width, 240.0f, metric::field + 8.0f, 420.0f, 200.0f, icons::INFO, true, 1.5f };
+	specs [ pane_history ] = { "history", L"History", layout::edge::RIGHT, 0, inspector_width, 240.0f, metric::field + 8.0f, 180.0f, 100.0f, icons::HISTORY, true, 0.5f };
 	specs [ pane_graph ] = { "graph", L"Animation graph", layout::edge::BOTTOM, 0, graph_pane_height, 140.0f, metric::field + 6.0f, 420.0f, 320.0f };
 
 	model_dock.name = "model_dock";

@@ -80,6 +80,7 @@ int32_t layout::add_pane ( dock& layout, const pane_spec& spec ) {
 	made.side = spec.home;
 	made.slot = spec.slot;
 	made.size = spec.size;
+	made.share = spec.share;
 
 	return layout.count++;
 
@@ -94,7 +95,7 @@ void layout::reset ( dock& layout ) {
 		item.side = item.spec.home;
 		item.slot = item.spec.slot;
 		item.size = item.spec.size;
-		item.share = 1.0f;
+		item.share = item.spec.share;
 
 	}
 
