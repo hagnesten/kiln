@@ -103,6 +103,8 @@ void assets::deform_prepare ( const sim_settings& settings, const mod_mesh& mesh
 
 	base::sort ( slots.data ( ), slots.count ( ), [ & ] ( int32_t a, int32_t b ) { return keys [ static_cast < size_t > ( a ) ] < keys [ static_cast < size_t > ( b ) ]; } );
 
+	base::list < int32_t > border;
+
 	auto distance = [ & ] ( int32_t a, int32_t b ) {
 
 		float d [ 3 ] = { state.positions [ static_cast < size_t > ( a * 3 ) ] - state.positions [ static_cast < size_t > ( b * 3 ) ], state.positions [ static_cast < size_t > ( a * 3 + 1 ) ] - state.positions [ static_cast < size_t > ( b * 3 + 1 ) ], state.positions [ static_cast < size_t > ( a * 3 + 2 ) ] - state.positions [ static_cast < size_t > ( b * 3 + 2 ) ] };
@@ -124,6 +126,13 @@ void assets::deform_prepare ( const sim_settings& settings, const mod_mesh& mesh
 
 		while ( j < slots.count ( ) && keys [ static_cast < size_t > ( slots [ static_cast < size_t > ( j ) ] ) ] == key )
 			j++;
+
+		if ( j - i == 1 ) {
+
+			border.push ( a );
+			border.push ( b );
+
+		}
 
 		if ( j - i == 2 ) {
 
@@ -167,6 +176,109 @@ void assets::deform_prepare ( const sim_settings& settings, const mod_mesh& mesh
 		for ( int32_t v = 0; v < welded; v++ )
 			if ( state.positions [ static_cast < size_t > ( v * 3 + 2 ) ] >= top - ( top - bottom ) * pin - 1e-4f )
 				state.inverse_mass [ static_cast < size_t > ( v ) ] = 0.0f;
+
+	for ( int32_t s = 0; s + 3 < settings.pins.count ( ); s += 4 )
+		for ( int32_t v = 0; v < welded; v++ ) {
+
+			float d [ 3 ];
+
+			for ( int32_t k = 0; k < 3; k++ )
+				d [ k ] = state.positions [ static_cast < size_t > ( v * 3 + k ) ] - settings.pins [ static_cast < size_t > ( s + k ) ];
+
+			if ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] <= settings.pins [ static_cast < size_t > ( s + 3 ) ] * settings.pins [ static_cast < size_t > ( s + 3 ) ] )
+				state.inverse_mass [ static_cast < size_t > ( v ) ] = 0.0f;
+
+		}
+
+	if ( settings.kind == sim_kind::CLOTH && settings.values [ 7 ] > 0.0f )
+		sew_borders ( state, border, settings.values [ 7 ] );
+
+}
+
+int32_t assets::sew_borders ( deform_state& state, const base::list < int32_t >& border, float reach ) {
+
+	int32_t welded = state.positions.count ( ) / 3;
+	base::list < int32_t > loop;
+	base::list < uint8_t > on_border;
+
+	state.seams.clear ( );
+	loop.fill ( static_cast < size_t > ( welded ), -1 );
+	on_border.fill ( static_cast < size_t > ( welded ), 0 );
+
+	for ( int32_t v = 0; v < welded; v++ )
+		loop [ static_cast < size_t > ( v ) ] = v;
+
+	auto root = [ & ] ( int32_t v ) {
+
+		while ( loop [ static_cast < size_t > ( v ) ] != v ) {
+
+			loop [ static_cast < size_t > ( v ) ] = loop [ static_cast < size_t > ( loop [ static_cast < size_t > ( v ) ] ) ];
+			v = loop [ static_cast < size_t > ( v ) ];
+
+		}
+
+		return v;
+
+	};
+
+	for ( int32_t e = 0; e + 1 < border.count ( ); e += 2 ) {
+
+		int32_t a = border [ static_cast < size_t > ( e ) ];
+		int32_t b = border [ static_cast < size_t > ( e + 1 ) ];
+
+		on_border [ static_cast < size_t > ( a ) ] = 1;
+		on_border [ static_cast < size_t > ( b ) ] = 1;
+		loop [ static_cast < size_t > ( root ( a ) ) ] = root ( b );
+
+	}
+
+	for ( int32_t a = 0; a < welded; a++ ) {
+
+		if ( !on_border [ static_cast < size_t > ( a ) ] )
+			continue;
+
+		int32_t best = -1;
+		float best_distance = reach * reach;
+
+		for ( int32_t b = 0; b < welded; b++ ) {
+
+			if ( b == a || !on_border [ static_cast < size_t > ( b ) ] || root ( a ) == root ( b ) )
+				continue;
+
+			float d [ 3 ];
+
+			for ( int32_t k = 0; k < 3; k++ )
+				d [ k ] = state.positions [ static_cast < size_t > ( a * 3 + k ) ] - state.positions [ static_cast < size_t > ( b * 3 + k ) ];
+
+			float distance = d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ];
+
+			if ( distance <= best_distance ) {
+
+				best_distance = distance;
+				best = b;
+
+			}
+
+		}
+
+		if ( best < 0 )
+			continue;
+
+		bool known = false;
+
+		for ( int32_t s = 0; s + 1 < state.seams.count ( ) && !known; s += 2 )
+			known = ( state.seams [ static_cast < size_t > ( s ) ] == best && state.seams [ static_cast < size_t > ( s + 1 ) ] == a ) || ( state.seams [ static_cast < size_t > ( s ) ] == a && state.seams [ static_cast < size_t > ( s + 1 ) ] == best );
+
+		if ( !known ) {
+
+			state.seams.push ( a );
+			state.seams.push ( best );
+
+		}
+
+	}
+
+	return state.seams.count ( ) / 2;
 
 }
 
@@ -313,9 +425,16 @@ void assets::deform_step ( const sim_settings& settings, deform_state& state, co
 	float edge_k = stiffness >= 1.0f ? 1.0f : 1.0f - math::pow ( 1.0f - stiffness, per_pass );
 	float bend_k = second >= 1.0f ? 1.0f : 1.0f - math::pow ( 1.0f - second, per_pass );
 
+	base::list < float > seam_lengths;
+
+	seam_lengths.fill ( static_cast < size_t > ( state.seams.count ( ) / 2 ), 0.0f );
+
 	for ( int32_t pass = 0; pass < iterations; pass++ ) {
 
 		solve ( state.edges, state.lengths, edge_k );
+
+		if ( !state.seams.empty ( ) )
+			solve ( state.seams, seam_lengths, sew_pull );
 
 		if ( !soft )
 			solve ( state.bends, state.bend_lengths, bend_k * 0.25f );

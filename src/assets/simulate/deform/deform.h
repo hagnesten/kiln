@@ -7,7 +7,11 @@ namespace assets {
 
 	constexpr int32_t sim_float_limit = 64000000;
 
+	constexpr float sew_pull = 0.04f;
+
 	void deform_prepare ( const sim_settings& settings, const mod_mesh& mesh, deform_state& state );
+
+	int32_t sew_borders ( deform_state& state, const base::list < int32_t >& border, float reach );
 
 	void deform_step ( const sim_settings& settings, deform_state& state, const sim_world& world, float dt, float time );
 

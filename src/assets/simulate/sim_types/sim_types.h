@@ -55,6 +55,7 @@ namespace assets {
 
 		sim_kind kind = sim_kind::NONE;
 		float values [ sim_value_count ] = { };
+		base::list < float > pins;
 
 	};
 
@@ -117,6 +118,7 @@ namespace assets {
 
 	struct deform_state {
 
+		base::list < int32_t > seams;
 		base::list < float > positions;
 		base::list < float > previous;
 		base::list < float > rest;
