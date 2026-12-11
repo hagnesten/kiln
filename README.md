@@ -117,7 +117,7 @@ The tables below are grouped by what the tools work on. Pictures of them follow 
 
 | Tool | What it does |
 | --- | --- |
-| Sculpting | Twenty-two brushes: draw, clay, inflate, blob, smooth, flatten, scrape, fill, pinch, crease, grab, layer, snake hook, thumb, rotate, elastic, pose, boundary, cloth, multiplane, mask and face set. Masks protect the surface from every other brush (clear, fill, invert, or from the selection), and face sets with "face set only" keep a stroke inside one part. Symmetry works on any mix of x, y and z, up to eight copies of each dab. Alphas (noise, square, ring, stripes, dots) shape each dab, and strokes can space dabs evenly, place one per pointer move, airbrush while held, draw a straight line or make one anchored dab. Dyntopo splits the touched edges longer than a detail size after each stroke and removes sliver edges shorter than a tenth of it; the same split is the Refine edit and the same cleanup is Degenerate dissolve. Vertices are welded by position so seams never open, and each stroke is one undo step. Every option is in the sculpt panel with a tip, and in `model_sculpt_options`. |
+| Sculpting | Twenty-two brushes: draw, clay, inflate, blob, smooth, flatten, scrape, fill, pinch, crease, grab, layer, snake hook, thumb, rotate, elastic, pose, boundary, cloth, multiplane, mask and face set. Masks protect the surface from every other brush (clear, fill, invert, or from the selection), and face sets with "face set only" keep a stroke inside one part. Symmetry works on any mix of x, y and z, up to eight copies of each dab. Alphas (noise, square, ring, stripes, dots) shape each dab, and strokes can space dabs evenly, place one per pointer move, airbrush while held, draw a straight line or make one anchored dab. Dyntopo splits the touched edges longer than a detail size after each stroke and removes sliver edges shorter than a tenth of it; the same split is the Refine edit and the same cleanup is Degenerate dissolve. Dyntopo runs on strokes dragged in the viewport; a stroke sent with `model_sculpt` is not refined, so run `model_edit op=refine` after it. Vertices are welded by position so seams never open, and each stroke is one undo step. Every option is in the sculpt panel with a tip, and in `model_sculpt_options`. |
 | UV unwrapping | Seam detection, flattening and chart packing, shown in a UV pane. |
 | UV align, stitch and pins | The UV pane has Align U and Align V (line selected vertices up on their average), Stitch seam (vertices at one 3D point get one shared UV, joining their charts) and Pin: an unwrap afterwards fits every chart that holds pins back onto them by moving, turning and scaling it. UV menu, finder and `model_uv_edit`; each change is one undo step. |
 | Texture painting | Fill, masks, patterns, grime, baked ambient occlusion and relief that becomes a normal map. |
@@ -266,9 +266,14 @@ The tables below are grouped by what the tools work on. Pictures of them follow 
 
 A `.kiln` project holds the whole working state in one file: the model, painted canvases, PBR material overrides, scene cameras, lights and objects, and the open clip. Saving the same scene twice gives the same bytes.
 
-- **Materials:** plain PBR values (color, roughness, metal, sheen, emission), plus glass (transmission and index of refraction), a clearcoat layer, anisotropic highlights and a subsurface light wrap. They are set on any material, or scene object (`scene/<name>`), whose name contains a match. Subsurface is an approximation: light wraps further around the surface and takes the subsurface color, but nothing scatters inside the volume.
+- **Materials:** plain PBR values (color, roughness, metal, sheen, emission), plus glass (transmission and index of refraction), a clearcoat layer, anisotropic highlights and subsurface scattering. They are set on any material, or scene object (`scene/<name>`), whose name contains a match. Subsurface has two modes. With `subsurface_radius` at 0, light wraps further around the surface and takes the subsurface color, which is quick and also runs on the graphics card. With a radius above 0, the render walks each light path through the inside of the object: it enters, scatters every `subsurface_radius` scene units on average, and leaves somewhere else on the same surface, so thin parts glow when lit from behind. The walk is traced on the processor.
 
 ![Glass, clearcoat, subsurface wrap and anisotropic metal](docs/media/kiln-materials.png)
+
+| Subsurface wrap (radius 0) | Subsurface walk (radius 3), same light from behind |
+| --- | --- |
+| ![A backlit sphere with the subsurface wrap](docs/media/kiln-subsurface-wrap.png) | ![The same sphere with light scattered through the inside](docs/media/kiln-subsurface-walk.png) |
+
 - **Objects:** any `.fbx`, `.glb`, `.obj`, `.smd` or `.dmx` placed in the scene with a position, turn and scale, its own color and roughness. Objects show in the viewport and render next to the model.
 - **Append and link:** File > Append from another project copies objects, lights, cameras, empties and materials out of any `.kiln` file, renaming them when a name is taken and keeping parents. File > Link objects from another project adds objects that keep following their file: the mesh, color, modifiers and settings are read again every time the project opens, while place and parent stay in this project. The inspector shows which file a linked object comes from, with Reload and Make local. File > See what another project holds lists a file's contents first. `model_library` does all of this over MCP, and `library append path=... names=...` in the console.
 
@@ -458,7 +463,7 @@ The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries,
 
 ## Tests
 
-`--self-test <report>` runs 145 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 145 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
+`--self-test <report>` runs 146 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 146 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
 
 | Command | Checks |
 | --- | --- |

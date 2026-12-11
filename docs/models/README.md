@@ -385,6 +385,7 @@ The path tracer also runs on the graphics card as a compute program (`render/sha
 | Area, point, spot, sun and disk lights with soft shadows | Smoke and fire volumes, volume materials, fog |
 | Rough, metal, glass, clearcoat, sheen, anisotropy and the subsurface wrap | An HDR environment picture, a transparent background |
 | Depth of field | Caustics, light linking, holdouts and shadow catchers, motion blur |
+| | Subsurface scattering with a radius |
 
 When a scene needs something from the right-hand column the render still finishes, on the processor, and its note says which feature caused it. `gputrace` names the device in use.
 

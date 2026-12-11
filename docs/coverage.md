@@ -51,7 +51,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Item | State | Where |
 |---|---|---|
 | Node shader editor (textures, noise, voronoi, ramps, bump, mapping) | Done | Material inspector, `model_shader` |
-| Glass, subsurface wrap, clearcoat, anisotropy | Done | `model_material` |
+| Glass, subsurface scattering (wrap or a random walk through the inside), clearcoat, anisotropy | Done | `model_material` |
 | Volumes inside objects | Done | `model_material` volume |
 | Material slots per face | Done | Object inspector, `model_material_slots` |
 | Real-time PBR viewport | Done | Lit view shows Material panel values |
