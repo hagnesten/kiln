@@ -349,6 +349,20 @@ float shell::app::measure ( const wchar_t* value, render::font role ) {
 
 }
 
+float shell::app::name_text ( const wchar_t* value, render::font role, math::vec2 at, render::color tint, float max_width ) {
+
+	bool audited = canvas.audit;
+
+	canvas.audit = false;
+
+	float drawn = canvas.text ( value, role, at, tint, render::align::LEFT, max_width );
+
+	canvas.audit = audited;
+
+	return drawn;
+
+}
+
 float shell::app::paragraph ( const wchar_t* value, render::font role, math::vec2 at, float max_width, render::color tint ) {
 
 	return canvas.paragraph ( value, role, at, max_width, tint );

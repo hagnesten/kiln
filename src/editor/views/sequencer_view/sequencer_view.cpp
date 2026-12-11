@@ -159,7 +159,7 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 			if ( *at == L'/' || *at == L'\\' )
 				label = at + 1;
 
-		c.text ( label, render::font::TINY, math::vec2 ( box.x + 6.0f, box.center ( ).y ), strip.kind == assets::strip_kind::COLOR ? render::color ( 1.0f, 1.0f, 1.0f, 0.9f ) : ink ( tone::INK ), render::align::LEFT, box.w - 10.0f );
+		c.name_text ( label, render::font::TINY, math::vec2 ( box.x + 6.0f, box.center ( ).y ), strip.kind == assets::strip_kind::COLOR ? render::color ( 1.0f, 1.0f, 1.0f, 0.9f ) : ink ( tone::INK ), box.w - 10.0f );
 
 		if ( box.contains ( mouse ) )
 			hit = s;

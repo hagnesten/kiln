@@ -209,6 +209,8 @@ namespace plugin {
 
 		virtual float measure ( const wchar_t* value, render::font role ) = 0;
 
+		virtual float name_text ( const wchar_t* value, render::font role, math::vec2 at, render::color tint, float max_width ) = 0;
+
 		virtual float paragraph ( const wchar_t* value, render::font role, math::vec2 at, float width, render::color tint ) = 0;
 
 		virtual void fill ( math::rect area, float radius, render::color tint ) = 0;

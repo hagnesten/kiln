@@ -171,7 +171,36 @@ void models::editor::draw_model_outliner ( math::rect area ) {
 			float stat_w = stat.size ( ) ? c.measure ( stat.text ( ), render::font::SMALL ) + 6.0f : 0.0f;
 
 			c.icon ( outline_glyph ( item.kind ), math::vec2 ( indent + 6.0f, y + row_h * 0.5f ), 10.0f, ink ( tone::INK_FAINT ) );
-			c.text ( item.name.get ( ) && *item.name.get ( ) ? item.name.get ( ) : L"(unnamed)", render::font::SMALL, math::vec2 ( indent + 18.0f, y + row_h * 0.5f ), ink ( tone::INK ), render::align::LEFT, right - indent - 18.0f - stat_w );
+			const wchar_t* full_name = item.name.get ( ) && *item.name.get ( ) ? item.name.get ( ) : L"(unnamed)";
+			const wchar_t* shown_name = full_name;
+			float name_room = right - indent - 18.0f - stat_w;
+			base::writer tail;
+
+			if ( c.measure ( full_name, render::font::SMALL ) > name_room ) {
+
+				for ( const wchar_t* at = full_name; *at; at++ ) {
+
+					if ( *at != L'/' && *at != L'\\' )
+						continue;
+
+					tail.clear ( );
+					tail.add ( L"\x2026" ).add ( at );
+
+					if ( c.measure ( tail.text ( ), render::font::SMALL ) <= name_room ) {
+
+						shown_name = tail.text ( );
+
+						break;
+
+					}
+
+				}
+
+				tip ( make_id ( "model_outline_name", r ), full_name, math::rect ( indent, y, right - indent, row_h ) );
+
+			}
+
+			c.name_text ( shown_name, render::font::SMALL, math::vec2 ( indent + 18.0f, y + row_h * 0.5f ), ink ( tone::INK ), name_room );
 
 			if ( stat.size ( ) )
 				c.text ( stat.text ( ), render::font::SMALL, math::vec2 ( right, y + row_h * 0.5f ), ink ( tone::INK_FAINT ), render::align::RIGHT );

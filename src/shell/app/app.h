@@ -354,6 +354,8 @@ namespace shell {
 
 		float measure ( const wchar_t* value, render::font role ) override;
 
+		float name_text ( const wchar_t* value, render::font role, math::vec2 at, render::color tint, float max_width ) override;
+
 		float paragraph ( const wchar_t* value, render::font role, math::vec2 at, float max_width, render::color tint ) override;
 
 		void fill ( math::rect area, float radius, render::color tint ) override;
