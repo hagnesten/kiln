@@ -243,6 +243,9 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 		if ( material.shader.nodes.count ( ) > 1 )
 			write_project_graph ( out, item, L"shader_nodes", L"shader_links", material.shader, assets::shader_kinds );
 
+		if ( !material.picture.empty ( ) )
+			project_text ( out, item, L"shader_picture", material.picture.get ( ) );
+
 	}
 
 	int32_t cameras = project_add ( out, root, assets::kv3_kind::ARRAY, L"cameras" );

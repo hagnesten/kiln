@@ -20,11 +20,12 @@ namespace assets {
 		FACING,
 		MAPPING,
 		BUMP,
-		OUTPUT
+		OUTPUT,
+		IMAGE
 
 	};
 
-	constexpr int32_t shader_kind_count = 15;
+	constexpr int32_t shader_kind_count = 16;
 
 	constexpr int32_t shader_output_normal = 4;
 
@@ -40,10 +41,19 @@ namespace assets {
 
 	};
 
+	struct shader_picture {
+
+		int32_t width = 0;
+		int32_t height = 0;
+		base::list < float > colors;
+
+	};
+
 	struct shader_program {
 
 		base::list < shader_step > steps;
 		int32_t output = -1;
+		shader_picture picture;
 
 	};
 
@@ -70,6 +80,10 @@ namespace assets {
 	void shader_default_graph ( node_graph& graph );
 
 	bool shader_compile ( const node_graph& graph, shader_program& out );
+
+	void shader_picture_from ( const uint8_t* bgra, int32_t width, int32_t height, shader_picture& out );
+
+	void shader_sample ( const shader_picture& picture, float u, float v, float* out );
 
 	bool shader_values ( const shader_program& program, const shader_point& point, float ( *values ) [ 3 ] );
 

@@ -17,8 +17,65 @@ const assets::node_kind_info assets::shader_kinds [ shader_kind_count ] = {
 	{ L"facing", L"Bright where the surface turns away from the camera, for rims and edges", 0, true, { L"power" }, { 2.0f } },
 	{ L"mapping", L"Moves and stretches a vector before textures read it: offset x y z, then scale x y z", 1, true, { L"offset x", L"offset y", L"offset z", L"scale x", L"scale y", L"scale z" }, { 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f }, { L"vector" } },
 	{ L"bump", L"Fakes small dents and ridges from a height: plug a texture into height and this into the output's normal", 1, true, { L"strength", L"distance" }, { 1.0f, 0.1f }, { L"height" } },
-	{ L"output", L"The material: color, roughness, metallic, emission and normal; an open input keeps the material's own value", 5, false, { L"glow" }, { 1.0f }, { L"color", L"roughness", L"metallic", L"emission", L"normal" } }
+	{ L"output", L"The material: color, roughness, metallic, emission and normal; an open input keeps the material's own value", 5, false, { L"glow" }, { 1.0f }, { L"color", L"roughness", L"metallic", L"emission", L"normal" } },
+	{ L"image", L"The material's picture file wrapped onto the surface by its UVs, or by a linked vector, repeated scale times; set the file with the image op", 1, true, { L"scale" }, { 1.0f }, { L"vector" } }
 };
+
+void assets::shader_picture_from ( const uint8_t* bgra, int32_t width, int32_t height, shader_picture& out ) {
+
+	out = shader_picture ( );
+
+	if ( !bgra || width < 1 || height < 1 )
+		return;
+
+	out.width = width;
+	out.height = height;
+	out.colors.resize ( static_cast < size_t > ( width ) * static_cast < size_t > ( height ) * 3 );
+
+	for ( size_t i = 0; i < static_cast < size_t > ( width ) * static_cast < size_t > ( height ); i++ )
+		for ( size_t k = 0; k < 3; k++ ) {
+
+			float stored = static_cast < float > ( bgra [ i * 4 + ( 2 - k ) ] ) / 255.0f;
+
+			out.colors [ i * 3 + k ] = math::pow ( stored, 2.2f );
+
+		}
+
+}
+
+void assets::shader_sample ( const shader_picture& picture, float u, float v, float* out ) {
+
+	if ( picture.width < 1 || picture.height < 1 || picture.colors.count ( ) < picture.width * picture.height * 3 ) {
+
+		out [ 0 ] = 1.0f;
+		out [ 1 ] = 0.0f;
+		out [ 2 ] = 1.0f;
+
+		return;
+
+	}
+
+	float x = ( u - math::floor ( u ) ) * static_cast < float > ( picture.width ) - 0.5f;
+	float y = ( 1.0f - ( v - math::floor ( v ) ) ) * static_cast < float > ( picture.height ) - 0.5f;
+	float fx = math::floor ( x );
+	float fy = math::floor ( y );
+	int32_t x0 = ( static_cast < int32_t > ( fx ) % picture.width + picture.width ) % picture.width;
+	int32_t y0 = ( static_cast < int32_t > ( fy ) % picture.height + picture.height ) % picture.height;
+	int32_t x1 = ( x0 + 1 ) % picture.width;
+	int32_t y1 = ( y0 + 1 ) % picture.height;
+	float tx = x - fx;
+	float ty = y - fy;
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		float top = math::lerp ( picture.colors [ static_cast < size_t > ( ( y0 * picture.width + x0 ) * 3 + k ) ], picture.colors [ static_cast < size_t > ( ( y0 * picture.width + x1 ) * 3 + k ) ], tx );
+		float low = math::lerp ( picture.colors [ static_cast < size_t > ( ( y1 * picture.width + x0 ) * 3 + k ) ], picture.colors [ static_cast < size_t > ( ( y1 * picture.width + x1 ) * 3 + k ) ], tx );
+
+		out [ k ] = math::lerp ( top, low, ty );
+
+	}
+
+}
 
 void assets::shader_default_graph ( node_graph& graph ) {
 
@@ -425,6 +482,16 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 				const float* height = input ( 0 );
 
 				gray ( height ? shader_gray ( height ) : 0.0f );
+				break;
+
+			}
+
+			case shader_kind::IMAGE: {
+
+				const float* linked = input ( 0 );
+				float scale = v [ 0 ] != 0.0f ? v [ 0 ] : 1.0f;
+
+				shader_sample ( program.picture, ( linked ? linked [ 0 ] : point.uv [ 0 ] ) * scale, ( linked ? linked [ 1 ] : point.uv [ 1 ] ) * scale, result );
 				break;
 
 			}

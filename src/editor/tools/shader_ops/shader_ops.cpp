@@ -3,6 +3,9 @@
 #include "assets/shader_nodes/shader_nodes.h"
 #include "assets/compositor/compositor.h"
 #include "assets/geometry_nodes/geometry_nodes.h"
+#include "assets/jpeg_read/jpeg_read.h"
+#include "loader/images/images.h"
+#include "platform/files/files.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
@@ -143,6 +146,19 @@ int32_t models::editor::model_shader_program ( const pbr_material& item, render:
 
 	if ( !assets::shader_compile ( item.shader, program ) )
 		return -1;
+
+	platform::mapping file;
+
+	if ( !item.picture.empty ( ) && platform::map_file ( item.picture.get ( ), false, file ) ) {
+
+		loader::picture decoded;
+
+		if ( ( loader::is_png ( file.data, file.size ) && loader::decode_png ( file.data, file.size, decoded ) ) || ( assets::is_jpeg ( file.data, file.size ) && assets::decode_jpeg ( file.data, file.size, decoded ) ) )
+			assets::shader_picture_from ( decoded.bgra.data ( ), decoded.width, decoded.height, program.picture );
+
+		platform::unmap_file ( file );
+
+	}
 
 	scene.shaders.push ( static_cast < assets::shader_program&& > ( program ) );
 
@@ -314,6 +330,32 @@ bool models::editor::model_shader_op ( const wchar_t* op, const wchar_t* materia
 
 	}
 
+	if ( base::same_text ( verb, L"image" ) ) {
+
+		const wchar_t* path = values ? values : L"";
+
+		if ( *path && !platform::exists ( path ) ) {
+
+			note.add ( L"There is no file at " ).add ( path ).add ( L". Give a .png or .jpg picture." );
+
+			return false;
+
+		}
+
+		owner.picture = base::text ( path );
+		note.add ( L"Material " ).add ( owner.match.get ( ) );
+
+		if ( *path )
+			note.add ( L" reads its picture from " ).add ( path ).add ( L". Add an image node and link it to the output's color to see it in renders." );
+		else
+			note.add ( L" has no picture now" );
+
+		redraw ( 2 );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( verb, L"preset" ) || base::same_text ( verb, L"reset" ) ) {
 
 		const wchar_t* name = base::same_text ( verb, L"reset" ) ? L"none" : kind;
@@ -342,7 +384,7 @@ bool models::editor::model_shader_op ( const wchar_t* op, const wchar_t* materia
 	if ( done != graph_op_unknown )
 		return done == graph_op_done;
 
-	note.add ( L"Shader ops: show, hide, toggle, kinds, materials, list, add, set, move, link, unlink, remove, preset, reset, clear." );
+	note.add ( L"Shader ops: show, hide, toggle, kinds, materials, list, add, set, move, link, unlink, remove, preset, reset, clear, image." );
 
 	return false;
 

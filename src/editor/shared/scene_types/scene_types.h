@@ -122,6 +122,7 @@ namespace models {
 		float volume_density = 0.0f;
 		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
 		assets::node_graph shader;
+		base::text picture;
 
 	};
 

@@ -30,6 +30,10 @@ void models::read_project_material ( const assets::kv3_tree& tree, int32_t item,
 	read_project_vector ( tree, item, L"volume_color", made.volume_color, 3 );
 	read_project_graph ( tree, item, L"shader_nodes", L"shader_links", made.shader, assets::shader_kinds, assets::shader_kind_count );
 
+	const wchar_t* picture = assets::tree_string ( tree, item, L"shader_picture" );
+
+	made.picture = base::text ( picture ? picture : L"" );
+
 }
 
 void models::read_project_camera ( const assets::kv3_tree& tree, int32_t item, scene_camera& made ) {
