@@ -511,6 +511,8 @@ namespace models {
 
 		bool constraint_target_world ( const wchar_t* name, const base::list < float >& done, int32_t limit, float* out );
 
+		bool spline_target_path ( const wchar_t* name, base::list < float >& out );
+
 		void apply_bone_constraints ( base::list < float >& world );
 
 		void update_bone_constraints ( );

@@ -8,7 +8,7 @@
 #include "base/writer/writer.h"
 #include "base/math/math.h"
 
-const wchar_t* const models::bone_constraint_names [ bone_constraint_kind_count ] = { L"copy_location", L"copy_rotation", L"track_to", L"stretch_to", L"limit_location", L"child_of", L"ik", L"limit_rotation", L"damped_track" };
+const wchar_t* const models::bone_constraint_names [ bone_constraint_kind_count ] = { L"copy_location", L"copy_rotation", L"track_to", L"stretch_to", L"limit_location", L"child_of", L"ik", L"limit_rotation", L"damped_track", L"spline_ik" };
 
 const wchar_t* const models::bone_constraint_about [ bone_constraint_kind_count ] = {
 	L"Moves the bone to the target",
@@ -19,7 +19,8 @@ const wchar_t* const models::bone_constraint_about [ bone_constraint_kind_count 
 	L"Follows the target as if parented to it",
 	L"Bends the two bones above so this bone reaches the target, the knee or elbow toward the pole",
 	L"Keeps the bone within an angle of its parent's direction: values is the widest angle in degrees",
-	L"Aims the bone's length axis at the target by the shortest turn, keeping whatever roll that leaves"
+	L"Aims the bone's length axis at the target by the shortest turn, keeping whatever roll that leaves",
+	L"Lays this bone and the bones above it along a curve object, keeping every bone's length: values is how many bones, or leave it out for the whole chain"
 };
 
 int32_t models::find_bone_constraint_kind ( const wchar_t* name ) {
@@ -188,6 +189,110 @@ bool models::editor::constraint_target_world ( const wchar_t* name, const base::
 	}
 
 	return true;
+
+}
+
+bool models::spline_chain_points ( const base::list < float >& path, const float* lengths, int32_t joints, base::list < float >& out ) {
+
+	int32_t count = path.count ( ) / 3;
+
+	out.clear ( );
+
+	if ( count < 2 || joints < 1 )
+		return false;
+
+	float at [ 3 ] = { path [ 0 ], path [ 1 ], path [ 2 ] };
+	int32_t segment = 0;
+
+	for ( int32_t k = 0; k < 3; k++ )
+		out.push ( at [ k ] );
+
+	for ( int32_t j = 1; j < joints; j++ ) {
+
+		float reach = lengths [ j - 1 ];
+		float next [ 3 ] = { at [ 0 ], at [ 1 ], at [ 2 ] };
+		bool placed = false;
+
+		while ( segment < count - 1 && !placed ) {
+
+			const float* a = path.data ( ) + static_cast < size_t > ( segment ) * 3;
+			const float* b = path.data ( ) + static_cast < size_t > ( segment + 1 ) * 3;
+			float d [ 3 ] = { b [ 0 ] - a [ 0 ], b [ 1 ] - a [ 1 ], b [ 2 ] - a [ 2 ] };
+			float f [ 3 ] = { a [ 0 ] - at [ 0 ], a [ 1 ] - at [ 1 ], a [ 2 ] - at [ 2 ] };
+			float qa = d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ];
+			float qb = 2.0f * ( f [ 0 ] * d [ 0 ] + f [ 1 ] * d [ 1 ] + f [ 2 ] * d [ 2 ] );
+			float qc = f [ 0 ] * f [ 0 ] + f [ 1 ] * f [ 1 ] + f [ 2 ] * f [ 2 ] - reach * reach;
+			float inside = qb * qb - 4.0f * qa * qc;
+			float t = qa > 1e-12f && inside >= 0.0f ? ( -qb + math::sqrt ( inside ) ) / ( 2.0f * qa ) : -1.0f;
+
+			if ( t >= 0.0f && t <= 1.0f ) {
+
+				for ( int32_t k = 0; k < 3; k++ )
+					next [ k ] = a [ k ] + d [ k ] * t;
+
+				placed = true;
+
+			} else
+				segment++;
+
+		}
+
+		if ( !placed ) {
+
+			const float* a = path.data ( ) + static_cast < size_t > ( count - 2 ) * 3;
+			const float* b = path.data ( ) + static_cast < size_t > ( count - 1 ) * 3;
+			float d [ 3 ] = { b [ 0 ] - a [ 0 ], b [ 1 ] - a [ 1 ], b [ 2 ] - a [ 2 ] };
+			float from [ 3 ] = { at [ 0 ] - b [ 0 ], at [ 1 ] - b [ 1 ], at [ 2 ] - b [ 2 ] };
+			float length = math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
+
+			if ( length < 1e-9f )
+				return false;
+
+			for ( float& value : d )
+				value /= length;
+
+			float along = from [ 0 ] * d [ 0 ] + from [ 1 ] * d [ 1 ] + from [ 2 ] * d [ 2 ];
+			float apart = from [ 0 ] * from [ 0 ] + from [ 1 ] * from [ 1 ] + from [ 2 ] * from [ 2 ] - along * along;
+			float t = along + math::sqrt ( base::max ( reach * reach - apart, 0.0f ) );
+
+			for ( int32_t k = 0; k < 3; k++ )
+				next [ k ] = b [ k ] + d [ k ] * base::max ( t, 0.0f );
+
+		}
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			at [ k ] = next [ k ];
+			out.push ( at [ k ] );
+
+		}
+
+	}
+
+	return true;
+
+}
+
+bool models::editor::spline_target_path ( const wchar_t* name, base::list < float >& out ) {
+
+	out.clear ( );
+
+	scene_ref ref = name && *name ? scene_find ( name ) : scene_ref ( );
+	base::list < float > source;
+	scene_matrix same;
+
+	if ( ref.kind != scene_kind::OBJECT || !generator_path ( ref.index, same, source ) )
+		return false;
+
+	for ( int32_t i = 0; i + 2 < source.count ( ); i += 3 ) {
+
+		out.push ( source [ static_cast < size_t > ( i ) ] );
+		out.push ( source [ static_cast < size_t > ( i + 2 ) ] );
+		out.push ( -source [ static_cast < size_t > ( i + 1 ) ] );
+
+	}
+
+	return out.count ( ) >= 6;
 
 }
 
@@ -453,6 +558,66 @@ void models::editor::apply_bone_constraints ( base::list < float >& world ) {
 
 				}
 
+				case bone_constraint_kind::SPLINE_IK: {
+
+					int32_t chain [ spline_chain_limit ];
+					float lengths [ spline_chain_limit ] = { };
+					int32_t joints = 0;
+					int32_t wanted = constraint.values [ 0 ] >= 1.0f ? static_cast < int32_t > ( constraint.values [ 0 ] ) : spline_chain_limit;
+					base::list < float > path;
+					base::list < float > placed;
+
+					for ( int32_t walk = b; walk >= 0 && joints < wanted && joints < spline_chain_limit; walk = model_mesh.bones [ static_cast < size_t > ( walk ) ].parent )
+						chain [ joints++ ] = walk;
+
+					for ( int32_t i = 0; i < joints / 2; i++ ) {
+
+						int32_t swap = chain [ i ];
+
+						chain [ i ] = chain [ joints - 1 - i ];
+						chain [ joints - 1 - i ] = swap;
+
+					}
+
+					if ( joints < 2 || !spline_target_path ( constraint.target.get ( ), path ) )
+						break;
+
+					for ( int32_t i = 0; i + 1 < joints; i++ ) {
+
+						const float* p = world.data ( ) + static_cast < size_t > ( chain [ i ] ) * 16 + 12;
+						const float* q = world.data ( ) + static_cast < size_t > ( chain [ i + 1 ] ) * 16 + 12;
+
+						lengths [ i ] = math::sqrt ( ( p [ 0 ] - q [ 0 ] ) * ( p [ 0 ] - q [ 0 ] ) + ( p [ 1 ] - q [ 1 ] ) * ( p [ 1 ] - q [ 1 ] ) + ( p [ 2 ] - q [ 2 ] ) * ( p [ 2 ] - q [ 2 ] ) );
+
+					}
+
+					if ( !spline_chain_points ( path, lengths, joints, placed ) )
+						break;
+
+					float* root = world.data ( ) + static_cast < size_t > ( chain [ 0 ] ) * 16;
+					float shift [ 3 ] = { ( placed [ 0 ] - root [ 12 ] ) * amount, ( placed [ 1 ] - root [ 13 ] ) * amount, ( placed [ 2 ] - root [ 14 ] ) * amount };
+
+					for ( int32_t i = 0; i < joints; i++ )
+						for ( int32_t k = 0; k < 3; k++ )
+							world [ static_cast < size_t > ( chain [ i ] ) * 16 + 12 + k ] += shift [ k ];
+
+					for ( int32_t i = 0; i + 1 < joints; i++ ) {
+
+						const float* joint = world.data ( ) + static_cast < size_t > ( chain [ i ] ) * 16 + 12;
+						const float* next = world.data ( ) + static_cast < size_t > ( chain [ i + 1 ] ) * 16 + 12;
+						float pivot [ 3 ] = { joint [ 0 ], joint [ 1 ], joint [ 2 ] };
+						float from [ 3 ] = { next [ 0 ] - pivot [ 0 ], next [ 1 ] - pivot [ 1 ], next [ 2 ] - pivot [ 2 ] };
+						float to [ 3 ] = { placed [ static_cast < size_t > ( i + 1 ) * 3 ] - pivot [ 0 ], placed [ static_cast < size_t > ( i + 1 ) * 3 + 1 ] - pivot [ 1 ], placed [ static_cast < size_t > ( i + 1 ) * 3 + 2 ] - pivot [ 2 ] };
+
+						for ( int32_t later = i; later < joints; later++ )
+							turn_bone_frame ( world.data ( ) + static_cast < size_t > ( chain [ later ] ) * 16, pivot, from, to, amount );
+
+					}
+
+					break;
+
+				}
+
 			}
 
 		}
@@ -616,7 +781,7 @@ bool models::editor::model_bone_constraint ( const wchar_t* op, const wchar_t* b
 		if ( values && *values && item.kind == bone_constraint_kind::LIMIT_LOCATION )
 			parse_floats ( values, item.values, 6 );
 
-		if ( values && *values && item.kind == bone_constraint_kind::LIMIT_ROTATION )
+		if ( values && *values && ( item.kind == bone_constraint_kind::LIMIT_ROTATION || item.kind == bone_constraint_kind::SPLINE_IK ) )
 			parse_floats ( values, item.values, 1 );
 
 		note.add ( L"Changed constraint " ).number ( index );
@@ -646,7 +811,7 @@ bool models::editor::model_bone_constraint ( const wchar_t* op, const wchar_t* b
 
 	if ( found < 0 ) {
 
-		note.add ( L"Kinds: copy_location, copy_rotation, track_to, damped_track, stretch_to, limit_location, limit_rotation, child_of, ik." );
+		note.add ( L"Kinds: copy_location, copy_rotation, track_to, damped_track, stretch_to, limit_location, limit_rotation, child_of, ik, spline_ik." );
 
 		return false;
 
@@ -681,6 +846,31 @@ bool models::editor::model_bone_constraint ( const wchar_t* op, const wchar_t* b
 		note.add ( L"Give the widest angle from the parent's direction in degrees, such as 45." );
 
 		return false;
+
+	}
+
+	if ( made.kind == bone_constraint_kind::SPLINE_IK ) {
+
+		base::list < float > path;
+
+		if ( !spline_target_path ( made.target.get ( ), path ) ) {
+
+			note.add ( L"Spline IK needs a curve object as its target; add one with Add > Curve." );
+
+			return false;
+
+		}
+
+		if ( model_mesh.bones [ static_cast < size_t > ( owner ) ].parent < 0 ) {
+
+			note.add ( L"Spline IK needs the bone to have at least one bone above it." );
+
+			return false;
+
+		}
+
+		if ( values && *values )
+			parse_floats ( values, made.values, 1 );
 
 	}
 

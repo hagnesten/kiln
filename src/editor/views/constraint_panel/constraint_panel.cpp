@@ -49,18 +49,21 @@ float models::editor::draw_bone_constraints ( float y, float left, float right )
 	bool angled = model_constraint_kind_pick == static_cast < int32_t > ( bone_constraint_kind::LIMIT_ROTATION );
 	bool boxed = model_constraint_kind_pick == static_cast < int32_t > ( bone_constraint_kind::LIMIT_LOCATION ) || angled;
 	float half = math::floor ( ( right - left - 36.0f ) * 0.5f );
-	math::rect target_box ( left, y, ik ? half : right - left - 30.0f, 24.0f );
+	bool spline = model_constraint_kind_pick == static_cast < int32_t > ( bone_constraint_kind::SPLINE_IK );
+	math::rect target_box ( left, y, ik || spline ? half : right - left - 30.0f, 24.0f );
 
-	text_field ( make_id ( "model_constraint_target" ), model_constraint_target_field, target_box, angled ? L"Widest angle in degrees, like 45" : boxed ? L"min x y z max x y z" : L"Target bone or scene item", icons::LINK, render::font::SMALL );
+	text_field ( make_id ( "model_constraint_target" ), model_constraint_target_field, target_box, angled ? L"Widest angle in degrees, like 45" : boxed ? L"min x y z max x y z" : spline ? L"Curve object" : L"Target bone or scene item", icons::LINK, render::font::SMALL );
 
-	if ( ik )
-		text_field ( make_id ( "model_constraint_pole" ), model_constraint_pole_field, math::rect ( target_box.right ( ) + 6.0f, y, half, 24.0f ), L"Pole (optional)", icons::LOCATION, render::font::SMALL );
+	if ( ik || spline )
+		text_field ( make_id ( "model_constraint_pole" ), model_constraint_pole_field, math::rect ( target_box.right ( ) + 6.0f, y, half, 24.0f ), spline ? L"Bones (optional)" : L"Pole (optional)", icons::LOCATION, render::font::SMALL );
 
 	if ( icon_button ( make_id ( "model_constraint_add" ), math::vec2 ( right - 12.0f, y + 12.0f ), 22.0f, icons::ADD, 11.0f, L"Add this constraint to the picked bone" ) ) {
 
 		const wchar_t* kind = bone_constraint_names [ model_constraint_kind_pick ];
 
-		if ( boxed )
+		if ( spline )
+			model_bone_constraint ( L"add", bone.get ( ), kind, model_constraint_target_field.text, nullptr, 1.0, model_constraint_pole_field.text, -1, note );
+		else if ( boxed )
 			model_bone_constraint ( L"add", bone.get ( ), kind, nullptr, nullptr, 1.0, model_constraint_target_field.text, -1, note );
 		else
 			model_bone_constraint ( L"add", bone.get ( ), kind, model_constraint_target_field.text, ik ? model_constraint_pole_field.text : nullptr, 1.0, nullptr, -1, note );

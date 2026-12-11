@@ -10,6 +10,10 @@ namespace models {
 
 	constexpr int32_t bone_constraint_limit = 256;
 
+	constexpr int32_t spline_chain_limit = 64;
+
+	bool spline_chain_points ( const base::list < float >& path, const float* lengths, int32_t joints, base::list < float >& out );
+
 	int32_t find_bone_constraint_kind ( const wchar_t* name );
 
 	void multiply_bone_matrix ( const float* a, const float* b, float* out );

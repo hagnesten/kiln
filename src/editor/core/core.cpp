@@ -7161,6 +7161,75 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			rigged = rigged && model_bone_constraint ( L"disable", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, 1, rig_note ) && model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
 			update_bone_constraints ( );
 			rigged = rigged && !model_constrained;
+
+			base::list < float > bend_path;
+			base::list < float > bend_placed;
+			float bend_lengths [ 2 ] = { 1.0f, 1.0f };
+			float long_lengths [ 2 ] = { 2.0f, 2.0f };
+			float bend_points [ 9 ] = { 0.0f, 0.0f, 0.0f, 1.5f, 0.0f, 0.0f, 1.5f, 3.0f, 0.0f };
+
+			for ( float value : bend_points )
+				bend_path.push ( value );
+
+			bool splined = spline_chain_points ( bend_path, bend_lengths, 3, bend_placed ) && bend_placed.count ( ) == 9 && math::abs ( bend_placed [ 3 ] - 1.0f ) < 1e-4f && math::abs ( bend_placed [ 6 ] - 1.5f ) < 1e-4f && math::abs ( bend_placed [ 7 ] - 0.8660254f ) < 1e-3f;
+
+			bend_path.resize ( 6 );
+			splined = splined && spline_chain_points ( bend_path, long_lengths, 3, bend_placed ) && math::abs ( bend_placed [ 3 ] - 2.0f ) < 1e-4f && math::abs ( bend_placed [ 6 ] - 4.0f ) < 1e-4f && math::abs ( bend_placed [ 7 ] ) < 1e-4f;
+			bend_path.resize ( 3 );
+			splined = splined && !spline_chain_points ( bend_path, long_lengths, 3, bend_placed );
+			script ( L"generate", L"add name=rig_curve kind=curve" );
+			script ( L"generate", L"point name=rig_curve values=\"0 0 0 20\"" );
+			script ( L"generate", L"point name=rig_curve values=\"1 10 0 30\"" );
+			script ( L"generate", L"point name=rig_curve values=\"2 20 0 20\"" );
+			script ( L"generate", L"point name=rig_curve values=\"3 30 0 30\"" );
+			splined = splined && rigged && !model_bone_constraint ( L"add", L"arm_hand", L"spline_ik", L"rig_goal", nullptr, 1.0, nullptr, -1, rig_note ) && model_bone_constraint ( L"add", L"arm_hand", L"spline_ik", L"rig_curve", nullptr, 1.0, L"3", -1, rig_note ) && model_posed ( ) && spline_target_path ( L"rig_curve", bend_path );
+
+			if ( splined ) {
+
+				int32_t joints [ 3 ] = { shoulder, elbow, hand };
+				const float* start = model_pose_world.data ( ) + static_cast < size_t > ( shoulder ) * 16 + 12;
+
+				splined = math::abs ( start [ 0 ] - bend_path [ 0 ] ) < 1e-3f && math::abs ( start [ 1 ] - bend_path [ 1 ] ) < 1e-3f && math::abs ( start [ 2 ] - bend_path [ 2 ] ) < 1e-3f;
+
+				for ( int32_t j = 0; j < 3; j++ ) {
+
+					const float* at = model_pose_world.data ( ) + static_cast < size_t > ( joints [ j ] ) * 16 + 12;
+					float nearest = 1e30f;
+
+					for ( int32_t s = 0; s + 5 < bend_path.count ( ); s += 3 ) {
+
+						const float* a = bend_path.data ( ) + s;
+						float d [ 3 ] = { a [ 3 ] - a [ 0 ], a [ 4 ] - a [ 1 ], a [ 5 ] - a [ 2 ] };
+						float span = d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ];
+						float t = span > 1e-12f ? base::clamp ( ( ( at [ 0 ] - a [ 0 ] ) * d [ 0 ] + ( at [ 1 ] - a [ 1 ] ) * d [ 1 ] + ( at [ 2 ] - a [ 2 ] ) * d [ 2 ] ) / span, 0.0f, 1.0f ) : 0.0f;
+						float off [ 3 ] = { a [ 0 ] + d [ 0 ] * t - at [ 0 ], a [ 1 ] + d [ 1 ] * t - at [ 1 ], a [ 2 ] + d [ 2 ] * t - at [ 2 ] };
+
+						nearest = base::min ( nearest, math::sqrt ( off [ 0 ] * off [ 0 ] + off [ 1 ] * off [ 1 ] + off [ 2 ] * off [ 2 ] ) );
+
+					}
+
+					splined = splined && nearest < 1e-2f;
+
+					if ( j < 2 ) {
+
+						const float* next = model_pose_world.data ( ) + static_cast < size_t > ( joints [ j + 1 ] ) * 16 + 12;
+						const float* rest_a = model_mesh.bones [ static_cast < size_t > ( joints [ j ] ) ].world + 12;
+						const float* rest_b = model_mesh.bones [ static_cast < size_t > ( joints [ j + 1 ] ) ].world + 12;
+						float posed_length = math::sqrt ( ( next [ 0 ] - at [ 0 ] ) * ( next [ 0 ] - at [ 0 ] ) + ( next [ 1 ] - at [ 1 ] ) * ( next [ 1 ] - at [ 1 ] ) + ( next [ 2 ] - at [ 2 ] ) * ( next [ 2 ] - at [ 2 ] ) );
+						float rest_length = math::sqrt ( ( rest_b [ 0 ] - rest_a [ 0 ] ) * ( rest_b [ 0 ] - rest_a [ 0 ] ) + ( rest_b [ 1 ] - rest_a [ 1 ] ) * ( rest_b [ 1 ] - rest_a [ 1 ] ) + ( rest_b [ 2 ] - rest_a [ 2 ] ) * ( rest_b [ 2 ] - rest_a [ 2 ] ) );
+
+						splined = splined && math::abs ( posed_length - rest_length ) < 1e-2f;
+
+					}
+
+				}
+
+			}
+
+			model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
+			update_bone_constraints ( );
+			model_scene_node ( L"remove", L"rig_curve", nullptr, rig_note );
+			verify ( splined, L"spline IK lays a bone chain along a curve object: the first joint sits on the curve's start, every joint lies on the curve, bone lengths are kept, a bend and the stretch past the curve's end are solved exactly, and a target that is not a curve is refused" );
 			model_scene_node ( L"remove", L"rig_goal", nullptr, rig_note );
 			model_scene_node ( L"remove", L"rig_pole", nullptr, rig_note );
 			model_skeleton_edit ( static_cast < int32_t > ( skeleton_op::REMOVE ), L"arm_hand", nullptr, nullptr, 0, rig_note );

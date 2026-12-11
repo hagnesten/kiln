@@ -137,11 +137,12 @@ namespace models {
 		CHILD_OF,
 		IK,
 		LIMIT_ROTATION,
-		DAMPED_TRACK
+		DAMPED_TRACK,
+		SPLINE_IK
 
 	};
 
-	constexpr int32_t bone_constraint_kind_count = 9;
+	constexpr int32_t bone_constraint_kind_count = 10;
 
 	struct bone_constraint {
 

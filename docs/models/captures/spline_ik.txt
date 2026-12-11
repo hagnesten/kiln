@@ -1,0 +1,22 @@
+size 1920 1080
+theme dark
+tool model_starter kind=biped
+frames 10
+workspace Rig
+frames 6
+tool model_generate op=add name=spine_curve kind=curve points="0 0 22 0 4 28 0 -4 34 0 3 42"
+tool model_bone_constraints op=add bone=head kind=spline_ik target=spine_curve values=5
+frames 6
+click 122 482
+move 930 900
+frames 10
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100
