@@ -255,16 +255,46 @@ bool assets::import_from_gltf ( const gltf_scene& scene, import_mesh& out ) {
 		out.bone_names.push ( joint >= 0 && joint < scene.node_names.count ( ) ? scene.node_names [ static_cast < size_t > ( joint ) ] : base::text ( L"" ) );
 		out.bone_parents.push ( parent );
 
+		float bind [ 3 ];
+		float source [ 3 ];
+
+		gltf_bind_position ( scene, out.bone_names.count ( ) - 1, bind );
+		view_to_source ( bind, source );
+
 		for ( int32_t k = 0; k < 3; k++ )
-			out.bone_positions.push ( 0.0f );
+			out.bone_positions.push ( source [ k ] );
 
 	}
 
-	for ( uint32_t index : scene.indices )
-		if ( index < static_cast < uint32_t > ( count ) )
-			out.triangles.push ( index );
+	bool whole = true;
 
-	out.triangles.resize ( static_cast < size_t > ( out.triangles.count ( ) / 3 * 3 ) );
+	for ( int32_t i = 0; i + 2 < scene.indices.count ( ); i += 3 ) {
+
+		bool inside = scene.indices [ static_cast < size_t > ( i ) ] < static_cast < uint32_t > ( count ) && scene.indices [ static_cast < size_t > ( i + 1 ) ] < static_cast < uint32_t > ( count ) && scene.indices [ static_cast < size_t > ( i + 2 ) ] < static_cast < uint32_t > ( count );
+
+		if ( !inside ) {
+
+			whole = false;
+
+			continue;
+
+		}
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out.triangles.push ( scene.indices [ static_cast < size_t > ( i + k ) ] );
+
+		if ( i / 3 < scene.triangle_materials.count ( ) )
+			out.triangle_materials.push ( scene.triangle_materials [ static_cast < size_t > ( i / 3 ) ] );
+
+	}
+
+	if ( !whole || out.triangle_materials.count ( ) != out.triangles.count ( ) / 3 )
+		out.triangle_materials.clear ( );
+
+	out.materials = scene.materials;
+
+	for ( const obj_material& material : scene.materials )
+		out.material_names.push ( material.name );
 
 	return !out.triangles.empty ( );
 

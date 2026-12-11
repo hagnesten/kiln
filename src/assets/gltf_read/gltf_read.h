@@ -4,6 +4,7 @@
 #include "base/list/list.h"
 #include "base/text/text.h"
 #include "base/json/json.h"
+#include "assets/mtl_io/mtl_io.h"
 
 namespace assets {
 
@@ -20,6 +21,9 @@ namespace assets {
 		base::list < int32_t > skin_joints;
 		int32_t primitives = 0;
 		int32_t animations = 0;
+		base::list < obj_material > materials;
+		base::list < int32_t > triangle_materials;
+		base::list < float > joint_inverse;
 
 	};
 
@@ -40,5 +44,15 @@ namespace assets {
 	bool read_accessor ( const gltf_source& source, int32_t accessor, base::list < float >& out, int32_t& width );
 
 	bool read_glb ( const uint8_t* data, uint64_t size, gltf_scene& out, base::text& problem );
+
+	void read_gltf_materials ( const json::value& root, gltf_scene& out );
+
+	void read_gltf_skin ( const gltf_source& source, gltf_scene& out );
+
+	void gltf_bind_position ( const gltf_scene& scene, int32_t joint, float* out );
+
+	float json_real ( const json::value* object, const char* key, float fallback );
+
+	void json_reals ( const json::value* object, const char* key, float* out, int32_t count );
 
 }

@@ -1,6 +1,8 @@
 #include "assets/gltf_read/gltf_read.h"
 #include "assets/gltf/gltf.h"
 #include "base/strings/strings.h"
+#include "base/writer/writer.h"
+#include "base/math/math.h"
 
 const json::value* assets::json_array ( const json::value* object, const char* key ) {
 
@@ -107,6 +109,116 @@ bool assets::read_accessor ( const gltf_source& source, int32_t accessor, base::
 		}
 
 	return true;
+
+}
+
+void assets::gltf_bind_position ( const gltf_scene& scene, int32_t joint, float* out ) {
+
+	out [ 0 ] = out [ 1 ] = out [ 2 ] = 0.0f;
+
+	if ( joint < 0 || ( joint + 1 ) * 16 > scene.joint_inverse.count ( ) )
+		return;
+
+	float inverse_bind [ 16 ];
+	float bind [ 16 ];
+	const float* column = scene.joint_inverse.data ( ) + static_cast < size_t > ( joint ) * 16;
+
+	for ( int32_t row = 0; row < 4; row++ )
+		for ( int32_t col = 0; col < 4; col++ )
+			inverse_bind [ row * 4 + col ] = column [ col * 4 + row ];
+
+	if ( !math::invert_matrix ( inverse_bind, bind ) )
+		return;
+
+	out [ 0 ] = bind [ 3 ];
+	out [ 1 ] = bind [ 7 ];
+	out [ 2 ] = bind [ 11 ];
+
+}
+
+float assets::json_real ( const json::value* object, const char* key, float fallback ) {
+
+	const json::value* found = object ? object->get ( key ) : nullptr;
+
+	return found && found->kind == json::type::NUMBER ? static_cast < float > ( found->number ) : fallback;
+
+}
+
+void assets::json_reals ( const json::value* object, const char* key, float* out, int32_t count ) {
+
+	const json::value* found = json_array ( object, key );
+
+	for ( int32_t k = 0; found && k < count && k < found->items.count ( ); k++ )
+		if ( found->items [ static_cast < size_t > ( k ) ].kind == json::type::NUMBER )
+			out [ k ] = static_cast < float > ( found->items [ static_cast < size_t > ( k ) ].number );
+
+}
+
+void assets::read_gltf_materials ( const json::value& root, gltf_scene& out ) {
+
+	const json::value* materials = json_array ( &root, "materials" );
+
+	for ( int32_t m = 0; materials && m < materials->items.count ( ); m++ ) {
+
+		const json::value& item = materials->items [ static_cast < size_t > ( m ) ];
+		const json::value* pbr = item.get ( "pbrMetallicRoughness" );
+		const json::value* extensions = item.get ( "extensions" );
+		const json::value* transmission = extensions ? extensions->get ( "KHR_materials_transmission" ) : nullptr;
+		const json::value* ior = extensions ? extensions->get ( "KHR_materials_ior" ) : nullptr;
+		const json::value* name = item.get ( "name" );
+		obj_material& made = out.materials.emplace ( );
+		float base [ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+		wchar_t wide [ 256 ] = { };
+
+		json::to_wide ( name && name->kind == json::type::STRING ? name->string ( ) : "", wide, 256 );
+
+		if ( !wide [ 0 ] ) {
+
+			base::writer fallback;
+
+			fallback.add ( L"material_" ).number ( m );
+			made.name = base::text ( fallback.text ( ) );
+
+		} else
+			made.name = base::text ( wide );
+
+		json_reals ( pbr, "baseColorFactor", base, 4 );
+		json_reals ( &item, "emissiveFactor", made.emission, 3 );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			made.diffuse [ k ] = base [ k ];
+
+		made.metallic = json_real ( pbr, "metallicFactor", 1.0f );
+		made.roughness = json_real ( pbr, "roughnessFactor", 1.0f );
+		made.opacity = 1.0f - json_real ( transmission, "transmissionFactor", 0.0f );
+		made.ior = json_real ( ior, "ior", 1.5f );
+
+	}
+
+}
+
+void assets::read_gltf_skin ( const gltf_source& source, gltf_scene& out ) {
+
+	const json::value* skins = json_array ( source.root, "skins" );
+
+	if ( !skins || skins->items.empty ( ) )
+		return;
+
+	base::list < float > inverse;
+	int32_t width = 0;
+	int32_t joints = out.skin_joints.count ( );
+
+	if ( read_accessor ( source, json_int ( &skins->items [ 0 ], "inverseBindMatrices", -1 ), inverse, width ) && width == 16 && inverse.count ( ) == joints * 16 ) {
+
+		out.joint_inverse = static_cast < base::list < float >&& > ( inverse );
+
+		return;
+
+	}
+
+	for ( int32_t j = 0; j < joints; j++ )
+		for ( int32_t k = 0; k < 16; k++ )
+			out.joint_inverse.push ( k % 5 == 0 ? 1.0f : 0.0f );
 
 }
 
@@ -260,6 +372,9 @@ bool assets::read_glb ( const uint8_t* data, uint64_t size, gltf_scene& out, bas
 			for ( float value : index_values )
 				out.indices.push ( static_cast < uint32_t > ( value ) + static_cast < uint32_t > ( base_vertex ) );
 
+			for ( int32_t t = 0; t < index_values.count ( ) / 3; t++ )
+				out.triangle_materials.push ( json_int ( &primitive, "material", -1 ) );
+
 			out.primitives++;
 
 		}
@@ -296,6 +411,9 @@ bool assets::read_glb ( const uint8_t* data, uint64_t size, gltf_scene& out, bas
 
 	for ( int32_t j = 0; joints && j < joints->items.count ( ); j++ )
 		out.skin_joints.push ( static_cast < int32_t > ( joints->items [ static_cast < size_t > ( j ) ].number ) );
+
+	read_gltf_materials ( root, out );
+	read_gltf_skin ( source, out );
 
 	return out.positions.count ( ) > 0;
 
