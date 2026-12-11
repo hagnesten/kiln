@@ -323,6 +323,12 @@ The curves button on the timeline opens a curve pane for the picked bone of the 
 
 ![Curve editor for neck_1 with keys at frames 60 and 120](../media/model-curves.png)
 
+## Ocean
+
+Add > Ocean (also in the Simulate menu), `ocean add` and `model_ocean` place an ocean: a generated object whose mesh is a tiling patch of deep-water waves (`assets/generators/ocean_mesh`). Kiln draws random wave amplitudes from a Phillips spectrum for the wind speed and direction, lets each wave travel at its deep-water speed (ω = √(g k), with gravity in model units), and turns the spectrum into heights and sideways shifts with its own radix-2 FFT. The sideways shift (choppiness) gathers vertices under the crests so they sharpen. The heights are scaled so their average equals the height setting on every frame, and the patch wraps at its edges, so copies tile without seams. Because its mesh depends on the scene time, the ocean counts as animation: playing the timeline moves the sea, and rendered frames each get their own surface. `ocean height <x> <y>` (op height) reports the water height under a point on the current frame, for placing things on the water. The settings (size, grid, wind, choppiness, height, seed) are also in the generator section of the object's inspector.
+
+![A choppy ocean patch around a box on frame 40](../media/model-ocean.png)
+
 ## Motion paths and ghosts
 
 View > Motion paths (Shift+Alt+P), `motionpaths on [every]` and `model_motion_paths` trace every object, light, camera and empty that moves over the scene's frame range (`editor/tools/motion_paths`). Kiln steps the scene through the range, records each item's world position, drops the items that never move and puts the playhead back where it was; the samples are cached until a key, constraint, strip or the range changes. Each path is a line with a mark per sample, larger on frames that hold a key; the picked item's path is in the accent color.

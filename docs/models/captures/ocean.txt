@@ -1,0 +1,21 @@
+size 1920 1080
+theme dark
+modelnewempty box 8
+frames 8
+tool model_ocean op=add name=sea size=420 grid=128 wind=14 choppiness=1.4 height=9 seed=3
+tool model_scene_object op=move name=sea color="0.03 0.22 0.36" roughness=0.15
+tool model_scene_animate op=frame number=40
+frames 4
+move 930 460
+wheel -9
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100
