@@ -1626,6 +1626,9 @@ namespace models {
 		bool model_pencil_keyed = false;
 		bool model_pencil_fill = false;
 		bool model_pencil_erasing = false;
+		bool model_pencil_surface = false;
+
+		bool pencil_surface_point ( const float* origin, const float* direction, float lift, float* source );
 
 		int32_t pencil_erase_at ( const float* center, float radius );
 

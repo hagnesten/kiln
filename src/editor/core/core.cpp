@@ -6747,6 +6747,23 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 			tinted = tinted && !vertex_paint_hit ( tint_miss_origin, tint_down, tint_hit );
 
+			float sketch_low [ 3 ] = { 1e30f, 1e30f, 1e30f };
+			float sketch_high [ 3 ] = { -1e30f, -1e30f, -1e30f };
+			float sketch_at [ 3 ] = { };
+
+			for ( const assets::model_vertex& vertex : model_mesh.vertices )
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					sketch_low [ k ] = base::min ( sketch_low [ k ], vertex.position [ k ] );
+					sketch_high [ k ] = base::max ( sketch_high [ k ], vertex.position [ k ] );
+
+				}
+
+			float sketch_origin [ 3 ] = { ( sketch_low [ 0 ] + sketch_high [ 0 ] ) * 0.5f + 0.013f, sketch_high [ 1 ] + 500.0f, ( sketch_low [ 2 ] + sketch_high [ 2 ] ) * 0.5f + 0.017f };
+			bool sketched = pencil_surface_point ( sketch_origin, tint_down, 0.25f, sketch_at ) && math::abs ( sketch_at [ 0 ] - sketch_origin [ 0 ] ) < 1e-3f && math::abs ( -sketch_at [ 1 ] - sketch_origin [ 2 ] ) < 1e-3f && sketch_at [ 2 ] > sketch_low [ 1 ] && sketch_at [ 2 ] <= sketch_high [ 1 ] + 0.25f + 1e-3f && !pencil_surface_point ( tint_miss_origin, tint_down, 0.25f, sketch_at );
+
+			tinted = tinted && sketched;
+
 			assets::model_mesh tint_copy = model_mesh;
 			base::list < float > tint_saved = model_tints;
 

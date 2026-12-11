@@ -279,10 +279,10 @@ float models::editor::draw_pencil_panel ( math::rect area, float y ) {
 	y += 26.0f;
 	x = left;
 
-	const wchar_t* modes [ 2 ] = { L"Fill shapes", L"Eraser" };
-	const wchar_t* mode_tips [ 2 ] = { L"New strokes close into shapes filled with their color", L"Drag over strokes in the viewport to rub parts of them out; the radius is four times the thickness" };
+	const wchar_t* modes [ 3 ] = { L"Fill shapes", L"Eraser", L"On surface" };
+	const wchar_t* mode_tips [ 3 ] = { L"New strokes close into shapes filled with their color", L"Drag over strokes in the viewport to rub parts of them out; the radius is four times the thickness", L"Strokes land on the model's surface where the pointer is over it, lifted by half their thickness" };
 
-	for ( int32_t k = 0; k < 2; k++ ) {
+	for ( int32_t k = 0; k < 3; k++ ) {
 
 		float chip_w = math::ceil ( chip_width ( modes [ k ] ) );
 		uint64_t id = make_id ( "model_pencil_mode", k );
@@ -290,8 +290,8 @@ float models::editor::draw_pencil_panel ( math::rect area, float y ) {
 
 		c.outline ( box, metric::radius, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
 
-		if ( gauge_chip ( id, box, modes [ k ], k ? model_pencil_erasing : model_pencil_fill, true ) )
-			model_pencil ( k ? L"eraser" : L"fill", nullptr, nullptr, nullptr, 0.0, -1, note );
+		if ( gauge_chip ( id, box, modes [ k ], k == 2 ? model_pencil_surface : k ? model_pencil_erasing : model_pencil_fill, true ) )
+			model_pencil ( k == 2 ? L"surface" : k ? L"eraser" : L"fill", nullptr, nullptr, nullptr, 0.0, -1, note );
 
 		tip ( id, mode_tips [ k ], box );
 		x += chip_w + 4.0f;

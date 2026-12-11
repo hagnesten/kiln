@@ -112,6 +112,25 @@ bool models::editor::screen_ray ( math::vec2 at, math::rect view, float* origin,
 
 }
 
+bool models::editor::pencil_surface_point ( const float* origin, const float* direction, float lift, float* source ) {
+
+	float hit [ 3 ];
+	float length = math::sqrt ( direction [ 0 ] * direction [ 0 ] + direction [ 1 ] * direction [ 1 ] + direction [ 2 ] * direction [ 2 ] );
+
+	if ( length < 1e-9f || !vertex_paint_hit ( origin, direction, hit ) )
+		return false;
+
+	for ( int32_t k = 0; k < 3; k++ )
+		hit [ k ] -= direction [ k ] / length * lift;
+
+	source [ 0 ] = hit [ 0 ];
+	source [ 1 ] = -hit [ 2 ];
+	source [ 2 ] = hit [ 1 ];
+
+	return true;
+
+}
+
 bool models::editor::pencil_point_from_screen ( math::vec2 at, math::rect view, float* source ) {
 
 	float origin [ 3 ];
@@ -119,6 +138,9 @@ bool models::editor::pencil_point_from_screen ( math::vec2 at, math::rect view, 
 
 	if ( !screen_ray ( at, view, origin, direction ) )
 		return false;
+
+	if ( model_pencil_surface && pencil_surface_point ( origin, direction, model_pencil_thickness * 0.5f, source ) )
+		return true;
 
 	float eye [ 3 ];
 	float matrix [ 16 ];
@@ -467,6 +489,16 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 
 	}
 
+	if ( base::same_text ( verb, L"surface" ) ) {
+
+		model_pencil_surface = !model_pencil_surface;
+		note.add ( model_pencil_surface ? L"Strokes drawn in the viewport land on the model's surface where the pointer is over it, and on the sheet through the 3D cursor elsewhere" : L"Strokes are drawn on the sheet through the 3D cursor" );
+		redraw ( 2 );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( verb, L"eraser" ) ) {
 
 		model_pencil_erasing = !model_pencil_erasing;
@@ -542,7 +574,7 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 
 	if ( !base::same_text ( verb, L"convert" ) ) {
 
-		note.add ( L"Pencil ops: on, off, toggle, set, keyed, unkeyed, draw, fill, eraser, rub, list, erase, clear, convert." );
+		note.add ( L"Pencil ops: on, off, toggle, set, keyed, unkeyed, draw, fill, surface, eraser, rub, list, erase, clear, convert." );
 
 		return false;
 
