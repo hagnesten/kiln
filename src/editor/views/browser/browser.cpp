@@ -38,6 +38,13 @@ void models::editor::draw_model_browser ( math::rect area ) {
 	plugin::painter& c = paint ( );
 	services::archive_access* archive = archive_service ( );
 	const assets::asset_archive* opened = archive ? archive->archive ( ) : nullptr;
+
+	if ( model_picture_owner != 0 && gpu && !model_thumb_atlas.empty ( ) ) {
+
+		gpu->picture_upload ( model_thumb_atlas.data ( ), thumb_atlas, thumb_atlas );
+		model_picture_owner = 0;
+
+	}
 	float row_h = metric::list_row;
 
 	c.fill ( area, 0.0f, ink ( tone::BASE ) );

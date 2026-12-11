@@ -168,7 +168,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_line_art", "Line-art rendering: inks outlines over every render, from the depth, normal and material buffers of the path tracer. Silhouettes mark where a surface ends against something farther away, creases mark edges sharper than the crease angle, borders mark where two materials or objects meet, including where objects cut into each other. on, off and toggle switch it; set takes kinds (silhouette, crease, border or all, separated by commas), values (thickness in pixels, crease angle in degrees, paper 0 to 1 that fades the shading to white for a pure drawing, depth gap) and color (the ink, r g b or hex). It is saved with the project and applies to PNG, JPG, EXR and MP4 renders.", "op:state (default), on, off, toggle or set|kinds:silhouette, crease, border or all|values:thickness [crease angle] [paper] [depth gap]|color:Ink color" },
 	{ "model_light_link", "Light linking: choose which objects a scene light reaches in renders. only lights just the listed objects, except lights everything but them, clear lights everything again, state reports it. Objects are scene object names separated by commas; model is the open model and floor the studio floor. Unlinked objects get no direct light from it, so a rim light can touch only the hero.", "op:state (default), only, except or clear|light:Scene light, default the picked one|objects:Object names separated by commas, plus model or floor" },
 	{ "model_holdout", "Holdouts and shadow catchers for compositing. holdout makes an object cut a see-through hole in renders (it still hides what is behind it); catcher makes it show only the shadows falling on it, over the background, or as see-through shadows in transparent PNGs; normal undoes either; state reports it.", "op:state (default), holdout, catcher or normal|name:Scene object, default the picked one" },
-	{ "model_light_paths", "Caustics and a transparent background for the render settings. caustics lets light focus through glass and bounce off mirror-like metal onto other surfaces (paths from a diffuse surface through glass or mirrors that reach a light); transparent leaves the background see-through in PNG renders and turns the studio floor into a shadow catcher. Without value each op flips the setting; value on or off sets it. state also counts linked lights, holdouts and shadow catchers.", "op:state (default), caustics or transparent|value:on or off; empty flips it" }
+	{ "model_light_paths", "Caustics and a transparent background for the render settings. caustics lets light focus through glass and bounce off mirror-like metal onto other surfaces (paths from a diffuse surface through glass or mirrors that reach a light); transparent leaves the background see-through in PNG renders and turns the studio floor into a shadow catcher. Without value each op flips the setting; value on or off sets it. state also counts linked lights, holdouts and shadow catchers.", "op:state (default), caustics or transparent|value:on or off; empty flips it" },
+	{ "model_live_trace", "Live viewport path tracing: the Traced view runs Kiln's path tracer on the viewport camera with the render settings, lights, materials and scene, one sample per frame, and starts over the moment the view moves or anything changes, so the final look refines while you edit. on, off and toggle switch it (the other shading modes switch it off); samples sets where it stops refining (1 to 1024, default 256); scale sets the share of viewport pixels traced (0.1 to 1, default 0.4); state reports progress.", "op:state (default), on, off, toggle, samples or scale|value#:Sample limit or resolution scale" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2376,6 +2377,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 			base::writer note;
 
 			ok = model_holdout ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"name" ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 152: {
+
+			base::writer note;
+
+			ok = model_live_trace ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_number ( args, count, L"value", 0.0 ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

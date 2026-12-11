@@ -20,4 +20,6 @@ namespace models {
 
 	extern const uint32_t gizmo_colors [ 3 ];
 
+	constexpr const wchar_t* traced_label = L"Traced";
+
 }

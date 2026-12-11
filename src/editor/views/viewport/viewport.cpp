@@ -359,6 +359,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	}
 
 	c.scene ( view, 0.0f, 1.0f );
+	draw_live_trace ( view );
 	draw_model_markers ( view );
 	draw_weight_marks ( view );
 	draw_selection_marks ( view );

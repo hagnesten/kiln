@@ -302,6 +302,7 @@ SOURCES = \
 	src/editor/tools/library/library.cpp \
 	src/editor/tools/light_paths_ops/light_paths_ops.cpp \
 	src/editor/tools/line_art_ops/line_art_ops.cpp \
+	src/editor/tools/live_trace/live_trace.cpp \
 	src/editor/tools/material_slots/material_slots.cpp \
 	src/editor/tools/mcp/mcp.cpp \
 	src/editor/tools/mesh/mesh.cpp \
@@ -385,6 +386,7 @@ SOURCES = \
 	src/editor/views/library_panel/library_panel.cpp \
 	src/editor/views/light_paths_panel/light_paths_panel.cpp \
 	src/editor/views/line_art_panel/line_art_panel.cpp \
+	src/editor/views/live_panel/live_panel.cpp \
 	src/editor/views/model_modifier_panel/model_modifier_panel.cpp \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
 	src/editor/views/motion_panel/motion_panel.cpp \
@@ -786,6 +788,7 @@ HEADERS = \
 	src/editor/tools/library/library.h \
 	src/editor/tools/light_paths_ops/light_paths_ops.h \
 	src/editor/tools/line_art_ops/line_art_ops.h \
+	src/editor/tools/live_trace/live_trace.h \
 	src/editor/tools/material_slots/material_slots.h \
 	src/editor/tools/mcp/mcp.h \
 	src/editor/tools/mesh/mesh.h \
@@ -869,6 +872,7 @@ HEADERS = \
 	src/editor/views/library_panel/library_panel.h \
 	src/editor/views/light_paths_panel/light_paths_panel.h \
 	src/editor/views/line_art_panel/line_art_panel.h \
+	src/editor/views/live_panel/live_panel.h \
 	src/editor/views/model_modifier_panel/model_modifier_panel.h \
 	src/editor/views/modifier_panel/modifier_panel.h \
 	src/editor/views/motion_panel/motion_panel.h \

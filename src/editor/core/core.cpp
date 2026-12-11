@@ -39,6 +39,7 @@
 #include "editor/tools/retopology/retopology.h"
 #include "editor/tools/view_layers/view_layers.h"
 #include "render/trace/light_paths/light_paths.h"
+#include "editor/tools/live_trace/live_trace.h"
 #include "render/trace/shade/shade.h"
 #include "assets/simulate/deform/deform.h"
 #include "assets/simulate/sim_table/sim_table.h"
@@ -1485,6 +1486,26 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		line.next ( value, 520 );
 		line.next ( letters, 260 );
 		model_curve_text ( op, name, value, letters, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"livetrace" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t amount [ 32 ] = { };
+		double value = 0.0;
+		base::writer note;
+
+		line.next ( op, 32 );
+
+		if ( line.next ( amount, 32 ) )
+			base::parse_real ( amount, value );
+
+		model_live_trace ( op, value, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -8206,6 +8227,43 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_object_caches.clear ( );
 		model_scene_revision++;
 		verify ( paths, base::writer ( ).add ( L"light linking limits which objects a light reaches, caustics carry light off a mirror onto a floor no light reaches directly, shadow catchers measure the shadow, holdouts and transparent renders cut alpha: " ).add ( path_note.text ( ) ).text ( ) );
+
+		base::writer live_note;
+		math::rect live_view ( 0.0f, 0.0f, 320.0f, 200.0f );
+		render::orbit_camera live_camera_before = model_camera;
+		int32_t live_objects = model_objects.count ( );
+
+		bool lives = model_live_trace ( L"on", 0.0, live_note ) && model_live_on && model_live_trace ( L"samples", 3.0, live_note ) && !model_live_trace ( L"samples", 5000.0, live_note ) && !model_live_trace ( L"scale", 2.0, live_note );
+
+		lives = lives && live_trace_step ( live_view ) && live_trace_step ( live_view ) && model_live_samples == 2 && model_live_width == 128 && model_live_height == 80 && model_live_pixels.count ( ) == 128 * 80 * 4;
+		lives = lives && live_trace_step ( live_view ) && model_live_samples == 3 && !live_trace_step ( live_view ) && model_live_samples == 3;
+		model_camera.yaw += 0.3f;
+		lives = lives && live_trace_step ( live_view ) && model_live_samples == 1;
+
+		uint64_t live_scene_before = model_live_scene_key;
+
+		lives = lives && model_generate ( L"add", L"live_ball", L"metaball", nullptr, nullptr, L"0 0 8 4", live_note ) && live_trace_step ( live_view ) && model_live_samples == 1 && model_live_scene_key != live_scene_before;
+
+		render::trace_camera live_camera;
+		float live_eye_view [ 3 ];
+		float live_matrix [ 16 ];
+
+		live_trace_camera ( live_camera, 1.6f );
+		render::orbit_matrix ( model_camera, 1.6f, 1.0f, 100000.0f, live_matrix, live_eye_view );
+		lives = lives && math::abs ( live_camera.eye [ 0 ] - live_eye_view [ 0 ] ) < 1e-3f && math::abs ( live_camera.eye [ 2 ] - live_eye_view [ 1 ] ) < 1e-3f && math::abs ( live_camera.eye [ 1 ] + live_eye_view [ 2 ] ) < 1e-3f;
+		lives = lives && model_live_trace ( L"state", 0.0, live_note ) && base::contains_folded ( live_note.text ( ), L"1 of 3 samples" ) && model_live_trace ( L"off", 0.0, live_note ) && !model_live_on && !live_trace_step ( live_view );
+
+		while ( model_objects.count ( ) > live_objects )
+			model_objects.pop ( );
+
+		model_camera = live_camera_before;
+		model_live_goal = live_trace_default;
+		model_live_task = render_task ( );
+		model_live_sum.clear ( );
+		model_live_pixels.clear ( );
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		verify ( lives, base::writer ( ).add ( L"live path tracing adds a sample each frame from the viewport camera, stops at its limit, starts over when the view or the scene changes, and turns off: " ).add ( live_note.text ( ) ).text ( ) );
 
 		base::writer pane_note;
 

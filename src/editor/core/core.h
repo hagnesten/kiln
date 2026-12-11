@@ -990,6 +990,42 @@ namespace models {
 
 		const wchar_t* light_kind_label ( int32_t light ) const;
 
+		bool model_live_on = false;
+
+		render_task model_live_task;
+
+		base::list < float > model_live_sum;
+
+		base::list < uint8_t > model_live_pixels;
+
+		int32_t model_live_samples = 0;
+
+		int32_t model_live_goal = 256;
+
+		int32_t model_live_width = 0;
+
+		int32_t model_live_height = 0;
+
+		float model_live_scale = 0.4f;
+
+		bool model_live_fresh = false;
+
+		uint64_t model_live_scene_key = 0;
+
+		uint64_t model_live_view_key = 0;
+
+		int32_t model_picture_owner = 0;
+
+		bool model_live_trace ( const wchar_t* op, double value, base::writer& note );
+
+		void live_trace_camera ( render::trace_camera& camera, float aspect );
+
+		bool live_trace_step ( math::rect view );
+
+		void draw_live_trace ( math::rect view );
+
+		float draw_live_panel ( math::rect area, float y );
+
 		bool model_light_link ( const wchar_t* op, const wchar_t* light, const wchar_t* objects, base::writer& note );
 
 		bool model_holdout ( const wchar_t* op, const wchar_t* name, base::writer& note );

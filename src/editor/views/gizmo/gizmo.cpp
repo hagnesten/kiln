@@ -1,6 +1,7 @@
 #include "editor/views/gizmo/gizmo.h"
 #include "editor/shared/model_scene/model_scene.h"
 #include "base/utility/utility.h"
+#include "base/writer/writer.h"
 
 const plugin::scene_view models::shading_modes [ shading_count ] = { plugin::scene_view::LIT, plugin::scene_view::CLAY, plugin::scene_view::WIREFRAME, plugin::scene_view::ALBEDO, plugin::scene_view::NORMALS, plugin::scene_view::UV };
 
@@ -13,12 +14,12 @@ const uint32_t models::gizmo_colors [ 3 ] = { 0xE5574C, 0x7CBE5A, 0x4F8FE0 };
 void models::editor::draw_shading_switch ( math::rect view ) {
 
 	plugin::painter& c = paint ( );
-	float widths [ shading_count ];
+	float widths [ shading_count + 1 ];
 	float total = 0.0f;
 
-	for ( int32_t i = 0; i < shading_count; i++ ) {
+	for ( int32_t i = 0; i <= shading_count; i++ ) {
 
-		widths [ i ] = math::ceil ( c.measure ( shading_labels [ i ], render::font::SMALL ) ) + 16.0f;
+		widths [ i ] = math::ceil ( c.measure ( i < shading_count ? shading_labels [ i ] : traced_label, render::font::SMALL ) ) + 16.0f;
 		total += widths [ i ];
 
 	}
@@ -29,17 +30,43 @@ void models::editor::draw_shading_switch ( math::rect view ) {
 
 	float x = strip.x;
 
-	for ( int32_t i = 0; i < shading_count; i++ ) {
+	for ( int32_t i = 0; i <= shading_count; i++ ) {
 
 		math::rect cell ( x, strip.y, widths [ i ], strip.h );
 		uint64_t id = make_id ( "kiln_shading", i );
 		plugin::widget& item = state ( id );
-		bool picked = model_render_mode == shading_modes [ i ];
+		bool traced = i == shading_count;
+		bool picked = traced ? model_live_on : !model_live_on && model_render_mode == shading_modes [ i ];
 
 		if ( interact ( id, cell, item ) ) {
 
-			model_render_mode = shading_modes [ i ];
+			base::writer note;
+
+			if ( traced )
+				model_live_trace ( L"toggle", 0.0, note );
+			else {
+
+				model_render_mode = shading_modes [ i ];
+				model_live_trace ( L"off", 0.0, note );
+
+			}
+
 			redraw ( 2 );
+
+		}
+
+		if ( traced ) {
+
+			if ( picked )
+				c.fill ( math::rect ( cell.x + 2.0f, cell.y + 2.0f, cell.w - 4.0f, cell.h - 4.0f ), ( shading_height - 4.0f ) * 0.5f, ink ( tone::ACCENT ) );
+			else if ( item.hover > 0.5f )
+				c.fill ( math::rect ( cell.x + 2.0f, cell.y + 2.0f, cell.w - 4.0f, cell.h - 4.0f ), ( shading_height - 4.0f ) * 0.5f, ink ( tone::HOVER ) );
+
+			c.text ( traced_label, render::font::SMALL, cell.center ( ), picked ? ink ( tone::ACCENT_INK ) : ink ( tone::INK_SOFT ), render::align::CENTER );
+			tip ( id, L"Path traced live: the viewport keeps refining while you edit, using the render settings and lights", cell );
+			x += widths [ i ];
+
+			continue;
 
 		}
 

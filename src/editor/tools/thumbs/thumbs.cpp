@@ -110,6 +110,7 @@ void models::editor::model_thumb_render ( ) {
 		model_thumb_entries [ static_cast < size_t > ( slot ) ] = model_thumb_wanted;
 		shrink_into_atlas ( model_turn_pixels.data ( ), width, height, slot, model_thumb_atlas );
 		gpu->picture_upload ( model_thumb_atlas.data ( ), thumb_atlas, thumb_atlas );
+		model_picture_owner = 0;
 
 	} else
 		model_thumb_failed.push ( model_thumb_wanted );
