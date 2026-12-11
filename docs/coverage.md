@@ -36,7 +36,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Curves, NURBS surfaces, text, metaballs | Done | Add menu, `model_generate`; points drag in the viewport |
 | Bezier curves with tangent handles | Done | Add menu, `model_generate` op bezier; handles drag in the viewport |
 | Lattices | Done | Lattice modifier |
-| Geometry nodes | Partial: no attribute fields | Inspector button, `model_geometry_nodes` |
+| Geometry nodes with attribute fields | Done | Inspector button, `model_geometry_nodes` |
 
 ## Materials
 
