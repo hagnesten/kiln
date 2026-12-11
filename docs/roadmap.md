@@ -21,7 +21,7 @@ Kiln is a general-purpose modeler: for renders and video, for any game engine, a
 | Painting | Brush painting on scene objects (brushes paint the model's texture) |
 | Animation | Limit rotation, damped track and spline IK for bones; pose library thumbnails; a visibility test in heat weights (a bone hidden behind other surface still heats it); box select of keys in the graph editor |
 | Files | Linking lights, cameras and whole collections from another project (objects link today); asset tags |
-| Grease pencil | Fills, an eraser brush, drawing onto surfaces |
+| Grease pencil | Drawing onto surfaces (strokes go on a sheet through the 3D cursor); fills are one flat color with no gradient or texture |
 | Compositing | Compositing a sequence of saved frames; spill removal after a color key |
 | Video | Compressed audio (AAC), video files as strips, text strips, wipes and transforms on strips |
 | Camera tracking | H.264 footage with CABAC or B-frames (baseline H.264, Motion-JPEG, uncompressed AVI and picture sequences are read) |
