@@ -214,7 +214,8 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"select_less", "model_select", L"rule=less", L"Shrink the selection", { keys::OEM_MINUS, true, false, false }, { } },
 	{ L"select_similar", "model_select", L"rule=similar;value=10", L"Select faces facing the same way", { }, { } },
 	{ L"select_path", "model_select", L"rule=path", L"Shortest path between two vertices", { }, { } },
-	{ L"here", "model_here", L"op=toggle", L"What can I do here?", { keys::F2, false, false, false }, { } }
+	{ L"here", "model_here", L"op=toggle", L"What can I do here?", { keys::F2, false, false, false }, { } },
+	{ L"send_to_game", "model_send_to_game", nullptr, L"Send to a game (CS2, Godot, Unity, Unreal, Roblox)", { 'G', true, true, false }, { } }
 };
 
 int32_t shell::find_key_action ( const wchar_t* id ) {

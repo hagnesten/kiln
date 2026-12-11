@@ -6,7 +6,7 @@
 
 const models::here_entry models::here_entries [ here_place_count ] = {
 	{ L"empty", L"Nothing open", L"Start a model from a shape or a template, or open a file or a project.", L"new_template,new_box,new_sphere,new_torus,open_file,import_new,project_open,open_archive,asset_browser,tour" },
-	{ L"model", L"The model", L"Nothing is picked. Box-select vertices with Ctrl-drag, pick an item in the outline, or work on the whole model.", L"select_vertex,select_face,view_lit,view_wire,ws_sculpt,model_subsurf,model_mirror,scene_object,scene_light,add_text,texture_paint,vertex_paint,unwrap,render,project_save,save_vmdl" },
+	{ L"model", L"The model", L"Nothing is picked. Box-select vertices with Ctrl-drag, pick an item in the outline, or work on the whole model.", L"select_vertex,select_face,view_lit,view_wire,ws_sculpt,model_subsurf,model_mirror,scene_object,scene_light,texture_paint,vertex_paint,unwrap,render,project_save,save_vmdl,send_to_game" },
 	{ L"selection", L"Selected vertices", L"Edit the picked vertices, edges or faces; every edit is one undo step and Adjust Last Operation tunes it.", L"gizmo_move,gizmo_rotate,extrude,inset,bevel,loopcut,merge,fill,symmetrize,select_grow,select_linked,weights_heat,uv_stitch,cursor_to_selection,delete,select_clear" },
 	{ L"sculpt", L"Sculpting", L"Drag on the model to sculpt with the brush in the panel above; Shift inverts it.", L"dyntopo_on,dyntopo_off,multires,remesh,subdivide,view_clay,undo,ws_layout" },
 	{ L"paint", L"Texture paint", L"Drag on the model or the UV pane to paint the color texture of the picked material.", L"brush_draw,brush_erase,brush_soften,brush_smear,brush_clone,brush_stencil,stencil_image,paint_layer_add,paint_layer_merge,bake,texture_paint" },

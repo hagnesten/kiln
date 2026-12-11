@@ -27,6 +27,8 @@
 #include "editor/tools/geometry/geometry.h"
 #include "assets/mesh_tools/mesh_tools.h"
 #include "editor/tools/here/here.h"
+#include "editor/tools/send_game/send_game.h"
+#include "editor/shared/disk/disk.h"
 #include "assets/select_tools/select_tools.h"
 #include "assets/collada_io/collada_io.h"
 #include "assets/anim_curve/anim_curve.h"
@@ -1449,6 +1451,24 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		else
 			model_sculpt_options ( key, value, note );
 
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"sendtogame" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t game [ 32 ] = { };
+		wchar_t folder [ 512 ] = { };
+		wchar_t addon [ 64 ] = { };
+		base::long_writer note;
+
+		line.next ( game, 32 );
+		line.next ( folder, 512 );
+		line.next ( addon, 64 );
+		model_send_to_game ( game, folder, addon, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -6823,6 +6843,53 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		bool fbxs = glbs && model_export_file ( fbx_path.text ( ), fbx_note ) && model_import_new ( fbx_path.text ( ), L"models/kiln/fbx_probe.vmdl", nullptr, fbx_note ) && base::contains_folded ( fbx_note.text ( ), L"2 materials" ) && base::contains_folded ( fbx_note.text ( ), L"bones from the file" ) && !model_mesh.bones.empty ( ) && base::contains_folded ( fbx_note.text ( ), L"as a clip" ) && model_game_active && model_game_clip.parts [ 0 ].frames >= 2;
 
 		verify ( fbxs, base::writer ( ).add ( L"FBX files keep each material as its own part, their skeleton with its skin weights and the playing clip as an animation when exported and imported as a new model: " ).add ( fbx_note.text ( ) ).text ( ) );
+
+		const wchar_t* send_markers [ 6 ] = { L"send_cs2/game/csgo/marker.txt", L"send_godot/project.godot", L"send_unity/Assets/marker.txt", L"send_unity/ProjectSettings/marker.txt", L"send_unreal/Probe.uproject", L"send_roblox/marker.txt" };
+		base::list < uint8_t > marker_bytes;
+		bool sends = fbxs;
+
+		marker_bytes.push ( 'k' );
+
+		for ( const wchar_t* marker : send_markers ) {
+
+			base::writer marker_path;
+
+			marker_path.add ( obj_temp ).add ( L"/" ).add ( marker );
+			sends = sends && disk::write_bytes ( marker_path.text ( ), marker_bytes );
+
+		}
+
+		auto send_root = [ & ] ( const wchar_t* tail, base::writer& out ) { out.clear ( ); out.add ( obj_temp ).add ( L"/" ).add ( tail ); return out.text ( ); };
+
+		base::writer send_dir;
+		base::writer send_file;
+		base::long_writer send_note;
+		base::writer found_root;
+		base::list < char > godot_bytes;
+		assets::gltf_scene godot_scene;
+		base::text godot_problem;
+
+		sends = sends && model_send_to_game ( L"cs2", send_root ( L"send_cs2", send_dir ), L"kilntest", send_note ) && path_exists ( send_root ( L"send_cs2/game/csgo_addons/kilntest/models/kiln/fbx_probe.vmdl_c", send_file ) ) && path_exists ( send_root ( L"send_cs2/content/csgo_addons/kilntest/models/kiln/fbx_probe.vmdl", send_file ) );
+		sends = sends && base::contains_folded ( send_note.text ( ), L"-addon kilntest" ) && base::contains_folded ( send_note.text ( ), L"blue_glass" );
+		sends = sends && model_send_to_game ( L"godot", send_root ( L"send_godot", send_dir ), nullptr, send_note ) && files::read ( send_root ( L"send_godot/models/kiln/fbx_probe.glb", send_file ), godot_bytes ) && assets::read_glb ( reinterpret_cast < const uint8_t* > ( godot_bytes.data ( ) ), static_cast < uint64_t > ( godot_bytes.count ( ) ), godot_scene, godot_problem );
+
+		float godot_reach = 0.0f;
+		float model_reach = 0.0f;
+
+		for ( float value : godot_scene.positions )
+			godot_reach = base::max ( godot_reach, math::abs ( value ) );
+
+		for ( const assets::model_vertex& vertex : model_mesh.vertices )
+			for ( float value : vertex.position )
+				model_reach = base::max ( model_reach, math::abs ( value ) );
+
+		sends = sends && model_reach > 0.0f && math::abs ( godot_reach - model_reach * meters_per_unit ) < model_reach * 1e-4f;
+		sends = sends && model_send_to_game ( L"unity", send_root ( L"send_unity", send_dir ), nullptr, send_note ) && path_exists ( send_root ( L"send_unity/Assets/Kiln/fbx_probe.fbx", send_file ) );
+		sends = sends && model_send_to_game ( L"unreal", send_root ( L"send_unreal", send_dir ), nullptr, send_note ) && path_exists ( send_root ( L"send_unreal/Content/Kiln/fbx_probe.fbx", send_file ) );
+		sends = sends && model_send_to_game ( L"roblox", send_root ( L"send_roblox", send_dir ), nullptr, send_note ) && path_exists ( send_root ( L"send_roblox/fbx_probe.fbx", send_file ) ) && base::contains_folded ( send_note.text ( ), L"triangles" );
+		sends = sends && !model_send_to_game ( L"unity", send_root ( L"send_godot", send_dir ), nullptr, send_note ) && !model_send_to_game ( L"quake", send_root ( L"send_godot", send_dir ), nullptr, send_note );
+		sends = sends && cs2_root_of ( L"D:\\Steam\\Game\\csgo\\pak01_dir.vpk", found_root ) && base::same_text ( found_root.text ( ), L"D:\\Steam" );
+		verify ( sends, L"send to a game writes a CS2 addon (compiled model, ModelDoc source, missing materials named), a Godot .glb in meters, Unity and Unreal .fbx files in their project folders and a Roblox .fbx with its triangle count, and refuses the wrong kind of project" );
 
 	}
 

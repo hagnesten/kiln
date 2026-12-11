@@ -377,7 +377,7 @@ namespace models {
 
 		bool model_joint_report ( base::writer& text ) const;
 
-		bool model_export_gltf ( const wchar_t* path, base::writer& note );
+		bool model_export_gltf ( const wchar_t* path, base::writer& note, float unit_scale = 1.0f );
 
 		bool model_import_gltf ( const wchar_t* path, base::writer& note );
 
@@ -1108,6 +1108,14 @@ namespace models {
 		bool model_here ( const wchar_t* op, const wchar_t* place_name, base::long_writer& note );
 
 		float draw_here_panel ( math::rect area, float y );
+
+		bool model_send_to_game ( const wchar_t* target_name, const wchar_t* root_given, const wchar_t* addon_given, base::long_writer& note );
+
+		float draw_send_panel ( math::rect area, float y );
+
+		plugin::field model_send_fields [ 2 ];
+
+		int32_t model_send_target = 0;
 
 		bool vertex_paint_input ( math::rect view, uint64_t viewport_id );
 

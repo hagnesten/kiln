@@ -326,6 +326,7 @@ SOURCES = \
 	src/editor/tools/sculpt/sculpt.cpp \
 	src/editor/tools/sculpt_layers/sculpt_layers.cpp \
 	src/editor/tools/selection/selection.cpp \
+	src/editor/tools/send_game/send_game.cpp \
 	src/editor/tools/sequencer_ops/sequencer_ops.cpp \
 	src/editor/tools/shader_ops/shader_ops.cpp \
 	src/editor/tools/simulate/simulate.cpp \
@@ -374,6 +375,7 @@ SOURCES = \
 	src/editor/views/scene_timeline/scene_timeline.cpp \
 	src/editor/views/sculpt_tools/sculpt_tools.cpp \
 	src/editor/views/selection/selection.cpp \
+	src/editor/views/send_panel/send_panel.cpp \
 	src/editor/views/sequencer_view/sequencer_view.cpp \
 	src/editor/views/shape_panel/shape_panel.cpp \
 	src/editor/views/sim_panel/sim_panel.cpp \
@@ -775,6 +777,7 @@ HEADERS = \
 	src/editor/tools/sculpt/sculpt.h \
 	src/editor/tools/sculpt_layers/sculpt_layers.h \
 	src/editor/tools/selection/selection.h \
+	src/editor/tools/send_game/send_game.h \
 	src/editor/tools/sequencer_ops/sequencer_ops.h \
 	src/editor/tools/shader_ops/shader_ops.h \
 	src/editor/tools/simulate/simulate.h \
@@ -823,6 +826,7 @@ HEADERS = \
 	src/editor/views/scene_timeline/scene_timeline.h \
 	src/editor/views/sculpt_tools/sculpt_tools.h \
 	src/editor/views/selection/selection.h \
+	src/editor/views/send_panel/send_panel.h \
 	src/editor/views/sequencer_view/sequencer_view.h \
 	src/editor/views/shape_panel/shape_panel.h \
 	src/editor/views/sim_panel/sim_panel.h \
