@@ -8,7 +8,8 @@ namespace models {
 
 		SOURCE2,
 		GLB,
-		FBX
+		FBX,
+		SOURCE1
 
 	};
 
@@ -23,7 +24,7 @@ namespace models {
 
 	};
 
-	constexpr int32_t game_target_count = 5;
+	constexpr int32_t game_target_count = 7;
 
 	constexpr float meters_per_unit = 0.0254f;
 

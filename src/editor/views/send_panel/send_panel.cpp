@@ -44,7 +44,7 @@ float models::editor::draw_send_panel ( math::rect area, float y ) {
 	float addon_w = source2 ? 96.0f : 0.0f;
 	float folder_w = right - left - ( source2 ? addon_w + 6.0f : 0.0f );
 
-	c.text ( source2 ? L"install folder" : L"project folder", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_SOFT ) );
+	c.text ( source2 || game_targets [ target ].format == send_format::SOURCE1 ? L"install folder" : L"project folder", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_SOFT ) );
 
 	if ( source2 )
 		c.text ( L"addon", render::font::TINY, math::vec2 ( left + folder_w + 6.0f, y + 6.0f ), ink ( tone::INK_SOFT ) );

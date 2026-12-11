@@ -10,7 +10,9 @@ const models::game_target models::game_targets [ game_target_count ] = {
 	{ L"godot", L"Godot", send_format::GLB, meters_per_unit, 0, L"A .glb in meters under models/kiln of the Godot project (the folder with project.godot); Godot imports it when its window gets focus." },
 	{ L"unity", L"Unity", send_format::FBX, 1.0f, 0, L"An .fbx under Assets/Kiln of the Unity project (the folder with Assets and ProjectSettings); its unit scale tells Unity the size, and Unity imports it when its window gets focus." },
 	{ L"unreal", L"Unreal Engine", send_format::FBX, 1.0f, 0, L"An .fbx under Content/Kiln of the Unreal project (the folder with the .uproject); with Monitor Content Directories on, the editor offers to import it, otherwise drag it into the Content Browser." },
-	{ L"roblox", L"Roblox", send_format::FBX, 1.0f, 20000, L"An .fbx in the folder for Roblox Studio's 3D Importer, checked against Roblox's 20,000-triangle limit for one mesh." }
+	{ L"roblox", L"Roblox", send_format::FBX, 1.0f, 20000, L"An .fbx in the folder for Roblox Studio's 3D Importer, checked against Roblox's 20,000-triangle limit for one mesh." },
+	{ L"gmod", L"Garry's Mod", send_format::SOURCE1, 1.0f, 0, L"A compiled Source 1 model in the Garry's Mod install (the folder holding garrysmod): .mdl, .vvd and .vtx under garrysmod/models/kiln, a .vmt and .vtf per material under garrysmod/materials." },
+	{ L"tf2", L"Team Fortress 2", send_format::SOURCE1, 1.0f, 0, L"A compiled Source 1 model in the Team Fortress 2 install (the folder holding tf): .mdl, .vvd and .vtx under tf/models/kiln, a .vmt and .vtf per material under tf/materials." }
 };
 
 int32_t models::game_target_named ( const wchar_t* name ) {
@@ -135,6 +137,21 @@ bool models::target_project_ok ( int32_t target, const wchar_t* root, base::writ
 
 		default:
 			break;
+
+	}
+
+	if ( game_targets [ target ].format == send_format::SOURCE1 ) {
+
+		const wchar_t* mod = base::same_text ( game_targets [ target ].name, L"tf2" ) ? L"tf" : L"garrysmod";
+
+		join_path ( root, mod, probe );
+
+		if ( path_is_folder ( probe.text ( ) ) )
+			return true;
+
+		problem.add ( root ).add ( L" is not a " ).add ( game_targets [ target ].title ).add ( L" install: it has no " ).add ( mod ).add ( L" folder." );
+
+		return false;
 
 	}
 
@@ -352,6 +369,27 @@ bool models::editor::model_send_to_game ( const wchar_t* target_name, const wcha
 		note.add ( L" Start CS2 with -tools -addon " ).add ( addon ).add ( L" to load it." );
 
 		return source;
+
+	}
+
+	if ( game.format == send_format::SOURCE1 ) {
+
+		base::writer mod_folder;
+		base::writer compiled;
+
+		join_path ( root.text ( ), base::same_text ( game.name, L"tf2" ) ? L"tf" : L"garrysmod", mod_folder );
+
+		if ( !model_source1 ( L"export", mod_folder.text ( ), nullptr, compiled ) ) {
+
+			note.add ( compiled.text ( ) );
+
+			return false;
+
+		}
+
+		note.add ( L"Sent to " ).add ( game.title ).add ( L". " ).add ( compiled.text ( ) );
+
+		return true;
 
 	}
 

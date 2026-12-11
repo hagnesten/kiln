@@ -150,6 +150,7 @@ SOURCES = \
 	src/assets/smd_io/smd_io.cpp \
 	src/assets/source2/source2.cpp \
 	src/assets/stl_io/stl_io.cpp \
+	src/assets/studio_mdl/studio_mdl.cpp \
 	src/assets/subdivide/subdivide.cpp \
 	src/assets/surface_nets/surface_nets.cpp \
 	src/assets/tests/tests.cpp \
@@ -169,6 +170,7 @@ SOURCES = \
 	src/assets/vmdl/vmdl.cpp \
 	src/assets/vpk/vpk.cpp \
 	src/assets/vtex_write/vtex_write.cpp \
+	src/assets/vtf_io/vtf_io.cpp \
 	src/assets/wav/wav.cpp \
 	src/assets/weights/weights.cpp \
 	src/assets/writers/writers.cpp \
@@ -359,6 +361,7 @@ SOURCES = \
 	src/editor/tools/simulate/simulate.cpp \
 	src/editor/tools/skeleton/skeleton.cpp \
 	src/editor/tools/skin/skin.cpp \
+	src/editor/tools/source1_ops/source1_ops.cpp \
 	src/editor/tools/starters/starters.cpp \
 	src/editor/tools/studio/studio.cpp \
 	src/editor/tools/subdivide/subdivide.cpp \
@@ -637,6 +640,7 @@ HEADERS = \
 	src/assets/smd_io/smd_io.h \
 	src/assets/source2/source2.h \
 	src/assets/stl_io/stl_io.h \
+	src/assets/studio_mdl/studio_mdl.h \
 	src/assets/subdivide/subdivide.h \
 	src/assets/surface_nets/surface_nets.h \
 	src/assets/tests/tests.h \
@@ -656,6 +660,7 @@ HEADERS = \
 	src/assets/vmdl/vmdl.h \
 	src/assets/vpk/vpk.h \
 	src/assets/vtex_write/vtex_write.h \
+	src/assets/vtf_io/vtf_io.h \
 	src/assets/wav/wav.h \
 	src/assets/weights/weights.h \
 	src/assets/writers/writers.h \
@@ -857,6 +862,7 @@ HEADERS = \
 	src/editor/tools/simulate/simulate.h \
 	src/editor/tools/skeleton/skeleton.h \
 	src/editor/tools/skin/skin.h \
+	src/editor/tools/source1_ops/source1_ops.h \
 	src/editor/tools/starters/starters.h \
 	src/editor/tools/studio/studio.h \
 	src/editor/tools/subdivide/subdivide.h \

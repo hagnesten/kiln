@@ -159,6 +159,7 @@
     <ClCompile Include="src\assets\smd_io\smd_io.cpp" />
     <ClCompile Include="src\assets\source2\source2.cpp" />
     <ClCompile Include="src\assets\stl_io\stl_io.cpp" />
+    <ClCompile Include="src\assets\studio_mdl\studio_mdl.cpp" />
     <ClCompile Include="src\assets\subdivide\subdivide.cpp" />
     <ClCompile Include="src\assets\surface_nets\surface_nets.cpp" />
     <ClCompile Include="src\assets\tests\tests.cpp" />
@@ -178,6 +179,7 @@
     <ClCompile Include="src\assets\vmdl\vmdl.cpp" />
     <ClCompile Include="src\assets\vpk\vpk.cpp" />
     <ClCompile Include="src\assets\vtex_write\vtex_write.cpp" />
+    <ClCompile Include="src\assets\vtf_io\vtf_io.cpp" />
     <ClCompile Include="src\assets\wav\wav.cpp" />
     <ClCompile Include="src\assets\weights\weights.cpp" />
     <ClCompile Include="src\assets\writers\writers.cpp" />
@@ -368,6 +370,7 @@
     <ClCompile Include="src\editor\tools\simulate\simulate.cpp" />
     <ClCompile Include="src\editor\tools\skeleton\skeleton.cpp" />
     <ClCompile Include="src\editor\tools\skin\skin.cpp" />
+    <ClCompile Include="src\editor\tools\source1_ops\source1_ops.cpp" />
     <ClCompile Include="src\editor\tools\starters\starters.cpp" />
     <ClCompile Include="src\editor\tools\studio\studio.cpp" />
     <ClCompile Include="src\editor\tools\subdivide\subdivide.cpp" />
@@ -646,6 +649,7 @@
     <ClInclude Include="src\assets\smd_io\smd_io.h" />
     <ClInclude Include="src\assets\source2\source2.h" />
     <ClInclude Include="src\assets\stl_io\stl_io.h" />
+    <ClInclude Include="src\assets\studio_mdl\studio_mdl.h" />
     <ClInclude Include="src\assets\subdivide\subdivide.h" />
     <ClInclude Include="src\assets\surface_nets\surface_nets.h" />
     <ClInclude Include="src\assets\tests\tests.h" />
@@ -665,6 +669,7 @@
     <ClInclude Include="src\assets\vmdl\vmdl.h" />
     <ClInclude Include="src\assets\vpk\vpk.h" />
     <ClInclude Include="src\assets\vtex_write\vtex_write.h" />
+    <ClInclude Include="src\assets\vtf_io\vtf_io.h" />
     <ClInclude Include="src\assets\wav\wav.h" />
     <ClInclude Include="src\assets\weights\weights.h" />
     <ClInclude Include="src\assets\writers\writers.h" />
@@ -866,6 +871,7 @@
     <ClInclude Include="src\editor\tools\simulate\simulate.h" />
     <ClInclude Include="src\editor\tools\skeleton\skeleton.h" />
     <ClInclude Include="src\editor\tools\skin\skin.h" />
+    <ClInclude Include="src\editor\tools\source1_ops\source1_ops.h" />
     <ClInclude Include="src\editor\tools\starters\starters.h" />
     <ClInclude Include="src\editor\tools\studio\studio.h" />
     <ClInclude Include="src\editor\tools\subdivide\subdivide.h" />

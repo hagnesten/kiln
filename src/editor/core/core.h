@@ -12,6 +12,7 @@
 #include "render/line_art/line_art.h"
 #include "assets/auto_rig/auto_rig.h"
 #include "assets/abc_io/abc_io.h"
+#include "assets/studio_mdl/studio_mdl.h"
 #include "render/typeface/typeface.h"
 #include "editor/shared/layout/layout.h"
 #include "assets/editable_doc/editable_doc.h"
@@ -1059,6 +1060,10 @@ namespace models {
 		bool model_auto_rig ( const wchar_t* op, const wchar_t* body, double controls, base::writer& note );
 
 		float draw_auto_rig_panel ( math::rect area, float y );
+
+		bool source1_build ( const wchar_t* name_given, assets::studio_model& made, base::writer& stem );
+
+		bool model_source1 ( const wchar_t* op, const wchar_t* folder, const wchar_t* name, base::writer& note );
 
 		bool alembic_gather ( int32_t frames, assets::abc_scene& scene, base::writer& note );
 

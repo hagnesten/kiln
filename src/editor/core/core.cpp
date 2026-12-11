@@ -77,6 +77,7 @@
 #include "platform/keys/keys.h"
 #include "assets/usd_io/usd_io.h"
 #include "assets/usdc_io/usdc_io.h"
+#include "assets/vtf_io/vtf_io.h"
 #include "editor/tools/importer/importer.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/paint/paint.h"
@@ -1511,6 +1512,24 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 			base::parse_real ( flag, controls );
 
 		model_auto_rig ( op, body [ 0 ] ? body : nullptr, controls, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"source1" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t folder [ 520 ] = { };
+		wchar_t name [ 128 ] = { };
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( folder, 520 );
+		line.next ( name, 128 );
+		model_source1 ( op, folder [ 0 ] ? folder : nullptr, name [ 0 ] ? name : nullptr, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -8683,6 +8702,150 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			abcs = false;
 
 		verify ( abcs, base::writer ( ).add ( L"Alembic files round-trip meshes, UVs, point-cache frames, transform samples, cameras and timing, decode translate, rotate and scale ops, survive truncation, and export from and import into the scene with playback: " ).add ( abc_note.text ( ) ).add ( abc_problem.get ( ) ? abc_problem.get ( ) : L"" ).text ( ) );
+
+		base::writer studio_note;
+		assets::model_mesh studio_rigged;
+		assets::studio_model studio_made;
+		assets::studio_files studio_out;
+		assets::studio_back studio_seen;
+		const wchar_t* studio_bone_names [ 3 ] = { L"root", L"arm", L"hand" };
+
+		for ( int32_t i = 0; i < 3; i++ ) {
+
+			assets::model_bone bone;
+
+			bone.name = base::text ( studio_bone_names [ i ] );
+			bone.parent = i - 1;
+			bone.position [ 0 ] = i == 0 ? 0.0f : 10.0f;
+			studio_rigged.bones.push ( bone );
+
+		}
+
+		for ( int32_t i = 0; i < 4; i++ ) {
+
+			assets::model_vertex vertex;
+
+			vertex.position [ 0 ] = i == 1 || i == 2 ? 20.0f : 0.0f;
+			vertex.position [ 1 ] = i >= 2 ? 5.0f : 0.0f;
+			vertex.normal [ 2 ] = 1.0f;
+			vertex.uv [ 0 ] = i == 1 || i == 2 ? 1.0f : 0.0f;
+			vertex.uv [ 1 ] = i >= 2 ? 1.0f : 0.0f;
+			vertex.bones [ 0 ] = static_cast < uint16_t > ( i % 3 );
+			vertex.bones [ 1 ] = static_cast < uint16_t > ( ( i + 1 ) % 3 );
+			vertex.weights [ 0 ] = 0.75f;
+			vertex.weights [ 1 ] = 0.25f;
+			studio_rigged.vertices.push ( vertex );
+
+		}
+
+		const uint32_t studio_quad [ 6 ] = { 0, 1, 2, 0, 2, 3 };
+
+		for ( uint32_t each : studio_quad )
+			studio_rigged.indices.push ( each );
+
+		assets::model_part studio_part;
+
+		studio_part.index_count = 6;
+		studio_part.material = base::text ( L"materials/Props/Crate Wood.vmat" );
+		studio_rigged.parts.push ( studio_part );
+		studio_rigged.skinned = true;
+		assets::studio_from_model ( studio_rigged, "kiln/probe.mdl", "models/kiln/probe/", studio_made );
+		assets::studio_write ( studio_made, studio_out );
+
+		bool studios = studio_made.meshes.count ( ) == 1 && studio_made.bones.count ( ) == 3 && studio_made.meshes [ 0 ].bones.count ( ) == 3 && assets::studio_read ( studio_out, studio_seen ) && studio_seen.triangles.count ( ) == 6 && studio_seen.positions.count ( ) == 12 && studio_seen.bones.count ( ) == 3 && studio_seen.materials.count ( ) == 1;
+
+		studios = studios && studio_seen.bones [ 2 ] [ 0 ] == 'h' && studio_seen.bones [ 2 ] [ 3 ] == 'd' && studio_seen.materials [ 0 ] [ 0 ] == 'c' && studio_seen.materials [ 0 ] [ 5 ] == '_';
+		studios = studios && assets::studio_get32 ( studio_out.mdl, 4 ) == 48 && assets::studio_get32 ( studio_out.mdl, 160 ) == assets::studio_header_size + assets::studio_header2_size && assets::studio_get32 ( studio_out.mdl, 152 ) == 0 && studio_out.vvd.count ( ) == 64 + 4 * 48 + 4 * 16 && math::abs ( assets::studio_get_float ( studio_out.vvd, 64 ) - 0.75f ) < 1e-6f && studio_out.vvd [ 64 + 15 ] == 2;
+		studios = studios && math::abs ( assets::studio_get_float ( studio_out.mdl, assets::studio_header_size + assets::studio_header2_size + 2 * assets::studio_bone_size + 96 + 12 ) + 20.0f ) < 1e-4f;
+
+		if ( studios ) {
+
+			assets::model_mesh big;
+			assets::studio_model big_made;
+			assets::studio_files big_out;
+			assets::studio_back big_seen;
+			assets::model_part big_part;
+			int32_t most = 0;
+
+			for ( int32_t i = 0; i < 70002; i++ ) {
+
+				assets::model_vertex vertex;
+
+				vertex.position [ 0 ] = static_cast < float > ( i / 2 );
+				vertex.position [ 1 ] = static_cast < float > ( i % 2 );
+				vertex.normal [ 2 ] = 1.0f;
+				big.vertices.push ( vertex );
+
+			}
+
+			for ( uint32_t i = 0; i + 2 < 70002; i++ ) {
+
+				big.indices.push ( i );
+				big.indices.push ( i + 1 );
+				big.indices.push ( i + 2 );
+
+			}
+
+			big_part.index_count = static_cast < uint32_t > ( big.indices.count ( ) );
+			big.parts.push ( big_part );
+			assets::studio_from_model ( big, "kiln/big.mdl", "models/kiln/big/", big_made );
+			assets::studio_write ( big_made, big_out );
+
+			for ( const assets::studio_mesh& each : big_made.meshes )
+				most = base::max ( most, each.vertices.count ( ) );
+
+			studios = big_made.meshes.count ( ) >= 2 && most <= assets::studio_mesh_vertices && big_made.bones.count ( ) == 1 && assets::studio_read ( big_out, big_seen ) && big_seen.triangles.count ( ) == 70000 * 3 && assets::studio_get32 ( big_out.mdl, 152 ) == assets::studio_flag_static_prop;
+
+			for ( int32_t cut = 0; studios && cut < 40; cut++ ) {
+
+				assets::studio_files broken = studio_out;
+				assets::studio_back unused;
+
+				broken.mdl [ static_cast < size_t > ( 156 + cut * 7 ) ] ^= 0x5A;
+				broken.vtx [ static_cast < size_t > ( 20 + cut ) ] ^= 0xC3;
+				assets::studio_read ( broken, unused );
+
+			}
+
+		}
+
+		if ( studios && model_new_empty ( L"box", 20.0f, L"models/kiln/Source One.vmdl", nullptr, studio_note ) ) {
+
+			wchar_t studio_temp [ 400 ] = { };
+			base::writer studio_root;
+			base::writer studio_mod;
+			base::writer studio_file;
+			base::writer native;
+			base::long_writer sent;
+			base::list < char > image;
+			int32_t image_w = 0;
+			int32_t image_h = 0;
+
+			platform::environment ( L"TEMP", studio_temp, 380 );
+
+			if ( !studio_temp [ 0 ] )
+				platform::environment ( L"TMPDIR", studio_temp, 380 );
+
+			studio_root.add ( studio_temp [ 0 ] ? studio_temp : L"/tmp" ).add ( L"/kiln_source1" );
+			studio_mod.add ( studio_root.text ( ) ).add ( L"/garrysmod" );
+			disk::native_path ( base::writer ( ).add ( studio_mod.text ( ) ).add ( L"/marker.txt" ).text ( ), native );
+			disk::make_folders ( native.text ( ) );
+			files::write ( base::writer ( ).add ( studio_mod.text ( ) ).add ( L"/marker.txt" ).text ( ), "x", 1 );
+			studios = model_source1 ( L"state", nullptr, nullptr, studio_note ) && !model_source1 ( L"export", nullptr, nullptr, studio_note ) && model_send_to_game ( L"gmod", studio_root.text ( ), nullptr, sent ) && !model_send_to_game ( L"tf2", studio_root.text ( ), nullptr, sent );
+
+			const wchar_t* expected [ 5 ] = { L"/models/kiln/source_one.mdl", L"/models/kiln/source_one.vvd", L"/models/kiln/source_one.dx90.vtx", L"/models/kiln/source_one.sw.vtx", L"/materials/models/kiln/source_one/graygrid.vmt" };
+
+			for ( const wchar_t* each : expected )
+				studios = studios && path_exists ( base::writer ( ).add ( studio_mod.text ( ) ).add ( each ).text ( ) );
+
+			studio_file.add ( studio_mod.text ( ) ).add ( L"/materials/models/kiln/source_one/graygrid.vtf" );
+			studios = studios && files::read ( studio_file.text ( ), image ) && assets::read_vtf_size ( reinterpret_cast < const uint8_t* > ( image.data ( ) ), static_cast < uint64_t > ( image.count ( ) ), image_w, image_h ) && image_w == image_h && image_w >= 8;
+			studio_note.add ( sent.text ( ) );
+
+		} else
+			studios = false;
+
+		verify ( studios, base::writer ( ).add ( L"Source 1 compile: a skinned quad keeps three bones, weights, materials and its inverse bind pose, a 70,000-vertex strip splits into meshes under 65,535 vertices as a static prop, damaged files are refused, and Send to Garry's Mod writes .mdl, .vvd, .vtx, .vmt and .vtf: " ).add ( studio_note.text ( ) ).text ( ) );
 
 		base::writer udim_note;
 		base::writer udim_path;
