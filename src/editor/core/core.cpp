@@ -1516,6 +1516,28 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"alembic" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t file [ 520 ] = { };
+		wchar_t count [ 32 ] = { };
+		double frames = 0.0;
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( file, 520 );
+
+		if ( line.next ( count, 32 ) )
+			base::parse_real ( count, frames );
+
+		model_alembic ( op, file [ 0 ] ? file : nullptr, static_cast < int32_t > ( frames ), note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"udim" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -8382,6 +8404,169 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			autos = false;
 
 		verify ( autos, base::writer ( ).add ( L"the auto-rig reads two- and four-legged shapes, places crotch, hands, feet, head and tail joints, builds and skins the skeleton, drives the hands with IK controls, and removes it again: " ).add ( rig_auto_note.text ( ) ).text ( ) );
+
+		base::writer abc_note;
+		assets::abc_scene abc_made;
+		assets::abc_scene abc_back;
+		base::list < uint8_t > abc_bytes;
+		base::text abc_problem;
+		assets::import_mesh abc_import;
+		assets::abc_mesh abc_quad;
+		assets::abc_camera abc_lens;
+		const float abc_points [ 12 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+		const float abc_uvs [ 8 ] = { 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f };
+
+		abc_quad.name = base::text ( L"quad" );
+		abc_quad.face_counts.push ( 4 );
+		abc_quad.samples = 3;
+		abc_quad.matrix_samples = 2;
+		abc_quad.matrices.resize ( 32 );
+		assets::abc_identity ( abc_quad.matrices.data ( ) );
+		assets::abc_identity ( abc_quad.matrices.data ( ) + 16 );
+		abc_quad.matrices [ 12 ] = 5.0;
+		abc_quad.matrices [ 28 ] = 6.0;
+
+		for ( int32_t i = 0; i < 4; i++ )
+			abc_quad.face_indices.push ( i );
+
+		for ( float each : abc_points )
+			abc_quad.positions.push ( each );
+
+		for ( float each : abc_uvs )
+			abc_quad.uvs.push ( each );
+
+		for ( int32_t s = 0; s < 3; s++ )
+			for ( int32_t i = 0; i < 12; i++ )
+				abc_quad.frames.push ( abc_points [ i ] + ( i % 3 == 1 ? static_cast < float > ( s ) : 0.0f ) );
+
+		abc_lens.name = base::text ( L"lens" );
+		abc_lens.focal = 50.0;
+		abc_lens.matrices.resize ( 16 );
+		assets::abc_identity ( abc_lens.matrices.data ( ) );
+		abc_lens.matrices [ 14 ] = 40.0;
+		abc_made.meshes.push ( abc_quad );
+		abc_made.cameras.push ( abc_lens );
+		abc_made.step = 1.0 / 30.0;
+		abc_made.start = 0.5;
+		assets::write_abc ( abc_made, abc_bytes );
+
+		bool abcs = abc_bytes.count ( ) > 200 && assets::read_abc ( abc_bytes.data ( ), static_cast < uint64_t > ( abc_bytes.count ( ) ), abc_back, abc_problem ) && abc_back.meshes.count ( ) == 1 && abc_back.cameras.count ( ) == 1;
+
+		if ( abcs ) {
+
+			const assets::abc_mesh& got = abc_back.meshes [ 0 ];
+
+			abcs = got.positions.count ( ) == 12 && got.face_counts.count ( ) == 1 && got.face_counts [ 0 ] == 4 && got.face_indices.count ( ) == 4 && got.face_indices [ 3 ] == 3 && got.uvs.count ( ) == 8 && got.uvs [ 4 ] == 1.0f && got.samples == 3 && got.frames.count ( ) == 36 && got.frames [ 25 ] == 2.0f && got.matrix_samples == 2 && got.matrices.count ( ) == 32 && got.matrices [ 12 ] == 5.0 && got.matrices [ 28 ] == 6.0;
+			abcs = abcs && base::same_text ( got.name.get ( ), L"quad" ) && abc_back.cameras [ 0 ].focal == 50.0 && abc_back.cameras [ 0 ].matrices [ 14 ] == 40.0 && math::abs ( static_cast < float > ( abc_back.step - 1.0 / 30.0 ) ) < 1e-6f && abc_back.start == 0.5;
+			abcs = abcs && assets::abc_to_import ( abc_back, abc_import ) && abc_import.triangles.count ( ) == 6;
+
+		}
+
+		for ( int32_t cut = 16; abcs && cut < abc_bytes.count ( ); cut += 37 ) {
+
+			assets::abc_scene broken;
+			base::text why;
+
+			assets::read_abc ( abc_bytes.data ( ), static_cast < uint64_t > ( cut ), broken, why );
+
+		}
+
+		if ( abcs ) {
+
+			assets::ogawa_writer abc_file;
+			assets::abc_headers abc_xform;
+			assets::abc_headers abc_props;
+			assets::abc_headers abc_kids;
+			assets::abc_headers abc_top;
+			assets::abc_headers abc_geom;
+			assets::abc_headers abc_shape_props;
+			assets::abc_headers abc_none;
+			base::list < uint64_t > abc_root;
+			const uint8_t abc_ops [ 3 ] = { 0x10, 0x50, 0x00 };
+			const double abc_values [ 7 ] = { 10.0, 0.0, 0.0, 90.0, 2.0, 2.0, 2.0 };
+			const float abc_corner [ 9 ] = { 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+			const int32_t abc_face [ 3 ] = { 0, 1, 2 };
+			const int32_t abc_three = 3;
+			const int32_t abc_zero = 0;
+			const int32_t abc_library = assets::abc_library_version;
+			assets::abc_scene posed;
+
+			assets::ogawa_begin ( abc_file );
+			assets::abc_add_array ( abc_file, abc_geom, "P", assets::abc_pod::FLOAT32, 3, reinterpret_cast < const uint8_t* > ( abc_corner ), 36, 1, 0, "" );
+			assets::abc_add_array ( abc_file, abc_geom, ".faceIndices", assets::abc_pod::INT32, 1, reinterpret_cast < const uint8_t* > ( abc_face ), 12, 1, 0, "" );
+			assets::abc_add_array ( abc_file, abc_geom, ".faceCounts", assets::abc_pod::INT32, 1, reinterpret_cast < const uint8_t* > ( &abc_three ), 4, 1, 0, "" );
+			assets::abc_add_compound ( abc_file, abc_shape_props, ".geom", abc_geom, "schema=AbcGeom_PolyMesh_v1" );
+			assets::abc_add_child ( abc_kids, "tri", "schema=AbcGeom_PolyMesh_v1", assets::abc_close_object ( abc_file, assets::abc_close_compound ( abc_file, abc_shape_props ), abc_none ) );
+			assets::abc_add_scalar ( abc_file, abc_xform, ".ops", assets::abc_pod::UINT8, 3, abc_ops, 3, 1, 0, "" );
+			assets::abc_add_scalar ( abc_file, abc_xform, ".vals", assets::abc_pod::FLOAT64, 7, reinterpret_cast < const uint8_t* > ( abc_values ), 56, 1, 0, "" );
+			assets::abc_add_compound ( abc_file, abc_props, ".xform", abc_xform, "schema=AbcGeom_Xform_v3" );
+			assets::abc_add_child ( abc_top, "spun", "schema=AbcGeom_Xform_v3", assets::abc_close_object ( abc_file, assets::abc_close_compound ( abc_file, abc_props ), abc_kids ) );
+			abc_root.push ( assets::ogawa_add_data ( abc_file, reinterpret_cast < const uint8_t* > ( &abc_zero ), 4 ) );
+			abc_root.push ( assets::ogawa_add_data ( abc_file, reinterpret_cast < const uint8_t* > ( &abc_library ), 4 ) );
+			abc_root.push ( assets::abc_close_object ( abc_file, 0, abc_top ) );
+			assets::ogawa_finish ( abc_file, assets::ogawa_add_group ( abc_file, abc_root ) );
+			abcs = assets::read_abc ( abc_file.bytes.data ( ), static_cast < uint64_t > ( abc_file.bytes.count ( ) ), posed, abc_problem ) && posed.meshes.count ( ) == 1 && posed.meshes [ 0 ].matrices.count ( ) == 16;
+
+			if ( abcs ) {
+
+				float spun [ 3 ];
+
+				assets::abc_transform ( posed.meshes [ 0 ].matrices.data ( ), abc_corner, spun );
+				abcs = math::abs ( spun [ 0 ] - 10.0f ) < 1e-4f && math::abs ( spun [ 1 ] ) < 1e-4f && math::abs ( spun [ 2 ] + 2.0f ) < 1e-4f;
+
+			}
+
+		}
+
+		if ( abcs && model_new_empty ( L"box", 20.0f, L"models/kiln/abc_probe.vmdl", nullptr, abc_note ) ) {
+
+			wchar_t abc_temp [ 400 ] = { };
+			base::writer abc_path;
+			base::writer quiet;
+			int32_t objects_before = model_objects.count ( );
+			int32_t cameras_before = model_cameras.count ( );
+
+			platform::environment ( L"TEMP", abc_temp, 380 );
+
+			if ( !abc_temp [ 0 ] )
+				platform::environment ( L"TMPDIR", abc_temp, 380 );
+
+			abc_path.add ( abc_temp [ 0 ] ? abc_temp : L"/tmp" ).add ( L"/kiln_self_test.abc" );
+			abcs = model_alembic ( L"state", nullptr, 0, abc_note ) && !model_alembic ( L"export", L"nowhere.txt", 0, abc_note ) && model_alembic ( L"export", abc_path.text ( ), 0, abc_note ) && model_alembic ( L"import", abc_path.text ( ), 0, abc_note );
+			abcs = abcs && model_objects.count ( ) > objects_before && model_cameras.count ( ) == cameras_before * 2 && scene_find ( L"model" ).kind == scene_kind::OBJECT && model_objects [ static_cast < size_t > ( scene_find ( L"model" ).index ) ].triangles.count ( ) == 36 && model_objects [ static_cast < size_t > ( scene_find ( L"model" ).index ) ].baked.frames == 0;
+
+			int32_t objects_then = model_objects.count ( );
+			int32_t cameras_then = model_cameras.count ( );
+			int32_t frames_then = model_sim_frames;
+
+			abcs = abcs && alembic_place ( abc_made, quiet ) && model_objects.count ( ) == objects_then + 1 && model_cameras.count ( ) == cameras_then + 1 && model_sim_frames == base::max ( frames_then, 3 ) && model_objects [ static_cast < size_t > ( objects_then ) ].baked.frames == 3;
+
+			if ( abcs ) {
+
+				int32_t keep_frame = model_sim_frame;
+
+				model_sim_frame = 2;
+
+				const assets::mod_mesh& played = scene_mesh ( objects_then );
+
+				abcs = played.positions.count ( ) == 12 && math::abs ( played.positions [ 0 ] - 6.0f ) < 1e-4f && math::abs ( played.positions [ 1 ] ) < 1e-4f && math::abs ( played.positions [ 2 ] - 2.0f ) < 1e-4f;
+				model_sim_frame = keep_frame;
+
+			}
+
+			while ( model_objects.count ( ) > objects_before )
+				model_objects.pop ( );
+
+			while ( model_cameras.count ( ) > cameras_before )
+				model_cameras.pop ( );
+
+			model_sim_frames = frames_then;
+			model_scene_revision++;
+
+		} else
+			abcs = false;
+
+		verify ( abcs, base::writer ( ).add ( L"Alembic files round-trip meshes, UVs, point-cache frames, transform samples, cameras and timing, decode translate, rotate and scale ops, survive truncation, and export from and import into the scene with playback: " ).add ( abc_note.text ( ) ).add ( abc_problem.get ( ) ? abc_problem.get ( ) : L"" ).text ( ) );
 
 		base::writer udim_note;
 		base::writer udim_path;

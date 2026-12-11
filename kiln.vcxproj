@@ -27,6 +27,7 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <Import Project="props\kiln.props" />
   <ItemGroup>
+    <ClCompile Include="src\assets\abc_io\abc_io.cpp" />
     <ClCompile Include="src\assets\anim\anim.cpp" />
     <ClCompile Include="src\assets\anim_curve\anim_curve.cpp" />
     <ClCompile Include="src\assets\anim_import\anim_import.cpp" />
@@ -114,6 +115,7 @@
     <ClCompile Include="src\assets\node_graph\node_graph.cpp" />
     <ClCompile Include="src\assets\normals\normals.cpp" />
     <ClCompile Include="src\assets\obj_io\obj_io.cpp" />
+    <ClCompile Include="src\assets\ogawa\ogawa.cpp" />
     <ClCompile Include="src\assets\paint\paint.cpp" />
     <ClCompile Include="src\assets\paint_brush\paint_brush.cpp" />
     <ClCompile Include="src\assets\paint_layers\paint_layers.cpp" />
@@ -266,6 +268,7 @@
     <ClCompile Include="src\editor\shared\scene_state\scene_state.cpp" />
     <ClCompile Include="src\editor\shared\stage\stage.cpp" />
     <ClCompile Include="src\editor\tools\addons\addons.cpp" />
+    <ClCompile Include="src\editor\tools\alembic_ops\alembic_ops.cpp" />
     <ClCompile Include="src\editor\tools\animation\animation.cpp" />
     <ClCompile Include="src\editor\tools\asset_scan\asset_scan.cpp" />
     <ClCompile Include="src\editor\tools\auto_rig_ops\auto_rig_ops.cpp" />
@@ -379,6 +382,7 @@
     <ClCompile Include="src\editor\tools\vpk_out\vpk_out.cpp" />
     <ClCompile Include="src\editor\tools\weights\weights.cpp" />
     <ClCompile Include="src\editor\tools\workspace_state\workspace_state.cpp" />
+    <ClCompile Include="src\editor\views\alembic_panel\alembic_panel.cpp" />
     <ClCompile Include="src\editor\views\auto_rig_panel\auto_rig_panel.cpp" />
     <ClCompile Include="src\editor\views\browser\browser.cpp" />
     <ClCompile Include="src\editor\views\cloth_panel\cloth_panel.cpp" />
@@ -506,6 +510,7 @@
     <ClCompile Include="src\shell\x11_window\x11_window.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\assets\abc_io\abc_io.h" />
     <ClInclude Include="src\assets\anim\anim.h" />
     <ClInclude Include="src\assets\anim_curve\anim_curve.h" />
     <ClInclude Include="src\assets\anim_import\anim_import.h" />
@@ -594,6 +599,7 @@
     <ClInclude Include="src\assets\node_graph\node_graph.h" />
     <ClInclude Include="src\assets\normals\normals.h" />
     <ClInclude Include="src\assets\obj_io\obj_io.h" />
+    <ClInclude Include="src\assets\ogawa\ogawa.h" />
     <ClInclude Include="src\assets\paint\paint.h" />
     <ClInclude Include="src\assets\paint_brush\paint_brush.h" />
     <ClInclude Include="src\assets\paint_layers\paint_layers.h" />
@@ -758,6 +764,7 @@
     <ClInclude Include="src\editor\shared\services\services.h" />
     <ClInclude Include="src\editor\shared\stage\stage.h" />
     <ClInclude Include="src\editor\tools\addons\addons.h" />
+    <ClInclude Include="src\editor\tools\alembic_ops\alembic_ops.h" />
     <ClInclude Include="src\editor\tools\animation\animation.h" />
     <ClInclude Include="src\editor\tools\asset_scan\asset_scan.h" />
     <ClInclude Include="src\editor\tools\auto_rig_ops\auto_rig_ops.h" />
@@ -871,6 +878,7 @@
     <ClInclude Include="src\editor\tools\vpk_out\vpk_out.h" />
     <ClInclude Include="src\editor\tools\weights\weights.h" />
     <ClInclude Include="src\editor\tools\workspace_state\workspace_state.h" />
+    <ClInclude Include="src\editor\views\alembic_panel\alembic_panel.h" />
     <ClInclude Include="src\editor\views\auto_rig_panel\auto_rig_panel.h" />
     <ClInclude Include="src\editor\views\browser\browser.h" />
     <ClInclude Include="src\editor\views\cloth_panel\cloth_panel.h" />

@@ -190,6 +190,9 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 	if ( path && base::ends_with_folded ( path, L".glb" ) )
 		return model_export_gltf ( path, note );
 
+	if ( path && base::ends_with_folded ( path, L".abc" ) )
+		return model_alembic ( L"export", path, 0, note );
+
 	bool obj = path && base::ends_with_folded ( path, L".obj" );
 	bool smd = path && base::ends_with_folded ( path, L".smd" );
 	bool dmx = path && base::ends_with_folded ( path, L".dmx" );
@@ -201,7 +204,7 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 
 	if ( model_mesh.vertices.empty ( ) || ( !obj && !smd && !dmx && !fbx && !stl && !ply && !dae && !usd ) ) {
 
-		note.add ( L"Open a model and give a .glb, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae or .usda path." );
+		note.add ( L"Open a model and give a .glb, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae, .usda or .abc path." );
 
 		return false;
 

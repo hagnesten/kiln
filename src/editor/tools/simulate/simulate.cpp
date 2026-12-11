@@ -244,7 +244,7 @@ void models::editor::sim_apply_mesh ( int32_t object, assets::mod_mesh& mesh ) {
 	if ( !matrix_invert ( start, inverse ) )
 		return;
 
-	if ( item.sim.kind == assets::sim_kind::CLOTH || item.sim.kind == assets::sim_kind::SOFT ) {
+	if ( item.sim.kind == assets::sim_kind::CLOTH || item.sim.kind == assets::sim_kind::SOFT || item.sim.kind == assets::sim_kind::NONE ) {
 
 		if ( cache.stride != mesh.positions.count ( ) )
 			return;
@@ -337,8 +337,16 @@ bool models::editor::model_sim_bake ( int32_t frames, base::writer& note ) {
 
 	frames = base::clamp ( frames > 0 ? frames : sim_default_frames, 2, assets::sim_frame_limit );
 
-	for ( scene_object& item : model_objects )
-		item.baked = assets::sim_cache ( );
+	int32_t kept_frames = 0;
+
+	for ( scene_object& item : model_objects ) {
+
+		if ( item.sim.kind == assets::sim_kind::NONE )
+			kept_frames = base::max ( kept_frames, item.baked.frames );
+		else
+			item.baked = assets::sim_cache ( );
+
+	}
 
 	model_sim_frames = 0;
 
@@ -484,7 +492,7 @@ bool models::editor::model_sim_bake ( int32_t frames, base::writer& note ) {
 
 	}
 
-	model_sim_frames = baked ? frames : 0;
+	model_sim_frames = base::max ( baked ? frames : 0, kept_frames );
 	model_sim_frame = base::clamp ( model_sim_frame, 0, base::max ( model_sim_frames - 1, 0 ) );
 	model_scene_revision++;
 

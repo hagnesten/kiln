@@ -1102,6 +1102,11 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 	model_scene_restore ( loaded_scene );
 	model_sim_frames = 0;
 	model_sim_frame = 0;
+
+	for ( const scene_object& item : model_objects )
+		if ( item.sim.kind == assets::sim_kind::NONE )
+			model_sim_frames = base::max ( model_sim_frames, item.baked.frames );
+
 	model_seq_cache.clear ( );
 	model_constrained = false;
 	resolve_linked ( note );

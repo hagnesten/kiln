@@ -11,6 +11,7 @@
 #include "render/trace/film/film.h"
 #include "render/line_art/line_art.h"
 #include "assets/auto_rig/auto_rig.h"
+#include "assets/abc_io/abc_io.h"
 #include "render/typeface/typeface.h"
 #include "editor/shared/layout/layout.h"
 #include "assets/editable_doc/editable_doc.h"
@@ -1058,6 +1059,16 @@ namespace models {
 		bool model_auto_rig ( const wchar_t* op, const wchar_t* body, double controls, base::writer& note );
 
 		float draw_auto_rig_panel ( math::rect area, float y );
+
+		bool alembic_gather ( int32_t frames, assets::abc_scene& scene, base::writer& note );
+
+		bool alembic_place ( const assets::abc_scene& scene, base::writer& note );
+
+		bool model_alembic ( const wchar_t* op, const wchar_t* file, int32_t frames, base::writer& note );
+
+		float draw_alembic_panel ( math::rect area, float y );
+
+		plugin::field model_alembic_field;
 
 		bool model_light_link ( const wchar_t* op, const wchar_t* light, const wchar_t* objects, base::writer& note );
 

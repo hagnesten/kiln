@@ -190,7 +190,26 @@ bool models::read_import_file ( const wchar_t* path, assets::import_mesh& out, b
 
 	}
 
-	problem = base::text ( L"use a .glb, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae or .usda file" );
+	if ( base::ends_with_folded ( path, L".abc" ) ) {
+
+		assets::abc_scene scene;
+
+		if ( !assets::read_abc ( data, size, scene, problem ) )
+			return false;
+
+		if ( !assets::abc_to_import ( scene, out ) ) {
+
+			problem = base::text ( L"the Alembic file has no polygon mesh with faces" );
+
+			return false;
+
+		}
+
+		return true;
+
+	}
+
+	problem = base::text ( L"use a .glb, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae, .usda or .abc file" );
 
 	return false;
 

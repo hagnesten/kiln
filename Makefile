@@ -18,6 +18,7 @@ CXXFLAGS += -DKILN_RELEASE
 endif
 
 SOURCES = \
+	src/assets/abc_io/abc_io.cpp \
 	src/assets/anim/anim.cpp \
 	src/assets/anim_curve/anim_curve.cpp \
 	src/assets/anim_import/anim_import.cpp \
@@ -105,6 +106,7 @@ SOURCES = \
 	src/assets/node_graph/node_graph.cpp \
 	src/assets/normals/normals.cpp \
 	src/assets/obj_io/obj_io.cpp \
+	src/assets/ogawa/ogawa.cpp \
 	src/assets/paint/paint.cpp \
 	src/assets/paint_brush/paint_brush.cpp \
 	src/assets/paint_layers/paint_layers.cpp \
@@ -257,6 +259,7 @@ SOURCES = \
 	src/editor/shared/scene_state/scene_state.cpp \
 	src/editor/shared/stage/stage.cpp \
 	src/editor/tools/addons/addons.cpp \
+	src/editor/tools/alembic_ops/alembic_ops.cpp \
 	src/editor/tools/animation/animation.cpp \
 	src/editor/tools/asset_scan/asset_scan.cpp \
 	src/editor/tools/auto_rig_ops/auto_rig_ops.cpp \
@@ -370,6 +373,7 @@ SOURCES = \
 	src/editor/tools/vpk_out/vpk_out.cpp \
 	src/editor/tools/weights/weights.cpp \
 	src/editor/tools/workspace_state/workspace_state.cpp \
+	src/editor/views/alembic_panel/alembic_panel.cpp \
 	src/editor/views/auto_rig_panel/auto_rig_panel.cpp \
 	src/editor/views/browser/browser.cpp \
 	src/editor/views/cloth_panel/cloth_panel.cpp \
@@ -497,6 +501,7 @@ SOURCES = \
 	src/shell/x11_window/x11_window.cpp
 
 HEADERS = \
+	src/assets/abc_io/abc_io.h \
 	src/assets/anim/anim.h \
 	src/assets/anim_curve/anim_curve.h \
 	src/assets/anim_import/anim_import.h \
@@ -585,6 +590,7 @@ HEADERS = \
 	src/assets/node_graph/node_graph.h \
 	src/assets/normals/normals.h \
 	src/assets/obj_io/obj_io.h \
+	src/assets/ogawa/ogawa.h \
 	src/assets/paint/paint.h \
 	src/assets/paint_brush/paint_brush.h \
 	src/assets/paint_layers/paint_layers.h \
@@ -749,6 +755,7 @@ HEADERS = \
 	src/editor/shared/services/services.h \
 	src/editor/shared/stage/stage.h \
 	src/editor/tools/addons/addons.h \
+	src/editor/tools/alembic_ops/alembic_ops.h \
 	src/editor/tools/animation/animation.h \
 	src/editor/tools/asset_scan/asset_scan.h \
 	src/editor/tools/auto_rig_ops/auto_rig_ops.h \
@@ -862,6 +869,7 @@ HEADERS = \
 	src/editor/tools/vpk_out/vpk_out.h \
 	src/editor/tools/weights/weights.h \
 	src/editor/tools/workspace_state/workspace_state.h \
+	src/editor/views/alembic_panel/alembic_panel.h \
 	src/editor/views/auto_rig_panel/auto_rig_panel.h \
 	src/editor/views/browser/browser.h \
 	src/editor/views/cloth_panel/cloth_panel.h \

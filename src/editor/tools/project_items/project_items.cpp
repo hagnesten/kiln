@@ -90,6 +90,23 @@ void models::read_project_object ( const assets::kv3_tree& tree, int32_t item, s
 	read_project_indices ( tree, item, L"triangles", made.triangles );
 	read_project_floats ( tree, item, L"edge_marks", made.edge_marks );
 
+	int32_t cache_frames = static_cast < int32_t > ( assets::tree_number ( tree, item, L"cache_frames", 0.0 ) );
+
+	if ( cache_frames > 0 ) {
+
+		read_project_floats ( tree, item, L"cache", made.baked.data );
+
+		if ( !made.positions.empty ( ) && made.baked.data.count ( ) == cache_frames * made.positions.count ( ) ) {
+
+			made.baked.frames = cache_frames;
+			made.baked.stride = made.positions.count ( );
+			made.baked.serial = 1;
+
+		} else
+			made.baked.data.clear ( );
+
+	}
+
 	int32_t slots = assets::tree_child ( tree, item, L"slots" );
 
 	for ( int32_t s = 0; slots >= 0 && s < tree.items [ static_cast < size_t > ( slots ) ].children.count ( ); s++ ) {
@@ -254,6 +271,13 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 		project_floats ( out, item, L"uvs", object.uvs );
 		project_indices ( out, item, L"triangles", object.triangles );
 		project_text ( out, item, L"source", object.source.get ( ) );
+
+		if ( object.sim.kind == assets::sim_kind::NONE && object.baked.frames > 0 && object.baked.stride == object.positions.count ( ) ) {
+
+			project_number ( out, item, L"cache_frames", static_cast < double > ( object.baked.frames ) );
+			project_floats ( out, item, L"cache", object.baked.data );
+
+		}
 
 		if ( !object.edge_marks.empty ( ) )
 			project_floats ( out, item, L"edge_marks", object.edge_marks );

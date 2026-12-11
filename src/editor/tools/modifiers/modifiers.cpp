@@ -210,7 +210,7 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 	for ( const assets::graph_link& link : item.geometry.links )
 		hash_bytes ( key, &link, sizeof ( link ) );
 
-	if ( item.sim.kind != assets::sim_kind::NONE ) {
+	if ( item.sim.kind != assets::sim_kind::NONE || item.baked.frames > 0 ) {
 
 		int32_t sim_key [ 4 ] = { static_cast < int32_t > ( item.sim.kind ), item.baked.serial, item.baked.frames > 0 ? model_sim_frame : -1, 0 };
 
@@ -255,7 +255,7 @@ const assets::mod_mesh& models::editor::scene_mesh ( int32_t object ) {
 	else if ( cache.mesh.normals.count ( ) != cache.mesh.positions.count ( ) )
 		assets::mesh_normals ( cache.mesh );
 
-	if ( item.sim.kind != assets::sim_kind::NONE )
+	if ( item.sim.kind != assets::sim_kind::NONE || item.baked.frames > 0 )
 		sim_apply_mesh ( object, cache.mesh );
 
 	cache.key = key;

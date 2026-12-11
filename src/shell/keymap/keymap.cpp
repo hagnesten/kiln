@@ -172,6 +172,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"auto_rig_animal", "model_auto_rig", L"op=quadruped", L"Auto-rig the model as a four-legged animal", { }, { } },
 	{ L"auto_rig_preview", "model_auto_rig", L"op=state", L"Preview where the auto-rig's joints would go", { }, { } },
 	{ L"auto_rig_remove", "model_auto_rig", L"op=remove", L"Remove the auto-rig", { }, { } },
+	{ L"alembic_preview", "model_alembic", L"op=state", L"Say what an Alembic export would hold", { }, { } },
 	{ L"toggle_outliner", "model_panes", L"name=outliner", L"Collapse or reopen the outliner", { keys::OEM_4, true, false, false }, { } },
 	{ L"toggle_inspector", "model_panes", L"name=inspector", L"Collapse or reopen the inspector", { keys::OEM_6, true, false, false }, { } },
 	{ L"toggle_history", "model_panes", L"name=history", L"Collapse or reopen the history", { keys::OEM_6, true, true, false }, { } },
