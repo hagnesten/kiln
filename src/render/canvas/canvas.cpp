@@ -1,4 +1,5 @@
 #include "render/canvas/canvas.h"
+#include "base/strings/strings.h"
 
 void render::premultiply ( float* target, color tint, float alpha ) {
 
@@ -18,6 +19,10 @@ void render::canvas::begin ( gpu* target_device, float dpi_scale, math::vec2 ori
 	commands.clear ( );
 	texts.clear ( );
 	glyphs.clear ( );
+
+	if ( audit )
+		clipped.clear ( );
+
 	depth = 0;
 	stack [ 0 ].scale = dpi_scale;
 	stack [ 0 ].offset = origin;
@@ -434,6 +439,9 @@ float render::canvas::text ( const wchar_t* value, font role, math::vec2 at, col
 
 	}
 
+	if ( audit && a > 0.2f )
+		check_text ( value, entry, p, glyph );
+
 	item.layout = entry->layout;
 	item.x = p.x;
 	item.y = p.y;
@@ -453,6 +461,55 @@ float render::canvas::text ( const wchar_t* value, font role, math::vec2 at, col
 	add_command ( 1, texts.count ( ) - 1 );
 
 	return entry->width;
+
+}
+
+void render::canvas::check_text ( const wchar_t* value, const text_entry* entry, math::vec2 p, float glyph ) {
+
+	const float* clip = clips [ clip_depth ];
+	float left = p.x;
+	float right = p.x + entry->width * glyph;
+	float top = p.y + ( entry->baseline - entry->cap ) * glyph;
+	float bottom = p.y + entry->baseline * glyph;
+	float edge = base::min ( clip [ 2 ], audit_right );
+	float base_edge = base::min ( clip [ 3 ], audit_bottom );
+
+	if ( right <= clip [ 0 ] || left >= edge || bottom <= clip [ 1 ] || top >= base_edge || clipped.count ( ) >= 2000 )
+		return;
+
+	int32_t why = 0;
+
+	if ( entry->full > 0.0f && !preview )
+		why = 1;
+	else if ( right > edge + 1.0f || left < clip [ 0 ] - 1.0f )
+		why = 2;
+	else if ( bottom > audit_bottom + 1.0f || top < -1.0f )
+		why = 3;
+
+	if ( !why )
+		return;
+
+	for ( const text_clip& seen : clipped )
+		if ( seen.why == why && base::same_text ( seen.words, value ) )
+			return;
+
+	text_clip record;
+	int32_t length = 0;
+
+	while ( value [ length ] && length < 95 ) {
+
+		record.words [ length ] = value [ length ];
+		length++;
+
+	}
+
+	record.words [ length ] = 0;
+	record.why = why;
+	record.left = left;
+	record.top = top;
+	record.right = why == 1 ? left + entry->full * glyph : right;
+	record.room = why == 1 ? entry->width * glyph : edge - left;
+	clipped.push ( record );
 
 }
 

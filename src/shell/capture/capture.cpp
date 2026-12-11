@@ -122,6 +122,34 @@ bool shell::harness_mode ( ) {
 
 }
 
+void shell::write_clips ( const wchar_t* prefix, const wchar_t* name, const base::list < render::text_clip >& clipped ) {
+
+	base::writer path;
+	base::writer report;
+	const wchar_t* kinds [ 4 ] = { L"", L"trimmed", L"past its pane", L"cut top or bottom" };
+
+	path.add ( prefix ).add ( L"_" ).add ( name ).add ( L"_clips.txt" );
+
+	for ( const render::text_clip& each : clipped )
+		report.add ( kinds [ each.why ] ).add ( L"\t" ).fixed ( each.left, 0 ).add ( L" " ).fixed ( each.top, 0 ).add ( L"\tneeds " ).fixed ( each.right - each.left, 0 ).add ( L" has " ).fixed ( each.room, 0 ).add ( L"\t" ).add ( each.words ).add ( L"\n" );
+
+	if ( clipped.empty ( ) ) {
+
+		files::write ( path.text ( ), "", 0 );
+
+		return;
+
+	}
+
+	int32_t length = base::utf8_from_wide ( report.text ( ), -1, nullptr, 0 );
+	base::list < char > bytes;
+
+	bytes.resize ( static_cast < size_t > ( base::max ( length, 1 ) ) );
+	base::utf8_from_wide ( report.text ( ), -1, bytes.data ( ), length );
+	files::write ( path.text ( ), bytes.data ( ), base::max ( length - 1, 0 ) );
+
+}
+
 bool shell::capture_mode ( ) {
 
 	const wchar_t* prefix = command_argument ( L"--capture" );
@@ -169,6 +197,10 @@ bool shell::capture_mode ( ) {
 		return true;
 
 	runner->resize ( static_cast < int32_t > ( width * scale ), static_cast < int32_t > ( height * scale ), scale );
+	gpu->audit_text = true;
+	runner->canvas.audit = true;
+	runner->canvas.audit_right = width * scale;
+	runner->canvas.audit_bottom = height * scale;
 
 	double clock = 0.0;
 
@@ -299,6 +331,8 @@ bool shell::capture_mode ( ) {
 			width = reader.number ( );
 			height = reader.number ( );
 			runner->resize ( static_cast < int32_t > ( width * scale ), static_cast < int32_t > ( height * scale ), scale );
+			runner->canvas.audit_right = width * scale;
+			runner->canvas.audit_bottom = height * scale;
 			step ( 2 );
 
 		} else if ( base::same_text ( command, L"shot" ) ) {
@@ -309,6 +343,7 @@ bool shell::capture_mode ( ) {
 			reader.word ( name, 64 );
 			line.add ( prefix ).add ( L"_" ).add ( name ).add ( L".png" );
 			gpu->save ( gpu->chrome, line.text ( ), runner->ink ( plugin::tone::BASE ), runner->width, runner->height );
+			write_clips ( prefix, name, runner->canvas.clipped );
 
 		} else {
 

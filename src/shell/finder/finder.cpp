@@ -793,7 +793,9 @@ void shell::app::draw_finder ( ) {
 		if ( tag [ 0 ] )
 			canvas.text ( tag, render::font::TINY, math::vec2 ( row.right ( ) - 10.0f, row.y + 14.0f ), ink ( plugin::tone::ACCENT ), render::align::RIGHT );
 
+		canvas.preview = true;
 		canvas.text ( entry.summary.get ( ), render::font::SMALL, math::vec2 ( row.x + 10.0f, row.y + 30.0f ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, row.w - 20.0f );
+		canvas.preview = false;
 
 	}
 

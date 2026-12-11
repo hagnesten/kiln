@@ -41,7 +41,18 @@ namespace render {
 		float height = 0.0f;
 		float baseline = 0.0f;
 		float cap = 0.0f;
+		float full = 0.0f;
 		uint32_t used = 0;
+
+	};
+	struct text_clip {
+
+		wchar_t words [ 96 ] = { };
+		int32_t why = 0;
+		float left = 0.0f;
+		float top = 0.0f;
+		float right = 0.0f;
+		float room = 0.0f;
 
 	};
 	struct glyph_entry {

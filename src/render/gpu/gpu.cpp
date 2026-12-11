@@ -2426,6 +2426,29 @@ render::text_entry* render::gpu::layout ( const wchar_t* text, font role, float 
 	if ( role == font::SMALL && tabular )
 		created->SetTypography ( tabular, range );
 
+	float full = 0.0f;
+
+	if ( audit_text && max_width > 0.0f && !wrap ) {
+
+		IDWriteTextLayout* open = nullptr;
+
+		if ( SUCCEEDED ( dwrite->CreateTextLayout ( text, length, formats [ index ], 100000.0f, 1000.0f, &open ) ) ) {
+
+			DWRITE_TEXT_METRICS wide = { };
+
+			open->GetMetrics ( &wide );
+
+			float natural = wide.width + tracking [ index ] * static_cast < float > ( length );
+
+			if ( natural > max_width + 0.5f )
+				full = natural;
+
+			open->Release ( );
+
+		}
+
+	}
+
 	DWRITE_TEXT_METRICS metrics = { };
 	DWRITE_LINE_METRICS line = { };
 	UINT32 lines = 0;
@@ -2441,6 +2464,7 @@ render::text_entry* render::gpu::layout ( const wchar_t* text, font role, float 
 	entry.height = metrics.height;
 	entry.baseline = line.baseline;
 	entry.cap = caps [ index ];
+	entry.full = full;
 	entry.used = frame;
 	entry_count++;
 

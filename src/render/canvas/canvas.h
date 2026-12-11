@@ -77,8 +77,15 @@ namespace render {
 		bool snap = true;
 		bool scale_glyphs = false;
 		math::vec2 snap_origin;
+		bool audit = false;
+		bool preview = false;
+		float audit_right = 100000.0f;
+		float audit_bottom = 100000.0f;
+		base::list < text_clip > clipped;
 
 	private:
+
+		void check_text ( const wchar_t* value, const text_entry* entry, math::vec2 p, float glyph );
 
 		struct transform {
 

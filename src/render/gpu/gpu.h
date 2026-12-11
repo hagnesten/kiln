@@ -124,6 +124,8 @@ namespace render {
 
 		text_entry* layout ( const wchar_t* text, font role, float max_width, bool wrap = false );
 
+		bool audit_text = false;
+
 		const glyph_entry* glyph ( uint32_t code );
 
 		float cap_height ( font role ) const;

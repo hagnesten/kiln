@@ -1,6 +1,8 @@
 #pragma once
 
 #include "base/types/types.h"
+#include "base/list/list.h"
+#include "render/fonts/fonts.h"
 
 namespace shell {
 
@@ -21,5 +23,7 @@ namespace shell {
 	bool harness_mode ( );
 
 	bool capture_mode ( );
+
+	void write_clips ( const wchar_t* prefix, const wchar_t* name, const base::list < render::text_clip >& clipped );
 
 }
