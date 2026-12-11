@@ -81,7 +81,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 
 | Item | State | Where |
 |---|---|---|
-| Bone constraints including IK with a pole | Done | Bone inspector, `model_bone_constraints` |
+| Bone constraints including IK with a pole and spline IK | Done | Bone inspector, `model_bone_constraints` |
 | Drivers, shape keys, NLA strips | Done | Object inspector shape keys and strips, `model_scene_animate` |
 | Graph editor and dope sheet (interpolation, handles, markers) | Done | Timeline under the viewport |
 | Pose library, heat weights, weight transfer | Done | `model_pose_library`, `model_weights` |

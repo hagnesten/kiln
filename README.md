@@ -14,7 +14,7 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Model | Selection, mesh edits, subdivision, voxel remesh and decimation, in clay shading |
 | Sculpt | Twenty-two brushes with symmetry, masks, face sets, alphas and stroke methods |
 | Weights | Painting skin weights on the picked bone, and heat weights (Weights > Heat weights for the selected vertices): each bone's influence spreads over the surface like heat from the bone, so joints bend smoothly and nearby limbs do not grab each other the way straight-line distance does. `model_weights op=heat`. |
-| Rig | Bones, attachments and hitboxes in the viewport, and a pose library: pick a bone, name the current pose and save it, then apply any saved pose, mixed with the current one by a blend amount, or go back to rest. Poses match bones by name and are saved with the project (`model_pose_library`, `poselibrary` in the console). Bone constraints sit in the same panel: copy location, copy rotation, track to, damped track, stretch to, limit location, limit rotation (a cone around the parent's direction), child of and two-bone IK with a pole, aimed at other bones or scene empties, worked out on top of clips or the rest pose so animating an empty drives the rig (`model_bone_constraints`). |
+| Rig | Bones, attachments and hitboxes in the viewport, and a pose library: pick a bone, name the current pose and save it, then apply any saved pose, mixed with the current one by a blend amount, or go back to rest. Poses match bones by name and are saved with the project (`model_pose_library`, `poselibrary` in the console). Bone constraints sit in the same panel: copy location, copy rotation, track to, damped track, stretch to, limit location, limit rotation (a cone around the parent's direction), child of, two-bone IK with a pole, and spline IK, which lays a chain of bones along a curve object and keeps every bone's length (tails, spines, tentacles), aimed at other bones or scene empties, worked out on top of clips or the rest pose so animating an empty drives the rig (`model_bone_constraints`). |
 | Animate | Clips, the animation graph, curves, keys and onion skins |
 | Physics | Collision hulls, spheres, capsules, triangle meshes and ragdoll joints |
 | Ship | Model checks, then Send to a game (CS2, Godot, Unity, Unreal, Roblox, Garry's Mod, Team Fortress 2), or `.vmdl_c`, VPK, ModelDoc `.vmdl`, glTF, Alembic or Source 1 output |
@@ -26,6 +26,8 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 ![Heat weights on the biped template: the left upper arm's influence covers the shoulder and arm only](docs/media/kiln-heat-weights.png)
 
 ![An IK constraint with a pole reaching the biped's hand to an empty, and the head tracking it](docs/media/kiln-bone-constraints.png)
+
+![Spline IK laying the biped's spine, neck and head along an S-shaped curve](docs/media/kiln-spline-ik.png)
 
 ## Finding commands
 
@@ -463,7 +465,7 @@ The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries,
 
 ## Tests
 
-`--self-test <report>` runs 146 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 146 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
+`--self-test <report>` runs 147 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 147 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
 
 | Command | Checks |
 | --- | --- |
