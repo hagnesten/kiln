@@ -180,6 +180,58 @@ bool models::editor::model_export_gltf ( const wchar_t* path, base::writer& note
 
 	model_gltf_input ( model_mesh, &model_anims, model_game_path.get ( ), input );
 
+	for ( int32_t i = 0; i < input.parts.count ( ) && i < input.part_materials.count ( ); i++ ) {
+
+		const wchar_t* full = model_mesh.parts [ static_cast < size_t > ( input.parts [ static_cast < size_t > ( i ) ] ) ].material.get ( );
+		assets::gltf_material& target = input.materials [ static_cast < size_t > ( input.part_materials [ static_cast < size_t > ( i ) ] ) ];
+
+		for ( const pbr_material& look : model_pbr ) {
+
+			if ( !full || !look.match.get ( ) || !*look.match.get ( ) || !base::contains_folded ( full, look.match.get ( ) ) )
+				continue;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				target.color_factor [ k ] = look.color [ k ];
+				target.emission [ k ] = look.emission [ k ];
+
+			}
+
+			target.metal = look.metallic;
+			target.rough = look.roughness;
+			target.transmission = look.transmission;
+
+			break;
+
+		}
+
+	}
+
+	if ( model_anim < 0 && model_game_active && model_game_part >= 0 && model_game_part < model_game_clip.parts.count ( ) && !model_mesh.bones.empty ( ) ) {
+
+		const assets::nm_clip_data& part = model_game_clip.parts [ static_cast < size_t > ( model_game_part ) ];
+		assets::gltf_clip& made = input.clips.emplace ( );
+		base::list < assets::bone_pose > pose;
+		const wchar_t* short_name = model_game_path.get ( );
+
+		for ( const wchar_t* at = model_game_path.get ( ); at && *at; at++ )
+			short_name = *at == L'/' || *at == L'\\' ? at + 1 : short_name;
+
+		made.name.set ( short_name && *short_name ? short_name : L"clip" );
+		made.frames = part.frames;
+		made.fps = part.frames > 1 && part.duration > 0.0f ? static_cast < float > ( part.frames - 1 ) / part.duration : 30.0f;
+
+		for ( int32_t f = 0; f < part.frames; f++ ) {
+
+			model_frame_locals ( f, pose );
+
+			for ( const assets::bone_pose& item : pose )
+				made.poses.push ( item );
+
+		}
+
+	}
+
 	if ( !assets::build_glb ( input, glb ) || !files::write ( path, reinterpret_cast < const char* > ( glb.data ( ) ), static_cast < int32_t > ( glb.count ( ) ) ) ) {
 
 		note.add ( L"The glTF file could not be written. Check that the folder exists." );

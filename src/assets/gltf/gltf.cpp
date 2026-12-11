@@ -478,6 +478,12 @@ bool assets::build_glb ( const gltf_input& input, base::list < uint8_t >& out ) 
 			if ( material.metal_rough >= 0 )
 				j.key ( "metallicRoughnessTexture" ).open_object ( ).key ( "index" ).number ( material.metal_rough ).close_object ( );
 
+			j.key ( "baseColorFactor" ).open_array ( );
+
+			for ( int32_t k = 0; k < 4; k++ )
+				gltf_number ( j, material.color_factor [ k ] );
+
+			j.close_array ( );
 			j.key ( "metallicFactor" );
 			gltf_number ( j, material.metal );
 			j.key ( "roughnessFactor" );
@@ -486,6 +492,17 @@ bool assets::build_glb ( const gltf_input& input, base::list < uint8_t >& out ) 
 
 			if ( material.normal >= 0 )
 				j.key ( "normalTexture" ).open_object ( ).key ( "index" ).number ( material.normal ).close_object ( );
+
+			if ( material.emission [ 0 ] > 0.0f || material.emission [ 1 ] > 0.0f || material.emission [ 2 ] > 0.0f ) {
+
+				j.key ( "emissiveFactor" ).open_array ( );
+
+				for ( int32_t k = 0; k < 3; k++ )
+					gltf_number ( j, base::min ( material.emission [ k ], 1.0f ) );
+
+				j.close_array ( );
+
+			}
 
 			j.close_object ( );
 

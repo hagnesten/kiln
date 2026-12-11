@@ -22,6 +22,9 @@ namespace assets {
 		int32_t metal_rough = -1;
 		float metal = 0.0f;
 		float rough = 1.0f;
+		float color_factor [ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
+		float emission [ 3 ] = { };
+		float transmission = 0.0f;
 
 	};
 

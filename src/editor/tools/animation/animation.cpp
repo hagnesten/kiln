@@ -159,6 +159,15 @@ void models::editor::model_frame_pose ( int32_t frame, base::list < float >& wor
 
 	base::list < assets::bone_pose > pose;
 
+	model_frame_locals ( frame, pose );
+	assets::pose_matrices ( model_mesh, pose, world );
+
+}
+
+void models::editor::model_frame_locals ( int32_t frame, base::list < assets::bone_pose >& pose ) {
+
+	pose.clear ( );
+
 	if ( model_anim >= 0 )
 		assets::sample_clip ( model_anims, model_anims.clips [ static_cast < size_t > ( model_anim ) ], frame, model_mesh, pose );
 	else {
@@ -204,7 +213,5 @@ void models::editor::model_frame_pose ( int32_t frame, base::list < float >& wor
 		}
 
 	}
-
-	assets::pose_matrices ( model_mesh, pose, world );
 
 }
