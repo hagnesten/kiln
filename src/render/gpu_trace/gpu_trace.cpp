@@ -8,8 +8,9 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 
 	reason = nullptr;
 
-	if ( !scene.volumes.empty ( ) )
-		reason = L"smoke and fire volumes";
+	for ( const trace_volume& volume : scene.volumes )
+		if ( volume.most < 0.0f || !math::finite ( volume.most ) )
+			reason = L"a smoke volume that was not prepared";
 
 	int64_t texel_total = 0;
 
@@ -18,6 +19,9 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 
 	if ( settings.sky_image )
 		texel_total += static_cast < int64_t > ( base::max ( settings.sky_image->width, 0 ) ) * static_cast < int64_t > ( base::max ( settings.sky_image->height, 0 ) );
+
+	for ( const trace_volume& volume : scene.volumes )
+		texel_total += static_cast < int64_t > ( base::max ( volume.size [ 0 ], 0 ) ) * base::max ( volume.size [ 1 ], 0 ) * base::max ( volume.size [ 2 ], 0 );
 
 	if ( !reason && texel_total > gpu_texel_limit )
 		reason = L"more texture than the graphics card path holds";
@@ -70,6 +74,96 @@ uint32_t render::gpu_sky_word ( const float* rgb ) {
 
 }
 
+void render::gpu_volume_pack ( const trace_scene& scene, base::list < gpu_volume >& volumes, base::list < uint32_t >& texels ) {
+
+	volumes.clear ( );
+
+	for ( const trace_volume& volume : scene.volumes ) {
+
+		gpu_volume made;
+		int64_t cells = static_cast < int64_t > ( base::max ( volume.size [ 0 ], 0 ) ) * base::max ( volume.size [ 1 ], 0 ) * base::max ( volume.size [ 2 ], 0 );
+
+		if ( cells < 1 || volume.density.count ( ) < cells )
+			continue;
+
+		bool warm = volume.heat.count ( ) >= cells;
+
+		for ( int64_t i = 0; i < cells; i++ ) {
+
+			made.density_top = base::max ( made.density_top, volume.density [ static_cast < size_t > ( i ) ] );
+
+			if ( warm )
+				made.heat_top = base::max ( made.heat_top, volume.heat [ static_cast < size_t > ( i ) ] );
+
+		}
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			made.low [ k ] = volume.low [ k ];
+			made.high [ k ] = volume.high [ k ];
+			made.color [ k ] = volume.color [ k ];
+			made.size [ k ] = volume.size [ k ];
+
+		}
+
+		made.scale = volume.scale;
+		made.fire = volume.fire;
+		made.most = volume.most;
+		made.at = texels.count ( );
+
+		for ( int64_t i = 0; i < cells; i++ ) {
+
+			float dense = made.density_top > 0.0f ? base::clamp ( volume.density [ static_cast < size_t > ( i ) ] / made.density_top, 0.0f, 1.0f ) : 0.0f;
+			float hot = warm && made.heat_top > 0.0f ? base::clamp ( volume.heat [ static_cast < size_t > ( i ) ] / made.heat_top, 0.0f, 1.0f ) : 0.0f;
+
+			texels.push ( static_cast < uint32_t > ( dense * 65535.0f + 0.5f ) | ( static_cast < uint32_t > ( hot * 65535.0f + 0.5f ) << 16 ) );
+
+		}
+
+		volumes.push ( made );
+
+	}
+
+}
+
+uint64_t render::gpu_volume_key ( const trace_scene& scene ) {
+
+	if ( scene.volumes.empty ( ) )
+		return 0;
+
+	uint64_t key = 0x9E3779B97F4A7C15ull;
+
+	for ( const trace_volume& volume : scene.volumes ) {
+
+		int32_t count = volume.density.count ( );
+		int32_t stride = base::max ( count / 509, 1 );
+		const float parts [ 10 ] = { volume.low [ 0 ], volume.low [ 1 ], volume.low [ 2 ], volume.high [ 0 ], volume.high [ 1 ], volume.high [ 2 ], volume.scale, volume.fire, volume.most, static_cast < float > ( count ) };
+
+		for ( float value : parts ) {
+
+			uint32_t bits = 0;
+
+			__builtin_memcpy ( &bits, &value, 4 );
+			key = ( key ^ bits ) * 0x100000001B3ull;
+
+		}
+
+		for ( int32_t i = 0; i < count; i += stride ) {
+
+			uint32_t bits = 0;
+			float value = volume.density [ static_cast < size_t > ( i ) ];
+
+			__builtin_memcpy ( &bits, &value, 4 );
+			key = ( key ^ bits ) * 0x100000001B3ull;
+
+		}
+
+	}
+
+	return key | 1ull;
+
+}
+
 uint64_t render::gpu_sky_key ( const assets::hdr_image* sky ) {
 
 	if ( !sky || sky->width <= 0 || sky->height <= 0 )
@@ -101,6 +195,7 @@ void render::gpu_sky_frame ( const gpu_tracer& tracer, const trace_settings& set
 	frame.sky_turn = settings.sky_turn;
 	frame.sky_strength = settings.sky_strength;
 	frame.sky_shown = settings.sky_shown ? 1 : 0;
+	frame.volume_total = static_cast < float > ( tracer.volume_count );
 
 }
 
@@ -576,11 +671,18 @@ bool render::gpu_trace_upload ( gpu_tracer& tracer, const trace_scene& scene, ui
 
 	base::list < uint32_t > texels;
 
-	gpu_trace_pack ( scene, extras, materials, lights, texels, tracer.sky, &tracer.sky_at );
+	base::list < gpu_volume > volumes;
 
-	const void* data [ gpu_trace_inputs ] = { scene.nodes.empty ( ) ? static_cast < const void* > ( &no_node ) : scene.nodes.data ( ), scene.packed.empty ( ) ? static_cast < const void* > ( no_triangle ) : scene.packed.data ( ), extras.data ( ), materials.data ( ), lights.data ( ), texels.data ( ) };
-	const uint32_t strides [ gpu_trace_inputs ] = { sizeof ( trace_node ), 36, sizeof ( gpu_extra ), sizeof ( gpu_material ), sizeof ( gpu_light ), 4 };
-	const uint32_t counts [ gpu_trace_inputs ] = { static_cast < uint32_t > ( base::max ( scene.nodes.count ( ), 1 ) ), static_cast < uint32_t > ( base::max ( scene.packed.count ( ) / 9, 1 ) ), static_cast < uint32_t > ( extras.count ( ) ), static_cast < uint32_t > ( materials.count ( ) ), static_cast < uint32_t > ( lights.count ( ) ), static_cast < uint32_t > ( texels.count ( ) ) };
+	gpu_trace_pack ( scene, extras, materials, lights, texels, tracer.sky, &tracer.sky_at );
+	gpu_volume_pack ( scene, volumes, texels );
+	tracer.volume_count = volumes.count ( );
+
+	if ( volumes.empty ( ) )
+		volumes.push ( gpu_volume ( ) );
+
+	const void* data [ gpu_trace_inputs ] = { scene.nodes.empty ( ) ? static_cast < const void* > ( &no_node ) : scene.nodes.data ( ), scene.packed.empty ( ) ? static_cast < const void* > ( no_triangle ) : scene.packed.data ( ), extras.data ( ), materials.data ( ), lights.data ( ), texels.data ( ), volumes.data ( ) };
+	const uint32_t strides [ gpu_trace_inputs ] = { sizeof ( trace_node ), 36, sizeof ( gpu_extra ), sizeof ( gpu_material ), sizeof ( gpu_light ), 4, sizeof ( gpu_volume ) };
+	const uint32_t counts [ gpu_trace_inputs ] = { static_cast < uint32_t > ( base::max ( scene.nodes.count ( ), 1 ) ), static_cast < uint32_t > ( base::max ( scene.packed.count ( ) / 9, 1 ) ), static_cast < uint32_t > ( extras.count ( ) ), static_cast < uint32_t > ( materials.count ( ) ), static_cast < uint32_t > ( lights.count ( ) ), static_cast < uint32_t > ( texels.count ( ) ), static_cast < uint32_t > ( volumes.count ( ) ) };
 
 	for ( int32_t i = 0; i < gpu_trace_inputs; i++ ) {
 
@@ -665,7 +767,7 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 		return false;
 
 	tracer.sky = settings.sky_image && settings.sky_image->width > 0 ? settings.sky_image : nullptr;
-	scene_key ^= gpu_sky_key ( tracer.sky );
+	scene_key ^= gpu_sky_key ( tracer.sky ) ^ gpu_volume_key ( scene );
 
 	int32_t pixels = settings.width * settings.height;
 
@@ -961,7 +1063,7 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 		return false;
 
 	tracer.sky = settings.sky_image && settings.sky_image->width > 0 ? settings.sky_image : nullptr;
-	scene_key ^= gpu_sky_key ( tracer.sky );
+	scene_key ^= gpu_sky_key ( tracer.sky ) ^ gpu_volume_key ( scene );
 
 	gpu_wire_request request;
 	gpu_frame frame;
@@ -971,6 +1073,7 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 	base::list < gpu_material > materials;
 	base::list < gpu_light > lights;
 	base::list < uint32_t > texels;
+	base::list < gpu_volume > volumes;
 	trace_node no_node;
 	const float no_triangle [ 9 ] = { };
 	int32_t samples = base::max ( settings.samples, 1 );
@@ -1016,8 +1119,16 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 	if ( fresh ) {
 
 		gpu_trace_pack ( scene, extras, materials, lights, texels, tracer.sky, &tracer.sky_at );
+		gpu_volume_pack ( scene, volumes, texels );
+		tracer.volume_count = volumes.count ( );
+
+		if ( volumes.empty ( ) )
+			volumes.push ( gpu_volume ( ) );
+
 		data [ 5 ] = texels.data ( );
 		request.buffer_bytes [ 5 ] = 4 * texels.count ( );
+		data [ 6 ] = volumes.data ( );
+		request.buffer_bytes [ 6 ] = static_cast < int32_t > ( sizeof ( gpu_volume ) ) * volumes.count ( );
 		data [ 0 ] = scene.nodes.empty ( ) ? static_cast < const void* > ( &no_node ) : scene.nodes.data ( );
 		data [ 1 ] = scene.packed.empty ( ) ? static_cast < const void* > ( no_triangle ) : scene.packed.data ( );
 		data [ 2 ] = extras.data ( );

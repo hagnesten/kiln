@@ -20,7 +20,7 @@ namespace render {
 
 	constexpr int32_t words_read_binding = 1;
 
-	constexpr int32_t words_write_binding = 7;
+	constexpr int32_t words_write_binding = 8;
 
 	struct word_type {
 

@@ -9641,8 +9641,8 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		bool gpus = render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && !gpu_why && render::trace_image ( gpu_scene, gpu_settings, gpu_camera, gpu_by_processor );
 
-		gpu_scene.volumes.emplace ( );
-		gpus = gpus && !render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && gpu_why;
+		gpu_scene.volumes.emplace ( ).most = -1.0f;
+		gpus = gpus && !render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && gpu_why && sizeof ( render::gpu_volume ) == 80;
 		gpu_scene.volumes.clear ( );
 		gpu_scene.materials [ 0 ].shader = 0;
 		gpus = gpus && !render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && gpu_why;
@@ -9716,6 +9716,54 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			gpu_settings.fog_density = 0.0f;
 			gpus = gpus && math::abs ( static_cast < float > ( misty [ 1 ] / base::max ( misty [ 0 ], 1e-6 ) - 1.0 ) ) < 0.04f && math::abs ( static_cast < float > ( misty [ 0 ] / base::max ( misty [ 2 ], 1e-6 ) - 1.0 ) ) > 0.08f;
 			gpu_note.add ( L"; fog: light ratio " ).fixed ( misty [ 1 ] / base::max ( misty [ 0 ], 1e-6 ), 4 ).add ( L", fog changes the light by " ).fixed ( misty [ 0 ] / base::max ( misty [ 2 ], 1e-6 ), 3 );
+
+		}
+
+		if ( gpu_ran && gpus ) {
+
+			render::trace_buffers smoky_processor;
+			render::trace_buffers smoky_card;
+			double smoky [ 3 ] = { };
+			int32_t pixels = 96 * 64;
+			render::trace_volume& plume = gpu_scene.volumes.emplace ( );
+			base::list < render::gpu_volume > packed_volumes;
+			base::list < uint32_t > packed_cells;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				plume.low [ k ] = k == 2 ? 2.0f : -14.0f;
+				plume.high [ k ] = k == 2 ? 26.0f : 14.0f;
+				plume.size [ k ] = 6;
+
+			}
+
+			for ( int32_t i = 0; i < 216; i++ ) {
+
+				int32_t layer = i / 36;
+
+				plume.density.push ( 0.3f + 0.12f * static_cast < float > ( ( i * 7 ) % 11 ) );
+				plume.heat.push ( layer < 2 ? 0.9f - 0.05f * static_cast < float > ( i % 6 ) : 0.0f );
+
+			}
+
+			plume.scale = 0.06f;
+			plume.fire = 0.8f;
+			render::volume_prepare ( plume );
+			render::gpu_volume_pack ( gpu_scene, packed_volumes, packed_cells );
+			gpus = packed_volumes.count ( ) == 1 && packed_cells.count ( ) == 216 && packed_volumes [ 0 ].size [ 2 ] == 6 && math::abs ( packed_volumes [ 0 ].most - plume.most ) < 1e-6f && ( packed_cells [ 0 ] >> 16 ) == 65535u && render::gpu_volume_key ( gpu_scene ) != 0;
+			gpus = gpus && render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && render::trace_image ( gpu_scene, gpu_settings, gpu_camera, smoky_processor ) && render::gpu_trace_image ( gpu_probe, gpu_scene, 9, gpu_settings, gpu_camera, smoky_card, gpu_why ) && smoky_card.color.count ( ) == pixels * 3;
+
+			for ( int32_t i = 0; gpus && i < pixels * 3; i++ ) {
+
+				smoky [ 0 ] += smoky_processor.color [ static_cast < size_t > ( i ) ];
+				smoky [ 1 ] += smoky_card.color [ static_cast < size_t > ( i ) ];
+				smoky [ 2 ] += gpu_by_processor.color [ static_cast < size_t > ( i ) ];
+
+			}
+
+			gpu_scene.volumes.clear ( );
+			gpus = gpus && math::abs ( static_cast < float > ( smoky [ 1 ] / base::max ( smoky [ 0 ], 1e-6 ) - 1.0 ) ) < 0.05f && math::abs ( static_cast < float > ( smoky [ 0 ] / base::max ( smoky [ 2 ], 1e-6 ) - 1.0 ) ) > 0.1f;
+			gpu_note.add ( L"; smoke and fire: light ratio " ).fixed ( smoky [ 1 ] / base::max ( smoky [ 0 ], 1e-6 ), 4 ).add ( L", the plume changes the light by " ).fixed ( smoky [ 0 ] / base::max ( smoky [ 2 ], 1e-6 ), 3 );
 
 		}
 
@@ -10116,7 +10164,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		};
 
-		ports = ports && ported_has ( "#version 430" ) && ported_has ( "void main ( ) { uvec3 id = gl_GlobalInvocationID;" ) && ported_has ( "layout ( local_size_x = 8, local_size_y = 8, local_size_z = 1 ) in;" ) && ported_has ( "layout ( std140, binding = 0 ) uniform frame_block" ) && ported_has ( "triangle_t triangles_at ( int port_at ) { int port_base = port_at * 9;" ) && ported_has ( "layout ( std430, binding = 9 ) buffer out_facet_block { vec4 out_facet [ ]; };" ) && ported_has ( "texels_at (" ) && ported_has ( "nodes_at ( stack [ depth ] )" ) && ported_has ( "lights_at ( i )" ) && !ported_has ( "float3" ) && !ported_has ( "[loop]" ) && !ported_has ( "static" ) && !ported_has ( "register" ) && !ported_has ( "SV_" );
+		ports = ports && ported_has ( "#version 430" ) && ported_has ( "void main ( ) { uvec3 id = gl_GlobalInvocationID;" ) && ported_has ( "layout ( local_size_x = 8, local_size_y = 8, local_size_z = 1 ) in;" ) && ported_has ( "layout ( std140, binding = 0 ) uniform frame_block" ) && ported_has ( "triangle_t triangles_at ( int port_at ) { int port_base = port_at * 9;" ) && ported_has ( "layout ( std430, binding = 10 ) buffer out_facet_block { vec4 out_facet [ ]; };" ) && ported_has ( "texels_at (" ) && ported_has ( "nodes_at ( stack [ depth ] )" ) && ported_has ( "lights_at ( i )" ) && !ported_has ( "float3" ) && !ported_has ( "[loop]" ) && !ported_has ( "static" ) && !ported_has ( "register" ) && !ported_has ( "SV_" );
 		verify ( ports, base::writer ( ).add ( L"the tracing program is rewritten as an OpenGL compute shader: buffers become bindings with readers, the constant block and the entry point carry over" ).add ( port_trouble ? L": " : L"" ).add ( port_trouble ? port_trouble : "" ).text ( ) );
 
 		base::list < uint32_t > compiled;
@@ -10152,7 +10200,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		compiles = compiles && loops == 1 && calls_made == 1 && sizes_seen == 1 && !render::words_compile ( "void run ( uint3 id : SV_DispatchThreadID ) { missing = 1; }", 60, compiled, compile_trouble ) && compile_trouble;
 		compiles = compiles && render::words_compile ( port_from, port_size, compiled, compile_trouble ) && compiled.count ( ) > 4000;
 		verify ( compiles, base::writer ( ).add ( L"Kiln's shader compiler turns the tracing program into SPIR-V for Vulkan: a loop, a call with an out value and the thread counts come through, and an unknown name is refused" ).add ( compile_trouble ? L": " : L"" ).add ( compile_trouble ? compile_trouble : "" ).text ( ) );
-		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses smoke and shader nodes with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain, in fog, under an HDR sky, with caustics, with a subsurface walk, with linked lights, on a transparent background with a holdout and a shadow catcher, with a moving camera, through a medium inside glass, and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
+		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses shader nodes and unprepared smoke with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain, in fog, through smoke and fire, under an HDR sky, with caustics, with a subsurface walk, with linked lights, on a transparent background with a holdout and a shadow catcher, with a moving camera, through a medium inside glass, and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
 
 		base::writer track_note;
 		base::list < assets::track_path > track_paths;

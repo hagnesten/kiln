@@ -36,6 +36,25 @@ struct texel_t {
 
 };
 
+struct volume_t {
+
+	float3 low;
+	float scale;
+	float3 high;
+	float fire;
+	float3 color;
+	float most;
+	int size_x;
+	int size_y;
+	int size_z;
+	int at;
+	float density_top;
+	float heat_top;
+	float spare_a;
+	float spare_b;
+
+};
+
 struct material_t {
 
 	float3 color;
@@ -158,7 +177,7 @@ cbuffer frame : register ( b0 ) {
 	float sky_turn;
 	float sky_strength;
 	int sky_shown;
-	float spare_h;
+	float volume_total;
 	float spare_i;
 
 };
@@ -169,6 +188,7 @@ StructuredBuffer < extra_t > extras : register ( t2 );
 StructuredBuffer < material_t > materials : register ( t3 );
 StructuredBuffer < light_t > lights : register ( t4 );
 StructuredBuffer < texel_t > texels : register ( t5 );
+StructuredBuffer < volume_t > volumes : register ( t6 );
 RWStructuredBuffer < float4 > out_color : register ( u0 );
 RWStructuredBuffer < float4 > out_albedo : register ( u1 );
 RWStructuredBuffer < float4 > out_normal : register ( u2 );
@@ -1294,6 +1314,248 @@ float catcher_shadow ( surface_t surface, inout uint state ) {
 
 }
 
+bool volume_span ( volume_t volume, float3 origin, float3 direction, float limit, out float enter, out float leave ) {
+
+	bool inside = true;
+
+	enter = 0.0f;
+	leave = limit;
+
+	if ( abs ( direction.x ) < 1e-9f ) {
+
+		if ( origin.x < volume.low.x || origin.x > volume.high.x )
+			inside = false;
+
+	} else {
+
+		float a = ( volume.low.x - origin.x ) / direction.x;
+		float b = ( volume.high.x - origin.x ) / direction.x;
+
+		enter = max ( enter, min ( a, b ) );
+		leave = min ( leave, max ( a, b ) );
+
+	}
+
+	if ( abs ( direction.y ) < 1e-9f ) {
+
+		if ( origin.y < volume.low.y || origin.y > volume.high.y )
+			inside = false;
+
+	} else {
+
+		float c = ( volume.low.y - origin.y ) / direction.y;
+		float d = ( volume.high.y - origin.y ) / direction.y;
+
+		enter = max ( enter, min ( c, d ) );
+		leave = min ( leave, max ( c, d ) );
+
+	}
+
+	if ( abs ( direction.z ) < 1e-9f ) {
+
+		if ( origin.z < volume.low.z || origin.z > volume.high.z )
+			inside = false;
+
+	} else {
+
+		float e = ( volume.low.z - origin.z ) / direction.z;
+		float f = ( volume.high.z - origin.z ) / direction.z;
+
+		enter = max ( enter, min ( e, f ) );
+		leave = min ( leave, max ( e, f ) );
+
+	}
+
+	return inside && enter < leave;
+
+}
+
+float volume_density ( volume_t volume, float3 place, out float heat ) {
+
+	float lx = clamp ( ( place.x - volume.low.x ) / max ( volume.high.x - volume.low.x, 1e-6f ) * float ( volume.size_x ) - 0.5f, 0.0f, float ( volume.size_x - 1 ) );
+	float ly = clamp ( ( place.y - volume.low.y ) / max ( volume.high.y - volume.low.y, 1e-6f ) * float ( volume.size_y ) - 0.5f, 0.0f, float ( volume.size_y - 1 ) );
+	float lz = clamp ( ( place.z - volume.low.z ) / max ( volume.high.z - volume.low.z, 1e-6f ) * float ( volume.size_z ) - 0.5f, 0.0f, float ( volume.size_z - 1 ) );
+	int x0 = min ( int ( lx ), max ( volume.size_x - 2, 0 ) );
+	int y0 = min ( int ( ly ), max ( volume.size_y - 2, 0 ) );
+	int z0 = min ( int ( lz ), max ( volume.size_z - 2, 0 ) );
+	float fx = lx - float ( x0 );
+	float fy = ly - float ( y0 );
+	float fz = lz - float ( z0 );
+	float density = 0.0f;
+	float warm = 0.0f;
+
+	[loop]
+	for ( int corner = 0; corner < 8; corner++ ) {
+
+		int dx = corner % 2;
+		int dy = ( corner / 2 ) % 2;
+		int dz = corner / 4;
+		int x = min ( x0 + dx, volume.size_x - 1 );
+		int y = min ( y0 + dy, volume.size_y - 1 );
+		int z = min ( z0 + dz, volume.size_z - 1 );
+		float wx = dx == 1 ? fx : 1.0f - fx;
+		float wy = dy == 1 ? fy : 1.0f - fy;
+		float wz = dz == 1 ? fz : 1.0f - fz;
+		uint word = texels [ volume.at + ( z * volume.size_y + y ) * volume.size_x + x ].word;
+
+		density += float ( word & 65535u ) * ( volume.density_top / 65535.0f ) * wx * wy * wz;
+		warm += float ( word >> 16u ) * ( volume.heat_top / 65535.0f ) * wx * wy * wz;
+
+	}
+
+	heat = warm;
+
+	return density * volume.scale;
+
+}
+
+float volume_transmittance ( float3 origin, float3 direction, float distance, inout uint state ) {
+
+	float carried = 1.0f;
+
+	[loop]
+	for ( int n = 0; n < int ( volume_total ); n++ ) {
+
+		volume_t volume = volumes [ n ];
+		float enter = 0.0f;
+		float leave = 0.0f;
+
+		if ( volume.most > 0.0f && volume_span ( volume, origin, direction, distance, enter, leave ) ) {
+
+			float t = enter;
+			bool going = true;
+			int steps = 0;
+
+			[loop]
+			while ( going && steps < 512 && carried > 1e-3f ) {
+
+				steps++;
+				t = t - log ( max ( 1.0f - random_unit ( state ), 1e-7f ) ) / volume.most;
+
+				if ( t >= leave ) {
+
+					going = false;
+
+				} else {
+
+					float heat = 0.0f;
+
+					carried = carried * ( 1.0f - volume_density ( volume, origin + direction * t, heat ) / volume.most );
+
+				}
+
+			}
+
+		}
+
+	}
+
+	return carried;
+
+}
+
+float3 volume_light ( float3 from, inout uint state ) {
+
+	float3 total = float3 ( 0.0f, 0.0f, 0.0f );
+
+	[loop]
+	for ( int i = 0; i < light_count; i++ ) {
+
+		float3 wi = float3 ( 0.0f, 0.0f, 1.0f );
+		float distance = 0.0f;
+		float3 incoming = float3 ( 0.0f, 0.0f, 0.0f );
+
+		if ( light_sample ( lights [ i ], from, state, wi, distance, incoming ) ) {
+
+			float seen = 0.0f;
+			float2 where;
+			int found_at = -1;
+
+			if ( !trace_scene ( from, wi, distance - trace_offset * 2.0f, true, seen, where, found_at ) )
+				total += incoming * ( volume_transmittance ( from, wi, distance, state ) * 0.0795774715f );
+
+		}
+
+	}
+
+	return total;
+
+}
+
+bool volume_scatter ( float3 origin, float3 direction, float limit, inout uint state, inout float3 throughput, inout float3 radiance, out float3 next_origin, out float3 next_direction ) {
+
+	bool scattered = false;
+
+	next_origin = origin;
+	next_direction = direction;
+
+	[loop]
+	for ( int n = 0; n < int ( volume_total ) && !scattered; n++ ) {
+
+		volume_t volume = volumes [ n ];
+		float enter = 0.0f;
+		float leave = 0.0f;
+
+		if ( volume.most > 0.0f && volume_span ( volume, origin, direction, limit, enter, leave ) ) {
+
+			float t = enter;
+			bool going = true;
+			int steps = 0;
+
+			[loop]
+			while ( going && steps < 512 ) {
+
+				steps++;
+				t = t - log ( max ( 1.0f - random_unit ( state ), 1e-7f ) ) / volume.most;
+
+				if ( t >= leave ) {
+
+					going = false;
+
+				} else {
+
+					float3 place = origin + direction * t;
+					float heat = 0.0f;
+					float density = volume_density ( volume, place, heat );
+
+					if ( volume.fire > 0.0f && heat > 0.15f ) {
+
+						float glow = max ( heat - 0.15f, 0.0f );
+						float strength = volume.fire * glow * glow * 6.0f;
+						float3 flame = float3 ( strength, strength * ( 0.18f + 0.3f * min ( glow, 1.0f ) ), strength * 0.03f * min ( glow, 1.0f ) );
+
+						radiance += throughput * flame * ( density / volume.most );
+
+					}
+
+					if ( random_unit ( state ) * volume.most < density ) {
+
+						throughput *= volume.color;
+						radiance += throughput * volume_light ( place, state );
+
+						float turn_z = random_unit ( state ) * 2.0f - 1.0f;
+						float turn_r = sqrt ( max ( 1.0f - turn_z * turn_z, 0.0f ) );
+						float turn = 6.28318531f * random_unit ( state );
+
+						next_origin = place;
+						next_direction = float3 ( turn_r * cos ( turn ), turn_r * sin ( turn ), turn_z );
+						scattered = true;
+						going = false;
+
+					}
+
+				}
+
+			}
+
+		}
+
+	}
+
+	return scattered;
+
+}
+
 float3 fog_light ( float3 from, inout uint state ) {
 
 	float3 total = float3 ( 0.0f, 0.0f, 0.0f );
@@ -1427,6 +1689,30 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 			}
 
 			seek_lights = false;
+
+		}
+
+		if ( volume_total > 0.5f ) {
+
+			float smoke_reach = trace_far;
+
+			if ( hit )
+				smoke_reach = length ( surface.position - origin );
+
+			float3 smoke_origin;
+			float3 smoke_direction;
+
+			if ( volume_scatter ( origin, direction, smoke_reach, state, throughput, radiance, smoke_origin, smoke_direction ) ) {
+
+				if ( bounce == 0 )
+					first_albedo = volumes [ 0 ].color;
+
+				origin = smoke_origin;
+				direction = smoke_direction;
+
+				continue;
+
+			}
 
 		}
 

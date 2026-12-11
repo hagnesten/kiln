@@ -15,7 +15,7 @@ namespace render {
 
 	constexpr int32_t gpu_trace_tile = 256;
 
-	constexpr int32_t gpu_trace_inputs = 6;
+	constexpr int32_t gpu_trace_inputs = 7;
 
 	constexpr int32_t gpu_texel_limit = 1 << 26;
 
@@ -64,6 +64,22 @@ namespace render {
 		float volume_density = 0.0f;
 		float subsurface_radius = 0.0f;
 		float spare_g [ 3 ] = { };
+
+	};
+
+	struct gpu_volume {
+
+		float low [ 3 ] = { };
+		float scale = 0.0f;
+		float high [ 3 ] = { };
+		float fire = 0.0f;
+		float color [ 3 ] = { };
+		float most = 0.0f;
+		int32_t size [ 3 ] = { 1, 1, 1 };
+		int32_t at = 0;
+		float density_top = 0.0f;
+		float heat_top = 0.0f;
+		float spare [ 2 ] = { };
 
 	};
 
@@ -129,7 +145,7 @@ namespace render {
 		float sky_turn = 0.0f;
 		float sky_strength = 1.0f;
 		int32_t sky_shown = 1;
-		float spare_h = 0.0f;
+		float volume_total = 0.0f;
 		float spare_i = 0.0f;
 
 	};
@@ -162,6 +178,7 @@ namespace render {
 		wchar_t problem_text [ 256 ] = { };
 		const assets::hdr_image* sky = nullptr;
 		int32_t sky_at = 0;
+		int32_t volume_count = 0;
 
 	};
 
@@ -194,6 +211,10 @@ namespace render {
 	void gpu_trace_release ( gpu_tracer& tracer );
 
 	void gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >& extras, base::list < gpu_material >& materials, base::list < gpu_light >& lights, base::list < uint32_t >& texels, const assets::hdr_image* sky = nullptr, int32_t* sky_at = nullptr );
+
+	void gpu_volume_pack ( const trace_scene& scene, base::list < gpu_volume >& volumes, base::list < uint32_t >& texels );
+
+	uint64_t gpu_volume_key ( const trace_scene& scene );
 
 	uint32_t gpu_sky_word ( const float* rgb );
 

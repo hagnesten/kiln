@@ -6,7 +6,7 @@ namespace render {
 
 	constexpr uint32_t gpu_wire_magic = 0x5550474Bu;
 
-	constexpr int32_t gpu_wire_buffers = 6;
+	constexpr int32_t gpu_wire_buffers = 7;
 
 	constexpr int32_t gpu_wire_outputs = 4;
 
