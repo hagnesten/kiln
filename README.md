@@ -194,7 +194,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 
 ![The Lit view showing a gold metal material set from the Material panel](docs/media/kiln-viewport-pbr.png)
 
-![A clear torus filled with a milky medium, rendered in the light studio](docs/media/kiln-volume-inside.png)
+![A clear torus filled with a milky medium, rendered in the light studio at 16 bounces](docs/media/kiln-volume-inside.png)
 
 ![Shader nodes opened from a picked material: wave into ramp into the output color](docs/media/kiln-shader-nodes.png)
 
@@ -233,7 +233,7 @@ A `.kiln` project holds the whole working state in one file: the model, painted 
 
 The outliner lists the scene under the model, with eye and lock toggles on each row. Picking an item opens its fields in the inspector (name, parent, collection, position, turn, scale, color, light power and size, camera field), and Enter applies a field. With nothing else selected, the move, rotate and scale gizmo moves the picked item, and the Object menu duplicates, instances, hides, joins and separates. Cameras show as frustums in the viewport, lights as squares facing their target, and empties as three axes. Look through (Numpad 0) puts the viewport where a camera is.
 
-![A scene with an emissive torus, an imported object and two scene lights](docs/media/scene-wide.png)
+![An emissive torus beside a K text object, lit by a blue area light and a warm spot light](docs/media/scene-wide.png)
 
 ![Depth of field, fog, a spot light and a sun, written as JPEG](docs/media/kiln-render-lens.jpg)
 

@@ -7,10 +7,10 @@ tool model_material match=graygrid color="0.95 0.72 0.36" roughness=0.25 metalli
 environment load path=captures-in/sunset.hdr strength=1
 modelrender captures-out/renders/hdri.png width=1920 height=1080 samples=48
 environment clear
-tool model_material match=graygrid color="0.98 0.97 0.95" roughness=0.02 transmission=1 volume=0.8 volume_color="1 0.97 0.92"
-modelrender captures-out/renders/volume.png width=1920 height=1080 samples=64 theme=light
+tool model_material match=graygrid color="0.98 0.97 0.95" roughness=0.02 transmission=1 volume=0.08 volume_color="1 0.97 0.92"
+modelrender captures-out/renders/volume.png width=1920 height=1080 samples=96 bounces=16 theme=light
 tool model_material match=graygrid color="0.9 0.95 1" roughness=0.02 transmission=1 ior=1.5 volume=0
-modelrender captures-out/renders/glass.png width=1920 height=1080 samples=64
+modelrender captures-out/renders/glass.png width=1920 height=1080 samples=96 bounces=16 theme=light
 tool model_material match=graygrid color="0.6 0.05 0.04" roughness=0.5 transmission=0 clearcoat=1 clearcoat_roughness=0.03
 modelrender captures-out/renders/clearcoat.png width=1920 height=1080 samples=48
 tool model_material match=graygrid color="0.9 0.75 0.65" roughness=0.45 clearcoat=0 subsurface=0.8 subsurface_color="0.9 0.3 0.2"
