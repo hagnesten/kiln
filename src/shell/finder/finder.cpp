@@ -25,6 +25,11 @@ const char* const shell::finder_suggestions [ 8 ] = {
 	"model_checks,model_save,model_verify,model_export_file,model_export_gltf,model_export_vmdl,model_save_vpk,model_render,model_turntable,model_project"
 };
 
+const wchar_t* const shell::finder_acronyms [ finder_acronym_count ] [ 2 ] = {
+	{ L"gpu", L"GPU" }, { L"uv", L"UV" }, { L"ik", L"IK" }, { L"udim", L"UDIM" }, { L"ab", L"A/B" }, { L"gltf", L"glTF" }, { L"vmdl", L"VMDL" }, { L"vpk", L"VPK" },
+	{ L"lod", L"LOD" }, { L"lods", L"LODs" }, { L"fbx", L"FBX" }, { L"usd", L"USD" }, { L"nurbs", L"NURBS" }, { L"hdr", L"HDR" }, { L"mcp", L"MCP" }, { L"source1", L"Source 1" }
+};
+
 const wchar_t* const shell::finder_tag_names [ 4 ] = { L"", L"Recent", L"Pinned", L"Suggested" };
 
 void shell::finder_wide ( const char* in, base::text& out ) {
@@ -102,16 +107,30 @@ void shell::finder_title ( const char* name, base::text& out ) {
 	if ( base::starts_with ( at, wide.size ( ), L"model_" ) )
 		at += 6;
 
-	for ( bool first = true; *at; at++, first = false ) {
+	for ( bool first = true; *at; first = false ) {
 
-		wchar_t c = *at == L'_' ? L' ' : *at;
+		wchar_t word [ 48 ] = { };
+		int32_t n = 0;
 
-		if ( first && c >= L'a' && c <= L'z' )
-			c = static_cast < wchar_t > ( c - L'a' + L'A' );
+		while ( *at && *at != L'_' && n < 47 )
+			word [ n++ ] = *at++;
 
-		wchar_t single [ 2 ] = { c, 0 };
+		if ( *at == L'_' )
+			at++;
 
-		made.add ( single );
+		const wchar_t* shown = word;
+
+		for ( int32_t i = 0; i < finder_acronym_count; i++ )
+			if ( base::same_text ( word, finder_acronyms [ i ] [ 0 ] ) )
+				shown = finder_acronyms [ i ] [ 1 ];
+
+		if ( shown == word && first && word [ 0 ] >= L'a' && word [ 0 ] <= L'z' )
+			word [ 0 ] = static_cast < wchar_t > ( word [ 0 ] - L'a' + L'A' );
+
+		if ( !first )
+			made.add ( L" " );
+
+		made.add ( shown );
 
 	}
 

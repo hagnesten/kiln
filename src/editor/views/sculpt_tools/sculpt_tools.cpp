@@ -55,7 +55,7 @@ void models::editor::draw_sculpt_tools ( math::rect area ) {
 
 	y += row_h + 6.0f;
 
-	int32_t columns = 4;
+	int32_t columns = 3;
 	float gap = 4.0f;
 	float width = ( right - left - gap * static_cast < float > ( columns - 1 ) ) / static_cast < float > ( columns );
 

@@ -17,6 +17,8 @@ namespace shell {
 
 	constexpr int32_t finder_marks_room = 1 << 14;
 
+	constexpr int32_t finder_acronym_count = 16;
+
 	constexpr float finder_width = 780.0f;
 
 	constexpr float finder_height = 580.0f;
@@ -79,6 +81,8 @@ namespace shell {
 	extern const char* const finder_suggestions [ 8 ];
 
 	extern const wchar_t* const finder_tag_names [ 4 ];
+
+	extern const wchar_t* const finder_acronyms [ finder_acronym_count ] [ 2 ];
 
 	void finder_wide ( const char* in, base::text& out );
 

@@ -162,6 +162,7 @@ void shell::app::draw_menu_drop ( ) {
 	int32_t count = menu_items ( app_menus [ menu_open ].items, items );
 	const wchar_t* labels [ menu_item_room ] = { };
 	wchar_t shortcuts [ menu_item_room ] [ 32 ] = { };
+	wchar_t forms [ menu_item_room ] [ 96 ] = { };
 	const wchar_t* tips [ menu_item_room ] = { };
 	float width = 240.0f;
 
@@ -176,6 +177,13 @@ void shell::app::draw_menu_drop ( ) {
 
 			labels [ i ] = entry >= 0 ? finder.entries [ static_cast < size_t > ( entry ) ].title.get ( ) : items [ i ];
 			tips [ i ] = entry >= 0 ? finder.entries [ static_cast < size_t > ( entry ) ].summary.get ( ) : nullptr;
+
+			if ( entry >= 0 && !finder.entries [ static_cast < size_t > ( entry ) ].inputs.empty ( ) ) {
+
+				base::copy_text ( base::writer ( ).add ( labels [ i ] ).add ( L"..." ).text ( ), forms [ i ], 96 );
+				labels [ i ] = forms [ i ];
+
+			}
 
 		} else {
 

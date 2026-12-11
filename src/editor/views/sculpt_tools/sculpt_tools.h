@@ -4,7 +4,7 @@
 
 namespace models {
 
-	constexpr float sculpt_panel_height = 456.0f;
+	constexpr float sculpt_panel_height = 512.0f;
 
 	constexpr float sculpt_brush_button_height = 24.0f;
 
