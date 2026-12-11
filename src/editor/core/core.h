@@ -9,6 +9,7 @@
 #include "render/video/video.h"
 #include "render/trace/scene/scene.h"
 #include "render/trace/film/film.h"
+#include "render/realtime/realtime.h"
 #include "render/line_art/line_art.h"
 #include "assets/auto_rig/auto_rig.h"
 #include "assets/abc_io/abc_io.h"
@@ -109,6 +110,7 @@ namespace models {
 		bool transparent = false;
 		int32_t quality = 92;
 		bool queue = false;
+		bool realtime = false;
 
 	};
 
@@ -121,6 +123,9 @@ namespace models {
 
 	struct render_task {
 
+		bool realtime = false;
+		render::realtime_settings look;
+		render::realtime_probes probes;
 		base::list < render::trace_scene > blur_scenes;
 		assets::hdr_image sky;
 		bool active = false;
@@ -1060,6 +1065,18 @@ namespace models {
 		bool model_auto_rig ( const wchar_t* op, const wchar_t* body, double controls, base::writer& note );
 
 		float draw_auto_rig_panel ( math::rect area, float y );
+
+		bool model_realtime ( const wchar_t* op, double value, base::writer& note );
+
+		float draw_realtime_panel ( math::rect area, float y );
+
+		render::realtime_settings model_realtime_look;
+
+		render::realtime_probes model_realtime_probes;
+
+		int32_t model_live_engine = 0;
+
+		int32_t live_trace_goal ( ) const;
 
 		bool source1_build ( const wchar_t* name_given, assets::studio_model& made, base::writer& stem );
 

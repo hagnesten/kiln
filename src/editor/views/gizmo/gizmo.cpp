@@ -14,12 +14,12 @@ const uint32_t models::gizmo_colors [ 3 ] = { 0xE5574C, 0x7CBE5A, 0x4F8FE0 };
 void models::editor::draw_shading_switch ( math::rect view ) {
 
 	plugin::painter& c = paint ( );
-	float widths [ shading_count + 1 ];
+	float widths [ shading_count + 2 ];
 	float total = 0.0f;
 
-	for ( int32_t i = 0; i <= shading_count; i++ ) {
+	for ( int32_t i = 0; i <= shading_count + 1; i++ ) {
 
-		widths [ i ] = math::ceil ( c.measure ( i < shading_count ? shading_labels [ i ] : traced_label, render::font::SMALL ) ) + 16.0f;
+		widths [ i ] = math::ceil ( c.measure ( i < shading_count ? shading_labels [ i ] : ( i == shading_count ? realtime_label : traced_label ), render::font::SMALL ) ) + 16.0f;
 		total += widths [ i ];
 
 	}
@@ -30,19 +30,22 @@ void models::editor::draw_shading_switch ( math::rect view ) {
 
 	float x = strip.x;
 
-	for ( int32_t i = 0; i <= shading_count; i++ ) {
+	for ( int32_t i = 0; i <= shading_count + 1; i++ ) {
 
 		math::rect cell ( x, strip.y, widths [ i ], strip.h );
 		uint64_t id = make_id ( "kiln_shading", i );
 		plugin::widget& item = state ( id );
-		bool traced = i == shading_count;
-		bool picked = traced ? model_live_on : !model_live_on && model_render_mode == shading_modes [ i ];
+		bool fast = i == shading_count;
+		bool traced = i >= shading_count;
+		bool picked = traced ? model_live_on && model_live_engine == ( fast ? 1 : 0 ) : !model_live_on && model_render_mode == shading_modes [ i ];
 
 		if ( interact ( id, cell, item ) ) {
 
 			base::writer note;
 
-			if ( traced )
+			if ( fast )
+				model_realtime ( L"toggle", 0.0, note );
+			else if ( traced )
 				model_live_trace ( L"toggle", 0.0, note );
 			else {
 
@@ -62,8 +65,8 @@ void models::editor::draw_shading_switch ( math::rect view ) {
 			else if ( item.hover > 0.5f )
 				c.fill ( math::rect ( cell.x + 2.0f, cell.y + 2.0f, cell.w - 4.0f, cell.h - 4.0f ), ( shading_height - 4.0f ) * 0.5f, ink ( tone::HOVER ) );
 
-			c.text ( traced_label, render::font::SMALL, cell.center ( ), picked ? ink ( tone::ACCENT_INK ) : ink ( tone::INK_SOFT ), render::align::CENTER );
-			tip ( id, L"Path traced live: the viewport keeps refining while you edit, using the render settings and lights", cell );
+			c.text ( fast ? realtime_label : traced_label, render::font::SMALL, cell.center ( ), picked ? ink ( tone::ACCENT_INK ) : ink ( tone::INK_SOFT ), render::align::CENTER );
+			tip ( id, fast ? L"Real-time render: soft shadows, light probes, ambient occlusion, reflections and bloom, in a fraction of a second" : L"Path traced live: the viewport keeps refining while you edit, using the render settings and lights", cell );
 			x += widths [ i ];
 
 			continue;

@@ -14,4 +14,6 @@ namespace models {
 
 	constexpr float live_trace_clamp = 4.0f;
 
+	constexpr int32_t live_realtime_frames = 12;
+
 }

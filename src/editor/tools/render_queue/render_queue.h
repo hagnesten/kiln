@@ -10,6 +10,8 @@ namespace models {
 
 	constexpr int32_t render_blur_steps = 12;
 
+	constexpr int32_t realtime_render_frames = 16;
+
 	void render_task_trace ( render_task& task );
 
 	void blend_poses ( const base::list < float >& from, const base::list < float >& to, float along, base::list < float >& out );

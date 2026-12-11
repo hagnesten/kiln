@@ -1518,6 +1518,26 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"realtime" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t amount [ 32 ] = { };
+		double value = -1.0;
+		base::writer note;
+
+		line.next ( op, 32 );
+
+		if ( line.next ( amount, 32 ) )
+			base::parse_real ( amount, value );
+
+		model_realtime ( op, value, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"source1" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -8948,6 +8968,100 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		render::orbit_matrix ( model_camera, 1.6f, 1.0f, 100000.0f, live_matrix, live_eye_view );
 		lives = lives && math::abs ( live_camera.eye [ 0 ] - live_eye_view [ 0 ] ) < 1e-3f && math::abs ( live_camera.eye [ 2 ] - live_eye_view [ 1 ] ) < 1e-3f && math::abs ( live_camera.eye [ 1 ] + live_eye_view [ 2 ] ) < 1e-3f;
 		lives = lives && model_live_trace ( L"state", 0.0, live_note ) && base::contains_folded ( live_note.text ( ), L"1 of 3 samples" ) && model_live_trace ( L"off", 0.0, live_note ) && !model_live_on && !live_trace_step ( live_view );
+
+		base::writer fast_note;
+		render::trace_settings fast_settings = model_live_task.settings;
+		render::trace_camera fast_camera;
+		render::realtime_settings fast_look;
+		render::realtime_probes fast_probes;
+		render::realtime_probes flat_probes;
+		render::trace_buffers fast_full;
+		render::trace_buffers fast_plain;
+		float fast_x = 0.0f;
+		float fast_y = 0.0f;
+		float fast_far = 0.0f;
+		float flat_light [ 3 ];
+		const float flat_up [ 3 ] = { 0.0f, 0.0f, 1.0f };
+		const float flat_at [ 3 ] = { 0.3f, 0.6f, 0.2f };
+
+		fast_settings.width = 96;
+		fast_settings.height = 60;
+		fast_settings.samples = 1;
+		fast_settings.seed = 11;
+		live_trace_camera ( fast_camera, 1.6f );
+
+		bool fasts = lives && render::realtime_image ( model_live_task.scene, fast_settings, fast_camera, fast_look, fast_probes, 7, fast_full ) && fast_probes.key == 7 && fast_probes.light.count ( ) == 4 * 4 * 4 * 12 && fast_full.color.count ( ) == 96 * 60 * 3;
+
+		fasts = fasts && render::realtime_project ( fast_camera, fast_settings, fast_camera.target, fast_x, fast_y, fast_far ) && math::abs ( fast_x - 48.0f ) < 0.01f && math::abs ( fast_y - 30.0f ) < 0.01f && fast_far > 1.0f;
+		fast_look.occlusion = false;
+		fast_look.bloom = false;
+		fast_look.reflections = false;
+		fasts = fasts && render::realtime_image ( model_live_task.scene, fast_settings, fast_camera, fast_look, fast_probes, 7, fast_plain );
+
+		int32_t fast_hits = 0;
+		double fast_sum = 0.0;
+		double plain_sum = 0.0;
+
+		for ( int32_t i = 0; fasts && i < 96 * 60; i++ ) {
+
+			fast_hits += fast_full.depth [ static_cast < size_t > ( i ) ] > 0.0f ? 1 : 0;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				fasts = fasts && math::finite ( fast_full.color [ static_cast < size_t > ( i * 3 + k ) ] ) && fast_full.color [ static_cast < size_t > ( i * 3 + k ) ] >= 0.0f;
+				fast_sum += fast_full.color [ static_cast < size_t > ( i * 3 + k ) ];
+				plain_sum += fast_plain.color [ static_cast < size_t > ( i * 3 + k ) ];
+
+			}
+
+		}
+
+		fasts = fasts && fast_hits > 200 && fast_sum > 0.0 && plain_sum > 0.0 && fast_full.depth.count ( ) == 96 * 60;
+
+		render::trace_buffers lit_open;
+		render::trace_buffers lit_shadowed;
+		double open_sum = 0.0;
+		double shadowed_sum = 0.0;
+
+		fast_look.shadows = false;
+		fasts = fasts && render::realtime_image ( model_live_task.scene, fast_settings, fast_camera, fast_look, fast_probes, 7, lit_open );
+		fast_look.shadows = true;
+		fast_look.shadow_samples = 4;
+		fasts = fasts && render::realtime_image ( model_live_task.scene, fast_settings, fast_camera, fast_look, fast_probes, 7, lit_shadowed );
+
+		for ( size_t i = 0; fasts && i < lit_open.color.size ( ); i++ ) {
+
+			open_sum += lit_open.color [ i ];
+			shadowed_sum += lit_shadowed.color [ i ];
+
+		}
+
+		fast_note.number ( fast_hits ).add ( L" hits, center " ).fixed ( fast_x, 1 ).add ( L" " ).fixed ( fast_y, 1 ).add ( L", light " ).fixed ( static_cast < float > ( fast_sum ), 1 ).add ( L" / " ).fixed ( static_cast < float > ( plain_sum ), 1 ).add ( L", shadowed " ).fixed ( static_cast < float > ( shadowed_sum ), 1 ).add ( L" of " ).fixed ( static_cast < float > ( open_sum ), 1 ).add ( fasts ? L" ok. " : L" failed early. " );
+		fasts = fasts && shadowed_sum <= open_sum * 1.05;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			flat_probes.low [ k ] = 0.0f;
+			flat_probes.high [ k ] = 1.0f;
+			flat_probes.size [ k ] = 2;
+
+		}
+
+		flat_probes.light.fill ( 8 * 12, 0.0f );
+
+		for ( int32_t p = 0; p < 8; p++ )
+			for ( int32_t k = 0; k < 3; k++ )
+				flat_probes.light [ static_cast < size_t > ( p * 12 + k ) ] = 2.0f * 0.282095f * 12.5663706f;
+
+		render::realtime_probe_light ( flat_probes, flat_at, flat_up, flat_light );
+		fasts = fasts && math::abs ( flat_light [ 0 ] - 2.0f ) < 1e-3f && math::abs ( flat_light [ 2 ] - 2.0f ) < 1e-3f;
+		fasts = fasts && model_realtime ( L"on", -1.0, fast_note ) && model_live_on && model_live_engine == 1 && live_trace_step ( live_view ) && model_live_samples == 1 && live_trace_goal ( ) <= live_realtime_frames;
+		fasts = fasts && model_realtime ( L"bloom", 0.0, fast_note ) && !model_realtime_look.bloom && model_realtime ( L"bloom", -1.0, fast_note ) && model_realtime_look.bloom && model_realtime ( L"render", 1.0, fast_note ) && model_render_settings.realtime;
+		fasts = fasts && !model_realtime ( L"samples", 99.0, fast_note ) && !model_realtime ( L"nonsense", 0.0, fast_note ) && model_realtime ( L"off", -1.0, fast_note ) && !model_live_on && model_live_engine == 0;
+		model_render_settings.realtime = false;
+		model_realtime_look = render::realtime_settings ( );
+		model_realtime_probes = render::realtime_probes ( );
+		verify ( fasts, base::writer ( ).add ( L"the real-time engine renders finite pixels with hits, depth and baked light probes, projects the view center to the picture center, never gets brighter from shadows, reads a flat probe grid back exactly, and turns on and off in the viewport and for renders: " ).add ( fast_note.text ( ) ).text ( ) );
 
 		while ( model_objects.count ( ) > live_objects )
 			model_objects.pop ( );

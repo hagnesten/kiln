@@ -12,7 +12,8 @@ bool models::editor::model_live_trace ( const wchar_t* op, double value, base::w
 
 	if ( base::same_text ( verb, L"on" ) || base::same_text ( verb, L"off" ) || base::same_text ( verb, L"toggle" ) ) {
 
-		model_live_on = base::same_text ( verb, L"toggle" ) ? !model_live_on : base::same_text ( verb, L"on" );
+		model_live_on = base::same_text ( verb, L"toggle" ) ? !( model_live_on && model_live_engine == 0 ) : base::same_text ( verb, L"on" );
+		model_live_engine = 0;
 		model_live_scene_key = 0;
 		model_live_view_key = 0;
 		model_live_samples = 0;
@@ -142,7 +143,7 @@ bool models::editor::live_trace_step ( math::rect view ) {
 
 	}
 
-	if ( model_live_samples >= model_live_goal )
+	if ( model_live_samples >= live_trace_goal ( ) )
 		return false;
 
 	render::trace_settings settings = model_live_task.settings;
@@ -153,7 +154,9 @@ bool models::editor::live_trace_step ( math::rect view ) {
 	settings.adaptive = 0.0f;
 	settings.seed = static_cast < uint64_t > ( model_live_samples + 1 ) * 2654435761ull;
 
-	if ( !render::trace_image ( model_live_task.scene, settings, model_live_task.camera, pass ) || pass.color.count ( ) != model_live_sum.count ( ) )
+	bool made = model_live_engine == 1 ? render::realtime_image ( model_live_task.scene, settings, model_live_task.camera, model_realtime_look, model_realtime_probes, scene_key, pass ) : render::trace_image ( model_live_task.scene, settings, model_live_task.camera, pass );
+
+	if ( !made || pass.color.count ( ) != model_live_sum.count ( ) )
 		return false;
 
 	for ( size_t i = 0; i + 2 < model_live_sum.size ( ); i += 3 ) {
@@ -202,7 +205,7 @@ void models::editor::draw_live_trace ( math::rect view ) {
 	base::writer badge;
 
 	c.picture ( view, math::rect ( 0.0f, 0.0f, 1.0f, 1.0f ), false, 1.0f, 1.0f );
-	badge.add ( L"Path traced  " ).number ( model_live_samples ).add ( L" / " ).number ( model_live_goal ).add ( model_live_samples < model_live_goal ? L"  refining" : L"  done" );
+	badge.add ( model_live_engine == 1 ? L"Real-time  " : L"Path traced  " ).number ( model_live_samples ).add ( L" / " ).number ( live_trace_goal ( ) ).add ( model_live_samples < live_trace_goal ( ) ? L"  refining" : L"  done" );
 
 	float badge_w = c.measure ( badge.text ( ), render::font::SMALL ) + 20.0f;
 	math::rect box ( view.x + 60.0f, view.bottom ( ) - 84.0f, badge_w, 24.0f );
@@ -210,7 +213,81 @@ void models::editor::draw_live_trace ( math::rect view ) {
 	c.outline ( box, metric::radius, ink ( tone::PANEL ).fade ( 0.92f ), 1.0f, ink ( tone::LINE ) );
 	c.text ( badge.text ( ), render::font::SMALL, math::vec2 ( box.x + 10.0f, box.center ( ).y ), ink ( tone::INK_SOFT ) );
 
-	if ( model_live_samples < model_live_goal )
+	if ( model_live_samples < live_trace_goal ( ) )
 		redraw ( 2 );
+
+}
+
+int32_t models::editor::live_trace_goal ( ) const {
+
+	return model_live_engine == 1 ? base::min ( model_live_goal, live_realtime_frames ) : model_live_goal;
+
+}
+
+bool models::editor::model_realtime ( const wchar_t* op, double value, base::writer& note ) {
+
+	const wchar_t* verb = op && *op ? op : L"state";
+	const wchar_t* names [ 5 ] = { L"reflections", L"occlusion", L"bloom", L"shadows", L"probes" };
+	bool* flags [ 5 ] = { &model_realtime_look.reflections, &model_realtime_look.occlusion, &model_realtime_look.bloom, &model_realtime_look.shadows, &model_realtime_look.probes };
+	bool known = base::same_text ( verb, L"state" );
+
+	if ( base::same_text ( verb, L"on" ) || base::same_text ( verb, L"off" ) || base::same_text ( verb, L"toggle" ) ) {
+
+		bool showing = model_live_on && model_live_engine == 1;
+		bool wanted = base::same_text ( verb, L"toggle" ) ? !showing : base::same_text ( verb, L"on" );
+
+		model_live_engine = wanted ? 1 : 0;
+		model_live_on = wanted;
+		known = true;
+
+	} else if ( base::same_text ( verb, L"render" ) ) {
+
+		model_render_settings.realtime = value != 0.0;
+		known = true;
+
+	} else if ( base::same_text ( verb, L"samples" ) ) {
+
+		if ( value < 1.0 || value > 16.0 ) {
+
+			note.add ( L"Give 1 to 16 shadow samples." );
+
+			return false;
+
+		}
+
+		model_realtime_look.shadow_samples = static_cast < int32_t > ( value );
+		known = true;
+
+	}
+
+	for ( int32_t k = 0; k < 5 && !known; k++ )
+		if ( base::same_text ( verb, names [ k ] ) ) {
+
+			*flags [ k ] = value < 0.0 ? !*flags [ k ] : value != 0.0;
+			known = true;
+
+		}
+
+	if ( !known ) {
+
+		note.add ( L"Unknown op " ).add ( verb ).add ( L"; use state, on, off, toggle, render, samples, reflections, occlusion, bloom, shadows or probes." );
+
+		return false;
+
+	}
+
+	model_live_scene_key = 0;
+	model_live_view_key = 0;
+	model_live_samples = 0;
+	model_realtime_probes.key = 0;
+	redraw ( 2 );
+	note.add ( L"Real-time view " ).add ( model_live_on && model_live_engine == 1 ? L"on" : L"off" ).add ( L"; renders use " ).add ( model_render_settings.realtime ? L"the real-time engine" : L"the path tracer" ).add ( L". Effects:" );
+
+	for ( int32_t k = 0; k < 5; k++ )
+		note.add ( L" " ).add ( names [ k ] ).add ( *flags [ k ] ? L" on" : L" off" ).add ( k < 4 ? L"," : L"" );
+
+	note.add ( L"; " ).number ( model_realtime_look.shadow_samples ).add ( L" shadow samples a frame." );
+
+	return true;
 
 }

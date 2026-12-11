@@ -412,6 +412,7 @@ SOURCES = \
 	src/editor/views/pencil_mod_panel/pencil_mod_panel.cpp \
 	src/editor/views/pencil_view/pencil_view.cpp \
 	src/editor/views/pose_panel/pose_panel.cpp \
+	src/editor/views/realtime_panel/realtime_panel.cpp \
 	src/editor/views/render_panel/render_panel.cpp \
 	src/editor/views/render_strip/render_strip.cpp \
 	src/editor/views/retopo_panel/retopo_panel.cpp \
@@ -462,6 +463,7 @@ SOURCES = \
 	src/render/line_art/line_art.cpp \
 	src/render/png/png.cpp \
 	src/render/raster/raster.cpp \
+	src/render/realtime/realtime.cpp \
 	src/render/software/software.cpp \
 	src/render/software_scene/software_scene.cpp \
 	src/render/symbols/symbols.cpp \
@@ -913,6 +915,7 @@ HEADERS = \
 	src/editor/views/pencil_mod_panel/pencil_mod_panel.h \
 	src/editor/views/pencil_view/pencil_view.h \
 	src/editor/views/pose_panel/pose_panel.h \
+	src/editor/views/realtime_panel/realtime_panel.h \
 	src/editor/views/render_panel/render_panel.h \
 	src/editor/views/render_strip/render_strip.h \
 	src/editor/views/retopo_panel/retopo_panel.h \
@@ -966,6 +969,7 @@ HEADERS = \
 	src/render/line_art/line_art.h \
 	src/render/png/png.h \
 	src/render/raster/raster.h \
+	src/render/realtime/realtime.h \
 	src/render/software/software.h \
 	src/render/software_scene/software_scene.h \
 	src/render/symbols/symbols.h \

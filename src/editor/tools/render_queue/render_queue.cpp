@@ -14,6 +14,41 @@
 
 void models::render_task_trace ( render_task& task ) {
 
+	if ( task.realtime ) {
+
+		int32_t frames = base::clamp ( task.settings.samples, 1, realtime_render_frames );
+		render::trace_settings each = task.settings;
+		base::list < float > sum;
+
+		task.traced = true;
+
+		for ( int32_t f = 0; task.traced && f < frames; f++ ) {
+
+			render::trace_buffers pass;
+
+			each.seed = task.settings.seed * 977u + static_cast < uint64_t > ( f + 1 ) * 2654435761ull;
+			task.traced = render::realtime_image ( task.scene, each, task.camera, task.look, task.probes, 1, f == 0 ? task.buffers : pass );
+
+			const render::trace_buffers& made = f == 0 ? task.buffers : pass;
+
+			if ( !task.traced )
+				break;
+
+			if ( f == 0 )
+				sum = made.color;
+			else
+				for ( size_t i = 0; i < sum.size ( ) && i < made.color.size ( ); i++ )
+					sum [ i ] += made.color [ i ];
+
+		}
+
+		for ( size_t i = 0; task.traced && i < sum.size ( ) && i < task.buffers.color.size ( ); i++ )
+			task.buffers.color [ i ] = sum [ i ] / static_cast < float > ( frames );
+
+		return;
+
+	}
+
 	if ( task.blur_scenes.empty ( ) ) {
 
 		task.traced = render::trace_image ( task.scene, task.settings, task.camera, task.buffers );
@@ -219,6 +254,8 @@ void models::editor::render_task_prepare ( render_task& task ) {
 	task.settings.adaptive = request.adaptive;
 	task.settings.caustics = request.caustics;
 	task.settings.transparent = request.transparent;
+	task.realtime = request.realtime;
+	task.look = model_realtime_look;
 	task.settings.fog_density = request.fog_density;
 	task.settings.fog_height = request.fog_height;
 

@@ -22,4 +22,6 @@ namespace models {
 
 	constexpr const wchar_t* traced_label = L"Traced";
 
+	constexpr const wchar_t* realtime_label = L"Realtime";
+
 }
