@@ -339,6 +339,12 @@ The new mesh is its own scene object, `<reference>_retopo`, so it saves, undoes,
 
 ![A clean quad cage drawn around an egg-shaped metaball, with three waiting points of the next quad](../media/model-retopo.png)
 
+## Live path tracing in the viewport
+
+The Traced chip beside Lit, Clay and the other shading modes, View > Path trace the viewport live (Shift+Alt+Z), `livetrace on` and `model_live_trace` turn the viewport into a live render (`editor/tools/live_trace`). Kiln's path tracer renders the viewport camera with the render settings, materials, lights and scene, adding one sample every frame into a running average, so the image starts noisy and clears up in a second or two. A badge counts the samples. Moving the view, editing the model, changing a material or moving an object starts it over at once, so the final look follows every edit. The Live path tracing section under the render settings sets where it stops refining (128, 256 or 1024 samples) and how many of the viewport's pixels it traces (25%, 40% or 70%); very bright single samples are clamped so they do not leave sparkles. Picking another shading mode turns it off.
+
+![The Traced view: a chrome torus reflecting a blue blob and an orange crate, refined to 96 samples](../media/model-live-trace.png)
+
 ## Light linking, caustics, holdouts and shadow catchers
 
 Four render controls for lighting and compositing (`render/trace/light_paths`, `editor/tools/light_paths_ops`):

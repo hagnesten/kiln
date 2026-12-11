@@ -169,7 +169,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 
 | Item | State | Where |
 |---|---|---|
-| Live viewport path tracing that refines while you edit | Missing | |
+| Live viewport path tracing that refines while you edit | Done: the Traced view path traces the viewport camera with the render settings one sample per frame, shows its progress, and restarts the moment the view or scene changes | Traced chip in the viewport, View menu, Shift+Alt+Z, inspector Live path tracing, `model_live_trace`, `livetrace` |
 | One-step export into CS2/Source 2 | Done: compiled model and clip into a CS2 addon, ModelDoc source beside it, missing materials named; the same step sends to Godot, Unity, Unreal and Roblox in their formats, units and folders | Ship menu, Ctrl+Shift+G, inspector Send to a game, `model_send_to_game`, `sendtogame` |
 | Export to Source 1 games (Garry's Mod, TF2) as compiled .mdl/.vvd/.vtx | Missing | |
 | A "what can I do here?" panel for whatever is picked | Done | Top of the inspector, F2, Help menu, `model_here`, `here` in the console; 15 places, each with its explanation and runnable actions |

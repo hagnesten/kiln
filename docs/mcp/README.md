@@ -178,6 +178,7 @@ Start with `model_archive`, then `model_open`. `model_outline` numbers every row
 | `model_light_link` | `op` = `state` (default), `only`, `except` or `clear`; `light` a scene light (default the picked one); `objects` names separated by commas, plus `model` and `floor`. |
 | `model_holdout` | `op` = `state` (default), `holdout`, `catcher` or `normal`; `name` a scene object (default the picked one). |
 | `model_light_paths` | `op` = `state` (default), `caustics` or `transparent`; `value` on or off, empty flips it. `model_render` also takes `caustics=true` and `transparent=true`. |
+| `model_live_trace` | `op` = `state` (default), `on`, `off`, `toggle`, `samples` (`value` 1 to 1024) or `scale` (`value` 0.1 to 1 of the viewport's pixels). |
 | `model_panes` | `op` = `toggle` (default), `show`, `hide`, `focus` (fold every side pane, or bring them back), `all` or `list`; `name` = outliner, inspector, history or timeline. |
 | `model_hair` | Hair grooming. `op` = `state` (default), `comb` (`at` x y z, `direction` x y z, `radius`, `strength`), `cut` (`at`, `radius`), `reset`, `comb_brush` and `cut_brush` (brush in the viewport) or `off`. `name` defaults to the picked hair object. |
 | `model_dynamic_paint` | Scene objects as brushes: steps the scene from `first` to `last` and blends `color` into every model vertex within `radius` of a brush's surface, `strength` per frame. `brushes` is a comma list, default the picked object. The result is the model's vertex colors. |
