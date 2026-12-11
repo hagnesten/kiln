@@ -4,7 +4,7 @@
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::geo_presets [ geo_preset_count ] = { L"scatter", L"rocky", L"beads" };
+const wchar_t* const models::geo_presets [ geo_preset_count ] = { L"scatter", L"rocky", L"beads", L"terrain", L"sparse" };
 
 bool models::geo_preset ( assets::node_graph& graph, const wchar_t* name ) {
 
@@ -102,6 +102,60 @@ bool models::geo_preset ( assets::node_graph& graph, const wchar_t* name ) {
 
 	}
 
+	if ( base::same_text ( name, L"terrain" ) ) {
+
+		graph = assets::node_graph ( );
+
+		int32_t grid = add ( geo_kind::GRID, 20.0f, 20.0f );
+		int32_t noise = add ( geo_kind::NOISE_FIELD, 20.0f, 170.0f );
+		int32_t up = add ( geo_kind::FIELD_MATH, 200.0f, 170.0f );
+		int32_t lift = add ( geo_kind::SET_POSITION, 380.0f, 20.0f );
+		int32_t output = add ( geo_kind::OUTPUT, 560.0f, 20.0f );
+
+		set ( grid, 0, 30.0f );
+		set ( grid, 1, 40.0f );
+		set ( noise, 0, 0.15f );
+		set ( up, 0, 2.0f );
+		set ( up, 3, 8.0f );
+		link ( noise, up, 0 );
+		link ( grid, lift, 0 );
+		link ( up, lift, 1 );
+		link ( lift, output, 0 );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( name, L"sparse" ) ) {
+
+		graph = assets::node_graph ( );
+
+		int32_t object = add ( geo_kind::OBJECT, 20.0f, 20.0f );
+		int32_t scatter = add ( geo_kind::SCATTER, 200.0f, 60.0f );
+		int32_t chance = add ( geo_kind::RANDOM, 200.0f, 200.0f );
+		int32_t thin = add ( geo_kind::DELETE_WHERE, 380.0f, 60.0f );
+		int32_t cube = add ( geo_kind::CUBE, 380.0f, 200.0f );
+		int32_t instance = add ( geo_kind::INSTANCE, 560.0f, 100.0f );
+		int32_t join = add ( geo_kind::JOIN, 740.0f, 20.0f );
+		int32_t output = add ( geo_kind::OUTPUT, 920.0f, 20.0f );
+
+		set ( scatter, 0, 160.0f );
+		set ( thin, 0, 0.6f );
+		set ( cube, 0, 1.0f );
+		set ( instance, 2, 0.4f );
+		link ( object, scatter, 0 );
+		link ( scatter, thin, 0 );
+		link ( chance, thin, 1 );
+		link ( thin, instance, 0 );
+		link ( cube, instance, 1 );
+		link ( object, join, 0 );
+		link ( instance, join, 1 );
+		link ( join, output, 0 );
+
+		return true;
+
+	}
+
 	return false;
 
 }
@@ -127,7 +181,7 @@ bool models::editor::model_geometry_nodes ( const wchar_t* op, const wchar_t* na
 		assets::node_graph empty;
 
 		model_graph_op ( empty, assets::geo_kinds, assets::geo_kind_count, L"Geometry", verb, nullptr, -1, -1, 0, nullptr, 0.0, 0.0, note );
-		note.add ( L"\nPresets: scatter, rocky, beads" );
+		note.add ( L"\nPresets: scatter, rocky, beads, terrain, sparse" );
 
 		return true;
 
@@ -249,7 +303,7 @@ bool models::editor::model_geometry_nodes ( const wchar_t* op, const wchar_t* na
 			assets::geo_default_graph ( graph );
 		else if ( !geo_preset ( graph, kind ) ) {
 
-			note.add ( L"Presets: scatter, rocky, beads." );
+			note.add ( L"Presets: scatter, rocky, beads, terrain, sparse." );
 
 			return false;
 

@@ -247,13 +247,20 @@ void models::editor::draw_node_view ( math::rect area ) {
 
 		c.text ( model_objects [ static_cast < size_t > ( model_geo_object ) ].name.get ( ), render::font::UI_STRONG, math::vec2 ( sx, sy + 8.0f ), ink ( tone::INK ), render::align::LEFT, sw );
 		sy += 20.0f;
-		sy += c.paragraph ( L"Nodes build this object's mesh: the object node is its own mesh, and the output is what it becomes before its modifiers. Start from an example:", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) ) + 8.0f;
+		sy += c.paragraph ( L"Nodes build this object's mesh: the object node is its own mesh, and the output is what it becomes before its modifiers. Field nodes (position, normal, index, random, noise field, field math) give a value for every point, read by set position and delete where. Start from an example:", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 		float px = sx;
 
 		for ( int32_t p = 0; p < geo_preset_count; p++ ) {
 
 			float chip_w = math::ceil ( chip_width ( geo_presets [ p ] ) );
+
+			if ( px + chip_w > sx + sw && px > sx ) {
+
+				px = sx;
+				sy += 26.0f;
+
+			}
 			uint64_t id = make_id ( "geo_preset", p );
 			math::rect box ( px, sy, chip_w, 22.0f );
 

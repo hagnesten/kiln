@@ -4,7 +4,7 @@
 
 namespace models {
 
-	constexpr int32_t geo_preset_count = 3;
+	constexpr int32_t geo_preset_count = 5;
 
 	extern const wchar_t* const geo_presets [ geo_preset_count ];
 

@@ -2,6 +2,7 @@
 #include "render/software_scene/software_scene.h"
 #include "assets/vertex_tints/vertex_tints.h"
 #include "editor/tools/model_modifiers/model_modifiers.h"
+#include "editor/tools/geometry_ops/geometry_ops.h"
 #include "assets/modifiers/stack/stack.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/body/body.h"
@@ -4345,6 +4346,42 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_scene_node ( L"remove", L"geo_probe", nullptr, geo_note );
 		model_geo_object = -1;
 		verify ( geo_ok, L"geometry nodes pass the object through by default, scatter points onto the surface, instance shapes on them, move, join and refuse loops, and the editor runs the rocky preset and applies it to the mesh" );
+
+		assets::node_graph field_graph;
+		assets::mod_mesh field_out;
+		base::text field_problem;
+
+		models::geo_preset ( field_graph, L"terrain" );
+
+		bool fields = assets::geo_evaluate ( field_graph, geo_object, field_out, field_problem );
+		float field_low = 1e30f;
+		float field_high = -1e30f;
+
+		for ( int32_t p = 2; p < field_out.positions.count ( ); p += 3 ) {
+
+			field_low = base::min ( field_low, field_out.positions [ static_cast < size_t > ( p ) ] );
+			field_high = base::max ( field_high, field_out.positions [ static_cast < size_t > ( p ) ] );
+
+		}
+
+		fields = fields && field_out.positions.count ( ) == 41 * 41 * 3 && field_low >= 0.0f && field_high <= 8.0f && field_high - field_low > 1.0f;
+
+		assets::node_graph pick_graph;
+		auto pick_add = [ & ] ( assets::geo_kind kind ) { return assets::graph_add ( pick_graph, assets::geo_kinds, assets::geo_kind_count, static_cast < int32_t > ( kind ), 0.0f, 0.0f ); };
+		int32_t pick_grid = pick_add ( assets::geo_kind::GRID );
+		int32_t pick_index = pick_add ( assets::geo_kind::INDEX );
+		int32_t pick_delete = pick_add ( assets::geo_kind::DELETE_WHERE );
+		int32_t pick_output = pick_add ( assets::geo_kind::OUTPUT );
+
+		pick_graph.nodes [ static_cast < size_t > ( pick_grid ) ].values [ 1 ] = 2.0f;
+		pick_graph.nodes [ static_cast < size_t > ( pick_delete ) ].values [ 0 ] = 3.5f;
+		fields = fields && assets::graph_connect ( pick_graph, assets::geo_kinds, pick_grid, pick_delete, 0 ) && assets::graph_connect ( pick_graph, assets::geo_kinds, pick_index, pick_delete, 1 ) && assets::graph_connect ( pick_graph, assets::geo_kinds, pick_delete, pick_output, 0 );
+		fields = fields && assets::geo_evaluate ( pick_graph, geo_object, field_out, field_problem ) && field_out.positions.count ( ) == 4 * 3;
+		fields = fields && assets::graph_disconnect ( pick_graph, pick_delete, 0 ) && assets::graph_connect ( pick_graph, assets::geo_kinds, pick_index, pick_delete, 0 ) && !assets::geo_evaluate ( pick_graph, geo_object, field_out, field_problem ) && !field_problem.empty ( );
+
+		models::geo_preset ( field_graph, L"sparse" );
+		fields = fields && assets::geo_evaluate ( field_graph, geo_object, field_out, field_problem ) && field_out.positions.count ( ) > 72 && field_out.positions.count ( ) < 72 + 160 * 72;
+		verify ( fields, L"geometry node fields give a value per point: noise lifts a grid through set position, an index field deletes points by number, random thins scattered points, and a field plugged into a geometry input is refused" );
 
 		assets::seq_project seq_test;
 		assets::seq_strip seq_red;
