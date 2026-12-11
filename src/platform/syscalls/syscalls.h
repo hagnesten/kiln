@@ -53,6 +53,7 @@ namespace platform::kernel {
 		TGKILL = 234,
 		VM_READ = 310,
 		VM_WRITE = 311,
+		PIPE2 = 293,
 
 	};
 
@@ -116,6 +117,7 @@ namespace platform::kernel {
 		TGKILL = 131,
 		VM_READ = 270,
 		VM_WRITE = 271,
+		PIPE2 = 59,
 
 	};
 
