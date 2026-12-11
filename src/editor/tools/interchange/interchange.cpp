@@ -2,6 +2,7 @@
 #include "editor/tools/gltf_io/gltf_io.h"
 #include "assets/dmx_model/dmx_model.h"
 #include "assets/fbx_io/fbx_io.h"
+#include "assets/fbx_anim/fbx_anim.h"
 #include "assets/stl_io/stl_io.h"
 #include "assets/ply_io/ply_io.h"
 #include "assets/collada_io/collada_io.h"
@@ -239,6 +240,14 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 		base::list < uint8_t > bytes;
 
 		assets::model_to_fbx ( model_mesh, model_game_path.get ( ), document );
+
+		base::list < assets::bone_pose > clip_poses;
+		int32_t clip_frames = 0;
+		float clip_fps = 30.0f;
+
+		if ( model_clip_locals ( clip_poses, clip_frames, clip_fps ) )
+			assets::fbx_write_animation ( model_mesh, clip_poses, clip_frames, clip_fps, L"Take", document );
+
 		assets::write_fbx ( document, bytes );
 
 		if ( !files::write ( path, reinterpret_cast < const char* > ( bytes.data ( ) ), bytes.count ( ) ) ) {

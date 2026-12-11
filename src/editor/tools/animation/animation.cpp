@@ -164,6 +164,34 @@ void models::editor::model_frame_pose ( int32_t frame, base::list < float >& wor
 
 }
 
+bool models::editor::model_clip_locals ( base::list < assets::bone_pose >& poses, int32_t& frames, float& fps ) {
+
+	poses.clear ( );
+	frames = 0;
+	fps = 30.0f;
+
+	if ( model_anim >= 0 || !model_game_active || model_game_part < 0 || model_game_part >= model_game_clip.parts.count ( ) || model_mesh.bones.empty ( ) )
+		return false;
+
+	const assets::nm_clip_data& part = model_game_clip.parts [ static_cast < size_t > ( model_game_part ) ];
+	base::list < assets::bone_pose > pose;
+
+	frames = part.frames;
+	fps = part.frames > 1 && part.duration > 0.0f ? static_cast < float > ( part.frames - 1 ) / part.duration : 30.0f;
+
+	for ( int32_t f = 0; f < frames; f++ ) {
+
+		model_frame_locals ( f, pose );
+
+		for ( const assets::bone_pose& item : pose )
+			poses.push ( item );
+
+	}
+
+	return frames > 0;
+
+}
+
 void models::editor::model_frame_locals ( int32_t frame, base::list < assets::bone_pose >& pose ) {
 
 	pose.clear ( );

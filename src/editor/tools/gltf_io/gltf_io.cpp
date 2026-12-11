@@ -207,28 +207,22 @@ bool models::editor::model_export_gltf ( const wchar_t* path, base::writer& note
 
 	}
 
-	if ( model_anim < 0 && model_game_active && model_game_part >= 0 && model_game_part < model_game_clip.parts.count ( ) && !model_mesh.bones.empty ( ) ) {
+	base::list < assets::bone_pose > clip_poses;
+	int32_t clip_frames = 0;
+	float clip_fps = 30.0f;
 
-		const assets::nm_clip_data& part = model_game_clip.parts [ static_cast < size_t > ( model_game_part ) ];
+	if ( model_clip_locals ( clip_poses, clip_frames, clip_fps ) ) {
+
 		assets::gltf_clip& made = input.clips.emplace ( );
-		base::list < assets::bone_pose > pose;
 		const wchar_t* short_name = model_game_path.get ( );
 
 		for ( const wchar_t* at = model_game_path.get ( ); at && *at; at++ )
 			short_name = *at == L'/' || *at == L'\\' ? at + 1 : short_name;
 
 		made.name.set ( short_name && *short_name ? short_name : L"clip" );
-		made.frames = part.frames;
-		made.fps = part.frames > 1 && part.duration > 0.0f ? static_cast < float > ( part.frames - 1 ) / part.duration : 30.0f;
-
-		for ( int32_t f = 0; f < part.frames; f++ ) {
-
-			model_frame_locals ( f, pose );
-
-			for ( const assets::bone_pose& item : pose )
-				made.poses.push ( item );
-
-		}
+		made.frames = clip_frames;
+		made.fps = clip_fps;
+		made.poses = static_cast < base::list < assets::bone_pose >&& > ( clip_poses );
 
 	}
 

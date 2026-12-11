@@ -6719,9 +6719,9 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		fbx_path.add ( obj_temp ).add ( L"/kiln_fbx_probe.fbx" );
 
-		bool fbxs = glbs && model_export_file ( fbx_path.text ( ), fbx_note ) && model_import_new ( fbx_path.text ( ), L"models/kiln/fbx_probe.vmdl", nullptr, fbx_note ) && base::contains_folded ( fbx_note.text ( ), L"2 materials" ) && base::contains_folded ( fbx_note.text ( ), L"bones from the file" ) && !model_mesh.bones.empty ( );
+		bool fbxs = glbs && model_export_file ( fbx_path.text ( ), fbx_note ) && model_import_new ( fbx_path.text ( ), L"models/kiln/fbx_probe.vmdl", nullptr, fbx_note ) && base::contains_folded ( fbx_note.text ( ), L"2 materials" ) && base::contains_folded ( fbx_note.text ( ), L"bones from the file" ) && !model_mesh.bones.empty ( ) && base::contains_folded ( fbx_note.text ( ), L"as a clip" ) && model_game_active && model_game_clip.parts [ 0 ].frames >= 2;
 
-		verify ( fbxs, base::writer ( ).add ( L"FBX files keep each material as its own part and their skeleton with its skin weights when exported and imported as a new model: " ).add ( fbx_note.text ( ) ).text ( ) );
+		verify ( fbxs, base::writer ( ).add ( L"FBX files keep each material as its own part, their skeleton with its skin weights and the playing clip as an animation when exported and imported as a new model: " ).add ( fbx_note.text ( ) ).text ( ) );
 
 	}
 

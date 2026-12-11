@@ -515,6 +515,8 @@ namespace models {
 
 		void model_frame_locals ( int32_t frame, base::list < assets::bone_pose >& pose );
 
+		bool model_clip_locals ( base::list < assets::bone_pose >& poses, int32_t& frames, float& fps );
+
 		int32_t model_onion_step = 0;
 
 		int32_t model_onion_count = 2;

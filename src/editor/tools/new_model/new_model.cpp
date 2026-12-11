@@ -6,6 +6,7 @@
 #include "base/files/files.h"
 #include "assets/gltf_anim/gltf_anim.h"
 #include "assets/anim_import/anim_import.h"
+#include "assets/fbx_anim/fbx_anim.h"
 
 int32_t models::split_import_parts ( const assets::import_mesh& source, assets::build_model& built, bool rigged ) {
 
@@ -236,7 +237,23 @@ bool models::editor::import_glb_clip ( const wchar_t* file, base::writer& note )
 	base::writer quiet;
 	float fps = 30.0f;
 
-	if ( !files::read ( file, bytes ) || !assets::read_glb_motion ( reinterpret_cast < const uint8_t* > ( bytes.data ( ) ), static_cast < uint64_t > ( bytes.count ( ) ), 0, 1.0f / fps, motion, problem ) || motion.frames < 2 )
+	if ( !files::read ( file, bytes ) )
+		return false;
+
+	const uint8_t* data = reinterpret_cast < const uint8_t* > ( bytes.data ( ) );
+	uint64_t size = static_cast < uint64_t > ( bytes.count ( ) );
+	bool read = false;
+
+	if ( base::ends_with_folded ( file, L".fbx" ) ) {
+
+		assets::fbx_document document;
+
+		read = assets::read_fbx ( data, size, document, problem ) && assets::read_fbx_motion ( document, 1.0f / fps, motion, problem );
+
+	} else
+		read = assets::read_glb_motion ( data, size, 0, 1.0f / fps, motion, problem );
+
+	if ( !read || motion.frames < 2 )
 		return false;
 
 	if ( !model_new_native_clip ( motion.frames, fps, quiet ) || model_game_clip.parts.empty ( ) || !model_native_skeleton_set )
@@ -373,7 +390,7 @@ bool models::editor::model_import_new ( const wchar_t* file, const wchar_t* path
 
 	note.add ( L"Imported " ).add ( file ).add ( L" as a new model at " ).add ( built.path.get ( ) ).add ( L": " ).number ( count ).add ( L" vertices, " ).number ( triangles ).add ( L" triangles, " ).number ( built.bones.count ( ) ).add ( rigged ? L" bones from the file" : L" root bone" );
 
-	if ( rigged && base::ends_with_folded ( file, L".glb" ) && import_glb_clip ( file, note ) )
+	if ( rigged && ( base::ends_with_folded ( file, L".glb" ) || base::ends_with_folded ( file, L".fbx" ) ) && import_glb_clip ( file, note ) )
 		note.add ( L", its first animation as a clip" );
 
 	if ( split > 1 )
