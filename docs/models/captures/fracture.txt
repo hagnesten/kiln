@@ -1,0 +1,22 @@
+size 1920 1080
+theme dark
+modelnewempty plane 4
+frames 8
+tool model_scene_object op=add name=block path=docs/models/captures/captures-in/simcube.obj position="0 0 0" scale=1 color="0.78 0.42 0.25" roughness=0.5
+frames 4
+fracture block 18 4 0.07 no
+frames 4
+tool model_scene_node op=pick name=block_piece_3
+move 930 500
+wheel -9
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

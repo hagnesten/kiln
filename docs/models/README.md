@@ -323,6 +323,12 @@ The curves button on the timeline opens a curve pane for the picked bone of the 
 
 ![Curve editor for neck_1 with keys at frames 60 and 120](../media/model-curves.png)
 
+## Fracture
+
+Simulate > Break the picked object into pieces, the Fracture section of an object's inspector, `fracture <name> [pieces] [seed] [gap] [rigid]` and `model_fracture` split a scene object along Voronoi cells (`assets/fracture`). Kiln scatters points inside the object's bounds; each piece is the object clipped by the planes halfway between its point and every other point. A clip splits the triangles the plane crosses and joins the cut edges into loops, keyed by position so cuts through earlier caps line up, then fills each loop with an ear-clipped cap facing out of the piece. Every piece is therefore a closed solid; the self-test breaks a unit cube into pieces with no open edges whose volumes add up to exactly one. Each piece becomes its own object centered on itself, with the original's transform, color and roughness, shrunk toward its center by the gap so the cracks show. With rigid on, each piece is a rigid body, so Simulate > Bake drops them. The original is hidden, not removed.
+
+![A block broken into 18 pieces with a small gap](../media/model-fracture.png)
+
 ## Ocean
 
 Add > Ocean (also in the Simulate menu), `ocean add` and `model_ocean` place an ocean: a generated object whose mesh is a tiling patch of deep-water waves (`assets/generators/ocean_mesh`). Kiln draws random wave amplitudes from a Phillips spectrum for the wind speed and direction, lets each wave travel at its deep-water speed (ω = √(g k), with gravity in model units), and turns the spectrum into heights and sideways shifts with its own radix-2 FFT. The sideways shift (choppiness) gathers vertices under the crests so they sharpen. The heights are scaled so their average equals the height setting on every frame, and the patch wraps at its edges, so copies tile without seams. Because its mesh depends on the scene time, the ocean counts as animation: playing the timeline moves the sea, and rendered frames each get their own surface. `ocean height <x> <y>` (op height) reports the water height under a point on the current frame, for placing things on the water. The settings (size, grid, wind, choppiness, height, seed) are also in the generator section of the object's inspector.

@@ -98,7 +98,8 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Rigid bodies, cloth, soft bodies, particles, hair, fluid, smoke, fire | Done | Simulate menu, object inspector, `model_simulate` |
 | Force fields | Done | Simulate menu, empties' inspector |
 | Ocean | Done: wind-spectrum waves with Kiln's own FFT, choppy crests, tiling, moving with the scene time | Add and Simulate menus, generator inspector, `model_ocean`, `model_generate` kind ocean, `ocean` |
-| Dynamic paint, cloth sewing and pinning, fracture | Missing | |
+| Fracture | Done: Voronoi cells clipped exactly from the mesh with capped cuts, closed pieces that keep the whole volume, as rigid bodies | Simulate menu, object inspector Fracture, `model_fracture`, `fracture` |
+| Dynamic paint, cloth sewing and pinning | Missing | |
 | Hair editing with combing and cutting brushes | Missing | |
 
 ## VFX
