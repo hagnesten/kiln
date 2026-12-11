@@ -36,7 +36,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Numeric input | Done | Fields in every panel, Adjust Last Operation |
 | Curves, NURBS surfaces, text, metaballs | Done | Add menu, `model_generate`; points drag in the viewport |
 | Bezier curves with tangent handles | Done | Add menu, `model_generate` op bezier; handles drag in the viewport |
-| Lattices | Done | Lattice modifier |
+| Lattices | Done | Lattice modifier in the inspector's Modifiers panel, `model_modifier` |
 | Geometry nodes with attribute fields | Done | Inspector button, `model_geometry_nodes` |
 | Multiresolution sculpting with levels | Done | Mesh inspector Multires section (levels, add, bake, clear), `model_multires`; [models](models/README.md#multiresolution) |
 | Retopology: quad remeshing | Done | Mesh inspector Retopology section, Mesh menu, `model_quad_remesh`, shrinkwrap |
@@ -63,7 +63,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 |---|---|---|
 | Brush painting in 3D and 2D | Done | UV menu, `model_paint_brush`; Paint flat in the UV pane |
 | Stencils | Done | Stencil brush mode, Stencil image in the paint panel |
-| Clone and smear | Done | Brush modes |
+| Clone and smear | Done | Brush modes in the texture paint panel, `model_texture_paint` |
 | Paint layers | Done | Layers list in the paint panel, UV menu, `model_paint_layers` |
 | Vertex colors | Done | UV menu Vertex paint, inspector panel, `model_vertex_colors` |
 | UV seams, pin, stitch, align, smart and box projections | Done | UV menu and pane, `model_uv`, `model_uv_edit` |
@@ -75,7 +75,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 |---|---|---|
 | Dyntopo (splits long edges and collapses short ones), masks, face sets | Done | Sculpt menu, `model_sculpt_options` |
 | 22 brushes incl. snake hook, thumb, rotate, elastic, pose, boundary, cloth, multiplane, fill, mask | Done | Sculpt workspace, `model_sculpt` |
-| Alphas, stroke methods, symmetry on every axis | Done | `model_sculpt_options` |
+| Alphas, stroke methods, symmetry on every axis | Done | Sculpt panel chips in the Sculpt workspace, Sculpt menu, `model_sculpt_options` |
 
 ## Animation
 
@@ -84,7 +84,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Bone constraints including IK with a pole and spline IK | Done | Bone inspector, `model_bone_constraints` |
 | Drivers, shape keys, NLA strips | Done | Object inspector shape keys and strips, `model_scene_animate` |
 | Graph editor and dope sheet (interpolation, handles, markers) | Done | Timeline under the viewport |
-| Pose library, heat weights, weight transfer | Done | `model_pose_library`, `model_weights` |
+| Pose library, heat weights, weight transfer | Done | Pose library panel on a picked bone, weight buttons in the selection panel of the Weights workspace, `model_pose_library`, `model_weights` |
 | Object, camera and light animation, follow path | Done | Animation menu, `model_scene_animate` |
 | One-click auto-rig for humans and animals, with controls | Done | Rig > Auto-rig, `autorig`, `model_auto_rig`: a two-legged or four-legged skeleton placed from the mesh's shape, heat weights, IK controls with poles |
 | Grease pencil modifiers and effects | Done: a per-layer stack of smooth, subdivide, simplify, noise, thickness, tint, offset, array, mirror and build, plus shadow, glow and outline effects, used by the viewport, renders and To mesh | Add menu, inspector Pencil modifiers and effects, `model_pencil_modifier`, `pencilmod` |
@@ -116,8 +116,8 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 |---|---|---|
 | Depth of field, camera motion blur, fog | Done | Render panel, `model_render` |
 | Object motion blur | Done: scene objects and the skeleton of a rendered clip | Render panel shutter |
-| Volumetrics | Done | Fog, smoke and fire, media inside objects |
-| Point, spot, sun, area and disk lights | Done | `model_scene_light` |
+| Volumetrics | Done | Fog field in the render panel, smoke and fire in the Simulate panel, media inside objects in the Material panel |
+| Point, spot, sun, area and disk lights | Done | Add menu, light fields in the scene inspector when a light is picked, `model_scene_light` |
 | Passes and AOVs | Done | Render panel passes |
 | Adaptive sampling, render region, queue with cancel | Done | Render panel, `model_render_queue` |
 | GPU tracing (Direct3D 11 compute on Windows, Vulkan on Linux) | Done, with a stated limit: the "graphics card" render chip, View > Path trace on the graphics card, `gputrace`, `model_gpu_trace` and `gpu=true` on `model_render` run the path tracer as a compute program and match the processor's picture on both systems. One shader source serves all of them: on Linux Kiln's own compiler turns `trace.hlsli` into SPIR-V for Vulkan 1.1, and also rewrites it as GLSL so OpenGL 4.3 compute can stand in where there is no Vulkan driver. On Linux the static program cannot load a driver, so a small `kiln-gpu` helper beside it holds the device and traces for it; without the helper or a driver the render uses the processor and says so. It falls back to the processor, saying why, for shader nodes, smoke and fire volumes, HDR skies, caustics, light linking, and holdouts | View menu, render chip, `gputrace`, `model_gpu_trace`; self-test compares card and processor pictures on Windows (Direct3D, an RTX 4070) and on Linux (Vulkan and OpenGL on Mesa llvmpipe); no Linux machine with a real card was available, so only the software drivers were run there |
@@ -127,7 +127,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Render layers and view layers | Done: every view layer renders to its own file in one step | Render menu, inspector View layers, `model_render_layers`, `renderlayers` |
 | Line-art rendering | Done: silhouettes, creases from face normals and material or object borders found in the path tracer's depth, normal and ID buffers, inked at any thickness and color over PNG, JPG, EXR and MP4 renders, or alone on paper | Render menu, render panel Line art, `model_line_art`, `lineart` |
 | PNG, EXR, JPG | Done | Render panel output |
-| MP4 with audio | Done | Sequencer sound strips, `model_sequencer` |
+| MP4 with audio | Done | Sound button and Render in the sequencer view under the viewport, `model_sequencer` |
 
 ## Compositing and video
 
@@ -154,13 +154,13 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | OBJ and MTL with materials | Done: one part per material, color, roughness, metal, emission and glass both ways, color textures written as .png, vertex colors | File menu, `model_export_file`, `model_new` file |
 | UDIM tiled textures | Done: UVs reach tiles 1001 and on, every tile gets its own image painted together on one grid, islands spread one per tile, tiles load and save as name.1001.png and so on, and the viewport, painting and renders use them | UV menu, UV pane tile grid, inspector UDIM tiles, `model_udim`, `udim` |
 | Append and link from .kiln | Done | File menu, `model_library` |
-| Asset browser | Done | Shift+F1, `model_assets` |
+| Asset browser | Done | Asset browser view, Shift+F1, File menu, `model_assets` |
 
 ## Other
 
 | Item | State | Where |
 |---|---|---|
-| Embedded scripting console | Done | Shift+F4, `model_script` |
+| Embedded scripting console | Done | Console view, Shift+F4, Edit and Help menus, `model_script` |
 | Add-on system | Done | Help menu, `model_addons`; [add-ons](addons/README.md) |
 | Full undo history | Done | Ctrl+Z, History panel, `model_scene_history`, no step limit |
 | Script command for every tool | Done | `tool <name> key=value` in the console and capture scripts |
