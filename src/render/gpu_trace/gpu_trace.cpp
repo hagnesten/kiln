@@ -33,9 +33,7 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 		if ( reason )
 			break;
 
-		if ( material.normal >= 0 )
-			reason = L"normal mapped materials";
-		else if ( material.cutout )
+		if ( material.cutout )
 			reason = L"cutout materials";
 		else if ( material.shader >= 0 )
 			reason = L"shader node materials";
@@ -62,6 +60,7 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 	int32_t points = scene.normals.count ( ) / 3;
 	int32_t uv_points = scene.uvs.count ( ) / 2;
 	base::list < int32_t > texture_at;
+	base::list < int32_t > texture_straight;
 
 	extras.clear ( );
 	materials.clear ( );
@@ -71,9 +70,17 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 	for ( const trace_texture& texture : scene.textures ) {
 
 		bool used = false;
+		bool straight = false;
+		int32_t mine = texture_at.count ( );
 
-		for ( const trace_material& material : scene.materials )
-			used = used || ( material.texture >= 0 && material.texture < scene.textures.count ( ) && &scene.textures [ static_cast < size_t > ( material.texture ) ] == &texture );
+		for ( const trace_material& material : scene.materials ) {
+
+			used = used || material.texture == mine || material.normal == mine;
+			straight = straight || material.normal == mine;
+
+		}
+
+		texture_straight.push ( straight ? 1 : 0 );
 
 		size_t count = static_cast < size_t > ( base::max ( texture.width, 0 ) ) * static_cast < size_t > ( base::max ( texture.height, 0 ) );
 
@@ -94,7 +101,7 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 			for ( size_t k = 0; k < 4; k++ ) {
 
 				float value = base::clamp ( texture.texels [ i * 4 + k ], 0.0f, 1.0f );
-				uint32_t part = static_cast < uint32_t > ( ( k < 3 ? math::sqrt ( value ) : value ) * 255.0f + 0.5f );
+				uint32_t part = static_cast < uint32_t > ( ( k < 3 && !straight ? math::sqrt ( value ) : value ) * 255.0f + 0.5f );
 
 				word |= part << ( k * 8 );
 
@@ -165,6 +172,18 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 			made.texture_at = texture_at [ static_cast < size_t > ( material.texture ) ];
 			made.texture_width = texture.width;
 			made.texture_height = texture.height;
+			made.texture_straight = texture_straight [ static_cast < size_t > ( material.texture ) ];
+
+		}
+
+		if ( material.normal >= 0 && material.normal < texture_at.count ( ) && texture_at [ static_cast < size_t > ( material.normal ) ] >= 0 ) {
+
+			const trace_texture& texture = scene.textures [ static_cast < size_t > ( material.normal ) ];
+
+			made.normal_at = texture_at [ static_cast < size_t > ( material.normal ) ];
+			made.normal_width = texture.width;
+			made.normal_height = texture.height;
+			made.normal_mode = material.normal_mode;
 
 		}
 

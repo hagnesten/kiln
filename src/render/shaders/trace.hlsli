@@ -55,7 +55,11 @@ struct material_t {
 	int texture_at;
 	int texture_width;
 	int texture_height;
-	int texture_spare;
+	int texture_straight;
+	int normal_at;
+	int normal_width;
+	int normal_height;
+	int normal_mode;
 
 };
 
@@ -275,10 +279,13 @@ bool trace_scene ( float3 origin, float3 direction, float limit, bool any_hit, o
 
 }
 
-float3 texel_color ( int at ) {
+float3 texel_color ( int at, int straight ) {
 
 	uint word = texels [ at ].word;
 	float3 made = float3 ( float ( word & 255u ), float ( ( word >> 8u ) & 255u ), float ( ( word >> 16u ) & 255u ) ) * ( 1.0f / 255.0f );
+
+	if ( straight != 0 )
+		return made;
 
 	return made * made;
 
@@ -295,7 +302,7 @@ int whole_below ( float value ) {
 
 }
 
-float3 texture_color ( int start, int wide, int tall, float u, float v ) {
+float3 texture_color ( int start, int wide, int tall, int straight, float u, float v ) {
 
 	float x = ( u - float ( whole_below ( u ) ) ) * float ( wide ) - 0.5f;
 	float y = ( v - float ( whole_below ( v ) ) ) * float ( tall ) - 0.5f;
@@ -307,8 +314,8 @@ float3 texture_color ( int start, int wide, int tall, float u, float v ) {
 	int xb = ( x0 + 1 + wide ) % wide;
 	int ya = ( y0 + tall ) % tall;
 	int yb = ( y0 + 1 + tall ) % tall;
-	float3 top = texel_color ( start + ya * wide + xa ) * ( 1.0f - fx ) + texel_color ( start + ya * wide + xb ) * fx;
-	float3 bottom = texel_color ( start + yb * wide + xa ) * ( 1.0f - fx ) + texel_color ( start + yb * wide + xb ) * fx;
+	float3 top = texel_color ( start + ya * wide + xa, straight ) * ( 1.0f - fx ) + texel_color ( start + ya * wide + xb, straight ) * fx;
+	float3 bottom = texel_color ( start + yb * wide + xa, straight ) * ( 1.0f - fx ) + texel_color ( start + yb * wide + xb, straight ) * fx;
 
 	return top * ( 1.0f - fy ) + bottom * fy;
 
@@ -400,13 +407,66 @@ bool surface_at ( float3 origin, float3 direction, out surface_t made ) {
 
 		made.albedo = material.color;
 
-		if ( material.texture_width > 0 && material.texture_height > 0 ) {
+		float share = 1.0f - where.x - where.y;
+		float u = extra.uv_a.x * share + extra.uv_b.x * where.x + extra.uv_c.x * where.y;
+		float v = extra.uv_a.y * share + extra.uv_b.y * where.x + extra.uv_c.y * where.y;
 
-			float share = 1.0f - where.x - where.y;
-			float u = extra.uv_a.x * share + extra.uv_b.x * where.x + extra.uv_c.x * where.y;
-			float v = extra.uv_a.y * share + extra.uv_b.y * where.x + extra.uv_c.y * where.y;
+		if ( material.texture_width > 0 && material.texture_height > 0 )
+			made.albedo = material.color * texture_color ( material.texture_at, material.texture_width, material.texture_height, material.texture_straight, u, v );
 
-			made.albedo = material.color * texture_color ( material.texture_at, material.texture_width, material.texture_height, u, v );
+		if ( material.normal_width > 0 && material.normal_height > 0 ) {
+
+			float du1 = extra.uv_b.x - extra.uv_a.x;
+			float dv1 = extra.uv_b.y - extra.uv_a.y;
+			float du2 = extra.uv_c.x - extra.uv_a.x;
+			float dv2 = extra.uv_c.y - extra.uv_a.y;
+			float3 across = cross ( item.edge_b, shading );
+			float3 along = cross ( shading, item.edge_a );
+			float3 tangent = across * du1 + along * du2;
+			float3 bitangent = across * dv1 + along * dv2;
+			float scale = max ( dot ( tangent, tangent ), dot ( bitangent, bitangent ) );
+			float3 coded = texture_color ( material.normal_at, material.normal_width, material.normal_height, 1, u, v );
+			float nx = coded.x * 2.0f - 1.0f;
+			float ny = coded.y * 2.0f - 1.0f;
+			float nz = coded.z * 2.0f - 1.0f;
+
+			if ( material.normal_mode == 2 ) {
+
+				float px = ( nx + ny ) * 0.5f;
+				float py = ( nx - ny ) * 0.5f;
+
+				nx = px;
+				ny = py;
+				nz = 1.0f - abs ( px ) - abs ( py );
+
+			} else if ( material.normal_mode == 1 )
+				nz = sqrt ( saturate ( 1.0f - nx * nx - ny * ny ) );
+
+			float size = sqrt ( nx * nx + ny * ny + nz * nz );
+
+			if ( size > 1e-6f ) {
+
+				nx = nx / size;
+				ny = ny / size;
+				nz = nz / size;
+
+			} else {
+
+				nx = 0.0f;
+				ny = 0.0f;
+				nz = 1.0f;
+
+			}
+
+			if ( scale > 1e-20f ) {
+
+				float inverse = 1.0f / sqrt ( scale );
+				float3 bent = normalize ( tangent * ( inverse * nx ) - bitangent * ( inverse * ny ) + shading * nz );
+
+				if ( dot ( bent, geometric ) > 0.05f )
+					made.normal = bent;
+
+			}
 
 		}
 
