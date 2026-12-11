@@ -22,12 +22,10 @@ float models::editor::draw_model_modifier_panel ( float y, float left, float rig
 		const assets::modifier_info& info = assets::modifier_infos [ static_cast < int32_t > ( spec.kind ) ];
 		base::writer summary;
 
-		summary.add ( info.name );
-
 		for ( int32_t f = 0; f < assets::modifier_value_count && info.fields [ f ]; f++ )
-			summary.add ( f ? L", " : L"  " ).add ( info.fields [ f ] ).add ( L" " ).fixed ( spec.values [ f ], 2 );
+			summary.add ( f ? L", " : L"" ).add ( info.fields [ f ] ).add ( L" " ).fixed ( spec.values [ f ], 2 );
 
-		c.text ( summary.text ( ), render::font::SMALL, math::vec2 ( left, y + model_modifier_row * 0.5f ), spec.enabled ? ink ( tone::INK ) : ink ( tone::INK_FAINT ), render::align::LEFT, right - left - 56.0f );
+		c.text ( info.name, render::font::SMALL, math::vec2 ( left, y + model_modifier_row * 0.5f ), spec.enabled ? ink ( tone::INK ) : ink ( tone::INK_FAINT ), render::align::LEFT, right - left - 56.0f );
 
 		if ( icon_button ( make_id ( "model_mod_toggle", m ), math::vec2 ( right - 34.0f, y + model_modifier_row * 0.5f ), 20.0f, spec.enabled ? icons::PAUSE : icons::PLAY, 10.0f, spec.enabled ? L"Turn this modifier off" : L"Turn this modifier on" ) )
 			model_mesh_modifiers ( spec.enabled ? L"disable" : L"enable", nullptr, m, nullptr, note );
@@ -36,6 +34,9 @@ float models::editor::draw_model_modifier_panel ( float y, float left, float rig
 			remove_at = m;
 
 		y += model_modifier_row;
+
+		if ( summary.size ( ) )
+			y += c.paragraph ( summary.text ( ), render::font::SMALL, math::vec2 ( left + 10.0f, y - 4.0f ), right - left - 10.0f, ink ( tone::INK_SOFT ) ) + 2.0f;
 
 	}
 
