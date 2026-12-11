@@ -1523,6 +1523,20 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"gputrace" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		base::writer note;
+
+		line.next ( op, 32 );
+		model_gpu_trace ( op, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"trackcamera" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -8908,6 +8922,142 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			studios = false;
 
 		verify ( studios, base::writer ( ).add ( L"Source 1 compile: a skinned quad keeps three bones, weights, materials and its inverse bind pose, a 70,000-vertex strip splits into meshes under 65,535 vertices as a static prop, damaged files are refused, and Send to Garry's Mod writes .mdl, .vvd, .vtx, .vmt and .vtf: " ).add ( studio_note.text ( ) ).text ( ) );
+
+		base::writer gpu_note;
+		render::trace_scene gpu_scene;
+		render::trace_settings gpu_settings;
+		render::trace_camera gpu_camera;
+		render::trace_buffers gpu_by_processor;
+		render::trace_buffers gpu_by_card;
+		render::gpu_tracer gpu_probe;
+		const wchar_t* gpu_why = nullptr;
+		const uint32_t gpu_box [ 36 ] = { 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7 };
+
+		for ( int32_t box = 0; box < 2; box++ ) {
+
+			float shift = box == 0 ? 0.0f : 14.0f;
+			float size = box == 0 ? 5.0f : 3.0f;
+			uint32_t first = static_cast < uint32_t > ( gpu_scene.positions.count ( ) / 3 );
+
+			for ( int32_t corner = 0; corner < 8; corner++ ) {
+
+				gpu_scene.positions.push ( shift + ( ( corner == 1 || corner == 2 || corner == 5 || corner == 6 ) ? size : -size ) );
+				gpu_scene.positions.push ( ( corner == 2 || corner == 3 || corner == 6 || corner == 7 ) ? size : -size );
+				gpu_scene.positions.push ( corner >= 4 ? size * 2.0f : 0.0f );
+
+			}
+
+			for ( uint32_t each : gpu_box )
+				gpu_scene.indices.push ( first + each );
+
+			for ( int32_t t = 0; t < 12; t++ )
+				gpu_scene.triangle_materials.push ( box );
+
+			render::trace_material& surface = gpu_scene.materials.emplace ( );
+
+			surface.color [ 0 ] = box == 0 ? 0.8f : 0.9f;
+			surface.color [ 1 ] = box == 0 ? 0.2f : 0.85f;
+			surface.color [ 2 ] = box == 0 ? 0.2f : 0.6f;
+			surface.roughness = box == 0 ? 0.5f : 0.25f;
+			surface.metallic = box == 0 ? 0.0f : 1.0f;
+
+		}
+
+		render::trace_light& gpu_panel = gpu_scene.lights.emplace ( );
+
+		gpu_panel.kind = render::light_kind::AREA;
+		gpu_panel.corner [ 0 ] = -10.0f;
+		gpu_panel.corner [ 1 ] = -10.0f;
+		gpu_panel.corner [ 2 ] = 30.0f;
+		gpu_panel.edge_u [ 1 ] = 20.0f;
+		gpu_panel.edge_v [ 0 ] = 20.0f;
+
+		render::trace_light& gpu_bulb = gpu_scene.lights.emplace ( );
+
+		gpu_bulb.kind = render::light_kind::POINT;
+		gpu_bulb.position [ 0 ] = 30.0f;
+		gpu_bulb.position [ 1 ] = -20.0f;
+		gpu_bulb.position [ 2 ] = 15.0f;
+		gpu_bulb.radius = 1.0f;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			gpu_panel.radiance [ k ] = 6.0f;
+			gpu_bulb.radiance [ k ] = 700.0f;
+
+		}
+
+		render::build_trace_bvh ( gpu_scene );
+		gpu_settings.width = 96;
+		gpu_settings.height = 64;
+		gpu_settings.samples = 64;
+		gpu_settings.bounces = 3;
+		gpu_settings.denoise = false;
+		gpu_settings.seed = 5;
+		gpu_camera.eye [ 0 ] = 40.0f;
+		gpu_camera.eye [ 1 ] = -35.0f;
+		gpu_camera.eye [ 2 ] = 25.0f;
+		gpu_camera.target [ 2 ] = 5.0f;
+
+		bool gpus = render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && !gpu_why && render::trace_image ( gpu_scene, gpu_settings, gpu_camera, gpu_by_processor );
+
+		gpu_settings.fog_density = 0.01f;
+		gpus = gpus && !render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && gpu_why;
+		gpu_settings.fog_density = 0.0f;
+		gpu_scene.materials [ 0 ].texture = 3;
+		gpus = gpus && !render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && gpu_why;
+		gpu_scene.materials [ 0 ].texture = -1;
+
+		base::list < render::gpu_extra > gpu_extras;
+		base::list < render::gpu_material > gpu_surfaces;
+		base::list < render::gpu_light > gpu_lamps;
+		render::gpu_frame gpu_view;
+
+		render::gpu_trace_pack ( gpu_scene, gpu_extras, gpu_surfaces, gpu_lamps );
+		render::gpu_trace_frame ( gpu_scene, gpu_settings, gpu_camera, gpu_view );
+		gpus = gpus && sizeof ( render::gpu_extra ) == 48 && sizeof ( render::gpu_material ) == 80 && sizeof ( render::gpu_light ) == 96 && sizeof ( render::gpu_frame ) == 176 && sizeof ( render::trace_node ) == 32 && gpu_extras.count ( ) == 24 && gpu_surfaces.count ( ) == 2 && gpu_lamps.count ( ) == 2 && gpu_lamps [ 1 ].kind == 1 && gpu_view.node_count == gpu_scene.nodes.count ( ) && gpu_view.light_count == 2 && math::abs ( gpu_view.aspect - 1.5f ) < 1e-5f;
+
+		bool gpu_ran = gpus && render::gpu_trace_image ( gpu_probe, gpu_scene, 9, gpu_settings, gpu_camera, gpu_by_card, gpu_why );
+
+		if ( gpu_ran ) {
+
+			double sums [ 2 ] [ 3 ] = { };
+			double depths [ 2 ] = { };
+			int32_t same_ids = 0;
+			int32_t pixels = 96 * 64;
+
+			for ( int32_t i = 0; i < pixels; i++ ) {
+
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					sums [ 0 ] [ k ] += gpu_by_processor.color [ static_cast < size_t > ( i * 3 + k ) ];
+					sums [ 1 ] [ k ] += gpu_by_card.color [ static_cast < size_t > ( i * 3 + k ) ];
+
+				}
+
+				depths [ 0 ] += gpu_by_processor.depth [ static_cast < size_t > ( i ) ];
+				depths [ 1 ] += gpu_by_card.depth [ static_cast < size_t > ( i ) ];
+				same_ids += gpu_by_processor.ids [ static_cast < size_t > ( i ) ] == gpu_by_card.ids [ static_cast < size_t > ( i ) ] ? 1 : 0;
+
+			}
+
+			gpus = gpu_by_card.color.count ( ) == pixels * 3 && same_ids > pixels * 96 / 100 && math::abs ( static_cast < float > ( depths [ 1 ] / base::max ( depths [ 0 ], 1e-6 ) - 1.0 ) ) < 0.01f;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				gpus = gpus && math::abs ( static_cast < float > ( sums [ 1 ] [ k ] / base::max ( sums [ 0 ] [ k ], 1e-6 ) - 1.0 ) ) < 0.04f;
+
+			gpu_note.add ( L"on " ).add ( gpu_probe.adapter [ 0 ] ? gpu_probe.adapter : L"a Direct3D 11 device" ).add ( gpu_probe.software ? L" (software)" : L"" ).add ( L": light ratio " ).fixed ( static_cast < float > ( sums [ 1 ] [ 0 ] / base::max ( sums [ 0 ] [ 0 ], 1e-6 ) ), 4 ).add ( L" " ).fixed ( static_cast < float > ( sums [ 1 ] [ 1 ] / base::max ( sums [ 0 ] [ 1 ], 1e-6 ) ), 4 ).add ( L" " ).fixed ( static_cast < float > ( sums [ 1 ] [ 2 ] / base::max ( sums [ 0 ] [ 2 ], 1e-6 ) ), 4 ).add ( L", same material on " ).number ( same_ids ).add ( L" of " ).number ( pixels ).add ( L" pixels" );
+
+		} else
+			gpu_note.add ( L"no graphics card run: " ).add ( gpu_why ? gpu_why : L"the checks before it failed" );
+
+		render::gpu_trace_release ( gpu_probe );
+
+		bool gpu_toggled = model_gpu_trace ( L"on", gpu_note ) && model_render_settings.gpu && !model_gpu_trace ( L"sideways", gpu_note ) && model_gpu_trace ( L"off", gpu_note ) && !model_render_settings.gpu;
+
+		render::gpu_trace_release ( model_gpu_tracer );
+		model_gpu_reason = nullptr;
+		verify ( gpus && gpu_toggled, base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses fog and textures with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials: " ).add ( gpu_note.text ( ) ).text ( ) );
 
 		base::writer track_note;
 		base::list < assets::track_path > track_paths;

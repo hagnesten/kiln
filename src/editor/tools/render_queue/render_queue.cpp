@@ -49,6 +49,32 @@ void models::render_task_trace ( render_task& task ) {
 
 	}
 
+	if ( task.gpu && task.blur_scenes.empty ( ) ) {
+
+		render::gpu_tracer tracer;
+
+		task.gpu_used = render::gpu_trace_image ( tracer, task.scene, 1, task.settings, task.camera, task.buffers, task.gpu_reason );
+		render::gpu_trace_release ( tracer );
+
+		if ( task.gpu_used ) {
+
+			task.traced = true;
+
+			return;
+
+		}
+
+		if ( task.settings.stop && *task.settings.stop ) {
+
+			task.traced = false;
+
+			return;
+
+		}
+
+	} else if ( task.gpu )
+		task.gpu_reason = L"motion blur";
+
 	if ( task.blur_scenes.empty ( ) ) {
 
 		task.traced = render::trace_image ( task.scene, task.settings, task.camera, task.buffers );
@@ -256,6 +282,7 @@ void models::editor::render_task_prepare ( render_task& task ) {
 	task.settings.transparent = request.transparent;
 	task.realtime = request.realtime;
 	task.look = model_realtime_look;
+	task.gpu = request.gpu && !request.realtime;
 	task.settings.fog_density = request.fog_density;
 	task.settings.fog_height = request.fog_height;
 
@@ -512,6 +539,13 @@ bool models::editor::render_task_end ( render_task& task, base::writer& note ) {
 	}
 
 	note.add ( L"Rendered " ).number ( request.frames ).add ( request.frames == 1 ? L" frame" : L" frames" ).add ( L" at " ).number ( request.width ).add ( L"\x00D7" ).number ( request.height ).add ( L", " ).number ( request.samples ).add ( L" samples, " ).number ( task.triangles ).add ( L" triangles, " ).number ( task.scene.materials.count ( ) ).add ( L" materials to " ).add ( task.path.get ( ) );
+
+	if ( task.gpu_used )
+		note.add ( L", traced on the graphics card" );
+	else if ( task.gpu )
+		note.add ( L", traced on the processor because the graphics card tracer does not do " ).add ( task.gpu_reason ? task.gpu_reason : L"this scene" ).add ( L" yet" );
+
+	model_gpu_reason = task.gpu && !task.gpu_used ? task.gpu_reason : nullptr;
 	redraw ( 2 );
 
 	return true;

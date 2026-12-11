@@ -10,6 +10,7 @@
 #include "render/trace/scene/scene.h"
 #include "render/trace/film/film.h"
 #include "render/realtime/realtime.h"
+#include "render/gpu_trace/gpu_trace.h"
 #include "render/line_art/line_art.h"
 #include "assets/auto_rig/auto_rig.h"
 #include "assets/abc_io/abc_io.h"
@@ -113,6 +114,7 @@ namespace models {
 		int32_t quality = 92;
 		bool queue = false;
 		bool realtime = false;
+		bool gpu = false;
 
 	};
 
@@ -125,6 +127,9 @@ namespace models {
 
 	struct render_task {
 
+		bool gpu = false;
+		bool gpu_used = false;
+		const wchar_t* gpu_reason = nullptr;
 		bool realtime = false;
 		render::realtime_settings look;
 		render::realtime_probes probes;
@@ -1085,6 +1090,14 @@ namespace models {
 		void draw_track_view ( math::rect view );
 
 		float draw_tracking_panel ( math::rect area, float y );
+
+		bool model_gpu_trace ( const wchar_t* op, base::writer& note );
+
+		render::gpu_tracer model_gpu_tracer;
+
+		const wchar_t* model_gpu_reason = nullptr;
+
+		bool model_gpu_live = false;
 
 		bool model_realtime ( const wchar_t* op, double value, base::writer& note );
 

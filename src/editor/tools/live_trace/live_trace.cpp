@@ -154,7 +154,28 @@ bool models::editor::live_trace_step ( math::rect view ) {
 	settings.adaptive = 0.0f;
 	settings.seed = static_cast < uint64_t > ( model_live_samples + 1 ) * 2654435761ull;
 
-	bool made = model_live_engine == 1 ? render::realtime_image ( model_live_task.scene, settings, model_live_task.camera, model_realtime_look, model_realtime_probes, scene_key, pass ) : render::trace_image ( model_live_task.scene, settings, model_live_task.camera, pass );
+	bool made = false;
+
+	if ( model_live_engine == 1 )
+		made = render::realtime_image ( model_live_task.scene, settings, model_live_task.camera, model_realtime_look, model_realtime_probes, scene_key, pass );
+	else {
+
+		model_gpu_live = false;
+
+		if ( model_render_settings.gpu ) {
+
+			const wchar_t* why = nullptr;
+
+			made = render::gpu_trace_image ( model_gpu_tracer, model_live_task.scene, scene_key, settings, model_live_task.camera, pass, why );
+			model_gpu_live = made;
+			model_gpu_reason = made ? nullptr : why;
+
+		}
+
+		if ( !made )
+			made = render::trace_image ( model_live_task.scene, settings, model_live_task.camera, pass );
+
+	}
 
 	if ( !made || pass.color.count ( ) != model_live_sum.count ( ) )
 		return false;
@@ -221,6 +242,46 @@ void models::editor::draw_live_trace ( math::rect view ) {
 int32_t models::editor::live_trace_goal ( ) const {
 
 	return model_live_engine == 1 ? base::min ( model_live_goal, live_realtime_frames ) : model_live_goal;
+
+}
+
+bool models::editor::model_gpu_trace ( const wchar_t* op, base::writer& note ) {
+
+	const wchar_t* verb = op && *op ? op : L"state";
+	const wchar_t* problem = nullptr;
+
+	if ( base::same_text ( verb, L"on" ) || base::same_text ( verb, L"off" ) || base::same_text ( verb, L"toggle" ) ) {
+
+		model_render_settings.gpu = base::same_text ( verb, L"toggle" ) ? !model_render_settings.gpu : base::same_text ( verb, L"on" );
+		model_live_view_key = 0;
+		model_live_samples = 0;
+		redraw ( 2 );
+
+	} else if ( !base::same_text ( verb, L"state" ) ) {
+
+		note.add ( L"Unknown op " ).add ( verb ).add ( L"; use state, on, off or toggle." );
+
+		return false;
+
+	}
+
+	bool ready = render::gpu_trace_start ( model_gpu_tracer, problem );
+
+	note.add ( L"Path tracing on the graphics card is " ).add ( model_render_settings.gpu ? L"on" : L"off" ).add ( L". " );
+
+	if ( ready )
+		note.add ( L"Device: " ).add ( model_gpu_tracer.adapter [ 0 ] ? model_gpu_tracer.adapter : L"Direct3D 11" ).add ( model_gpu_tracer.software ? L" (software device)." : L"." );
+	else
+		note.add ( L"No device: " ).add ( problem ? problem : L"unknown reason" ).add ( L"." );
+
+	if ( model_render_settings.gpu && model_gpu_reason )
+		note.add ( L" The last picture was traced on the processor because the graphics card tracer does not do " ).add ( model_gpu_reason ).add ( L" yet." );
+	else if ( model_render_settings.gpu && model_gpu_live )
+		note.add ( L" The Traced view is running on it." );
+
+	note.add ( L" It covers triangles, the ground, the sky gradient, every light kind, depth of field and the full surface model (rough, metal, glass, clearcoat, sheen, anisotropy); textures, shader nodes, volumes, fog, HDR skies, caustics, light linking, holdouts and motion blur use the processor." );
+
+	return true;
 
 }
 

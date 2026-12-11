@@ -463,6 +463,7 @@ SOURCES = \
 	src/render/canvas/canvas.cpp \
 	src/render/exr/exr.cpp \
 	src/render/gpu/gpu.cpp \
+	src/render/gpu_trace/gpu_trace.cpp \
 	src/render/h264/h264.cpp \
 	src/render/h264_decode/h264_decode.cpp \
 	src/render/h264_encode/h264_encode.cpp \
@@ -976,6 +977,7 @@ HEADERS = \
 	src/render/exr/exr.h \
 	src/render/fonts/fonts.h \
 	src/render/gpu/gpu.h \
+	src/render/gpu_trace/gpu_trace.h \
 	src/render/h264/h264.h \
 	src/render/h264_decode/h264_decode.h \
 	src/render/h264_encode/h264_encode.h \

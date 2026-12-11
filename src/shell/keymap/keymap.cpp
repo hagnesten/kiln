@@ -179,6 +179,8 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"track_solve", "model_track_camera", L"op=solve", L"Solve the camera from the tracked footage", { }, { } },
 	{ L"track_apply", "model_track_camera", L"op=apply", L"Put the solved camera in the scene", { }, { } },
 	{ L"track_view", "model_track_camera", L"op=view", L"Show or hide the footage in the viewport", { }, { } },
+	{ L"gpu_trace_on", "model_gpu_trace", L"op=on", L"Path trace on the graphics card", { }, { } },
+	{ L"gpu_trace_off", "model_gpu_trace", L"op=off", L"Path trace on the processor", { }, { } },
 	{ L"realtime_view", "model_realtime", L"op=toggle", L"Show the real-time render in the viewport", { }, { } },
 	{ L"realtime_renders", "model_realtime", L"op=render value=1", L"Render with the real-time engine", { }, { } },
 	{ L"realtime_path", "model_realtime", L"op=render value=0", L"Render with the path tracer", { }, { } },

@@ -943,7 +943,7 @@ bool models::studio_self_test ( base::writer& report ) {
 
 }
 
-const wchar_t* const models::studio_option_keys [ 14 ] = { L"aperture", L"focus_distance", L"shutter", L"region", L"adaptive", L"fog", L"fog_color", L"fog_height", L"passes", L"quality", L"queue", L"caustics", L"transparent", L"realtime" };
+const wchar_t* const models::studio_option_keys [ 15 ] = { L"aperture", L"focus_distance", L"shutter", L"region", L"adaptive", L"fog", L"fog_color", L"fog_height", L"passes", L"quality", L"queue", L"caustics", L"transparent", L"realtime", L"gpu" };
 
 bool models::studio_option ( studio_request& request, const wchar_t* key, const wchar_t* value ) {
 
@@ -970,12 +970,14 @@ bool models::studio_option ( studio_request& request, const wchar_t* key, const 
 
 	}
 
-	if ( base::same_text ( key, L"passes" ) || base::same_text ( key, L"queue" ) || base::same_text ( key, L"caustics" ) || base::same_text ( key, L"transparent" ) || base::same_text ( key, L"realtime" ) ) {
+	if ( base::same_text ( key, L"passes" ) || base::same_text ( key, L"queue" ) || base::same_text ( key, L"caustics" ) || base::same_text ( key, L"transparent" ) || base::same_text ( key, L"realtime" ) || base::same_text ( key, L"gpu" ) ) {
 
 		bool on = base::same_text ( value, L"true" ) || base::same_text ( value, L"1" );
 
 		if ( base::same_text ( key, L"passes" ) )
 			request.passes = on;
+		else if ( base::same_text ( key, L"gpu" ) )
+			request.gpu = on;
 		else if ( base::same_text ( key, L"realtime" ) )
 			request.realtime = on;
 		else if ( base::same_text ( key, L"caustics" ) )

@@ -472,6 +472,7 @@
     <ClCompile Include="src\render\canvas\canvas.cpp" />
     <ClCompile Include="src\render\exr\exr.cpp" />
     <ClCompile Include="src\render\gpu\gpu.cpp" />
+    <ClCompile Include="src\render\gpu_trace\gpu_trace.cpp" />
     <ClCompile Include="src\render\h264\h264.cpp" />
     <ClCompile Include="src\render\h264_decode\h264_decode.cpp" />
     <ClCompile Include="src\render\h264_encode\h264_encode.cpp" />
@@ -985,6 +986,7 @@
     <ClInclude Include="src\render\exr\exr.h" />
     <ClInclude Include="src\render\fonts\fonts.h" />
     <ClInclude Include="src\render\gpu\gpu.h" />
+    <ClInclude Include="src\render\gpu_trace\gpu_trace.h" />
     <ClInclude Include="src\render\h264\h264.h" />
     <ClInclude Include="src\render\h264_decode\h264_decode.h" />
     <ClInclude Include="src\render\h264_encode\h264_encode.h" />
@@ -1043,6 +1045,7 @@
     <None Include="src\render\shaders\particle.hlsli" />
     <None Include="src\render\shaders\post.hlsli" />
     <None Include="src\render\shaders\scene.hlsli" />
+    <None Include="src\render\shaders\trace.hlsli" />
     <None Include="src\render\shaders\ui.hlsli" />
     <FxCompile Include="src\render\shaders\cover_ps.hlsl">
       <ShaderType>Pixel</ShaderType>
@@ -1075,6 +1078,10 @@
     <FxCompile Include="src\render\shaders\sky_ps.hlsl">
       <ShaderType>Pixel</ShaderType>
       <EntryPointName>ps_sky</EntryPointName>
+    </FxCompile>
+    <FxCompile Include="src\render\shaders\trace_cs.hlsl">
+      <ShaderType>Compute</ShaderType>
+      <EntryPointName>cs_trace</EntryPointName>
     </FxCompile>
     <FxCompile Include="src\render\shaders\ui_ps.hlsl">
       <ShaderType>Pixel</ShaderType>
