@@ -30,4 +30,12 @@ namespace assets {
 
 	int32_t slide_vertices ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, float amount, topology_edit& out, base::text& problem );
 
+	int32_t degenerate_root ( base::list < int32_t >& parent, int32_t v );
+
+	constexpr float symmetry_plane_share = 0.001f;
+
+	int32_t symmetrize_faces ( const topology_mesh& mesh, const base::list < uint8_t >& faces, int32_t axis, bool backward, topology_edit& out, base::text& problem );
+
+	int32_t dissolve_degenerate (const topology_mesh& mesh, const base::list < uint8_t >& vertices, float distance, topology_edit& out, base::text& problem );
+
 }

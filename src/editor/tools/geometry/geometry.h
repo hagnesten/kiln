@@ -6,7 +6,17 @@
 
 namespace models {
 
-	constexpr int32_t geometry_op_count = 22;
+	constexpr int32_t geometry_op_count = 25;
+
+	constexpr int32_t geometry_degenerate_op = 22;
+
+	constexpr int32_t geometry_symmetrize_op = 23;
+
+	constexpr int32_t geometry_snap_symmetry_op = 24;
+
+	constexpr float symmetrize_plane_share = 0.001f;
+
+	constexpr float symmetrize_match_share = 0.05f;
 
 	constexpr int32_t geometry_sharp_op = 20;
 
@@ -68,6 +78,10 @@ namespace models {
 
 	int32_t run_geometry_op ( int32_t op, const assets::topology_mesh& mesh, const geometry_target& target, float amount, float depth, assets::topology_edit& out, base::text& problem, int32_t segments = 1 );
 
-	int32_t geometry_doc ( assets::editable_doc& doc, const base::list < vertex_span >& spans, const base::list < int32_t >& selection, int32_t op, float amount, float depth, doc_history::doc_step* step, base::list < geometry_added >& added, base::text& problem, int32_t segments = 1 );
+	uint64_t symmetrize_cell ( const float* source, float cell, int32_t dx, int32_t dy, int32_t dz );
+
+	int32_t symmetrize_positions ( const assets::model_mesh& mesh, const base::list < int32_t >& selection, int32_t axis, bool backward, base::list < float >& view_out );
+
+	int32_t geometry_doc (assets::editable_doc& doc, const base::list < vertex_span >& spans, const base::list < int32_t >& selection, int32_t op, float amount, float depth, doc_history::doc_step* step, base::list < geometry_added >& added, base::text& problem, int32_t segments = 1 );
 
 }

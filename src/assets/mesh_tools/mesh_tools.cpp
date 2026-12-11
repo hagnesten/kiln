@@ -1107,3 +1107,264 @@ int32_t assets::slide_vertices ( const topology_mesh& mesh, const base::list < u
 	return moved;
 
 }
+
+int32_t assets::symmetrize_faces ( const topology_mesh& mesh, const base::list < uint8_t >& faces, int32_t axis, bool backward, topology_edit& out, base::text& problem ) {
+
+	out = topology_edit ( );
+
+	if ( axis < 0 || axis > 2 || !mesh.vertex_count ) {
+
+		problem = base::text ( L"the axis must be 0, 1 or 2" );
+
+		return 0;
+
+	}
+
+	float low = 1e30f;
+	float high = -1e30f;
+	float extent = 0.0f;
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		float a = 1e30f;
+		float b = -1e30f;
+
+		for ( int32_t v = 0; v < mesh.vertex_count; v++ ) {
+
+			a = base::min ( a, mesh.positions [ static_cast < size_t > ( v * 3 + k ) ] );
+			b = base::max ( b, mesh.positions [ static_cast < size_t > ( v * 3 + k ) ] );
+
+		}
+
+		extent += ( b - a ) * ( b - a );
+		low = k == axis ? a : low;
+		high = k == axis ? b : high;
+
+	}
+
+	float plane = base::max ( math::sqrt ( extent ) * symmetry_plane_share, 1e-5f );
+	float side = backward ? -1.0f : 1.0f;
+	int32_t face_count = mesh.triangles.count ( ) / 3;
+	base::list < int32_t > snapped;
+	base::list < int32_t > mirrored;
+	base::list < uint32_t > kept;
+	int32_t made = 0;
+
+	snapped.fill ( static_cast < size_t > ( mesh.vertex_count ), -1 );
+	mirrored.fill ( static_cast < size_t > ( mesh.vertex_count ), -1 );
+
+	auto offset = [ & ] ( uint32_t v ) { return mesh.positions [ static_cast < size_t > ( v ) * 3 + axis ] * side; };
+
+	auto snap = [ & ] ( uint32_t v ) {
+
+		if ( offset ( v ) >= -plane )
+			return v;
+
+		if ( snapped [ v ] < 0 ) {
+
+			float position [ 3 ] = { mesh.positions [ static_cast < size_t > ( v ) * 3 ], mesh.positions [ static_cast < size_t > ( v ) * 3 + 1 ], mesh.positions [ static_cast < size_t > ( v ) * 3 + 2 ] };
+
+			position [ axis ] = 0.0f;
+			snapped [ v ] = mesh.vertex_count + out.sources.count ( );
+			add_blended_vertex ( out, static_cast < int32_t > ( v ), position, -1, 0.0f, -1, 0.0f );
+
+		}
+
+		return static_cast < uint32_t > ( snapped [ v ] );
+
+	};
+
+	auto mirror = [ & ] ( uint32_t v, uint32_t placed ) {
+
+		const float* at = placed < static_cast < uint32_t > ( mesh.vertex_count ) ? mesh.positions.data ( ) + placed * 3 : out.positions.data ( ) + ( placed - mesh.vertex_count ) * 3;
+
+		if ( math::abs ( at [ axis ] ) <= plane )
+			return placed;
+
+		if ( mirrored [ v ] < 0 ) {
+
+			float position [ 3 ] = { at [ 0 ], at [ 1 ], at [ 2 ] };
+
+			position [ axis ] = -position [ axis ];
+			mirrored [ v ] = mesh.vertex_count + out.sources.count ( );
+			add_blended_vertex ( out, static_cast < int32_t > ( v ), position, -1, 0.0f, -1, 0.0f );
+
+		}
+
+		return static_cast < uint32_t > ( mirrored [ v ] );
+
+	};
+
+	for ( int32_t f = 0; f < face_count; f++ ) {
+
+		const uint32_t* corners = mesh.triangles.data ( ) + f * 3;
+		bool picked = f < faces.count ( ) && faces [ static_cast < size_t > ( f ) ];
+
+		if ( !picked ) {
+
+			for ( int32_t k = 0; k < 3; k++ )
+				out.triangles.push ( corners [ k ] );
+
+			continue;
+
+		}
+
+		float center = ( offset ( corners [ 0 ] ) + offset ( corners [ 1 ] ) + offset ( corners [ 2 ] ) ) / 3.0f;
+
+		if ( center <= 0.0f )
+			continue;
+
+		uint32_t placed [ 3 ] = { snap ( corners [ 0 ] ), snap ( corners [ 1 ] ), snap ( corners [ 2 ] ) };
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			out.triangles.push ( placed [ k ] );
+			kept.push ( corners [ k ] );
+			kept.push ( placed [ k ] );
+
+		}
+
+	}
+
+	for ( int32_t i = 0; i + 5 < kept.count ( ); i += 6 ) {
+
+		uint32_t a = mirror ( kept [ static_cast < size_t > ( i ) ], kept [ static_cast < size_t > ( i + 1 ) ] );
+		uint32_t b = mirror ( kept [ static_cast < size_t > ( i + 2 ) ], kept [ static_cast < size_t > ( i + 3 ) ] );
+		uint32_t c = mirror ( kept [ static_cast < size_t > ( i + 4 ) ], kept [ static_cast < size_t > ( i + 5 ) ] );
+
+		out.triangles.push ( a );
+		out.triangles.push ( c );
+		out.triangles.push ( b );
+		made++;
+
+	}
+
+	if ( !made ) {
+
+		problem = base::text ( high * side <= plane && low * side <= plane ? L"nothing of the selection lies on the side being copied" : L"select whole faces on the side being copied" );
+
+		return 0;
+
+	}
+
+	return made;
+
+}
+
+int32_t assets::degenerate_root ( base::list < int32_t >& parent, int32_t v ) {
+
+	while ( parent [ static_cast < size_t > ( v ) ] != v ) {
+
+		parent [ static_cast < size_t > ( v ) ] = parent [ static_cast < size_t > ( parent [ static_cast < size_t > ( v ) ] ) ];
+		v = parent [ static_cast < size_t > ( v ) ];
+
+	}
+
+	return v;
+
+}
+
+int32_t assets::dissolve_degenerate ( const topology_mesh& mesh, const base::list < uint8_t >& vertices, float distance, topology_edit& out, base::text& problem ) {
+
+	out = topology_edit ( );
+
+	float limit = distance > 0.0f ? distance : 1e-5f;
+	base::list < int32_t > parent;
+	int32_t face_count = mesh.triangles.count ( ) / 3;
+	int32_t collapsed = 0;
+	int32_t dropped = 0;
+
+	for ( int32_t v = 0; v < mesh.vertex_count; v++ )
+		parent.push ( v );
+
+	auto picked = [ & ] ( uint32_t v ) { return v < static_cast < uint32_t > ( vertices.count ( ) ) && vertices [ v ]; };
+
+	auto length = [ & ] ( uint32_t a, uint32_t b ) {
+
+		float d [ 3 ] = { };
+
+		for ( int32_t k = 0; k < 3; k++ )
+			d [ k ] = mesh.positions [ static_cast < size_t > ( a ) * 3 + k ] - mesh.positions [ static_cast < size_t > ( b ) * 3 + k ];
+
+		return math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
+
+	};
+
+	for ( int32_t f = 0; f < face_count; f++ )
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			uint32_t a = mesh.triangles [ static_cast < size_t > ( f * 3 + k ) ];
+			uint32_t b = mesh.triangles [ static_cast < size_t > ( f * 3 + ( k + 1 ) % 3 ) ];
+
+			if ( a == b || !picked ( a ) || !picked ( b ) || length ( a, b ) >= limit )
+				continue;
+
+			int32_t ra = degenerate_root ( parent, static_cast < int32_t > ( a ) );
+			int32_t rb = degenerate_root ( parent, static_cast < int32_t > ( b ) );
+
+			if ( ra == rb )
+				continue;
+
+			parent [ static_cast < size_t > ( base::max ( ra, rb ) ) ] = base::min ( ra, rb );
+			collapsed++;
+
+		}
+
+	for ( int32_t f = 0; f < face_count; f++ ) {
+
+		uint32_t corners [ 3 ] = { };
+		bool all_picked = true;
+		bool any_picked = false;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			uint32_t corner = mesh.triangles [ static_cast < size_t > ( f * 3 + k ) ];
+
+			corners [ k ] = static_cast < uint32_t > ( degenerate_root ( parent, static_cast < int32_t > ( corner ) ) );
+			all_picked = all_picked && picked ( corner );
+			any_picked = any_picked || picked ( corner );
+
+		}
+
+		bool shared = corners [ 0 ] == corners [ 1 ] || corners [ 1 ] == corners [ 2 ] || corners [ 0 ] == corners [ 2 ];
+		bool flat = false;
+
+		if ( !shared && all_picked ) {
+
+			const float* p0 = mesh.positions.data ( ) + corners [ 0 ] * 3;
+			const float* p1 = mesh.positions.data ( ) + corners [ 1 ] * 3;
+			const float* p2 = mesh.positions.data ( ) + corners [ 2 ] * 3;
+			float e1 [ 3 ] = { p1 [ 0 ] - p0 [ 0 ], p1 [ 1 ] - p0 [ 1 ], p1 [ 2 ] - p0 [ 2 ] };
+			float e2 [ 3 ] = { p2 [ 0 ] - p0 [ 0 ], p2 [ 1 ] - p0 [ 1 ], p2 [ 2 ] - p0 [ 2 ] };
+			float cross [ 3 ] = { e1 [ 1 ] * e2 [ 2 ] - e1 [ 2 ] * e2 [ 1 ], e1 [ 2 ] * e2 [ 0 ] - e1 [ 0 ] * e2 [ 2 ], e1 [ 0 ] * e2 [ 1 ] - e1 [ 1 ] * e2 [ 0 ] };
+			float doubled = math::sqrt ( cross [ 0 ] * cross [ 0 ] + cross [ 1 ] * cross [ 1 ] + cross [ 2 ] * cross [ 2 ] );
+			float longest = base::max ( base::max ( length ( corners [ 0 ], corners [ 1 ] ), length ( corners [ 1 ], corners [ 2 ] ) ), length ( corners [ 0 ], corners [ 2 ] ) );
+
+			flat = doubled <= limit * longest * 0.5f;
+
+		}
+
+		if ( ( shared && any_picked ) || flat ) {
+
+			dropped++;
+
+			continue;
+
+		}
+
+		for ( uint32_t corner : corners )
+			out.triangles.push ( corner );
+
+	}
+
+	if ( !collapsed && !dropped ) {
+
+		problem = base::text ( L"no edge of the selection is shorter than the distance and no face is flat" );
+
+		return 0;
+
+	}
+
+	return collapsed + dropped;
+
+}

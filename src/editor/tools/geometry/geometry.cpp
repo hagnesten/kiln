@@ -5,11 +5,15 @@
 #include "assets/poly_bevel/poly_bevel.h"
 #include "assets/grid_fill/grid_fill.h"
 #include "assets/mesh_tools/mesh_tools.h"
+#include "editor/tools/gltf_io/gltf_io.h"
+#include "editor/tools/hitbox/hitbox.h"
+#include "base/sort/sort.h"
+#include "base/math/math.h"
 #include "base/utility/utility.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill", L"poke", L"collapse", L"dissolve", L"connect", L"spin", L"rip", L"slide", L"sharp", L"refine" };
+const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill", L"poke", L"collapse", L"dissolve", L"connect", L"spin", L"rip", L"slide", L"sharp", L"refine", L"degenerate", L"symmetrize", L"snapsymmetry" };
 
 int32_t models::geometry_op_index ( const wchar_t* name ) {
 
@@ -28,7 +32,7 @@ double models::geometry_default_amount ( const wchar_t* name ) {
 
 	const wchar_t* op = name ? name : L"";
 
-	if ( base::same_text ( op, L"weld" ) || base::same_text ( op, L"merge" ) )
+	if ( base::same_text ( op, L"weld" ) || base::same_text ( op, L"merge" ) || base::same_text ( op, L"degenerate" ) )
 		return 0.01;
 
 	if ( base::same_text ( op, L"inset" ) || base::same_text ( op, L"bevel" ) )
@@ -149,6 +153,17 @@ int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh,
 		case geometry_refine_op:
 			return assets::refine_faces ( mesh, target.faces, amount, out, problem );
 
+		case geometry_degenerate_op:
+			return assets::dissolve_degenerate ( mesh, target.vertices, amount, out, problem );
+
+		case geometry_symmetrize_op: {
+
+			int32_t code = base::clamp ( static_cast < int32_t > ( amount + 0.5f ), 0, 5 );
+
+			return assets::symmetrize_faces ( mesh, target.faces, code % 3, code >= 3, out, problem );
+
+		}
+
 		default:
 			return 0;
 
@@ -156,7 +171,156 @@ int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh,
 
 }
 
-int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < vertex_span >& spans, const base::list < int32_t >& selection, int32_t op, float amount, float depth, doc_history::doc_step* step, base::list < geometry_added >& added, base::text& problem, int32_t segments ) {
+uint64_t models::symmetrize_cell ( const float* source, float cell, int32_t dx, int32_t dy, int32_t dz ) {
+
+	int64_t x = static_cast < int64_t > ( math::floor ( source [ 0 ] / cell ) ) + dx;
+	int64_t y = static_cast < int64_t > ( math::floor ( source [ 1 ] / cell ) ) + dy;
+	int64_t z = static_cast < int64_t > ( math::floor ( source [ 2 ] / cell ) ) + dz;
+
+	return ( static_cast < uint64_t > ( x & 0x1FFFFF ) << 42 ) | ( static_cast < uint64_t > ( y & 0x1FFFFF ) << 21 ) | static_cast < uint64_t > ( z & 0x1FFFFF );
+
+}
+
+int32_t models::symmetrize_positions ( const assets::model_mesh& mesh, const base::list < int32_t >& selection, int32_t axis, bool backward, base::list < float >& view_out ) {
+
+	int32_t count = mesh.vertices.count ( );
+	base::list < float > source;
+	float low [ 3 ] = { 1e30f, 1e30f, 1e30f };
+	float high [ 3 ] = { -1e30f, -1e30f, -1e30f };
+
+	view_out.clear ( );
+
+	if ( axis < 0 || axis > 2 || !count )
+		return 0;
+
+	source.fill ( static_cast < size_t > ( count ) * 3, 0.0f );
+
+	for ( int32_t v = 0; v < count; v++ ) {
+
+		float* at = source.data ( ) + v * 3;
+
+		view_to_source ( mesh.vertices [ static_cast < size_t > ( v ) ].position, at );
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			low [ k ] = base::min ( low [ k ], at [ k ] );
+			high [ k ] = base::max ( high [ k ], at [ k ] );
+
+		}
+
+	}
+
+	float span [ 3 ] = { high [ 0 ] - low [ 0 ], high [ 1 ] - low [ 1 ], high [ 2 ] - low [ 2 ] };
+	float diagonal = math::sqrt ( span [ 0 ] * span [ 0 ] + span [ 1 ] * span [ 1 ] + span [ 2 ] * span [ 2 ] );
+	float plane = base::max ( diagonal * symmetrize_plane_share, 1e-5f );
+	float reach = base::max ( diagonal * symmetrize_match_share, 1e-4f );
+	float side = backward ? -1.0f : 1.0f;
+	base::list < assets::cell_vertex > cells;
+
+	for ( int32_t v = 0; v < count; v++ ) {
+
+		if ( source [ static_cast < size_t > ( v * 3 + axis ) ] * side <= plane )
+			continue;
+
+		assets::cell_vertex& made = cells.emplace ( );
+
+		made.cell = symmetrize_cell ( source.data ( ) + v * 3, reach, 0, 0, 0 );
+		made.vertex = v;
+
+	}
+
+	base::sort ( cells.data ( ), cells.count ( ), [ ] ( const assets::cell_vertex& a, const assets::cell_vertex& b ) { return a.cell != b.cell ? a.cell < b.cell : a.vertex < b.vertex; } );
+
+	base::list < float > wanted = source;
+	int32_t moved = 0;
+
+	for ( int32_t index : selection ) {
+
+		if ( index < 0 || index >= count )
+			continue;
+
+		float* at = wanted.data ( ) + index * 3;
+		float offset = source [ static_cast < size_t > ( index * 3 + axis ) ] * side;
+
+		if ( offset > plane )
+			continue;
+
+		if ( offset >= -plane ) {
+
+			if ( at [ axis ] != 0.0f ) {
+
+				at [ axis ] = 0.0f;
+				moved++;
+
+			}
+
+			continue;
+
+		}
+
+		float mirror [ 3 ] = { at [ 0 ], at [ 1 ], at [ 2 ] };
+		int32_t best = -1;
+		float best_distance = reach * reach;
+
+		mirror [ axis ] = -mirror [ axis ];
+
+		for ( int32_t d = 0; d < 27; d++ ) {
+
+			uint64_t key = symmetrize_cell ( mirror, reach, d % 3 - 1, d / 3 % 3 - 1, d / 9 - 1 );
+			int32_t first = 0;
+			int32_t last = cells.count ( );
+
+			while ( first < last ) {
+
+				int32_t middle = ( first + last ) / 2;
+
+				if ( cells [ static_cast < size_t > ( middle ) ].cell < key )
+					first = middle + 1;
+				else
+					last = middle;
+
+			}
+
+			for ( int32_t i = first; i < cells.count ( ) && cells [ static_cast < size_t > ( i ) ].cell == key; i++ ) {
+
+				const float* other = source.data ( ) + cells [ static_cast < size_t > ( i ) ].vertex * 3;
+				float dx = other [ 0 ] - mirror [ 0 ];
+				float dy = other [ 1 ] - mirror [ 1 ];
+				float dz = other [ 2 ] - mirror [ 2 ];
+				float distance = dx * dx + dy * dy + dz * dz;
+
+				if ( distance < best_distance ) {
+
+					best_distance = distance;
+					best = cells [ static_cast < size_t > ( i ) ].vertex;
+
+				}
+
+			}
+
+		}
+
+		if ( best < 0 )
+			continue;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			at [ k ] = source [ static_cast < size_t > ( best * 3 + k ) ];
+
+		at [ axis ] = -at [ axis ];
+		moved++;
+
+	}
+
+	view_out.fill ( static_cast < size_t > ( count ) * 3, 0.0f );
+
+	for ( int32_t v = 0; v < count; v++ )
+		source_to_view ( wanted.data ( ) + v * 3, view_out.data ( ) + v * 3 );
+
+	return moved;
+
+}
+
+int32_t models::geometry_doc (assets::editable_doc& doc, const base::list < vertex_span >& spans, const base::list < int32_t >& selection, int32_t op, float amount, float depth, doc_history::doc_step* step, base::list < geometry_added >& added, base::text& problem, int32_t segments ) {
 
 	added.clear ( );
 	problem = base::text ( );
@@ -164,7 +328,7 @@ int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < ver
 	if ( op < 0 || op >= geometry_op_count || selection.empty ( ) )
 		return 0;
 
-	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op || op == geometry_gridfill_op || op == geometry_collapse_op || op == geometry_dissolve_op || op == geometry_connect_op || op == geometry_rip_op || op == geometry_slide_op || op == geometry_sharp_op;
+	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op || op == geometry_gridfill_op || op == geometry_collapse_op || op == geometry_dissolve_op || op == geometry_connect_op || op == geometry_rip_op || op == geometry_slide_op || op == geometry_sharp_op || op == geometry_degenerate_op;
 	int32_t meshes = assets::embedded_mesh_count ( doc );
 	base::list < geometry_target > targets;
 
@@ -341,7 +505,7 @@ int32_t models::geometry_doc ( assets::editable_doc& doc, const base::list < ver
 		if ( !assets::apply_topology ( doc, call, edit, touched, problem ) )
 			continue;
 
-		if ( op != 3 && op != 4 && op != 7 ) {
+		if ( op != 3 && op != 4 && op != 7 && op != geometry_degenerate_op ) {
 
 			base::list < assets::topology_call > fresh_calls;
 			base::list < uint8_t > which;
@@ -396,7 +560,7 @@ int32_t models::editor::model_geometry_op ( const wchar_t* name, float amount, f
 
 	if ( op < 0 ) {
 
-		note.add ( L"Unknown geometry operation " ).add ( name ? name : L"" ).add ( L"; use extrude, inset, bevel, split, weld, merge, mirror, bridge, flip, normals, loopcut, fill, knife, gridfill, poke, collapse, dissolve, connect, spin, rip, slide or sharp." );
+		note.add ( L"Unknown geometry operation " ).add ( name ? name : L"" ).add ( L"; use extrude, inset, bevel, split, weld, merge, mirror, bridge, flip, normals, loopcut, fill, knife, gridfill, poke, collapse, dissolve, connect, spin, rip, slide, sharp, refine, degenerate, symmetrize or snapsymmetry." );
 
 		return 0;
 
@@ -407,6 +571,35 @@ int32_t models::editor::model_geometry_op ( const wchar_t* name, float amount, f
 		note.add ( L"Select vertices first." );
 
 		return 0;
+
+	}
+
+	if ( op == geometry_snap_symmetry_op ) {
+
+		int32_t code = base::clamp ( static_cast < int32_t > ( amount + 0.5f ), 0, 5 );
+		base::list < float > wanted;
+		doc_history::doc_step step;
+		int32_t moved = 0;
+		const wchar_t* axis_names [ 3 ] = { L"x", L"y", L"z" };
+
+		if ( symmetrize_positions ( model_mesh, model_selection, code % 3, code >= 3, wanted ) <= 0 || !set_vertex_positions_doc ( model, model_spans, wanted.data ( ), wanted.count ( ) / 3, &step, moved ) || moved == 0 ) {
+
+			note.add ( L"Nothing changed: the selected vertices on the " ).add ( code >= 3 ? L"+" : L"-" ).add ( axis_names [ code % 3 ] ).add ( L" side already match their mirror, or have none." );
+
+			return 0;
+
+		}
+
+		base::writer label;
+
+		label.add ( L"Snap to symmetry " ).add ( code >= 3 ? L"-" : L"+" ).add ( axis_names [ code % 3 ] ).add ( L" to " ).add ( code >= 3 ? L"+" : L"-" ).add ( axis_names [ code % 3 ] ).add ( L" (" ).number ( moved ).add ( L")" );
+		step.label = base::text ( label.text ( ) );
+		model_steps.commit ( model, static_cast < doc_history::doc_step&& > ( step ) );
+		model_rebuild ( );
+		note.add ( label.text ( ) ).add ( L": " ).number ( moved ).add ( L" vertices moved onto their mirror" );
+		redraw ( 2 );
+
+		return moved;
 
 	}
 

@@ -5175,6 +5175,68 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		sculpting = sculpting && worst <= 0.4f;
 		verify ( sculpting, L"sculpt masks protect, symmetry repeats on two axes, ring alphas, anchored strokes, rotate, mask and face set brushes, boundary edges and dyntopo refine all work" );
 
+		assets::topology_mesh sliver;
+		assets::topology_edit cleaned;
+		base::text clean_problem;
+		base::list < uint8_t > clean_all;
+		const float sliver_points [ 15 ] = { 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1.001f, 0, 0 };
+		const uint32_t sliver_faces [ 9 ] = { 0, 1, 2, 0, 2, 3, 1, 4, 2 };
+
+		for ( float value : sliver_points )
+			sliver.positions.push ( value );
+
+		for ( uint32_t corner : sliver_faces )
+			sliver.triangles.push ( corner );
+
+		sliver.vertex_count = 5;
+		clean_all.fill ( 5, 1 );
+
+		bool cleanup = assets::dissolve_degenerate ( sliver, clean_all, 0.01f, cleaned, clean_problem ) == 2 && cleaned.triangles.count ( ) == 6 && cleaned.sources.empty ( );
+
+		assets::model_mesh halves;
+		base::list < int32_t > halves_picked;
+		base::list < float > halves_out;
+		const float halves_points [ 15 ] = { 1, 0, 0, 1, 1, 0, -0.95f, 0, 0, -1.1f, 1.02f, 0, 0.0004f, 0.5f, 0 };
+
+		for ( int32_t v = 0; v < 5; v++ ) {
+
+			assets::model_vertex& made = halves.vertices.emplace ( );
+
+			for ( int32_t k = 0; k < 3; k++ )
+				made.position [ k ] = halves_points [ v * 3 + k ];
+
+			halves_picked.push ( v );
+
+		}
+
+		cleanup = cleanup && symmetrize_positions ( halves, halves_picked, 0, false, halves_out ) == 3 && halves_out.count ( ) == 15;
+		cleanup = cleanup && math::abs ( halves_out [ 6 ] + 1.0f ) < 1e-5f && math::abs ( halves_out [ 9 ] + 1.0f ) < 1e-5f && math::abs ( halves_out [ 10 ] - 1.0f ) < 1e-5f && halves_out [ 12 ] == 0.0f && halves_out [ 0 ] == 1.0f;
+		cleanup = cleanup && symmetrize_positions ( halves, halves_picked, 0, true, halves_out ) == 3 && math::abs ( halves_out [ 0 ] - 0.95f ) < 1e-5f;
+
+		assets::topology_mesh strip;
+		assets::topology_edit mirrored_strip;
+		base::list < uint8_t > strip_faces;
+		const float strip_points [ 18 ] = { -2, 0, 0, 0, 0, 0, 3, 0, 0, -2, 1, 0, 0, 1, 0, 3, 1.5f, 0 };
+		const uint32_t strip_corners [ 12 ] = { 0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4 };
+
+		for ( float value : strip_points )
+			strip.positions.push ( value );
+
+		for ( uint32_t corner : strip_corners )
+			strip.triangles.push ( corner );
+
+		strip.vertex_count = 6;
+		strip_faces.fill ( 4, 1 );
+		cleanup = cleanup && assets::symmetrize_faces ( strip, strip_faces, 0, false, mirrored_strip, clean_problem ) == 2 && mirrored_strip.triangles.count ( ) == 12 && mirrored_strip.sources.count ( ) == 2;
+
+		for ( int32_t n = 0; cleanup && n < mirrored_strip.sources.count ( ); n++ )
+			cleanup = math::abs ( mirrored_strip.positions [ static_cast < size_t > ( n * 3 ) ] + 3.0f ) < 1e-5f;
+
+		for ( int32_t t = 0; cleanup && t < mirrored_strip.triangles.count ( ); t++ )
+			cleanup = mirrored_strip.triangles [ static_cast < size_t > ( t ) ] != 0 && mirrored_strip.triangles [ static_cast < size_t > ( t ) ] != 3;
+
+		verify ( cleanup, L"mesh cleanup: degenerate dissolve collapses a tiny edge and drops its sliver, symmetrize rebuilds the minus half as a welded mirror and snap to symmetry moves each side onto its partner" );
+
 		base::list < wchar_t > script_report;
 		base::list < base::text > console_keys;
 		base::list < base::text > console_values;
