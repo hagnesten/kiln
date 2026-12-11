@@ -125,7 +125,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Denoiser written from scratch | Done | Edge-aware à-trous on lighting over albedo; render panel denoise |
 | Light linking, caustics, holdout and shadow catcher | Missing | |
 | Render layers and view layers | Done: every view layer renders to its own file in one step | Render menu, inspector View layers, `model_render_layers`, `renderlayers` |
-| Line-art rendering | Missing | |
+| Line-art rendering | Done: silhouettes, creases from face normals and material or object borders found in the path tracer's depth, normal and ID buffers, inked at any thickness and color over PNG, JPG, EXR and MP4 renders, or alone on paper | Render menu, render panel Line art, `model_line_art`, `lineart` |
 | PNG, EXR, JPG | Done | Render panel output |
 | MP4 with audio | Done | Sequencer sound strips, `model_sequencer` |
 

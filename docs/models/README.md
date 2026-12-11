@@ -339,6 +339,22 @@ The new mesh is its own scene object, `<reference>_retopo`, so it saves, undoes,
 
 ![A clean quad cage drawn around an egg-shaped metaball, with three waiting points of the next quad](../media/model-retopo.png)
 
+## Line-art rendering
+
+Render > Ink line art over renders, the Line art section under the render settings, `lineart on` and `model_line_art` draw outlines over every render, like Freestyle (`render/line_art`). The path tracer keeps, for each pixel, the depth, the shading normal, the face's own normal and which material it hit; line art compares every pixel with its neighbors:
+
+- **silhouettes** where a surface ends against the background or something farther away (a depth jump bigger than the depth gap, 4% by default)
+- **creases** where the face normals bend more than the crease angle, so a box shows all its edges even with smooth shading
+- **borders** where two materials or objects meet at the same depth, including where objects cut into each other or touch the floor
+
+The edges are thickened into antialiased ink of any width and color. Paper (Render > Render a pure line drawing on white, or the paper chip) fades the shading to white for a clean drawing. Line art applies to PNG, JPG, MP4 and, in linear light, EXR renders, and saves with the project.
+
+![A cube, a torus and a ball rendered with ink outlines](../media/model-line-art-shaded.png)
+
+![The same scene as a pure line drawing on paper](../media/model-line-art-paper.png)
+
+![The Line art section of the render settings](../media/model-line-art.png)
+
 ## Grease pencil modifiers and effects
 
 Pencil strokes get a modifier stack that changes how they look without touching the drawing (`assets/pencil_effects`, `editor/tools/pencil_mods`). The Pencil modifiers and effects section of the inspector (shown while drawing or once strokes exist), Add > Smooth, Noise, Build, Shadow, Glow or Outline the pencil lines, `pencilmod add <kind> [layer] [values]` and `model_pencil_modifier` add them; each applies to every layer or to one, top to bottom, and can be switched off, moved up or down and removed. Picking a row shows its values in a field.
