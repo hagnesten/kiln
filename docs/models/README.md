@@ -323,6 +323,14 @@ The curves button on the timeline opens a curve pane for the picked bone of the 
 
 ![Curve editor for neck_1 with keys at frames 60 and 120](../media/model-curves.png)
 
+## Cloth pins and sewing
+
+Cloth can be held and stitched (`editor/tools/cloth_pins`, `assets/simulate/deform`). `cloth pin <name> [x y z] [radius]`, Simulate > Pin the picked cloth at the 3D cursor, the Pins and sewing section of a cloth object's inspector and `model_cloth` add pin spheres in scene units: every cloth vertex inside one keeps its place while the rest falls, drapes and folds. The spheres show as rings in the viewport and are saved with the project, next to the older "pin" value that holds the top fraction of the cloth.
+
+The cloth's eighth value, sewing (`cloth sew <name> <distance>`), stitches panels together. When the simulation starts, Kiln finds the open borders of the cloth, groups them into separate border loops, and ties each border vertex to the nearest vertex on a different loop within that distance. Those ties are zero-length springs solved with the cloth's own constraints, so facing edges pull toward each other over the frames until they meet, as when sewing garment panels. The self-test sews two strips five vertices long a unit apart and checks that their facing edges end up within 0.3 units.
+
+![A cloth sheet pinned at its four corners, sagging between the pins](../media/model-cloth-pins.png)
+
 ## Fracture
 
 Simulate > Break the picked object into pieces, the Fracture section of an object's inspector, `fracture <name> [pieces] [seed] [gap] [rigid]` and `model_fracture` split a scene object along Voronoi cells (`assets/fracture`). Kiln scatters points inside the object's bounds; each piece is the object clipped by the planes halfway between its point and every other point. A clip splits the triangles the plane crosses and joins the cut edges into loops, keyed by position so cuts through earlier caps line up, then fills each loop with an ear-clipped cap facing out of the piece. Every piece is therefore a closed solid; the self-test breaks a unit cube into pieces with no open edges whose volumes add up to exactly one. Each piece becomes its own object centered on itself, with the original's transform, color and roughness, shrunk toward its center by the gap so the cracks show. With rigid on, each piece is a rigid body, so Simulate > Bake drops them. The original is hidden, not removed.
