@@ -76,6 +76,7 @@ void models::read_project_object ( const assets::kv3_tree& tree, int32_t item, s
 	made.scale = static_cast < float > ( assets::tree_number ( tree, item, L"scale", 1.0 ) );
 	read_project_vector ( tree, item, L"color", made.color, 3 );
 	made.roughness = static_cast < float > ( assets::tree_number ( tree, item, L"roughness", 0.6 ) );
+	made.overrides = static_cast < int32_t > ( assets::tree_number ( tree, item, L"overrides", 0.0 ) );
 	read_project_floats ( tree, item, L"positions", made.positions );
 	read_project_floats ( tree, item, L"normals", made.normals );
 	read_project_floats ( tree, item, L"uvs", made.uvs );
@@ -224,22 +225,32 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 		project_text ( out, item, L"library", object.library.get ( ) );
 		project_text ( out, item, L"library_name", object.library_name.get ( ) ? object.library_name.get ( ) : L"" );
 
-		return;
+		if ( object.overrides )
+			project_number ( out, item, L"overrides", static_cast < double > ( object.overrides ) );
 
 	}
 
-	project_vector ( out, item, L"color", object.color, 3 );
-	project_number ( out, item, L"roughness", object.roughness );
-	project_floats ( out, item, L"positions", object.positions );
-	project_floats ( out, item, L"normals", object.normals );
-	project_floats ( out, item, L"uvs", object.uvs );
-	project_indices ( out, item, L"triangles", object.triangles );
-	project_text ( out, item, L"source", object.source.get ( ) );
+	if ( !linked || ( object.overrides & 1 ) ) {
 
-	if ( !object.edge_marks.empty ( ) )
-		project_floats ( out, item, L"edge_marks", object.edge_marks );
+		project_vector ( out, item, L"color", object.color, 3 );
+		project_number ( out, item, L"roughness", object.roughness );
 
-	if ( !object.slots.empty ( ) ) {
+	}
+
+	if ( !linked ) {
+
+		project_floats ( out, item, L"positions", object.positions );
+		project_floats ( out, item, L"normals", object.normals );
+		project_floats ( out, item, L"uvs", object.uvs );
+		project_indices ( out, item, L"triangles", object.triangles );
+		project_text ( out, item, L"source", object.source.get ( ) );
+
+		if ( !object.edge_marks.empty ( ) )
+			project_floats ( out, item, L"edge_marks", object.edge_marks );
+
+	}
+
+	if ( !object.slots.empty ( ) && ( !linked || ( object.overrides & 2 ) ) ) {
 
 		int32_t slots = project_add ( out, item, assets::kv3_kind::ARRAY, L"slots" );
 		base::list < float > faces;
@@ -262,12 +273,15 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 
 	}
 
-	if ( !assets::geo_is_plain ( object.geometry ) )
+	if ( !linked && !assets::geo_is_plain ( object.geometry ) )
 		write_project_graph ( out, item, L"geometry_nodes", L"geometry_links", object.geometry, assets::geo_kinds );
 
-	int32_t stack = project_add ( out, item, assets::kv3_kind::ARRAY, L"modifiers" );
+	int32_t stack = !linked || ( object.overrides & 4 ) ? project_add ( out, item, assets::kv3_kind::ARRAY, L"modifiers" ) : -1;
 
 	for ( const assets::modifier_spec& spec : object.modifiers ) {
+
+		if ( stack < 0 )
+			break;
 
 		int32_t entry = project_add ( out, stack, assets::kv3_kind::OBJECT, nullptr );
 
@@ -278,7 +292,7 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 
 	}
 
-	if ( object.generator.kind != generator_kind::NONE ) {
+	if ( !linked && object.generator.kind != generator_kind::NONE ) {
 
 		project_number ( out, item, L"generator", static_cast < double > ( object.generator.kind ) );
 		project_text ( out, item, L"generator_source", object.generator.source.get ( ) ? object.generator.source.get ( ) : L"" );
@@ -294,7 +308,7 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 
 	}
 
-	if ( !object.shapes.empty ( ) ) {
+	if ( !object.shapes.empty ( ) && ( !linked || ( object.overrides & 16 ) ) ) {
 
 		int32_t shapes = project_add ( out, item, assets::kv3_kind::ARRAY, L"shapes" );
 
@@ -310,7 +324,7 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 
 	}
 
-	if ( object.sim.kind != assets::sim_kind::NONE ) {
+	if ( object.sim.kind != assets::sim_kind::NONE && ( !linked || ( object.overrides & 8 ) ) ) {
 
 		project_text ( out, item, L"simulation", assets::sim_infos [ static_cast < int32_t > ( object.sim.kind ) ].name );
 		project_vector ( out, item, L"simulation_values", object.sim.values, assets::sim_value_count );

@@ -33,24 +33,86 @@ bool models::library_wanted ( const wchar_t* names, const wchar_t* name ) {
 
 }
 
+const wchar_t* const models::override_group_names [ override_group_count ] = { L"color", L"materials", L"modifiers", L"simulation", L"shapes" };
+
+int32_t models::override_groups_from ( const wchar_t* names, bool& known ) {
+
+	int32_t groups = 0;
+
+	known = true;
+
+	if ( !names || !*names )
+		return 0;
+
+	if ( base::same_text ( names, L"all" ) )
+		return ( 1 << override_group_count ) - 1;
+
+	for ( const wchar_t* at = names; *at; ) {
+
+		wchar_t piece [ 64 ] = { };
+		int32_t n = 0;
+
+		while ( *at == L' ' || *at == L',' || *at == L'|' )
+			at++;
+
+		while ( *at && *at != L',' && *at != L'|' && *at != L' ' && n < 63 )
+			piece [ n++ ] = *at++;
+
+		if ( !n )
+			continue;
+
+		bool matched = false;
+
+		for ( int32_t g = 0; g < override_group_count; g++ )
+			if ( base::same_text ( piece, override_group_names [ g ] ) ) {
+
+				groups |= 1 << g;
+				matched = true;
+
+			}
+
+		known = known && matched;
+
+	}
+
+	return groups;
+
+}
+
 void models::library_take_data ( const scene_object& from, scene_object& into ) {
 
-	into.color [ 0 ] = from.color [ 0 ];
-	into.color [ 1 ] = from.color [ 1 ];
-	into.color [ 2 ] = from.color [ 2 ];
-	into.roughness = from.roughness;
+	if ( !( into.overrides & 1 ) ) {
+
+		into.color [ 0 ] = from.color [ 0 ];
+		into.color [ 1 ] = from.color [ 1 ];
+		into.color [ 2 ] = from.color [ 2 ];
+		into.roughness = from.roughness;
+
+	}
+
 	into.positions = from.positions;
 	into.normals = from.normals;
 	into.uvs = from.uvs;
 	into.triangles = from.triangles;
 	into.source = from.source;
-	into.modifiers = from.modifiers;
 	into.generator = from.generator;
-	into.shapes = from.shapes;
-	into.sim = from.sim;
 	into.edge_marks = from.edge_marks;
-	into.slots = from.slots;
-	into.face_slots = from.face_slots;
+
+	if ( !( into.overrides & 2 ) ) {
+
+		into.slots = from.slots;
+		into.face_slots = from.face_slots;
+
+	}
+
+	if ( !( into.overrides & 4 ) )
+		into.modifiers = from.modifiers;
+
+	if ( !( into.overrides & 8 ) )
+		into.sim = from.sim;
+
+	if ( !( into.overrides & 16 ) )
+		into.shapes = from.shapes;
 
 }
 
@@ -114,6 +176,23 @@ int32_t models::editor::resolve_linked ( base::writer& note ) {
 
 }
 
+bool models::editor::model_library_override ( const wchar_t* op, const wchar_t* name, const wchar_t* parts, base::writer& note ) {
+
+	const wchar_t* target = name && *name ? name : ( model_scene_pick.kind == scene_kind::OBJECT ? model_objects [ static_cast < size_t > ( model_scene_pick.index ) ].name.get ( ) : nullptr );
+	bool clearing = op && base::same_text ( op, L"clear" );
+
+	if ( op && *op && !clearing && !base::same_text ( op, L"override" ) ) {
+
+		note.add ( L"Unknown op " ).add ( op ).add ( L"; use override or clear." );
+
+		return false;
+
+	}
+
+	return model_library ( clearing ? L"clear_override" : L"override", parts, target, note );
+
+}
+
 bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, const wchar_t* names, base::writer& note ) {
 
 	const wchar_t* verb = op && *op ? op : L"list";
@@ -133,6 +212,69 @@ bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, con
 
 	}
 
+	if ( base::same_text ( verb, L"override" ) || base::same_text ( verb, L"clear_override" ) ) {
+
+		bool adding = base::same_text ( verb, L"override" );
+		bool known = true;
+		int32_t groups = path && *path ? override_groups_from ( path, known ) : ( adding ? 0 : ( 1 << override_group_count ) - 1 );
+
+		if ( !known || ( adding && !groups ) ) {
+
+			note.add ( L"Give the parts to override: color, materials, modifiers, simulation, shapes or all." );
+
+			return false;
+
+		}
+
+		int32_t changed = 0;
+		const wchar_t* first = nullptr;
+
+		for ( scene_object& object : model_objects ) {
+
+			if ( object.library.empty ( ) || !names || !library_wanted ( names, object.name.get ( ) ) )
+				continue;
+
+			object.overrides = adding ? ( object.overrides | groups ) : ( object.overrides & ~groups );
+			first = first ? first : object.name.get ( );
+			changed++;
+
+		}
+
+		if ( !changed ) {
+
+			note.add ( L"Name a linked object to override." );
+
+			return false;
+
+		}
+
+		if ( !adding ) {
+
+			base::writer quiet;
+
+			resolve_linked ( quiet );
+
+		}
+
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		note.add ( adding ? L"Overrode " : L"Cleared the override of " );
+
+		for ( int32_t g = 0, listed = 0; g < override_group_count; g++ )
+			if ( groups & ( 1 << g ) )
+				note.add ( listed++ ? L", " : L"" ).add ( override_group_names [ g ] );
+
+		note.add ( L" on " ).add ( changed == 1 ? first : L"" );
+
+		if ( changed > 1 )
+			note.number ( changed ).add ( L" objects" );
+
+		note.add ( adding ? L"; those stay as edited here while the rest still follows the library file." : L"; they follow the library file again." );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( verb, L"local" ) ) {
 
 		int32_t made = 0;
@@ -144,6 +286,7 @@ bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, con
 
 			object.library = base::text ( );
 			object.library_name = base::text ( );
+			object.overrides = 0;
 			object.path = base::text ( L"appended" );
 			made++;
 
@@ -167,7 +310,7 @@ bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, con
 
 	if ( !listing && !appending && !linking ) {
 
-		note.add ( L"Library ops: list, append, link, reload, local." );
+		note.add ( L"Library ops: list, append, link, reload, local, override, clear_override." );
 
 		return false;
 

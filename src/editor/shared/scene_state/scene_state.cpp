@@ -188,6 +188,7 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 		h.floats ( item.generator.values, generator_value_count );
 		h.words ( item.library );
 		h.words ( item.library_name );
+		h.bytes ( &item.overrides, sizeof ( item.overrides ) );
 		h.floats ( item.edge_marks.data ( ), item.edge_marks.count ( ) );
 		h.whole ( item.slots.count ( ) );
 
