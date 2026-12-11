@@ -21,8 +21,201 @@ const assets::node_kind_info assets::geo_kinds [ geo_kind_count ] = {
 	{ L"scatter", L"Random points spread evenly over the surface, each facing out", 1, true, { L"count", L"seed" }, { 100.0f, 1.0f }, { L"surface" } },
 	{ L"instance", L"Puts a copy of the shape on every point; align 1 stands it along the point's normal, spread varies the sizes", 2, true, { L"scale", L"align", L"spread" }, { 1.0f, 1.0f, 0.0f }, { L"points", L"shape" } },
 	{ L"merge", L"Merges points closer than the distance", 1, true, { L"distance" }, { 0.01f }, { L"geometry" } },
-	{ L"output", L"What the object becomes; its modifiers then run on this", 1, false, { }, { }, { L"geometry" } }
+	{ L"output", L"What the object becomes; its modifiers then run on this", 1, false, { }, { }, { L"geometry" } },
+	{ L"position", L"Field: each point's own position, read wherever the field is used", 0, true, { }, { } },
+	{ L"normal", L"Field: the direction each point faces", 0, true, { }, { } },
+	{ L"index", L"Field: each point's number, 0, 1, 2 and so on", 0, true, { }, { } },
+	{ L"random", L"Field: a different random number for every point, between low and high", 0, true, { L"low", L"high", L"seed" }, { 0.0f, 1.0f, 1.0f } },
+	{ L"noise field", L"Field: smooth cloudy noise from 0 to 1 sampled at each point", 0, true, { L"scale" }, { 0.2f } },
+	{ L"field math", L"Field: combines fields point by point; operation 0 add, 1 subtract, 2 multiply, 3 divide, 4 minimum, 5 maximum. An open second input uses x y z", 2, true, { L"operation", L"x", L"y", L"z" }, { 2.0f, 0.0f, 0.0f, 1.0f }, { L"a", L"b" } },
+	{ L"set position", L"Moves every point by the offset field, times strength", 2, true, { L"strength" }, { 1.0f }, { L"geometry", L"offset" } },
+	{ L"delete where", L"Removes points (and faces touching them) where the field's first value is above the threshold", 2, true, { L"threshold" }, { 0.5f }, { L"geometry", L"field" } }
 };
+
+bool assets::geo_is_field ( int32_t kind ) {
+
+	return kind >= static_cast < int32_t > ( geo_kind::POSITION ) && kind <= static_cast < int32_t > ( geo_kind::FIELD_MATH );
+
+}
+
+bool assets::geo_field_socket ( int32_t kind, int32_t socket ) {
+
+	if ( kind == static_cast < int32_t > ( geo_kind::FIELD_MATH ) )
+		return true;
+
+	return socket == 1 && ( kind == static_cast < int32_t > ( geo_kind::SET_POSITION ) || kind == static_cast < int32_t > ( geo_kind::DELETE_WHERE ) );
+
+}
+
+bool assets::geo_field ( const node_graph& graph, int32_t node, const mod_mesh& context, base::list < float >& out, int32_t depth, base::text& problem ) {
+
+	int32_t points = context.positions.count ( ) / 3;
+
+	out.clear ( );
+
+	if ( node < 0 || node >= graph.nodes.count ( ) || depth > node_graph_limit ) {
+
+		problem = base::text ( L"a field links to nothing, or the fields form a loop" );
+
+		return false;
+
+	}
+
+	const graph_node& item = graph.nodes [ static_cast < size_t > ( node ) ];
+	const float* v = item.values;
+
+	if ( !geo_is_field ( item.kind ) ) {
+
+		problem = base::text ( L"a geometry node is plugged into a field input; use position, normal, index, random, noise field or field math there" );
+
+		return false;
+
+	}
+
+	out.resize ( static_cast < size_t > ( points ) * 3 );
+
+	auto spread = [ & ] ( int32_t p, float value ) {
+
+		for ( int32_t k = 0; k < 3; k++ )
+			out [ static_cast < size_t > ( p * 3 + k ) ] = value;
+
+	};
+
+	switch ( static_cast < geo_kind > ( item.kind ) ) {
+
+		case geo_kind::POSITION:
+			for ( int32_t i = 0; i < points * 3; i++ )
+				out [ static_cast < size_t > ( i ) ] = context.positions [ static_cast < size_t > ( i ) ];
+			break;
+
+		case geo_kind::NORMAL:
+			for ( int32_t i = 0; i < points * 3; i++ )
+				out [ static_cast < size_t > ( i ) ] = context.normals.count ( ) == points * 3 ? context.normals [ static_cast < size_t > ( i ) ] : ( i % 3 == 2 ? 1.0f : 0.0f );
+			break;
+
+		case geo_kind::INDEX:
+			for ( int32_t p = 0; p < points; p++ )
+				spread ( p, static_cast < float > ( p ) );
+			break;
+
+		case geo_kind::RANDOM:
+			for ( int32_t p = 0; p < points; p++ ) {
+
+				uint32_t h = static_cast < uint32_t > ( p ) * 747796405u + static_cast < uint32_t > ( v [ 2 ] ) * 2891336453u + 1u;
+
+				h = ( ( h >> ( ( h >> 28u ) + 4u ) ) ^ h ) * 277803737u;
+				h = ( h >> 22u ) ^ h;
+				spread ( p, v [ 0 ] + ( v [ 1 ] - v [ 0 ] ) * static_cast < float > ( h & 0xFFFFFFu ) / 16777215.0f );
+
+			}
+			break;
+
+		case geo_kind::NOISE_FIELD:
+			for ( int32_t p = 0; p < points; p++ ) {
+
+				const float* q = context.positions.data ( ) + p * 3;
+
+				spread ( p, shader_noise ( q [ 0 ] * v [ 0 ], q [ 1 ] * v [ 0 ], q [ 2 ] * v [ 0 ] ) );
+
+			}
+			break;
+
+		case geo_kind::FIELD_MATH: {
+
+			base::list < float > a;
+			base::list < float > b;
+			int32_t from_a = graph_source ( graph, node, 0 );
+			int32_t from_b = graph_source ( graph, node, 1 );
+			int32_t operation = static_cast < int32_t > ( v [ 0 ] + 0.5f );
+
+			if ( from_a >= 0 ) {
+
+				if ( !geo_field ( graph, from_a, context, a, depth + 1, problem ) )
+					return false;
+
+			} else
+				a.fill ( static_cast < size_t > ( points ) * 3, 0.0f );
+
+			if ( from_b >= 0 ) {
+
+				if ( !geo_field ( graph, from_b, context, b, depth + 1, problem ) )
+					return false;
+
+			} else
+				for ( int32_t p = 0; p < points; p++ )
+					for ( int32_t k = 0; k < 3; k++ )
+						b.push ( v [ 1 + k ] );
+
+			for ( size_t i = 0; i < out.size ( ); i++ ) {
+
+				float x = a [ i ];
+				float y = b [ i ];
+
+				out [ i ] = operation == 0 ? x + y : operation == 1 ? x - y : operation == 2 ? x * y : operation == 3 ? ( math::abs ( y ) > 1e-12f ? x / y : 0.0f ) : operation == 4 ? base::min ( x, y ) : base::max ( x, y );
+
+			}
+
+			break;
+
+		}
+
+		default:
+			break;
+
+	}
+
+	return true;
+
+}
+
+void assets::geo_keep_points ( const mod_mesh& from, const base::list < uint8_t >& keep, mod_mesh& out ) {
+
+	int32_t points = from.positions.count ( ) / 3;
+	base::list < int32_t > remap;
+
+	out = mod_mesh ( );
+	remap.fill ( static_cast < size_t > ( points ), -1 );
+
+	for ( int32_t p = 0; p < points; p++ ) {
+
+		if ( !keep [ static_cast < size_t > ( p ) ] )
+			continue;
+
+		remap [ static_cast < size_t > ( p ) ] = out.positions.count ( ) / 3;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			out.positions.push ( from.positions [ static_cast < size_t > ( p * 3 + k ) ] );
+
+			if ( from.normals.count ( ) == points * 3 )
+				out.normals.push ( from.normals [ static_cast < size_t > ( p * 3 + k ) ] );
+
+		}
+
+		for ( int32_t k = 0; k < 2 && from.uvs.count ( ) == points * 2; k++ )
+			out.uvs.push ( from.uvs [ static_cast < size_t > ( p * 2 + k ) ] );
+
+	}
+
+	for ( int32_t t = 0; t + 2 < from.triangles.count ( ); t += 3 ) {
+
+		int32_t a = remap [ from.triangles [ static_cast < size_t > ( t ) ] ];
+		int32_t b = remap [ from.triangles [ static_cast < size_t > ( t + 1 ) ] ];
+		int32_t c = remap [ from.triangles [ static_cast < size_t > ( t + 2 ) ] ];
+
+		if ( a < 0 || b < 0 || c < 0 )
+			continue;
+
+		out.triangles.push ( static_cast < uint32_t > ( a ) );
+		out.triangles.push ( static_cast < uint32_t > ( b ) );
+		out.triangles.push ( static_cast < uint32_t > ( c ) );
+
+		if ( from.face_slots.count ( ) == from.triangles.count ( ) / 3 )
+			out.face_slots.push ( from.face_slots [ static_cast < size_t > ( t / 3 ) ] );
+
+	}
+
+}
 
 void assets::geo_default_graph ( node_graph& graph ) {
 
@@ -374,8 +567,16 @@ bool assets::geo_node ( const node_graph& graph, int32_t node, const mod_mesh& o
 
 		int32_t from = graph_source ( graph, node, s );
 
-		if ( from < 0 )
+		if ( from < 0 || geo_field_socket ( item.kind, s ) )
 			continue;
+
+		if ( geo_is_field ( graph.nodes [ static_cast < size_t > ( from ) ].kind ) ) {
+
+			problem = base::text ( L"a field is plugged into a geometry input; fields go into set position, delete where or field math" );
+
+			return false;
+
+		}
 
 		if ( !geo_node ( graph, from, object, results, state, depth + 1, problem ) )
 			return false;
@@ -524,6 +725,57 @@ bool assets::geo_node ( const node_graph& graph, int32_t node, const mod_mesh& o
 		case geo_kind::OUTPUT:
 			made = first;
 			break;
+
+		case geo_kind::SET_POSITION:
+		case geo_kind::DELETE_WHERE: {
+
+			made = first;
+
+			int32_t from = graph_source ( graph, node, 1 );
+
+			if ( from < 0 || made.positions.empty ( ) )
+				break;
+
+			if ( made.normals.count ( ) != made.positions.count ( ) && !made.triangles.empty ( ) )
+				mesh_normals ( made );
+
+			base::list < float > field;
+
+			if ( !geo_field ( graph, from, made, field, depth + 1, problem ) )
+				return false;
+
+			int32_t points = made.positions.count ( ) / 3;
+
+			if ( static_cast < geo_kind > ( item.kind ) == geo_kind::SET_POSITION ) {
+
+				for ( int32_t i = 0; i < points * 3; i++ )
+					made.positions [ static_cast < size_t > ( i ) ] += field [ static_cast < size_t > ( i ) ] * v [ 0 ];
+
+				if ( !made.triangles.empty ( ) )
+					mesh_normals ( made );
+
+			} else {
+
+				base::list < uint8_t > keep;
+
+				for ( int32_t p = 0; p < points; p++ )
+					keep.push ( field [ static_cast < size_t > ( p * 3 ) ] > v [ 0 ] ? 0 : 1 );
+
+				mod_mesh kept;
+
+				geo_keep_points ( made, keep, kept );
+				made = static_cast < mod_mesh&& > ( kept );
+
+			}
+
+			break;
+
+		}
+
+		default:
+			problem = base::text ( L"a field node cannot be the geometry; plug it into set position, delete where or field math" );
+
+			return false;
 
 	}
 

@@ -22,11 +22,27 @@ namespace assets {
 		SCATTER,
 		INSTANCE,
 		MERGE,
-		OUTPUT
+		OUTPUT,
+		POSITION,
+		NORMAL,
+		INDEX,
+		RANDOM,
+		NOISE_FIELD,
+		FIELD_MATH,
+		SET_POSITION,
+		DELETE_WHERE
 
 	};
 
-	constexpr int32_t geo_kind_count = 15;
+	constexpr int32_t geo_kind_count = 23;
+
+	bool geo_is_field ( int32_t kind );
+
+	bool geo_field_socket ( int32_t kind, int32_t socket );
+
+	bool geo_field ( const node_graph& graph, int32_t node, const mod_mesh& context, base::list < float >& out, int32_t depth, base::text& problem );
+
+	void geo_keep_points ( const mod_mesh& from, const base::list < uint8_t >& keep, mod_mesh& out );
 
 	constexpr int32_t geo_instance_limit = 20000;
 
