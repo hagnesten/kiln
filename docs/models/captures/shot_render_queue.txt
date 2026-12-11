@@ -1,0 +1,12 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_render path=docs/models/captures/captures-out/rq_video.mp4 width=1920 height=1080 samples=128 frames=24 turn=360 queue=true
+tool model_render path=docs/models/captures/captures-out/rq_still.png width=1920 height=1080 samples=128 queue=true
+frames 6
+shot queue
+renderqueue clear
+frames 4
+renderqueue cancel
+frames 30

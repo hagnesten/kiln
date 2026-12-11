@@ -1,0 +1,47 @@
+size 1920 1080
+theme light
+tool model_starter kind=scene
+frames 10
+move 930 600
+wheel -2
+frames 4
+tool model_cursor op=set values="-12 42 10"
+tool model_generate op=add name=soft kind=text source=Kiln values="12 3 4 0"
+tool model_cursor op=set values="-38 12 8"
+tool model_generate op=add name=sharp kind=text source=Kiln values="12 3 4 0"
+tool model_cursor op=set values="0 0 0"
+tool model_modifier op=add object=soft kind=subdivision values="2"
+tool model_modifier op=add object=sharp kind=subdivision values="2"
+tool model_edge_weights op=sharp name=sharp kind=crease value=1 angle=30
+tool model_scene_node op=pick name=sharp
+frames 12
+shot edges_a
+move 1760 400
+wheel -17
+frames 8
+move 930 700
+frames 4
+shot edges
+tool model_starter kind=scene
+frames 10
+move 930 600
+wheel -2
+frames 4
+tool model_cursor op=set values="10 45 22"
+tool model_generate op=add name=blob kind=metaball points="0 0 0 5 5 0 3 4 -3 4 2 4"
+tool model_cursor op=set values="-40 10 12"
+tool model_generate op=add name=sign kind=text source=Kiln values="12 4 4 0"
+tool model_cursor op=set values="0 0 0"
+tool model_material_slots op=add name=blob slot=cap color=3d8fe0
+tool model_material_slots op=assign name=blob slot=cap rule="above 2 0"
+tool model_material_slots op=add name=sign slot=face color=e07b39
+tool model_material_slots op=assign name=sign slot=face rule="facing 0 -1 0 40"
+tool model_scene_node op=pick name=sign
+frames 12
+shot slots_a
+move 1760 400
+wheel -6
+frames 8
+move 930 700
+frames 4
+shot slots

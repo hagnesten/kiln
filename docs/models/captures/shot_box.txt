@@ -1,0 +1,36 @@
+size 1920 1080
+theme dark
+modelnewempty box 32
+frames 10
+console model_subdivide
+frames 6
+console
+frames 12
+shot adjustlast
+modelnewempty box 32
+frames 10
+console help
+console tools bevel
+console help model_geometry
+console set n 3
+console repeat $n echo step $i of $n
+console modelselect mesh 0
+console model_geometry op=poke
+frames 6
+type modelselect
+key tab
+frames 12
+shot console
+key escape
+console
+frames 6
+modelnewempty box 32
+frames 10
+modelselect mesh 0
+tool model_geometry op=poke
+workspace Model
+frames 8
+click 318 52
+move 800 600
+frames 12
+shot edittools

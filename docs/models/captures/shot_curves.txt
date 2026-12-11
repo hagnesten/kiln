@@ -1,0 +1,19 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 10
+move 930 600
+wheel -5
+frames 4
+tool model_cursor op=set values="0 0 0"
+tool model_generate op=add name=wire kind=curve values="1.8 10 16 0 0 1" points="-24 0 0 -10 0 18 5 0 14 18 0 26 28 0 22"
+scenenode place wire 0 -50 10
+tool model_scene_node op=pick name=wire
+tool model_generate op=point name=wire values="2 5 0 29"
+frames 12
+shot handles
+tool model_generate op=point name=wire values="2 5 0 14"
+tool model_generate op=bezier name=wire
+tool model_generate op=point name=wire values="9 16 0 2"
+frames 12
+shot bezier

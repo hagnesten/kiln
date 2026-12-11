@@ -1,0 +1,44 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+paintbrush on
+paintbrush stencil_image at=docs/models/captures/captures-in/stripes.png
+paintbrush set mode=draw color=d23c1e radius=4 strength=1 hardness=0.6
+frames 4
+move 640 630
+down
+move 660 633
+move 680 636
+move 700 638
+move 720 640
+move 740 642
+move 760 643
+move 780 644
+move 800 645
+move 820 646
+move 840 646
+move 860 647
+move 880 647
+move 900 647
+move 920 647
+move 940 647
+move 960 647
+move 980 647
+move 1000 647
+move 1020 646
+move 1040 646
+move 1060 645
+move 1080 644
+move 1100 643
+move 1120 642
+move 1140 640
+move 1160 638
+move 1180 636
+move 1200 633
+move 1220 630
+up
+frames 4
+move 930 300
+frames 8
+shot stripes

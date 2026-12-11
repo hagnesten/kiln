@@ -1,0 +1,13 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_generate op=add name=sign kind=text source=Kiln values="14 4 3 0"
+frames 4
+editobject begin sign
+frames 8
+modelselect above -100
+modelgizmo move
+move 1000 800
+frames 12
+shot edit

@@ -1,0 +1,96 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+paintbrush on
+paintbrush set mode=stencil radius=3 strength=1 hardness=0.7
+frames 4
+move 930 590
+down
+move 930 605
+move 930 620
+move 930 635
+move 930 650
+move 930 665
+move 930 680
+move 930 695
+move 930 710
+move 930 725
+move 930 740
+move 930 755
+move 930 770
+up
+frames 4
+paintbrush set mode=draw color=d23c1e radius=3
+frames 2
+move 660 680
+down
+move 680 682
+move 700 684
+move 720 686
+move 740 688
+move 760 689
+move 780 690
+move 800 691
+move 820 692
+move 840 693
+move 860 693
+move 880 694
+move 900 694
+move 920 694
+move 940 694
+move 960 694
+move 980 694
+move 1000 693
+move 1020 693
+move 1040 692
+move 1060 691
+move 1080 690
+move 1100 689
+move 1120 688
+move 1140 686
+move 1160 684
+move 1180 682
+move 1200 680
+up
+frames 4
+paintbrush set mode=draw color=2a6fd6 radius=3
+click 1659 315
+frames 10
+move 468 900
+down
+move 472 906
+move 476 912
+move 481 918
+move 486 924
+move 492 929
+move 498 932
+move 504 934
+move 510 934
+move 516 932
+move 522 928
+move 528 922
+move 534 916
+move 540 909
+move 546 902
+move 552 895
+move 558 888
+move 564 882
+move 570 876
+move 576 871
+move 582 868
+move 588 866
+move 594 866
+move 600 868
+move 606 872
+move 612 878
+move 618 884
+move 624 891
+move 630 898
+move 635 905
+move 640 912
+up
+frames 4
+move 1000 450
+frames 10
+shot flat

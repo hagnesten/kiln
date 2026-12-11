@@ -1,0 +1,84 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+paintbrush on
+paintbrush set mode=draw color=d23c1e radius=1.4 strength=1 hardness=0.6
+frames 4
+move 610 632
+down
+move 626 638
+move 642 644
+move 658 649
+move 674 653
+move 690 656
+move 706 658
+move 722 658
+move 738 657
+move 754 654
+move 770 650
+move 786 646
+move 802 640
+move 818 634
+move 834 628
+move 850 622
+move 866 617
+move 882 612
+move 898 609
+move 914 607
+move 930 606
+move 946 607
+move 962 609
+move 978 612
+move 994 617
+move 1010 622
+move 1026 628
+move 1042 634
+move 1058 640
+move 1074 646
+move 1090 650
+move 1106 654
+move 1122 657
+move 1138 658
+move 1154 658
+move 1170 656
+move 1186 653
+move 1202 649
+move 1218 644
+move 1234 638
+move 1250 632
+up
+frames 4
+paintbrush set mode=draw color=2a6fd6 radius=1.4
+frames 2
+move 640 752
+down
+move 672 757
+move 704 761
+move 736 763
+move 768 765
+move 800 767
+move 832 768
+move 864 769
+move 896 769
+move 928 769
+move 960 769
+move 992 769
+move 1024 768
+move 1056 767
+move 1088 765
+move 1120 763
+move 1152 760
+move 1184 756
+move 1216 750
+up
+frames 4
+paintbrush off
+shader preset kind=rust
+frames 4
+modelundo
+frames 2
+modelundo
+move 1000 300
+frames 10
+shot history

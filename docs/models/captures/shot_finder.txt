@@ -1,0 +1,17 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 10
+tool model_addons op=folder folder=docs/addons
+tool model_overlay name=grid value=on
+frames 4
+finder
+frames 12
+shot suggestions
+key escape
+frames 4
+tool model_addons op=run name="Light ring" values="count=8"
+frames 6
+finder light ring
+frames 12
+shot addons

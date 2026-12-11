@@ -1,0 +1,20 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_material match=graygrid color="0.95 0.55 0.3" roughness=0.3 metallic=1
+modelrender docs/models/captures/captures-out/seq width=320 height=180 samples=24 frames=24 turn=360
+frames 4
+sequencer size values="320 180 24"
+sequencer add kind=color channel=0 start=0 length=12 values=1a2740
+sequencer add kind=sequence path=docs/models/captures/captures-out/seq/frame_####.png channel=1 start=8 length=24
+sequencer set index=1 values="1 6 0 0 1"
+sequencer add kind=color channel=2 start=24 length=10 values=e07b39
+sequencer set index=2 values="1 0 4 2 0"
+sequencer add kind=sound path=docs/models/captures/captures-in/beat.wav channel=4 start=4 length=30
+sequencer set index=3 values="1 6 6 0 0"
+sequencer frame start=27
+sequencer show
+move 1000 400
+frames 12
+shot strips

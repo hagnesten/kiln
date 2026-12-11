@@ -1,0 +1,19 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_mesh_modifiers op=add kind=array values="3 36 0 0"
+tool model_mesh_modifiers op=add kind=wireframe values="0.6"
+modelpick mesh:scene_lod0
+move 1000 800
+wheel -4
+move 1600 500
+frames 2
+down
+move 1580 500
+move 1550 500
+move 1540 500
+up
+move 1000 800
+frames 12
+shot stack

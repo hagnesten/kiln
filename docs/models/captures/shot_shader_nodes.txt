@@ -1,0 +1,10 @@
+size 1920 1080
+theme light
+modelstarter scene
+frames 8
+shader preset kind=marble
+shader show
+modelpick material:materials/dev/graygrid.vmat
+move 1000 400
+frames 12
+shot nodes

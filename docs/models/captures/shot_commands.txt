@@ -1,0 +1,35 @@
+size 1920 1080
+theme dark
+tool model_starter kind=biped
+frames 10
+tool model_overlay name=grid value=on
+frames 4
+finder light
+frames 12
+shot finder
+key escape
+frames 4
+finder material
+frames 12
+click 917 425
+move 1120 700
+frames 12
+shot form
+key escape
+key escape
+frames 4
+workspace Model
+frames 8
+click 318 52
+frames 6
+move 370 188
+frames 90
+shot menus
+key escape
+frames 4
+modelselect mesh 0
+console model_geometry op=inset amount=0.2
+frames 6
+console
+frames 12
+shot adjust

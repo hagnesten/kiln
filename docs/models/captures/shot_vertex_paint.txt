@@ -1,0 +1,55 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+vertexpaint on
+vertexpaint set color=d23c1e radius=5 strength=0.8
+frames 4
+move 600 600
+down
+move 640 604
+move 680 607
+move 720 609
+move 760 610
+move 800 610
+move 840 609
+move 880 607
+move 920 605
+move 960 605
+move 1000 606
+move 1040 608
+move 1080 610
+move 1120 610
+move 1160 608
+move 1200 605
+move 1240 601
+up
+frames 4
+vertexpaint set color=2a6fd6 radius=5 strength=0.8
+frames 2
+move 620 716
+down
+move 660 722
+move 700 727
+move 740 731
+move 780 734
+move 820 736
+move 860 738
+move 900 739
+move 940 739
+move 980 739
+move 1020 738
+move 1060 736
+move 1100 734
+move 1140 731
+move 1180 727
+move 1220 722
+move 1250 716
+up
+frames 4
+move 1000 600
+frames 8
+shot dark
+theme light
+frames 6
+shot light

@@ -1,0 +1,19 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_generate op=add name=sign kind=text source=Kiln values="14 4 3 0"
+scenenode place sign -10 40 24
+tool model_scene_animate op=shape_add name=sign property=squash values="squash 0.4"
+tool model_scene_animate op=shape_add name=sign property=twist values="twist 40"
+tool model_scene_animate op=key name=sign property=shape:squash values="0 0"
+tool model_scene_animate op=key name=sign property=shape:squash values="30 1"
+tool model_scene_animate op=action name=sign property=shape:squash values=bounce
+tool model_scene_animate op=strip values="bounce 40 1 2 1 0"
+tool model_scene_node op=pick name=sign
+move 1000 500
+wheel -4
+move 1760 500
+wheel -30
+frames 12
+shot keys

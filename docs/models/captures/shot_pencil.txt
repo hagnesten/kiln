@@ -1,0 +1,14 @@
+size 1920 1080
+theme light
+tool model_starter kind=scene
+frames 10
+tool model_pencil op=on
+tool model_pencil op=set layer=Lines color=d63a2a thickness=0.4
+tool model_pencil op=draw points="10 0 6, 8.7 5 6, 5 8.7 6, 0 10 6, -5 8.7 6, -8.7 5 6, -10 0 6, -8.7 -5 6, -5 -8.7 6, 0 -10 6, 5 -8.7 6, 8.7 -5 6, 10 0 6"
+tool model_pencil op=set layer=Lines color=1a1a1e thickness=0.3
+tool model_pencil op=draw points="5 6 6, 4 5 9, 2.5 3 11.5, 0 0 12.5, -2.5 -3 11.5, -4 -5 9, -5 -6 6"
+tool model_pencil op=set layer=Lines color=2f6fd8 thickness=0.4
+tool model_pencil op=draw points="-2 12 8, -4 10 12, -6 8 8, -8 6 12, -10 4 8, -12 2 12, -14 0 8, -16 -2 12, -18 -4 8"
+tool model_pencil op=set layer=Lines color=1a1a1e thickness=0.4
+frames 12
+shot pencil

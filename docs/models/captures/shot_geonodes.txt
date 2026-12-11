@@ -1,0 +1,31 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 10
+move 930 400
+wheel -3
+frames 4
+tool model_cursor op=set values="0 0 0"
+tool model_generate op=add name=sign kind=text source=Kiln values="10 2.5 4 0"
+scenenode place sign -10 40 24
+tool model_scene_node op=pick name=sign
+tool model_geometry_nodes op=preset name=sign kind=beads
+tool model_geometry_nodes op=show name=sign
+move 1000 1010
+frames 12
+shot nodes
+tool model_geometry_nodes op=hide name=sign
+tool model_starter kind=scene
+frames 10
+tool model_cursor op=set values="0 0 0"
+tool model_generate op=add name=land kind=text source=K values="10 2 4 0"
+tool model_scene_object op=move name=land position="0 0 3" scale=1.5
+tool model_scene_node op=pick name=land
+tool model_geometry_nodes op=preset name=land kind=terrain
+tool model_geometry_nodes op=show name=land
+move 1000 1010
+frames 12
+shot fields
+theme light
+frames 6
+shot fieldslight

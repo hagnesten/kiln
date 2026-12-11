@@ -1,0 +1,29 @@
+size 1920 1080
+theme dark
+tool model_starter kind=biped
+frames 10
+workspace Weights
+frames 6
+modelselect mesh 0
+tool model_weights op=heat
+modelselect clear
+frames 6
+click 125 502
+move 930 900
+frames 10
+shot heat
+theme light
+workspace Rig
+frames 6
+tool model_cursor op=set values="10 9 38"
+tool model_scene_node op=empty name=hand_goal
+tool model_cursor op=set values="-8 14 34"
+tool model_scene_node op=empty name=elbow_pole
+tool model_cursor op=set values="0 0 0"
+tool model_bone_constraints op=add bone=hand_L kind=ik target=hand_goal pole=elbow_pole
+tool model_bone_constraints op=add bone=head kind=track_to target=hand_goal
+frames 6
+click 140 542
+move 930 900
+frames 10
+shot constraints

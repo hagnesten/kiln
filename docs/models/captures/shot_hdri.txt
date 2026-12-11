@@ -1,0 +1,11 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 10
+tool model_environment op=load path=docs/models/captures/captures-in/sunset.hdr
+tool model_environment op=set strength=1 shown=on studio=off
+frames 12
+shot dark
+theme light
+frames 6
+shot light

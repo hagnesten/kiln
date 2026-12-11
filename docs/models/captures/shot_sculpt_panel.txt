@@ -1,0 +1,14 @@
+size 1920 1080
+theme dark
+modelnewempty sphere 48
+frames 8
+workspace Sculpt
+frames 4
+modelview clay
+modelselect above 2
+modelsculptmode on draw 36 0.5 x
+tool model_sculpt_options brush=draw alpha=noise symmetry=xy mask=selection
+frames 4
+move 766 486
+frames 10
+shot panel

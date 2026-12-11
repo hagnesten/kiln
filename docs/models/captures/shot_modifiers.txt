@@ -1,0 +1,15 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_scene_object op=add name=ring path=docs/models/captures/captures-in/ring.obj position="0 70 0" scale=0.8 color="0.7 0.7 0.7" roughness=0.6
+modifier add ring array 3 0 0 17
+modifier add ring bevel 0.4 2
+modifier add ring displace 1.2 0.12
+tool model_scene_node op=pick name=ring
+move 1000 800
+wheel -2
+move 1760 600
+wheel -10
+frames 12
+shot stack

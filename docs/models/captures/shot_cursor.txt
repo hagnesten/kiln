@@ -1,0 +1,14 @@
+size 1920 1080
+theme light
+modelnewempty box 32
+frames 10
+modelselect mesh 0
+tool model_cursor op=set values="24 -20 0"
+tool model_gizmo mode=rotate space=global pivot=cursor
+frames 12
+move 930 500
+wheel -3
+frames 8
+move 930 400
+frames 4
+shot cursor

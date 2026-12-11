@@ -1,0 +1,11 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_scene_node op=empty name=pivot
+tool model_scene_node op=parent name=rim value=pivot
+tool model_scene_node op=pick name=key
+move 1000 800
+wheel -4
+frames 12
+shot outliner

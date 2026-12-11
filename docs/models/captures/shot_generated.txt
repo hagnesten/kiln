@@ -1,0 +1,40 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 10
+move 930 600
+wheel -2
+frames 4
+tool model_cursor op=set values="10 45 22"
+tool model_generate op=add name=blob kind=metaball points="0 0 0 5 5 0 3 4 -3 4 2 4"
+tool model_cursor op=set values="-19 -22 2"
+tool model_generate op=add name=path kind=curve values="0.9 10 16 0 0 0.35" points="-10 0 0 -4 0 12 3 0 0 9 0 11"
+tool model_cursor op=set values="30 22 2"
+tool model_generate op=add name=sheet kind=nurbs
+tool model_cursor op=set values="-38 12 10"
+tool model_generate op=add name=word kind=text source=Kiln values="10 2.5 4 0"
+tool model_cursor op=set values="0 0 0"
+tool model_scene_node op=pick name=word
+frames 12
+shot generated
+tool model_project op=save path=docs/models/captures/captures-out/assetlib/shapes.kiln
+assetbrowser docs/models/captures/captures-out/assetlib
+frames 30
+click 414 330
+move 1000 820
+frames 6
+shot assets
+assetbrowser close
+tool model_starter kind=scene
+frames 10
+move 930 600
+wheel -2
+frames 4
+tool model_cursor op=set values="10 45 22"
+tool model_generate op=add name=blob kind=metaball points="0 0 0 5 5 0 3 4 -3 4 2 4"
+tool model_library op=link path=docs/models/captures/captures-out/assetlib/shapes.kiln names=blob
+scenenode place blob_2 0 -30 8
+tool model_cursor op=set values="0 0 0"
+tool model_scene_node op=pick name=blob_2
+frames 12
+shot linked

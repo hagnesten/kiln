@@ -1,0 +1,20 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 10
+tool model_compositor op=reset
+tool model_compositor op=add kind=glare x=210 y=20
+tool model_compositor op=add kind=vignette x=420 y=20
+tool model_compositor op=add kind=depth x=210 y=150
+tool model_compositor op=add kind=fog x=630 y=90 values="0.01 0.7 0.75 0.8"
+tool model_compositor op=move node=1 x=840 y=70
+tool model_compositor op=link node=0 target=2 socket=0
+tool model_compositor op=link node=2 target=3 socket=0
+tool model_compositor op=link node=3 target=5 socket=0
+tool model_compositor op=link node=5 target=1 socket=0
+tool model_compositor op=show
+frames 12
+click 930 892
+move 1000 1010
+frames 8
+shot compositor

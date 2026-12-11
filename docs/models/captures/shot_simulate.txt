@@ -1,0 +1,25 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_scene_object op=add name=crate path=docs/models/captures/captures-in/simcube.obj position="12 34 46" turn="20 30 10" scale=2
+tool model_scene_object op=add name=crate2 path=docs/models/captures/captures-in/simcube.obj position="-10 42 60" turn="40 10 25" scale=1.5
+tool model_scene_object op=add name=post path=docs/models/captures/captures-in/simcube.obj position="-42 4 8" scale=2
+tool model_scene_object op=add name=sheet path=docs/models/captures/captures-in/cloth.obj position="-42 4 0"
+tool model_scene_object op=add name=jet path=docs/models/captures/captures-in/simcube.obj position="44 -6 30" scale=0.6
+simulate set crate rigid
+simulate set crate2 rigid
+simulate set post passive
+tool model_simulate op=set name=sheet kind=cloth values="1 0.3 0 0.01 10 0.2 0.3 0"
+simulate set jet particles
+simulate bake 48
+simulate frame 40
+move 1000 600
+wheel -2
+frames 12
+shot viewport
+tool model_scene_node op=pick name=sheet
+move 1760 500
+wheel -30
+frames 12
+shot panel

@@ -1,0 +1,13 @@
+size 1920 1080
+theme dark
+modelnewempty box 32
+frames 8
+poselibrary save Rest
+poselibrary save Crouch
+poselibrary save Reach_up
+modelpick bone:root
+poselibrary apply Crouch 0.5
+move 1000 600
+wheel -4
+frames 12
+shot poses
