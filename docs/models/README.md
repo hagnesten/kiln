@@ -323,6 +323,14 @@ The curves button on the timeline opens a curve pane for the picked bone of the 
 
 ![Curve editor for neck_1 with keys at frames 60 and 120](../media/model-curves.png)
 
+## Bevel profiles and text on curves
+
+Curves can sweep any profile and text can follow a curve (`assets/generators/profile_mesh`, `editor/tools/curve_text`). `curvetext profile <curve> <shape>`, the Bevel profile chips in a curve's inspector and `model_curve_text` op profile pick round, square, star, diamond, gear or half, sized by the curve's radius, or the name of another curve object whose points become the profile at their own size. The profile is moved along the path on frames carried from point to point, with taper, and open curves get ear-clipped caps.
+
+`curvetext follow <text> <curve>` stands a text object's letters on a curve: each letter is placed by its center at its distance along the path, turned to the path's direction, and letters past either end carry on straight. `curvetext fonts <text> <files> <digits>` loads extra .ttf or .otf files separated by `|` and gives each letter a digit, 0 the interface font and 1 to 9 the listed fonts. All of it saves with the project and rebuilds when the curve's points move.
+
+![A star-profile rail and the words KILN CURVES standing on an arc in alternating fonts](../media/model-curve-text.png)
+
 ## Grooming hair
 
 Hair grown with Simulate > Hair can be combed and cut (`assets/simulate/particles`, `editor/tools/hair_groom`). Simulate > Comb the picked hair, Cut the picked hair, the Grooming section of a hair object's inspector and `hair comb_brush|cut_brush <name>` turn on a brush in the viewport: its ring sits on the strand nearest the pointer, and dragging combs the strands under it the way the pointer moves, or cuts every strand it touches. Alt+drag still orbits. `hair comb <name> x y z dx dy dz [radius]`, `hair cut <name> x y z [radius]` and `model_hair` do the same at a point.

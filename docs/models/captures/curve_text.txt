@@ -1,0 +1,26 @@
+size 1920 1080
+theme dark
+modelnewempty plane 70
+frames 8
+tool model_cursor op=set values="0 0 0"
+tool model_generate op=add name=rail kind=curve values="2.4 8 40 0 0 1" points="-32 12 8 -14 20 16 6 4 20 24 18 12 34 8 8"
+tool model_curve_text op=profile name=rail value=star
+tool model_scene_object op=move name=rail color="0.93 0.62 0.12" roughness=0.35
+tool model_generate op=add name=arc kind=curve values="0.25 6 40 0 0 1" points="30 -6 2 12 -20 2 -12 -20 2 -30 -6 2"
+tool model_scene_object op=move name=arc color="0.4 0.4 0.42" roughness=0.6
+tool model_generate op=add name=sign kind=text source="KILN CURVES" values="5.2 1.5 4 0.3"
+tool model_scene_object op=move name=sign color="0.16 0.42 0.86" roughness=0.4
+tool model_curve_text op=follow name=sign value=arc
+tool model_curve_text op=fonts name=sign value="C:\Windows\Fonts\georgia.ttf|C:\Windows\Fonts\impact.ttf" letters=10201020102
+tool model_scene_node op=pick name=sign
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100
