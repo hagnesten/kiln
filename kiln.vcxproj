@@ -53,6 +53,7 @@
     <ClCompile Include="src\assets\exr\exr.cpp" />
     <ClCompile Include="src\assets\face_slots\face_slots.cpp" />
     <ClCompile Include="src\assets\fbx_io\fbx_io.cpp" />
+    <ClCompile Include="src\assets\fbx_scene\fbx_scene.cpp" />
     <ClCompile Include="src\assets\generators\curve_mesh\curve_mesh.cpp" />
     <ClCompile Include="src\assets\generators\meta_mesh\meta_mesh.cpp" />
     <ClCompile Include="src\assets\generators\outline_mesh\outline_mesh.cpp" />
@@ -485,6 +486,7 @@
     <ClInclude Include="src\assets\exr\exr.h" />
     <ClInclude Include="src\assets\face_slots\face_slots.h" />
     <ClInclude Include="src\assets\fbx_io\fbx_io.h" />
+    <ClInclude Include="src\assets\fbx_scene\fbx_scene.h" />
     <ClInclude Include="src\assets\generators\curve_mesh\curve_mesh.h" />
     <ClInclude Include="src\assets\generators\meta_mesh\meta_mesh.h" />
     <ClInclude Include="src\assets\generators\outline_mesh\outline_mesh.h" />

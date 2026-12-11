@@ -1,4 +1,5 @@
 #include "assets/fbx_io/fbx_io.h"
+#include "assets/fbx_scene/fbx_scene.h"
 #include "base/inflate/inflate.h"
 #include "base/math/math.h"
 #include "base/sort/sort.h"
@@ -722,6 +723,20 @@ bool assets::import_from_fbx ( const fbx_document& document, import_mesh& out ) 
 
 		}
 
+		base::list < int32_t > model_materials;
+		int32_t material_base = out.materials.count ( );
+
+		fbx_children_of ( document, model_id, "Material", model_materials );
+
+		for ( int32_t material : model_materials ) {
+
+			obj_material& made = out.materials.emplace ( );
+
+			fbx_material_values ( document, material, made );
+			out.material_names.push ( made.name );
+
+		}
+
 		float rx [ 2 ];
 		float ry [ 2 ];
 		float rz [ 2 ];
@@ -813,6 +828,7 @@ bool assets::import_from_fbx ( const fbx_document& document, import_mesh& out ) 
 		base::list < int32_t > polygon;
 		base::list < int32_t > corners;
 		int32_t corner = 0;
+		int32_t polygon_index = 0;
 
 		for ( int32_t i = 0; i < polygons.count ( ); i++ ) {
 
@@ -826,9 +842,22 @@ bool assets::import_from_fbx ( const fbx_document& document, import_mesh& out ) 
 			if ( !last )
 				continue;
 
+			int32_t face_material = fbx_polygon_material ( document, object, polygon_index );
+
+			polygon_index++;
+
 			for ( int32_t k = 1; k + 1 < polygon.count ( ); k++ ) {
 
 				const int32_t fan [ 3 ] = { 0, k, k + 1 };
+				bool whole = true;
+
+				for ( int32_t f : fan )
+					whole = whole && ( polygon [ static_cast < size_t > ( f ) ] + 1 ) * 3 <= vertices.count ( );
+
+				if ( !whole )
+					continue;
+
+				out.triangle_materials.push ( face_material >= 0 && face_material < model_materials.count ( ) ? material_base + face_material : -1 );
 
 				for ( int32_t f : fan ) {
 
@@ -945,6 +974,9 @@ bool assets::import_from_fbx ( const fbx_document& document, import_mesh& out ) 
 
 	for ( int32_t i = 0; i < total; i++ )
 		out.triangles.push ( static_cast < uint32_t > ( remap [ static_cast < size_t > ( i ) ] ) );
+
+	if ( out.triangle_materials.count ( ) != out.triangles.count ( ) / 3 || out.materials.empty ( ) )
+		out.triangle_materials.clear ( );
 
 	return true;
 

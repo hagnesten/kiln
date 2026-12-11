@@ -44,6 +44,7 @@ SOURCES = \
 	src/assets/exr/exr.cpp \
 	src/assets/face_slots/face_slots.cpp \
 	src/assets/fbx_io/fbx_io.cpp \
+	src/assets/fbx_scene/fbx_scene.cpp \
 	src/assets/generators/curve_mesh/curve_mesh.cpp \
 	src/assets/generators/meta_mesh/meta_mesh.cpp \
 	src/assets/generators/outline_mesh/outline_mesh.cpp \
@@ -476,6 +477,7 @@ HEADERS = \
 	src/assets/exr/exr.h \
 	src/assets/face_slots/face_slots.h \
 	src/assets/fbx_io/fbx_io.h \
+	src/assets/fbx_scene/fbx_scene.h \
 	src/assets/generators/curve_mesh/curve_mesh.h \
 	src/assets/generators/meta_mesh/meta_mesh.h \
 	src/assets/generators/outline_mesh/outline_mesh.h \

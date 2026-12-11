@@ -6714,6 +6714,15 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		glbs = glbs && model_import_new ( glb_path.text ( ), L"models/kiln/glb_probe.vmdl", nullptr, glb_note ) && base::contains_folded ( glb_note.text ( ), L"2 materials" ) && base::contains_folded ( glb_note.text ( ), L"as a clip" ) && model_game_active && !model_game_clip.parts.empty ( ) && model_game_clip.parts [ 0 ].frames >= 2;
 		verify ( glbs, base::writer ( ).add ( L"glTF files keep their materials as parts, their skin's bind positions and their first animation as a clip when imported as a new model: " ).add ( glb_note.text ( ) ).text ( ) );
 
+		base::writer fbx_path;
+		base::writer fbx_note;
+
+		fbx_path.add ( obj_temp ).add ( L"/kiln_fbx_probe.fbx" );
+
+		bool fbxs = glbs && model_export_file ( fbx_path.text ( ), fbx_note ) && model_import_new ( fbx_path.text ( ), L"models/kiln/fbx_probe.vmdl", nullptr, fbx_note ) && base::contains_folded ( fbx_note.text ( ), L"2 materials" );
+
+		verify ( fbxs, base::writer ( ).add ( L"FBX files keep each material as its own part when imported as a new model: " ).add ( fbx_note.text ( ) ).text ( ) );
+
 	}
 
 	notes.add ( L"models: " ).number ( passed ).add ( L" passed, " ).number ( failed ).add ( L" failed" );
