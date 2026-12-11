@@ -39,7 +39,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Geometry nodes with attribute fields | Done | Inspector button, `model_geometry_nodes` |
 | Multiresolution sculpting with levels | Done | `model_multires`; [models](models/README.md#multiresolution) |
 | Retopology: quad remeshing | Done | `model_quad_remesh`, shrinkwrap |
-| Retopology: snap-to-surface drawing | Missing | |
+| Retopology: snap-to-surface drawing | Done: clicks land on a reference surface and build quad strips into a new object, shared corners, relax and snap that keep it on the surface | Object menu, inspector Retopology, `model_retopo`, `retopo`; wire overlay in the viewport |
 | Bevel profiles along curves, text on a curve, per-letter fonts | Done: built-in or drawn profiles swept with capped ends, letters standing on a curve's path, a font per letter | Add menu, curve and text inspector sections, `model_curve_text`, `curvetext` |
 | Mesh cleanup: merge by distance, fill holes, degenerate dissolve, symmetrize | Done | Mesh menu, selection panel, `model_geometry` ops merge, fill, degenerate, symmetrize, snapsymmetry; [models](models/README.md#geometry) |
 | Collections | Done | Outliner, `model_scene_node` op collection |

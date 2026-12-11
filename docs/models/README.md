@@ -331,6 +331,14 @@ Curves can sweep any profile and text can follow a curve (`assets/generators/pro
 
 ![A star-profile rail and the words KILN CURVES standing on an arc in alternating fonts](../media/model-curve-text.png)
 
+## Drawing retopology on a surface
+
+A detailed object can be redrawn with clean, light topology (`assets/retopology`, `editor/tools/retopology`). Object > Draw retopology on the picked object, Draw in the Retopology section of the inspector, `retopo draw <object>` and `model_retopo` op draw turn on drawing: every click in the viewport lands on the reference surface, four clicks make a quad, and the strip carries on from the quad's last edge, so two more clicks make the next one. Shift+click the third point to close a triangle, Ctrl+click to start a new strip, and click near an existing corner to reuse it. Alt+drag still orbits. The waiting points, the line to the pointer and the new mesh's edges are drawn over the model, with faces turned away from the camera left out.
+
+The new mesh is its own scene object, `<reference>_retopo`, so it saves, undoes, exports and takes modifiers like any other. Each face is turned to face the same way as the surface under it and sits slightly above it, 0.8% of the reference size, so it shows over the reference. Relax evens out the inner corners while the borders stay put, then puts every corner back on the surface; Snap pulls all corners onto the surface, for example after the reference changed. `retopo face x y z ...` adds a face from three or four points, `retopo state` reports quads, triangles, open border edges and the largest gap.
+
+![A clean quad cage drawn around an egg-shaped metaball, with three waiting points of the next quad](../media/model-retopo.png)
+
 ## Grooming hair
 
 Hair grown with Simulate > Hair can be combed and cut (`assets/simulate/particles`, `editor/tools/hair_groom`). Simulate > Comb the picked hair, Cut the picked hair, the Grooming section of a hair object's inspector and `hair comb_brush|cut_brush <name>` turn on a brush in the viewport: its ring sits on the strand nearest the pointer, and dragging combs the strands under it the way the pointer moves, or cuts every strand it touches. Alt+drag still orbits. `hair comb <name> x y z dx dy dz [radius]`, `hair cut <name> x y z [radius]` and `model_hair` do the same at a point.
