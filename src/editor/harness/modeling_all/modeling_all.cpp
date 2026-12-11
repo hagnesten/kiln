@@ -558,7 +558,7 @@ bool harness::model_modeling_all_mode ( plugin::host& owner ) {
 				assets::editable_compare compared;
 
 				if ( !assets::apply_topology ( changed, picked_call, edit, blocks, problem ) || !assets::save_editable_doc ( changed, saved ) || !assets::load_editable_doc ( saved.data ( ), static_cast < uint64_t > ( saved.count ( ) ), reloaded ) || !assets::compare_editable_docs ( changed, reloaded, compared ) )
-					failure = L"the bevelled model does not apply, save and reload identically";
+					failure = L"the beveled model does not apply, save and reload identically";
 
 			}
 
