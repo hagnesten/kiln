@@ -1,0 +1,19 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_multires op=add levels=2
+frames 6
+click 110 102
+move 930 900
+frames 10
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

@@ -392,6 +392,7 @@ SOURCES = \
 	src/editor/views/cursor_mark/cursor_mark.cpp \
 	src/editor/views/curve_handles/curve_handles.cpp \
 	src/editor/views/curve_text_panel/curve_text_panel.cpp \
+	src/editor/views/detail_panel/detail_panel.cpp \
 	src/editor/views/dynamic_paint_panel/dynamic_paint_panel.cpp \
 	src/editor/views/edge_panel/edge_panel.cpp \
 	src/editor/views/editor/editor.cpp \
@@ -910,6 +911,7 @@ HEADERS = \
 	src/editor/views/cursor_mark/cursor_mark.h \
 	src/editor/views/curve_handles/curve_handles.h \
 	src/editor/views/curve_text_panel/curve_text_panel.h \
+	src/editor/views/detail_panel/detail_panel.h \
 	src/editor/views/dynamic_paint_panel/dynamic_paint_panel.h \
 	src/editor/views/edge_panel/edge_panel.h \
 	src/editor/views/editor/editor.h \

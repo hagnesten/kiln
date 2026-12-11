@@ -523,6 +523,16 @@ namespace models {
 
 		float draw_material_panel ( float y, float left, float right, const wchar_t* name );
 
+		float draw_detail_panel ( float y, float left, float right );
+
+		plugin::field model_detail_remesh;
+
+		plugin::field model_detail_high;
+
+		plugin::field model_detail_folder;
+
+		plugin::field model_detail_size;
+
 		plugin::field model_material_fields [ 15 ];
 
 		uint64_t model_material_fields_key = 0;

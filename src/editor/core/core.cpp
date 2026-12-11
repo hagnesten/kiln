@@ -35,6 +35,7 @@
 #include "assets/mesh_tools/mesh_tools.h"
 #include "assets/mesh_coarsen/mesh_coarsen.h"
 #include "editor/views/material_panel/material_panel.h"
+#include "editor/views/detail_panel/detail_panel.h"
 #include "editor/tools/here/here.h"
 #include "editor/tools/send_game/send_game.h"
 #include "editor/tools/scene_sound/scene_sound.h"
@@ -5415,7 +5416,15 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		}
 
-		verify ( paneled && panel_numbers == 23, L"the Material panel has a field and an explanation for every material value, from color to the medium inside, each bound to its own number" );
+		int32_t pair_read [ 2 ] = { };
+
+		detail_pair ( L"", 64, 30, pair_read );
+		paneled = paneled && pair_read [ 0 ] == 64 && pair_read [ 1 ] == 30;
+		detail_pair ( L"128", 64, 30, pair_read );
+		paneled = paneled && pair_read [ 0 ] == 128 && pair_read [ 1 ] == 30;
+		detail_pair ( L"2048 96", 1024, 48, pair_read );
+		paneled = paneled && pair_read [ 0 ] == 2048 && pair_read [ 1 ] == 96;
+		verify ( paneled && panel_numbers == 23, L"the Material panel has a field and an explanation for every material value, from color to the medium inside, each bound to its own number, and the detail panel reads its number pairs with defaults for what is left out" );
 
 		assets::mod_mesh nest_inner;
 		double nest_light [ 3 ] = { };
