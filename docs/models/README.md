@@ -347,6 +347,16 @@ UV > Give every UDIM tile its own image (`udim new [size]`) makes a blank image 
 
 ![A box with every face on its own UDIM tile, 1001 to 1006, and the UV pane's tile grid](../media/model-udim.png)
 
+## One-click auto-rig
+
+Rig > Auto-rig the model in one click, the Rig it button in the Auto-rig section of the Rig workspace's inspector, `autorig auto` and `model_auto_rig` place a whole skeleton inside a mesh that has none (`assets/auto_rig`, `editor/tools/auto_rig_ops`). Kiln reads the mesh's shape: a model taller than it is long is a two-legged body, a long one is a four-legged animal, and Human and Animal force either. For a human it slices the mesh along its height to find the crotch, the shoulders and the hands at the ends of the arms, then places pelvis, three spine bones, neck, head, clavicles, upper and lower arms, hands, thighs, calves, feet and toes. For an animal it finds the head end and the four feet and places a spine, neck, head, two tail bones and three bones per leg. Every vertex gets heat weights from the new bones.
+
+The rig comes with controls in a rig_controls collection: ctl_body moves the whole body through the pelvis, and each hand or foot has an empty with an IK constraint and a pole empty that aims the elbow or knee. Moving the empties poses the model. Preview joints (`autorig state`) lists where each joint would go without changing anything, and Remove rig (`autorig remove`) undoes the whole rig in one step.
+
+![A blocky human auto-rigged, posed by moving its left hand and right foot controls](../media/model-auto-rig.png)
+
+![A blocky dog auto-rigged with a spine, tail, neck and four IK legs](../media/model-auto-rig-animal.png)
+
 ## Live path tracing in the viewport
 
 The Traced chip beside Lit, Clay and the other shading modes, View > Path trace the viewport live (Shift+Alt+Z), `livetrace on` and `model_live_trace` turn the viewport into a live render (`editor/tools/live_trace`). Kiln's path tracer renders the viewport camera with the render settings, materials, lights and scene, adding one sample every frame into a running average, so the image starts noisy and clears up in a second or two. A badge counts the samples. Moving the view, editing the model, changing a material or moving an object starts it over at once, so the final look follows every edit. The Live path tracing section under the render settings sets where it stops refining (128, 256 or 1024 samples) and how many of the viewport's pixels it traces (25%, 40% or 70%); very bright single samples are clamped so they do not leave sparkles. Picking another shading mode turns it off.

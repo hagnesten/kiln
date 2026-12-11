@@ -1,0 +1,20 @@
+size 1920 1080
+theme dark
+modelimportnew docs/models/captures/captures-in/autorig/human.obj models/kiln/autorig_human.vmdl
+frames 8
+workspace Rig
+frames 4
+autorig biped
+tool model_scene_node op=place name=ctl_hand_l value="20 40 100"
+tool model_scene_node op=place name=ctl_foot_r value="20 -10 22"
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

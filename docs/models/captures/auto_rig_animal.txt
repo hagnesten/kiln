@@ -1,0 +1,14 @@
+size 1920 1080
+theme dark
+modelimportnew docs/models/captures/captures-in/autorig/dog.obj models/kiln/autorig_dog.vmdl
+frames 8
+workspace Rig
+frames 4
+autorig quadruped
+frames 4
+autorig state
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
