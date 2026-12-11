@@ -79,6 +79,9 @@
 #include "assets/usdc_io/usdc_io.h"
 #include "assets/vtf_io/vtf_io.h"
 #include "editor/tools/tracking_ops/tracking_ops.h"
+#include "assets/jpeg_read/jpeg_read.h"
+#include "render/jpeg/jpeg.h"
+#include "render/video/video.h"
 #include "render/png/png.h"
 #include "editor/tools/importer/importer.h"
 #include "editor/tools/studio/studio.h"
@@ -9004,6 +9007,10 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			if ( !track_temp [ 0 ] )
 				platform::environment ( L"TMPDIR", track_temp, 380 );
 
+			base::list < base::list < uint8_t > > movie_frames;
+			render::video_writer* movie = new render::video_writer ( );
+			bool movie_started = false;
+
 			for ( int32_t f = 0; f < 12; f++ ) {
 
 				base::writer file;
@@ -9052,6 +9059,155 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 				file.add ( track_temp [ 0 ] ? track_temp : L"/tmp" ).add ( L"/kiln_plate." ).number ( 1001 + f ).add ( L".png" );
 				tracks = tracks && render::write_png ( file.text ( ), plate.data ( ), 320, 240 );
 
+				base::list < uint8_t > squeezed;
+
+				render::jpeg_bytes ( plate.data ( ), 320, 240, 92, squeezed );
+				movie_frames.push ( static_cast < base::list < uint8_t >&& > ( squeezed ) );
+
+				if ( f == 0 )
+					movie_started = render::video_begin ( *movie, 320, 240, 24 );
+
+				if ( movie_started )
+					render::video_frame ( *movie, plate.data ( ) );
+
+				if ( f == 0 ) {
+
+					loader::picture seen;
+					double off = 0.0;
+
+					tracks = tracks && assets::decode_jpeg ( movie_frames [ 0 ].data ( ), static_cast < uint64_t > ( movie_frames [ 0 ].count ( ) ), seen ) && seen.width == 320 && seen.height == 240;
+
+					for ( int32_t i = 0; tracks && i < 320 * 240; i++ )
+						off += math::abs ( static_cast < float > ( seen.bgra [ static_cast < size_t > ( i * 4 + 1 ) ] ) - static_cast < float > ( plate [ static_cast < size_t > ( i * 4 + 1 ) ] ) );
+
+					tracks = tracks && off / ( 320.0 * 240.0 ) < 4.0;
+
+				}
+
+			}
+
+			base::list < uint8_t > avi;
+			base::list < uint8_t > mp4;
+			base::writer avi_path;
+			base::writer mp4_path;
+
+			auto avi_tag = [ & ] ( const char* tag ) {
+
+				for ( int32_t i = 0; i < 4; i++ )
+					avi.push ( static_cast < uint8_t > ( tag [ i ] ) );
+
+			};
+
+			auto avi_number = [ & ] ( uint32_t value ) {
+
+				for ( int32_t i = 0; i < 4; i++ )
+					avi.push ( static_cast < uint8_t > ( value >> ( i * 8 ) ) );
+
+			};
+
+			uint32_t movie_bytes = 4;
+
+			for ( const base::list < uint8_t >& each : movie_frames )
+				movie_bytes += 8 + static_cast < uint32_t > ( each.count ( ) ) + ( static_cast < uint32_t > ( each.count ( ) ) & 1u );
+
+			avi_tag ( "RIFF" );
+			avi_number ( 4 + 12 + 64 + 12 + 64 + 48 + 8 + movie_bytes );
+			avi_tag ( "AVI " );
+			avi_tag ( "LIST" );
+			avi_number ( 4 + 64 + 12 + 64 + 48 );
+			avi_tag ( "hdrl" );
+			avi_tag ( "avih" );
+			avi_number ( 56 );
+
+			for ( int32_t i = 0; i < 56; i++ )
+				avi.push ( 0 );
+
+			avi_tag ( "LIST" );
+			avi_number ( 4 + 64 + 48 );
+			avi_tag ( "strl" );
+			avi_tag ( "strh" );
+			avi_number ( 56 );
+			avi_tag ( "vids" );
+			avi_tag ( "MJPG" );
+
+			for ( int32_t i = 0; i < 48; i++ )
+				avi.push ( 0 );
+
+			avi_tag ( "strf" );
+			avi_number ( 40 );
+			avi_number ( 40 );
+			avi_number ( 320 );
+			avi_number ( 240 );
+			avi_number ( 1u | ( 24u << 16 ) );
+			avi_tag ( "MJPG" );
+
+			for ( int32_t i = 0; i < 20; i++ )
+				avi.push ( 0 );
+
+			avi_tag ( "LIST" );
+			avi_number ( movie_bytes );
+			avi_tag ( "movi" );
+
+			for ( const base::list < uint8_t >& each : movie_frames ) {
+
+				avi_tag ( "00dc" );
+				avi_number ( static_cast < uint32_t > ( each.count ( ) ) );
+
+				for ( uint8_t byte : each )
+					avi.push ( byte );
+
+				if ( each.count ( ) & 1 )
+					avi.push ( 0 );
+
+			}
+
+			if ( movie_started )
+				render::video_finish ( *movie, mp4 );
+
+			delete movie;
+			avi_path.add ( track_temp [ 0 ] ? track_temp : L"/tmp" ).add ( L"/kiln_plate.avi" );
+			mp4_path.add ( track_temp [ 0 ] ? track_temp : L"/tmp" ).add ( L"/kiln_plate.mp4" );
+			tracks = tracks && movie_started && files::write ( avi_path.text ( ), reinterpret_cast < const char* > ( avi.data ( ) ), avi.count ( ) ) && files::write ( mp4_path.text ( ), reinterpret_cast < const char* > ( mp4.data ( ) ), mp4.count ( ) );
+
+			for ( int32_t pass = 0; pass < 2; pass++ ) {
+
+				const wchar_t* movie_path = pass == 0 ? avi_path.text ( ) : mp4_path.text ( );
+
+				tracks = tracks && model_track_camera ( L"load", movie_path, -1.0, track_note ) && model_track.frames == 12 && model_track.width == 320 && model_track.height == 240 && model_track.video.kind == ( pass == 0 ? assets::video_kind::AVI_JPEG : assets::video_kind::MP4_H264 );
+				tracks = tracks && model_track_camera ( L"track", nullptr, 70.0, track_note ) && model_track.tracked && model_track_camera ( L"solve", nullptr, 35.0, track_note ) && model_track.solution.solved >= 10 && model_track.solution.error < 1.5;
+
+				loader::picture early;
+
+				tracks = tracks && tracking_picture ( 3, early ) && tracking_picture ( 1, early ) && early.width == 320 && model_track_camera ( L"clear", nullptr, -1.0, track_note );
+
+			}
+
+			platform::remove_file ( avi_path.text ( ) );
+			platform::remove_file ( mp4_path.text ( ) );
+
+			const uint8_t not_video [ 32 ] = { 'R', 'I', 'F', 'F', 9, 0, 0, 0, 'A', 'V', 'I', ' ', 'L', 'I', 'S', 'T' };
+			assets::video_file broken;
+			const wchar_t* broken_why = nullptr;
+
+			for ( uint8_t byte : not_video )
+				broken.bytes.push ( static_cast < char > ( byte ) );
+
+			tracks = tracks && !assets::video_open ( broken, broken_why ) && broken_why;
+
+			for ( int32_t cut = 40; tracks && cut < avi.count ( ) && cut < 4000; cut += 97 ) {
+
+				assets::video_file part;
+				loader::picture unused;
+				const wchar_t* why = nullptr;
+
+				for ( int32_t i = 0; i < cut; i++ )
+					part.bytes.push ( static_cast < char > ( avi [ static_cast < size_t > ( i ) ] ) );
+
+				if ( assets::video_open ( part, why ) )
+					assets::video_frame ( part, 0, unused, why );
+
+				assets::video_close ( part );
+
 			}
 
 			track_first.add ( track_temp [ 0 ] ? track_temp : L"/tmp" ).add ( L"/kiln_plate.1001.png" );
@@ -9082,7 +9238,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		}
 
-		verify ( tracks, base::writer ( ).add ( L"camera tracking: a synthetic 24-frame shot solves to under 0.05 px with the right camera spacing, and a rendered 12-frame plate loads, masks, detects, tracks, solves and lands in the scene as a keyed camera with markers: " ).add ( track_note.text ( ) ).text ( ) );
+		verify ( tracks, base::writer ( ).add ( L"camera tracking: a synthetic 24-frame shot solves to under 0.05 px with the right camera spacing, a JPEG decodes close to its source, the same 12-frame plate loads, tracks and solves from a Motion-JPEG AVI and an H.264 MP4, cut-off videos are refused, and the PNG sequence loads, masks, detects, tracks, solves and lands in the scene as a keyed camera with markers:" ).add ( track_note.text ( ) ).text ( ) );
 
 		base::writer udim_note;
 		base::writer udim_path;

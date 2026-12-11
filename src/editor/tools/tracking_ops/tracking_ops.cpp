@@ -1,6 +1,7 @@
 #include "editor/tools/tracking_ops/tracking_ops.h"
 #include "editor/tools/send_game/send_game.h"
 #include "loader/images/images.h"
+#include "assets/jpeg_read/jpeg_read.h"
 #include "base/files/files.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -77,10 +78,25 @@ bool models::editor::tracking_picture ( int32_t index, loader::picture& out ) {
 	base::writer path;
 	base::list < char > bytes;
 
-	if ( index < 0 || index >= model_track.frames || !tracking_frame_path ( model_track.pattern.get ( ), index, path ) || !files::read ( path.text ( ), bytes ) )
+	if ( index < 0 || index >= model_track.frames )
 		return false;
 
-	return loader::decode_png ( reinterpret_cast < const uint8_t* > ( bytes.data ( ) ), static_cast < uint64_t > ( bytes.count ( ) ), out ) && out.width == model_track.width && out.height == model_track.height;
+	if ( model_track.video.kind != assets::video_kind::NONE ) {
+
+		const wchar_t* problem = nullptr;
+
+		return assets::video_frame ( model_track.video, index, out, problem ) && out.width == model_track.width && out.height == model_track.height;
+
+	}
+
+	if ( !tracking_frame_path ( model_track.pattern.get ( ), index, path ) || !files::read ( path.text ( ), bytes ) )
+		return false;
+
+	const uint8_t* data = reinterpret_cast < const uint8_t* > ( bytes.data ( ) );
+	uint64_t size = static_cast < uint64_t > ( bytes.count ( ) );
+	bool read = assets::is_jpeg ( data, size ) ? assets::decode_jpeg ( data, size, out ) : loader::decode_png ( data, size, out );
+
+	return read && out.width == model_track.width && out.height == model_track.height;
 
 }
 
@@ -145,6 +161,7 @@ bool models::editor::model_track_camera ( const wchar_t* op, const wchar_t* text
 
 	if ( base::same_text ( verb, L"clear" ) ) {
 
+		assets::video_close ( session.video );
 		session = assets::track_session ( );
 		note.add ( L"Tracking cleared: footage, features, masks and the solve are gone. The tracked camera in the scene stays." );
 		redraw ( 2 );
@@ -158,23 +175,77 @@ bool models::editor::model_track_camera ( const wchar_t* op, const wchar_t* text
 		base::writer path;
 		base::list < char > bytes;
 		loader::picture first;
+		bool movie = text && ( base::ends_with_folded ( text, L".avi" ) || base::ends_with_folded ( text, L".mp4" ) || base::ends_with_folded ( text, L".mov" ) || base::ends_with_folded ( text, L".m4v" ) );
+
+		if ( movie ) {
+
+			assets::video_file video;
+			const wchar_t* problem = nullptr;
+
+			if ( !files::read ( text, video.bytes ) ) {
+
+				note.add ( L"Could not read " ).add ( text ).add ( L"." );
+
+				return false;
+
+			}
+
+			if ( !assets::video_open ( video, problem ) || !assets::video_frame ( video, 0, first, problem ) ) {
+
+				note.add ( L"Could not use " ).add ( text ).add ( L": " ).add ( problem ? problem : L"the first frame did not decode" ).add ( L"." );
+				assets::video_close ( video );
+
+				return false;
+
+			}
+
+			assets::video_close ( session.video );
+			session = assets::track_session ( );
+			session.pattern = base::text ( text );
+			session.width = first.width;
+			session.height = first.height;
+			session.frames = base::min ( video.offsets.count ( ), tracking_frame_limit );
+			session.video.bytes.swap ( video.bytes );
+			session.video.offsets.swap ( video.offsets );
+			session.video.sizes.swap ( video.sizes );
+			session.video.sequence_set.swap ( video.sequence_set );
+			session.video.picture_set.swap ( video.picture_set );
+			session.video.kind = video.kind;
+			session.video.width = video.width;
+			session.video.height = video.height;
+			session.video.bits = video.bits;
+			session.video.top_down = video.top_down;
+			session.video.length_bytes = video.length_bytes;
+			assets::video_close ( video );
+			session.view = true;
+			note.add ( L"Loaded " ).number ( session.frames ).add ( L" frames of " ).add ( session.video.kind == assets::video_kind::MP4_H264 ? L"H.264 video" : session.video.kind == assets::video_kind::AVI_JPEG ? L"Motion-JPEG video" : L"uncompressed video" ).add ( L" at " ).number ( session.width ).add ( L"\x00D7" ).number ( session.height ).add ( L". Next: detect, track, solve." );
+			redraw ( 2 );
+
+			return session.frames >= 2;
+
+		}
 
 		if ( !text || !*text || !tracking_frame_path ( text, 0, path ) ) {
 
-			note.add ( L"Give the first frame of a numbered PNG sequence, like C:/shots/plate.0001.png." );
+			note.add ( L"Give a video file (.avi, .mp4, .mov) or the first frame of a numbered PNG or JPEG sequence, like C:/shots/plate.0001.png." );
 
 			return false;
 
 		}
 
-		if ( !files::read ( path.text ( ), bytes ) || !loader::decode_png ( reinterpret_cast < const uint8_t* > ( bytes.data ( ) ), static_cast < uint64_t > ( bytes.count ( ) ), first ) ) {
+		bool read = files::read ( path.text ( ), bytes );
+		const uint8_t* first_data = reinterpret_cast < const uint8_t* > ( bytes.data ( ) );
+		uint64_t first_size = static_cast < uint64_t > ( bytes.count ( ) );
 
-			note.add ( L"Could not read " ).add ( path.text ( ) ).add ( L" as a PNG picture." );
+		if ( !read || !( assets::is_jpeg ( first_data, first_size ) ? assets::decode_jpeg ( first_data, first_size, first ) : loader::decode_png ( first_data, first_size, first ) ) ) {
+
+			note.add ( L"Could not read " ).add ( path.text ( ) ).add ( L" as a PNG or JPEG picture." );
 
 			return false;
 
 		}
 
+		assets::video_close ( session.video );
 		session = assets::track_session ( );
 		session.pattern = base::text ( text );
 		session.width = first.width;

@@ -13,7 +13,7 @@ float models::editor::draw_tracking_panel ( math::rect area, float y ) {
 	base::writer status;
 	const wchar_t* labels [ 6 ] = { L"Load", L"Detect", L"Track", L"Solve", L"Apply", L"Footage" };
 	const wchar_t* ops [ 6 ] = { L"load", L"detect", L"track", L"solve", L"apply", L"view" };
-	const wchar_t* tips [ 6 ] = { L"Read the numbered PNG sequence that starts at this file", L"Find features to follow on the first frame, away from the masks", L"Follow every feature through the shot, adding new ones as old ones leave", L"Work out where the camera was on every frame from how the features move", L"Put the solved camera in the scene with a key on every frame, and empties at tracked points", L"Show the footage and its features in the viewport, or go back to the scene" };
+	const wchar_t* tips [ 6 ] = { L"Read this video, or the numbered picture sequence that starts at this file", L"Find features to follow on the first frame, away from the masks", L"Follow every feature through the shot, adding new ones as old ones leave", L"Work out where the camera was on every frame from how the features move", L"Put the solved camera in the scene with a key on every frame, and empties at tracked points", L"Show the footage and its features in the viewport, or go back to the scene" };
 
 	if ( model_track.frames == 0 )
 		status.add ( L"no footage" );
@@ -23,9 +23,9 @@ float models::editor::draw_tracking_panel ( math::rect area, float y ) {
 		status.number ( model_track.frames ).add ( L" frames, " ).number ( model_track.paths.count ( ) ).add ( L" features" );
 
 	y = section ( left, right, y, L"CAMERA TRACKING", status.text ( ) );
-	y += c.paragraph ( L"Camera tracking follows features through filmed footage and works out how the real camera moved, so models can be rendered as if they were in the shot. Load a numbered PNG sequence, then Detect, Track, Solve and Apply.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
+	y += c.paragraph ( L"Camera tracking follows features through filmed footage and works out how the real camera moved, so models can be rendered as if they were in the shot. Load a video or a numbered picture sequence, then Detect, Track, Solve and Apply.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 	model_track_field.browse = plugin::browse_file;
-	model_track_field.browse_types = L"*.png";
+	model_track_field.browse_types = L"*.avi;*.mp4;*.mov;*.png;*.jpg";
 	text_field ( make_id ( "model_track_path" ), model_track_field, math::rect ( left, y, right - left, 24.0f ), L"C:\\shots\\plate.0001.png", icons::FOLDER, render::font::SMALL );
 	y += 32.0f;
 

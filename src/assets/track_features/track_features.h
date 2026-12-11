@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assets/track_solve/track_solve.h"
+#include "assets/video_read/video_read.h"
 #include "base/text/text.h"
 
 namespace assets {
@@ -52,6 +53,7 @@ namespace assets {
 		base::list < track_path > paths;
 		base::list < track_mask > masks;
 		track_solution solution;
+		video_file video;
 		bool tracked = false;
 		bool solved = false;
 		bool view = false;

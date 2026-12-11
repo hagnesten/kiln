@@ -69,6 +69,7 @@ SOURCES = \
 	src/assets/iostore/iostore.cpp \
 	src/assets/items/items.cpp \
 	src/assets/joints/joints.cpp \
+	src/assets/jpeg_read/jpeg_read.cpp \
 	src/assets/key_motion/key_motion.cpp \
 	src/assets/keys/keys.cpp \
 	src/assets/keyvalues/keyvalues.cpp \
@@ -168,6 +169,7 @@ SOURCES = \
 	src/assets/uv_unwrap/uv_unwrap.cpp \
 	src/assets/vertex_compact/vertex_compact.cpp \
 	src/assets/vertex_tints/vertex_tints.cpp \
+	src/assets/video_read/video_read.cpp \
 	src/assets/vmat/vmat.cpp \
 	src/assets/vmdl/vmdl.cpp \
 	src/assets/vpk/vpk.cpp \
@@ -564,6 +566,7 @@ HEADERS = \
 	src/assets/iostore/iostore.h \
 	src/assets/items/items.h \
 	src/assets/joints/joints.h \
+	src/assets/jpeg_read/jpeg_read.h \
 	src/assets/key_motion/key_motion.h \
 	src/assets/keys/keys.h \
 	src/assets/keyvalues/keyvalues.h \
@@ -665,6 +668,7 @@ HEADERS = \
 	src/assets/uv_unwrap/uv_unwrap.h \
 	src/assets/vertex_compact/vertex_compact.h \
 	src/assets/vertex_tints/vertex_tints.h \
+	src/assets/video_read/video_read.h \
 	src/assets/vmat/vmat.h \
 	src/assets/vmdl/vmdl.h \
 	src/assets/vpk/vpk.h \
