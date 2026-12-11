@@ -19,7 +19,7 @@ Kiln is a general-purpose modeler: for renders and video, for any game engine, a
 | Simulation | Exact collision shapes (rigid bodies collide as boxes on the ground and as spheres with each other; cloth, particles, hair and fluid rest on the true faces of a box-shaped passive object, and on a sphere around any other shape), cloth self-collision, a surface mesh for fluid |
 | Sculpting | Dyntopo collapsing short edges, splitting during a stroke (it runs after the stroke ends), image alphas |
 | Painting | Brush painting on scene objects (brushes paint the model's texture) |
-| Animation | Limit rotation, damped track and spline IK for bones; pose library thumbnails; a visibility test in heat weights (a bone hidden behind other surface still heats it); box select of keys in the graph editor |
+| Animation | Spline IK for bones, and per-axis limits in limit rotation (it is one cone angle); pose library thumbnails; a visibility test in heat weights (a bone hidden behind other surface still heats it); box select of keys in the graph editor |
 | Files | Linking lights, cameras and whole collections from another project (objects link today); asset tags |
 | Grease pencil | Drawing onto surfaces (strokes go on a sheet through the 3D cursor); fills are one flat color with no gradient or texture |
 | Compositing | Compositing a sequence of saved frames; spill removal after a color key |
