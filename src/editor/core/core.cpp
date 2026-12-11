@@ -9991,6 +9991,27 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		assets::sim_collide ( box_world, near_side, before, 0.5f, 0.0f );
 		assets::sim_collide ( box_world, outside, before, 0.5f, 0.0f );
 		verify ( math::abs ( near_top [ 2 ] - 20.5f ) < 1e-4f && math::abs ( near_top [ 0 ] - 3.0f ) < 1e-4f && math::abs ( near_side [ 0 ] - 10.5f ) < 1e-4f && math::abs ( near_side [ 2 ] - 12.0f ) < 1e-4f && math::abs ( outside [ 0 ] - 14.0f ) < 1e-4f, L"cloth, particles, hair and fluid rest on the flat faces of a box-shaped passive object instead of on a sphere around it" );
+		assets::deform_state folded;
+		const float folded_rest [ 12 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 9.0f, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f };
+		const float folded_now [ 12 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.1f, 0.0f, 0.2f, 10.0f, 0.0f, 0.0f };
+
+		for ( int32_t i = 0; i < 12; i++ ) {
+
+			folded.rest.push ( folded_rest [ i ] );
+			folded.positions.push ( folded_now [ i ] );
+
+		}
+
+		for ( int32_t i = 0; i < 4; i++ )
+			folded.inverse_mass.push ( 1.0f );
+
+		folded.lengths.push ( 1.0f );
+		folded.lengths.push ( 1.0f );
+
+		int32_t folded_pushes = assets::deform_self_collide ( folded, 0.3f );
+		float folded_gap = math::sqrt ( ( folded.positions [ 6 ] - folded.positions [ 0 ] ) * ( folded.positions [ 6 ] - folded.positions [ 0 ] ) + ( folded.positions [ 8 ] - folded.positions [ 2 ] ) * ( folded.positions [ 8 ] - folded.positions [ 2 ] ) );
+
+		verify ( folded_pushes >= 1 && math::abs ( folded_gap - 0.6f ) < 1e-3f && folded.positions [ 3 ] == 1.0f && folded.positions [ 9 ] == 10.0f, L"cloth pushes apart two of its own points that were far apart on the sheet and have folded onto each other, and leaves neighbors alone" );
 		verify ( cloths, base::writer ( ).add ( L"cloth pin spheres hold their vertices while the rest falls, sewing ties facing borders and pulls them together, and pins and sewing are set per object: " ).add ( cloth_note.text ( ) ).text ( ) );
 
 		verify ( fractures, base::writer ( ).add ( L"fracture splits a cube into closed pieces whose volumes add up to the cube, and breaking an object makes hidden-original rigid pieces: " ).add ( fracture_note.text ( ) ).text ( ) );

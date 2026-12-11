@@ -476,7 +476,113 @@ void assets::deform_step ( const sim_settings& settings, deform_state& state, co
 			if ( state.inverse_mass [ static_cast < size_t > ( v ) ] > 0.0f )
 				sim_collide ( world, p + v * 3, previous + v * 3, thickness, friction );
 
+		if ( !soft && pass == iterations - 1 )
+			deform_self_collide ( state, thickness );
+
 	}
+
+}
+
+int32_t assets::deform_self_collide ( deform_state& state, float thickness ) {
+
+	int32_t count = state.positions.count ( ) / 3;
+	float* p = state.positions.data ( );
+	double span = 0.0;
+
+	if ( count < 4 || state.lengths.empty ( ) || state.rest.count ( ) != state.positions.count ( ) )
+		return 0;
+
+	for ( float length : state.lengths )
+		span += length;
+
+	float edge = static_cast < float > ( span / static_cast < double > ( state.lengths.count ( ) ) );
+	float reach = base::min ( base::max ( thickness * 2.0f, edge * 0.25f ), edge * 0.8f );
+
+	if ( reach < 1e-6f )
+		return 0;
+
+	int32_t buckets = 1;
+
+	while ( buckets < count * 2 )
+		buckets <<= 1;
+
+	base::list < int32_t > heads;
+	base::list < int32_t > nexts;
+	base::list < uint8_t > sewn;
+	int32_t pushed = 0;
+
+	heads.fill ( static_cast < size_t > ( buckets ), -1 );
+	nexts.fill ( static_cast < size_t > ( count ), -1 );
+	sewn.fill ( static_cast < size_t > ( count ), 0 );
+
+	for ( int32_t point : state.seams )
+		if ( point >= 0 && point < count )
+			sewn [ static_cast < size_t > ( point ) ] = 1;
+
+	auto cell_of = [ & ] ( float value ) {
+
+		return static_cast < int32_t > ( math::floor ( value / reach ) );
+
+	};
+
+	auto bucket_of = [ & ] ( int32_t x, int32_t y, int32_t z ) {
+
+		uint32_t h = static_cast < uint32_t > ( x ) * 73856093u ^ static_cast < uint32_t > ( y ) * 19349663u ^ static_cast < uint32_t > ( z ) * 83492791u;
+
+		return static_cast < int32_t > ( h & static_cast < uint32_t > ( buckets - 1 ) );
+
+	};
+
+	for ( int32_t v = 0; v < count; v++ ) {
+
+		int32_t at = bucket_of ( cell_of ( p [ v * 3 ] ), cell_of ( p [ v * 3 + 1 ] ), cell_of ( p [ v * 3 + 2 ] ) );
+
+		nexts [ static_cast < size_t > ( v ) ] = heads [ static_cast < size_t > ( at ) ];
+		heads [ static_cast < size_t > ( at ) ] = v;
+
+	}
+
+	for ( int32_t v = 0; v < count; v++ ) {
+
+		int32_t cell [ 3 ] = { cell_of ( p [ v * 3 ] ), cell_of ( p [ v * 3 + 1 ] ), cell_of ( p [ v * 3 + 2 ] ) };
+
+		for ( int32_t dz = -1; dz <= 1; dz++ )
+			for ( int32_t dy = -1; dy <= 1; dy++ )
+				for ( int32_t dx = -1; dx <= 1; dx++ )
+					for ( int32_t other = heads [ static_cast < size_t > ( bucket_of ( cell [ 0 ] + dx, cell [ 1 ] + dy, cell [ 2 ] + dz ) ) ]; other >= 0; other = nexts [ static_cast < size_t > ( other ) ] ) {
+
+						if ( other <= v || ( sewn [ static_cast < size_t > ( v ) ] && sewn [ static_cast < size_t > ( other ) ] ) )
+							continue;
+
+						float wa = state.inverse_mass [ static_cast < size_t > ( v ) ];
+						float wb = state.inverse_mass [ static_cast < size_t > ( other ) ];
+						float d [ 3 ] = { p [ other * 3 ] - p [ v * 3 ], p [ other * 3 + 1 ] - p [ v * 3 + 1 ], p [ other * 3 + 2 ] - p [ v * 3 + 2 ] };
+						float distance = math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
+
+						if ( distance >= reach || distance < 1e-9f || wa + wb <= 0.0f )
+							continue;
+
+						float r [ 3 ] = { state.rest [ static_cast < size_t > ( other * 3 ) ] - state.rest [ static_cast < size_t > ( v * 3 ) ], state.rest [ static_cast < size_t > ( other * 3 + 1 ) ] - state.rest [ static_cast < size_t > ( v * 3 + 1 ) ], state.rest [ static_cast < size_t > ( other * 3 + 2 ) ] - state.rest [ static_cast < size_t > ( v * 3 + 2 ) ] };
+
+						if ( r [ 0 ] * r [ 0 ] + r [ 1 ] * r [ 1 ] + r [ 2 ] * r [ 2 ] < reach * reach * 2.25f )
+							continue;
+
+						float push = ( reach - distance ) / distance / ( wa + wb );
+
+						for ( int32_t k = 0; k < 3; k++ ) {
+
+							p [ v * 3 + k ] -= d [ k ] * push * wa;
+							p [ other * 3 + k ] += d [ k ] * push * wb;
+
+						}
+
+						pushed++;
+
+					}
+
+	}
+
+	return pushed;
 
 }
 

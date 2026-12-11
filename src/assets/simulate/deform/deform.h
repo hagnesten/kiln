@@ -15,6 +15,8 @@ namespace assets {
 
 	void deform_step ( const sim_settings& settings, deform_state& state, const sim_world& world, float dt, float time );
 
+	int32_t deform_self_collide ( deform_state& state, float thickness );
+
 	bool deform_bake ( const sim_settings& settings, const mod_mesh& mesh, const sim_world& world, int32_t frames, sim_cache& out );
 
 	void shape_rotation ( deform_state& state, const float* center );
