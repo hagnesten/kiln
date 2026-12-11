@@ -347,6 +347,14 @@ UV > Give every UDIM tile its own image (`udim new [size]`) makes a blank image 
 
 ![A box with every face on its own UDIM tile, 1001 to 1006, and the UV pane's tile grid](../media/model-udim.png)
 
+## Binary USD
+
+Besides USD text, Kiln reads and writes binary USD, the crate format behind `.usdc` and most `.usd` files (`assets/usd_crate` for the container, `assets/usdc_io` for meshes). File > Import, `modelimportnew` and scene objects take `.usdc`, `.usdz` and `.usd`; a `.usd` file is checked for the crate header and read as binary or text accordingly, and a `.usdz` package is opened to its first USD layer. File > Export with a `.usdc` path writes the model as a crate.
+
+The reader handles crate versions 0.4 and later: LZ4-packed token, field, path and spec sections, the delta-coded integer arrays, float arrays stored as integers or through a lookup table, half, float and double vectors, and values stored inline. Every Mesh prim is read with its points, faces, normals and UVs (vertex, face-varying, uniform or constant, indexed or not), left-handed orientation, and the transforms of all its parents: translate, scale, the rotate operations in any axis order, orient quaternions and full matrices, inverted operations and resetXformStack. Attributes that only have time samples use their first sample. upAxis and metersPerUnit are honored. The writer stores one Mesh under an Xform as crate 0.8 with y up, in inches.
+
+Like Alembic, this has been checked by round trip and against hand-built files inside Kiln, not yet against files written by another app.
+
 ## Alembic
 
 Kiln reads and writes Alembic `.abc` files in the Ogawa layout with its own code (`assets/ogawa` for the container, `assets/abc_io` for objects, properties and samples, `editor/tools/alembic_ops`). The Alembic section at the end of the inspector has the path field and the Export, Import and Preview buttons; `alembic export <file> [frames]`, `alembic import <file>`, File > Alembic and `model_alembic` do the same, and File > Export with a `.abc` path exports too.
