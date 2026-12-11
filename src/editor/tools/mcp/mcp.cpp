@@ -151,7 +151,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_here", "What can I do here? Lists what makes sense for whatever is picked right now (nothing open, the model, selected vertices, sculpting, texture or vertex paint, grease pencil, a scene object, a bone, an attachment, a hitbox, a mesh, a material, physics or an animation): a one-line explanation, then each action with its shortcut and action id. show, hide and toggle open the panel at the top of the inspector, whose rows run the actions when clicked.", "op:list (default), show, hide or toggle|place:List another place instead of the current one: empty, model, selection, sculpt, paint, vertex_paint, pencil, scene_object, bone, attachment, hitbox, mesh, material, physics or animation" },
 	{ "model_send_to_game", "Send the open model straight into a game or engine in one step, in that target's format, units and folders. cs2: the compiled .vmdl_c (and an edited clip) into game/csgo_addons/<addon> of the CS2 install, reloaded and compared, the ModelDoc .vmdl source into content/csgo_addons/<addon>, and a list of materials the game does not have yet; the install is found from the open pak01_dir.vpk when no folder is given. godot: a .glb in meters under models/kiln of the project. unity: an .fbx under Assets/Kiln. unreal: an .fbx under Content/Kiln. roblox: an .fbx in the folder, checked against the 20,000-triangle mesh limit. The project folder is checked to be that kind of project first.", "game!:cs2, godot, unity, unreal or roblox|folder:CS2 install folder or project folder|addon:CS2 addon name, default kiln" },
 	{ "model_timeline_sound", "A sound on the scene timeline, drawn as a waveform under the ruler. It plays in step with the scene animation (resyncing whenever playback drifts or loops), a short piece plays when you click the ruler to scrub, and .mp4 renders of the scene carry it as their audio track. load reads a .wav, .mp3 or a game .vsnd_c and places it at frame start; start moves it to another frame (dragging the waveform does the same); volume sets its loudness (0 to 4); mute, unmute and clear; state reports its length and where it sits. Saved with the project.", "op:state (default), load, start, volume, mute, unmute or clear|path:Sound file for load|start#:Frame where the sound begins|volume#:Loudness, 1 is as recorded" },
-	{ "model_undo_history","Undo history with no limit on its length, saved inside the .kiln project so a reopened project can still undo and redo every model edit and scene change it ever had (model steps keep their changed blocks; scene steps keep their states, paint patches, layers and new canvases, each distinct scene state stored once). state reports the counts and the memory they take; keep (or on) and off choose whether projects carry the history; forget drops every step without changing the model or the scene.", "op:state (default), keep, on, off or forget" }
+	{ "model_undo_history","Undo history with no limit on its length, saved inside the .kiln project so a reopened project can still undo and redo every model edit and scene change it ever had (model steps keep their changed blocks; scene steps keep their states, paint patches, layers and new canvases, each distinct scene state stored once). state reports the counts and the memory they take; keep (or on) and off choose whether projects carry the history; forget drops every step without changing the model or the scene.", "op:state (default), keep, on, off or forget" },
+	{ "model_motion_paths", "Motion paths and onion ghosts for the scene. on, off and toggle trace every object, light, camera and empty that moves over the frame range as a line in the viewport, sampled every `every` frames, with a large mark on each keyed frame and a small one on the rest; the picked item's path is in the accent color. ghosts shows count ghosts each way, step frames apart: scene objects as their bounding boxes where they will be, and grease pencil drawings from neighboring pencil frames, gray before the current frame and accent after (count 0 hides them). state reports how many items move.", "op:state (default), on, off, toggle or ghosts|every#:Frames between path samples, default 1|count#:Ghosts each way for op ghosts, 0 hides them|step#:Frames between ghosts" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2294,6 +2295,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 
 		}
 
+		case 135: {
+
+			base::writer note;
+
+			ok = model_motion_paths ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_number ( args, count, L"every", 0.0 ), mcp_args::mcp_number ( args, count, L"count", 2.0 ), mcp_args::mcp_number ( args, count, L"step", 0.0 ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
 		case 134: {
 
 			base::writer note;
@@ -2959,7 +2975,9 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 
 		wchar_t label [ 64 ] = { };
 
-		for ( int32_t k = 0; k < 63 && model_mcp_tools [ index ].name [ k ]; k++ )
+		base::copy_first_line ( text.text ( ), label, 64 );
+
+		for ( int32_t k = 0; !label [ 0 ] && k < 63 && model_mcp_tools [ index ].name [ k ]; k++ )
 			label [ k ] = static_cast < wchar_t > ( model_mcp_tools [ index ].name [ k ] );
 
 		model_scene_watch ( label );
