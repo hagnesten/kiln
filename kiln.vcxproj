@@ -305,6 +305,7 @@
     <ClCompile Include="src\editor\tools\model_modifiers\model_modifiers.cpp" />
     <ClCompile Include="src\editor\tools\modifiers\modifiers.cpp" />
     <ClCompile Include="src\editor\tools\motion\motion.cpp" />
+    <ClCompile Include="src\editor\tools\motion_paths\motion_paths.cpp" />
     <ClCompile Include="src\editor\tools\multires\multires.cpp" />
     <ClCompile Include="src\editor\tools\native_clip\native_clip.cpp" />
     <ClCompile Include="src\editor\tools\new_model\new_model.cpp" />
@@ -372,6 +373,7 @@
     <ClCompile Include="src\editor\views\library_panel\library_panel.cpp" />
     <ClCompile Include="src\editor\views\model_modifier_panel\model_modifier_panel.cpp" />
     <ClCompile Include="src\editor\views\modifier_panel\modifier_panel.cpp" />
+    <ClCompile Include="src\editor\views\motion_panel\motion_panel.cpp" />
     <ClCompile Include="src\editor\views\node_view\node_view.cpp" />
     <ClCompile Include="src\editor\views\object_edit_bar\object_edit_bar.cpp" />
     <ClCompile Include="src\editor\views\outliner\outliner.cpp" />
@@ -759,6 +761,7 @@
     <ClInclude Include="src\editor\tools\model_modifiers\model_modifiers.h" />
     <ClInclude Include="src\editor\tools\modifiers\modifiers.h" />
     <ClInclude Include="src\editor\tools\motion\motion.h" />
+    <ClInclude Include="src\editor\tools\motion_paths\motion_paths.h" />
     <ClInclude Include="src\editor\tools\multires\multires.h" />
     <ClInclude Include="src\editor\tools\native_clip\native_clip.h" />
     <ClInclude Include="src\editor\tools\new_model\new_model.h" />
@@ -826,6 +829,7 @@
     <ClInclude Include="src\editor\views\library_panel\library_panel.h" />
     <ClInclude Include="src\editor\views\model_modifier_panel\model_modifier_panel.h" />
     <ClInclude Include="src\editor\views\modifier_panel\modifier_panel.h" />
+    <ClInclude Include="src\editor\views\motion_panel\motion_panel.h" />
     <ClInclude Include="src\editor\views\node_view\node_view.h" />
     <ClInclude Include="src\editor\views\object_edit_bar\object_edit_bar.h" />
     <ClInclude Include="src\editor\views\outliner\outliner.h" />

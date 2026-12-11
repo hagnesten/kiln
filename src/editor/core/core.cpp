@@ -29,6 +29,7 @@
 #include "editor/tools/here/here.h"
 #include "editor/tools/send_game/send_game.h"
 #include "editor/tools/scene_sound/scene_sound.h"
+#include "editor/tools/motion_paths/motion_paths.h"
 #include "editor/shared/disk/disk.h"
 #include "assets/select_tools/select_tools.h"
 #include "assets/collada_io/collada_io.h"
@@ -1452,6 +1453,27 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		else
 			model_sculpt_options ( key, value, note );
 
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"motionpaths" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t parts [ 4 ] [ 32 ] = { };
+		double values [ 3 ] = { 0.0, 2.0, 0.0 };
+		base::writer note;
+
+		for ( int32_t k = 0; k < 4; k++ )
+			line.next ( parts [ k ], 32 );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			if ( parts [ k + 1 ] [ 0 ] )
+				base::parse_real ( parts [ k + 1 ], values [ k ] );
+
+		model_motion_paths ( parts [ 0 ], values [ 0 ], values [ 1 ], values [ 2 ], note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -7011,6 +7033,58 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		platform::alsa_mask ( alsa, 1, 2 );
 		platform::alsa_interval ( alsa, 3, 48000 );
 		sounds = sounds && sizeof ( alsa.raw ) == 608 && alsa.raw [ 36 ] == 4 && alsa.raw [ 37 ] == 0 && alsa.raw [ 4 ] == 0xFF && alsa.raw [ 296 ] == 0x80 && alsa.raw [ 297 ] == 0xBB && alsa.raw [ 300 ] == 0x80 && alsa.raw [ 304 ] == 4 && alsa.raw [ 512 ] == 0xFF;
+		scene_object mover;
+		base::writer motion_note;
+		base::writer mover_path;
+
+		mover_path.add ( obj_temp ).add ( L"/kiln_mtl_back.obj" );
+		mover.name = base::text ( L"mover" );
+		mover.path = base::text ( mover_path.text ( ) );
+
+		int32_t strokes_before = model_strokes.count ( );
+		bool motions = model_scene_object ( L"add", mover, motion_note ) && model_scene_animate ( L"key", L"mover", L"x", L"0 0", -1.0, motion_note ) && model_scene_animate ( L"key", L"mover", L"x", L"20 40", -1.0, motion_note );
+
+		scene_evaluate ( 5.0f );
+		motions = motions && model_motion_paths ( L"on", 1.0, 0.0, 0.0, motion_note ) && model_path_items.count ( ) == 1 && model_path_samples == model_scene_end - model_scene_start + 1 && model_scene_time == 5.0f;
+		motions = motions && math::abs ( model_path_points [ static_cast < size_t > ( ( 20 - model_scene_start ) * 3 ) ] - 40.0f ) < 0.05f && math::abs ( model_path_points [ 0 ] ) < 0.05f;
+
+		pencil_stroke early;
+		pencil_stroke late;
+
+		early.layer = late.layer = base::text ( L"onion" );
+		early.frame = 0;
+		late.frame = 10;
+		early.points.push ( 0.0f );
+		early.points.push ( 0.0f );
+		early.points.push ( 0.0f );
+		early.points.push ( 5.0f );
+		early.points.push ( 0.0f );
+		early.points.push ( 0.0f );
+		late.points = early.points;
+		model_strokes.push ( early );
+		model_strokes.push ( late );
+		motions = motions && pencil_shown_at ( strokes_before, 5.0f ) && !pencil_shown_at ( strokes_before + 1, 5.0f ) && pencil_shown_at ( strokes_before + 1, 12.0f ) && !pencil_shown_at ( strokes_before, 12.0f );
+		motions = motions && model_motion_paths ( L"ghosts", 0.0, 2.0, 5.0, motion_note ) && model_ghost_count == 2 && model_ghost_step == 5;
+
+		int32_t lines_before = model_lines.count ( );
+
+		build_motion_overlay ( );
+		motions = motions && model_lines.count ( ) > lines_before + 24 * 2 && model_scene_time == 5.0f;
+
+		base::list < float > ghost_list;
+
+		ghost_frames ( 5.0f, 2, 5, 0, 120, ghost_list );
+		motions = motions && ghost_list.count ( ) == 3;
+
+		while ( model_strokes.count ( ) > strokes_before )
+			model_strokes.pop ( );
+
+		model_motion_paths ( L"off", 0.0, 0.0, 0.0, motion_note );
+		model_motion_paths ( L"ghosts", 0.0, 0.0, 0.0, motion_note );
+		model_scene_animate ( L"clear", nullptr, nullptr, nullptr, -1.0, motion_note );
+		model_scene_object ( L"remove", mover, motion_note );
+		verify ( motions, base::writer ( ).add ( L"motion paths sample a keyed object across the range without moving the playhead, pencil frames hold until the next key, and ghosts draw objects and pencil frames around the current frame: " ).add ( motion_note.text ( ) ).text ( ) );
+
 		verify ( sounds, base::writer ( ).add ( L"a timeline sound loads, draws its waveform, mixes into renders silent before and after it, keeps its start and volume in the project, and refuses a missing file: " ).add ( tone_note.text ( ) ).text ( ) );
 
 		verify ( sends, L"send to a game writes a CS2 addon (compiled model, ModelDoc source, missing materials named), a Godot .glb in meters, Unity and Unreal .fbx files in their project folders and a Roblox .fbx with its triangle count, and refuses the wrong kind of project" );

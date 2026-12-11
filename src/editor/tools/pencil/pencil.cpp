@@ -149,12 +149,18 @@ bool models::editor::pencil_point_from_screen ( math::vec2 at, math::rect view, 
 
 bool models::editor::pencil_shown ( int32_t stroke ) const {
 
+	return pencil_shown_at ( stroke, model_scene_time );
+
+}
+
+bool models::editor::pencil_shown_at ( int32_t stroke, float frame ) const {
+
 	const pencil_stroke& item = model_strokes [ static_cast < size_t > ( stroke ) ];
 
 	if ( item.frame < 0 )
 		return true;
 
-	int32_t now = static_cast < int32_t > ( math::floor ( model_scene_time + 0.5f ) );
+	int32_t now = static_cast < int32_t > ( math::floor ( frame + 0.5f ) );
 	int32_t key = -1;
 
 	for ( const pencil_stroke& other : model_strokes )

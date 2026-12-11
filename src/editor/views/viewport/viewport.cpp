@@ -44,6 +44,8 @@ void models::editor::build_model_overlay ( ) {
 		build_grid_overlay ( );
 
 	build_scene_overlay ( );
+	build_motion_overlay ( );
+	model_lines_scene = model_scene_revision;
 	model_lines_pick = model_scene_pick;
 
 	int32_t picked_bone = outline_pick >= 0 && outline_pick < model_outline.count ( ) && model_outline [ static_cast < size_t > ( outline_pick ) ].kind == assets::outline_kind::BONE ? static_cast < int32_t > ( model_outline [ static_cast < size_t > ( outline_pick ) ].stat ) : -1;

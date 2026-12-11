@@ -296,6 +296,7 @@ SOURCES = \
 	src/editor/tools/model_modifiers/model_modifiers.cpp \
 	src/editor/tools/modifiers/modifiers.cpp \
 	src/editor/tools/motion/motion.cpp \
+	src/editor/tools/motion_paths/motion_paths.cpp \
 	src/editor/tools/multires/multires.cpp \
 	src/editor/tools/native_clip/native_clip.cpp \
 	src/editor/tools/new_model/new_model.cpp \
@@ -363,6 +364,7 @@ SOURCES = \
 	src/editor/views/library_panel/library_panel.cpp \
 	src/editor/views/model_modifier_panel/model_modifier_panel.cpp \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
+	src/editor/views/motion_panel/motion_panel.cpp \
 	src/editor/views/node_view/node_view.cpp \
 	src/editor/views/object_edit_bar/object_edit_bar.cpp \
 	src/editor/views/outliner/outliner.cpp \
@@ -750,6 +752,7 @@ HEADERS = \
 	src/editor/tools/model_modifiers/model_modifiers.h \
 	src/editor/tools/modifiers/modifiers.h \
 	src/editor/tools/motion/motion.h \
+	src/editor/tools/motion_paths/motion_paths.h \
 	src/editor/tools/multires/multires.h \
 	src/editor/tools/native_clip/native_clip.h \
 	src/editor/tools/new_model/new_model.h \
@@ -817,6 +820,7 @@ HEADERS = \
 	src/editor/views/library_panel/library_panel.h \
 	src/editor/views/model_modifier_panel/model_modifier_panel.h \
 	src/editor/views/modifier_panel/modifier_panel.h \
+	src/editor/views/motion_panel/motion_panel.h \
 	src/editor/views/node_view/node_view.h \
 	src/editor/views/object_edit_bar/object_edit_bar.h \
 	src/editor/views/outliner/outliner.h \

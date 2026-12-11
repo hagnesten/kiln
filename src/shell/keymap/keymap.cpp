@@ -220,7 +220,10 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"sound_load", "model_timeline_sound", L"op=load", L"Put a sound on the timeline", { }, { } },
 	{ L"sound_mute", "model_timeline_sound", L"op=mute", L"Mute the timeline sound", { }, { } },
 	{ L"sound_unmute", "model_timeline_sound", L"op=unmute", L"Hear the timeline sound again", { }, { } },
-	{ L"sound_clear", "model_timeline_sound", L"op=clear", L"Remove the timeline sound", { }, { } }
+	{ L"sound_clear", "model_timeline_sound", L"op=clear", L"Remove the timeline sound", { }, { } },
+	{ L"motion_paths", "model_motion_paths", L"op=toggle", L"Motion paths of moving items", { 'P', false, true, true }, { } },
+	{ L"ghosts_on", "model_motion_paths", L"op=ghosts;count=2;step=5", L"Onion ghosts for objects and pencil frames", { }, { } },
+	{ L"ghosts_off", "model_motion_paths", L"op=ghosts;count=0", L"Hide the onion ghosts", { }, { } }
 };
 
 int32_t shell::find_key_action ( const wchar_t* id ) {

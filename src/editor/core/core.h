@@ -1430,6 +1430,32 @@ namespace models {
 
 		bool pencil_shown ( int32_t stroke ) const;
 
+		bool pencil_shown_at ( int32_t stroke, float frame ) const;
+
+		bool model_paths_on = false;
+
+		int32_t model_paths_every = 1;
+
+		int32_t model_ghost_count = 0;
+
+		int32_t model_ghost_step = 5;
+
+		base::list < float > model_path_points;
+
+		base::list < scene_ref > model_path_items;
+
+		int32_t model_path_samples = 0;
+
+		uint64_t model_path_key = 0;
+
+		void model_motion_cache ( );
+
+		void build_motion_overlay ( );
+
+		bool model_motion_paths ( const wchar_t* op, double every, double count, double step, base::writer& note );
+
+		float draw_motion_panel ( math::rect area, float y );
+
 		bool model_pencil ( const wchar_t* op, const wchar_t* points, const wchar_t* layer, const wchar_t* color, double thickness, int32_t index, base::writer& note );
 
 		bool pencil_input ( math::rect view, uint64_t viewport_id );
