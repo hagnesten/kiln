@@ -657,6 +657,9 @@ bool assets::import_from_fbx ( const fbx_document& document, import_mesh& out ) 
 	base::list < float > corner_positions;
 	base::list < float > corner_normals;
 	base::list < float > corner_uvs;
+	base::list < float > corner_weights;
+	base::list < int32_t > corner_joints;
+	bool skinned = false;
 
 	for ( int32_t object : document.nodes [ static_cast < size_t > ( objects ) ].children ) {
 
@@ -725,6 +728,11 @@ bool assets::import_from_fbx ( const fbx_document& document, import_mesh& out ) 
 
 		base::list < int32_t > model_materials;
 		int32_t material_base = out.materials.count ( );
+		base::list < float > control_weights;
+		base::list < int32_t > control_joints;
+		bool this_skinned = !skinned && fbx_read_skin ( document, geometry.properties [ 0 ].integer, up_axis, up_sign, scale, out, control_weights, control_joints );
+
+		skinned = skinned || this_skinned;
 
 		fbx_children_of ( document, model_id, "Material", model_materials );
 
@@ -889,6 +897,15 @@ bool assets::import_from_fbx ( const fbx_document& document, import_mesh& out ) 
 					corner_uvs.push ( uv [ 0 ] );
 					corner_uvs.push ( uv [ 1 ] );
 
+					for ( int32_t k = 0; k < 4; k++ ) {
+
+						bool known = this_skinned && ( v + 1 ) * 4 <= control_weights.count ( );
+
+						corner_weights.push ( known ? control_weights [ static_cast < size_t > ( v ) * 4 + static_cast < size_t > ( k ) ] : 0.0f );
+						corner_joints.push ( known ? control_joints [ static_cast < size_t > ( v ) * 4 + static_cast < size_t > ( k ) ] : -1 );
+
+					}
+
 				}
 
 			}
@@ -969,6 +986,22 @@ bool assets::import_from_fbx ( const fbx_document& document, import_mesh& out ) 
 
 		out.uvs.push ( corner_uvs [ static_cast < size_t > ( c * 2 ) ] );
 		out.uvs.push ( corner_uvs [ static_cast < size_t > ( c * 2 + 1 ) ] );
+
+		if ( skinned ) {
+
+			float total = 0.0f;
+
+			for ( int32_t k = 0; k < 4; k++ )
+				total += corner_weights [ static_cast < size_t > ( c * 4 + k ) ];
+
+			for ( int32_t k = 0; k < 4; k++ ) {
+
+				out.joints.push ( corner_joints [ static_cast < size_t > ( c * 4 + k ) ] );
+				out.weights.push ( total > 0.0f ? corner_weights [ static_cast < size_t > ( c * 4 + k ) ] / total : 0.0f );
+
+			}
+
+		}
 
 	}
 
@@ -1282,5 +1315,7 @@ void assets::model_to_fbx ( const model_mesh& mesh, const wchar_t* name, fbx_doc
 
 	for ( int32_t m = 0; m < materials.count ( ); m++ )
 		connect ( material_base + m, model_id );
+
+	fbx_skeleton ( mesh, out, objects, links );
 
 }
