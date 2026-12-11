@@ -11,6 +11,7 @@
 #include "shell/finder/finder.h"
 #include "shell/chooser/chooser.h"
 #include "assets/simulate/emit/emit.h"
+#include "editor/tools/sequencer_ops/sequencer_ops.h"
 #include "render/shader_port/shader_port.h"
 #include "render/shader_words/shader_words.h"
 #include "shell/keymap/keymap.h"
@@ -5143,6 +5144,36 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		assets::seq_frame_path ( L"shot_####.png", 7, seq_name );
 		sequenced = sequenced && base::same_text ( seq_name.get ( ), L"shot_0007.png" );
 
+		assets::seq_project title_test;
+		assets::seq_strip title;
+		base::list < float > title_rgb;
+		base::list < float > title_lower;
+		int32_t title_lit = 0;
+		int32_t lit_left = 0;
+		bool same_case = true;
+
+		title_test.width = 64;
+		title_test.height = 32;
+		title.kind = assets::strip_kind::TEXT;
+		title.path = base::text ( L"HI" );
+		title.color [ 0 ] = title.color [ 1 ] = title.color [ 2 ] = 1.0f;
+		title_test.strips.push ( title );
+		assets::seq_frame ( title_test, 0, nullptr, nullptr, title_rgb );
+		title_test.strips [ 0 ].path = base::text ( L"hi" );
+		assets::seq_frame ( title_test, 0, nullptr, nullptr, title_lower );
+
+		for ( int32_t i = 0; i < 64 * 32; i++ ) {
+
+			bool on = title_rgb [ static_cast < size_t > ( i * 3 ) ] > 0.5f;
+
+			title_lit += on ? 1 : 0;
+			lit_left += on && i % 64 < 32 ? 1 : 0;
+			same_case = same_case && title_rgb [ static_cast < size_t > ( i * 3 ) ] == title_lower [ static_cast < size_t > ( i * 3 ) ];
+
+		}
+
+		sequenced = sequenced && assets::seq_text_width ( L"HI" ) == 11 && title_lit == 17 + 11 && lit_left == 17 && same_case && title_rgb [ 0 ] == 0.0f && assets::seq_find_kind ( L"video" ) == static_cast < int32_t > ( assets::strip_kind::VIDEO );
+
 		wchar_t seq_temp [ 512 ] = { };
 
 		if ( platform::environment ( L"TEMP", seq_temp, 480 ) <= 0 )
@@ -9565,6 +9596,43 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 				loader::picture early;
 
 				tracks = tracks && tracking_picture ( 3, early ) && tracking_picture ( 1, early ) && early.width == 320 && model_track_camera ( L"clear", nullptr, -1.0, track_note );
+
+			}
+
+			assets::seq_project movie_seq;
+			assets::seq_strip movie_strip;
+			base::list < float > movie_rgb;
+			assets::seq_image movie_image;
+			base::writer movie_frame_path;
+
+			movie_seq.width = 320;
+			movie_seq.height = 240;
+			movie_strip.kind = assets::strip_kind::VIDEO;
+			movie_strip.length = 16;
+			movie_frame_path.add ( avi_path.text ( ) ).add ( L"?3" );
+
+			for ( int32_t pass = 0; tracks && pass < 2; pass++ ) {
+
+				double seen_sum = 0.0;
+
+				movie_strip.path = base::text ( pass == 0 ? avi_path.text ( ) : mp4_path.text ( ) );
+				movie_seq.strips.clear ( );
+				movie_seq.strips.push ( movie_strip );
+				assets::seq_frame ( movie_seq, 3, seq_fetch_image, this, movie_rgb );
+
+				for ( float value : movie_rgb )
+					seen_sum += value;
+
+				tracks = movie_rgb.count ( ) == 320 * 240 * 3 && seen_sum > 1000.0;
+
+			}
+
+			tracks = tracks && seq_fetch_image ( this, movie_frame_path.text ( ), movie_image ) && movie_image.width == 320 && movie_image.height == 240;
+
+			for ( seq_video_cached& held : model_seq_videos ) {
+
+				assets::video_close ( held.video );
+				held = seq_video_cached ( );
 
 			}
 

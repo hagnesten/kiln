@@ -1574,6 +1574,8 @@ namespace models {
 		base::list < seq_cached > model_seq_cache;
 
 		base::list < seq_sound_cached > model_seq_sounds;
+		seq_video_cached model_seq_videos [ seq_video_room ];
+		int32_t model_seq_video_next = 0;
 
 		int32_t model_seq_frame = 0;
 

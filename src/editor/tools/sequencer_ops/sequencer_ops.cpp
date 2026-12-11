@@ -14,6 +14,69 @@ bool models::seq_fetch_image ( void* context, const wchar_t* path, assets::seq_i
 	if ( !path || !*path )
 		return false;
 
+	int32_t mark = -1;
+
+	for ( int32_t i = 0; path [ i ]; i++ )
+		if ( path [ i ] == L'?' )
+			mark = i;
+
+	if ( mark > 0 ) {
+
+		wchar_t file [ 512 ] = { };
+		int32_t wanted = 0;
+		seq_video_cached* slot = nullptr;
+		const wchar_t* problem = nullptr;
+
+		for ( int32_t i = 0; i < mark && i < 511; i++ )
+			file [ i ] = path [ i ];
+
+		for ( const wchar_t* digit = path + mark + 1; *digit >= L'0' && *digit <= L'9'; digit++ )
+			wanted = wanted * 10 + ( *digit - L'0' );
+
+		for ( seq_video_cached& held : owner->model_seq_videos )
+			if ( !held.path.empty ( ) && base::same_text ( held.path.get ( ), file ) )
+				slot = &held;
+
+		if ( !slot ) {
+
+			base::list < uint8_t > bytes;
+			base::writer native;
+
+			slot = &owner->model_seq_videos [ owner->model_seq_video_next ];
+			owner->model_seq_video_next = ( owner->model_seq_video_next + 1 ) % seq_video_room;
+			assets::video_close ( slot->video );
+			slot->video = assets::video_file ( );
+			slot->path = base::text ( file );
+			slot->at = -1;
+			disk::native_path ( file, native );
+			slot->opened = disk::read_bytes_from_disk ( native.text ( ), bytes );
+
+			for ( int32_t i = 0; slot->opened && i < bytes.count ( ); i++ )
+				slot->video.bytes.push ( static_cast < char > ( bytes [ static_cast < size_t > ( i ) ] ) );
+
+			slot->opened = slot->opened && assets::video_open ( slot->video, problem );
+
+		}
+
+		int32_t frames = slot->video.offsets.count ( );
+
+		if ( !slot->opened || frames < 1 )
+			return false;
+
+		wanted = base::min ( wanted, frames - 1 );
+
+		if ( slot->at != wanted && !assets::video_frame ( slot->video, wanted, slot->frame, problem ) )
+			return false;
+
+		slot->at = wanted;
+		out.width = slot->frame.width;
+		out.height = slot->frame.height;
+		out.bgra = slot->frame.bgra.data ( );
+
+		return out.width > 0 && out.height > 0;
+
+	}
+
 	seq_cached* found = nullptr;
 
 	for ( seq_cached& cached : owner->model_seq_cache )
@@ -106,7 +169,7 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 	if ( base::same_text ( verb, L"kinds" ) ) {
 
-		note.add ( L"Strip kinds: image (one picture held for its length), sequence (numbered pictures, # marks the digits, like shot_####.png), color (a plain color, good for fades and titles' backgrounds), sound (a .wav file, mixed into the .mp4's sound track with its opacity as volume and its fades). Blends: over, add, multiply." );
+		note.add ( L"Strip kinds: image (one picture held for its length), sequence (numbered pictures, # marks the digits, like shot_####.png), color (a plain color, good for fades and titles' backgrounds), sound (a .wav file, mixed into the .mp4's sound track with its opacity as volume and its fades), text (a title in capital letters, the words given as path, in the strip's color, centered; set's fifth value is its height on the picture in percent from the top), video (the frames of an .avi or baseline .mp4 file, one per sequence frame; set's fifth value skips frames at the start). Blends: over, add, multiply." );
 
 		return true;
 
@@ -148,7 +211,7 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 		if ( found < 0 || project.strips.count ( ) >= assets::strip_limit || ( found != static_cast < int32_t > ( assets::strip_kind::COLOR ) && ( !path || !*path ) ) ) {
 
-			note.add ( L"Give a kind (image, sequence, color or sound) and, for pictures and sounds, a path to a .png or .wav (sequence paths mark the digits with #)." );
+			note.add ( L"Give a kind (image, sequence, color, sound, text or video) and, for everything but color, a path: a .png, a .wav, an .avi or .mp4, or the words of a text strip (sequence paths mark the digits with #)." );
 
 			return false;
 
@@ -161,6 +224,9 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 		strip.channel = base::max ( 0, base::min ( channel, assets::seq_channel_count - 1 ) );
 		strip.start = base::max ( 0, start );
 		strip.length = length > 0 ? length : 30;
+
+		if ( strip.kind == assets::strip_kind::TEXT )
+			strip.color [ 0 ] = strip.color [ 1 ] = strip.color [ 2 ] = 1.0f;
 
 		if ( values && *values )
 			parse_slot_color ( values, strip.color );

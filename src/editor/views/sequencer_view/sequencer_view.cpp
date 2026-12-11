@@ -17,12 +17,12 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 	c.push_clip ( area );
 	c.text ( L"SEQUENCER", render::font::TINY, math::vec2 ( left, area.y + sequencer_header * 0.5f ), ink ( tone::INK_FAINT ) );
 
-	const wchar_t* adds [ 4 ] = { L"Color strip", L"Image strip", L"Sequence strip", L"Sound strip" };
-	const wchar_t* add_kinds [ 4 ] = { L"color", L"image", L"sequence", L"sound" };
-	const wchar_t* add_tips [ 4 ] = { L"Add a plain color strip at the playhead, on the lowest free channel", L"Add the picture at the path in the field as a strip", L"Add numbered pictures as a strip; # in the path marks the frame digits, like C:\\renders\\shot_####.png", L"Add the .wav at the path in the field as sound; it plays in rendered .mp4 files" };
+	const wchar_t* adds [ 6 ] = { L"Add color", L"Image", L"Sequence", L"Sound", L"Text", L"Video" };
+	const wchar_t* add_kinds [ 6 ] = { L"color", L"image", L"sequence", L"sound", L"text", L"video" };
+	const wchar_t* add_tips [ 6 ] = { L"Add a plain color strip at the playhead, on the lowest free channel", L"Add the picture at the path in the field as a strip", L"Add numbered pictures as a strip; # in the path marks the frame digits, like shot_####.png", L"Add the .wav at the path in the field as sound; it plays in rendered .mp4 files", L"Add a title: the words typed in the field, in capital letters, centered over the picture", L"Add the frames of the .avi or .mp4 at the path in the field as a strip" };
 	float x = left + 86.0f;
 
-	for ( int32_t a = 0; a < 4; a++ ) {
+	for ( int32_t a = 0; a < 6; a++ ) {
 
 		float chip_w = math::ceil ( chip_width ( adds [ a ] ) );
 		uint64_t id = make_id ( "seq_add", a );
@@ -56,8 +56,8 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 	float path_w = base::min ( 320.0f, area.right ( ) - x - 140.0f );
 
 	model_seq_fields [ 5 ].browse = plugin::browse_save;
-	model_seq_fields [ 5 ].browse_types = L"*.png;*.jpg;*.mp4";
-	text_field ( make_id ( "seq_path" ), model_seq_fields [ 5 ], math::rect ( x + 4.0f, row_y, path_w, sequencer_header - 12.0f ), L"Picture path, or render path .mp4", icons::FOLDER, render::font::SMALL );
+	model_seq_fields [ 5 ].browse_types = L"*.png;*.wav;*.avi;*.mp4";
+	text_field ( make_id ( "seq_path" ), model_seq_fields [ 5 ], math::rect ( x + 4.0f, row_y, path_w, sequencer_header - 12.0f ), L"File, title words, or render path", icons::FOLDER, render::font::SMALL );
 	x += path_w + 10.0f;
 
 	math::rect render_box ( x, row_y, 90.0f, sequencer_header - 12.0f );

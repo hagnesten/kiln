@@ -719,6 +719,13 @@ void models::editor::detach ( ) {
 	model_render_entries.clear ( );
 	render::gpu_trace_release ( model_gpu_tracer );
 
+	for ( seq_video_cached& held : model_seq_videos ) {
+
+		assets::video_close ( held.video );
+		held = seq_video_cached ( );
+
+	}
+
 }
 
 void models::editor::advance_render_queue ( ) {
