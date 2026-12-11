@@ -1,0 +1,28 @@
+size 1920 1080
+theme dark
+modelnewempty plane 70
+frames 8
+tool model_cursor op=set values="0 0 14"
+tool model_generate op=add name=head kind=metaball points="0 0 0 9"
+tool model_scene_object op=move name=head position="0 0 14" color="0.86 0.74 0.62" roughness=0.6
+tool model_simulate op=set name=head kind=hair values="2500 9 8 0.6 0.18 0.05 0.12"
+tool model_cursor op=set values="0 0 0"
+hair comb head 0 -6 24 0 16 -8 12
+hair comb head 0 8 22 0 14 -10 10
+hair cut head 10 0 14 7
+tool model_scene_node op=pick name=head
+hair comb_brush head
+move 900 470
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+move 520 300
+frames 4
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

@@ -101,7 +101,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Fracture | Done: Voronoi cells clipped exactly from the mesh with capped cuts, closed pieces that keep the whole volume, as rigid bodies | Simulate menu, object inspector Fracture, `model_fracture`, `fracture` |
 | Cloth sewing and pinning | Done: pin spheres hold vertices, sewing ties nearby open borders with springs that pull them together | Simulate menu, cloth inspector Pins and sewing, `model_cloth`, `cloth`; rings in the viewport |
 | Dynamic paint | Done: moving scene objects paint the model's vertex colors along their path over the frame range | Simulate menu, object inspector Dynamic paint, `model_dynamic_paint`, `dynamicpaint` |
-| Hair editing with combing and cutting brushes | Missing | |
+| Hair editing with combing and cutting brushes | Done: viewport comb and cut brushes, groom kept per strand and used by every bake | Simulate menu, hair inspector Grooming, `model_hair`, `hair` |
 
 ## VFX
 

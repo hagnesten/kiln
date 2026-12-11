@@ -323,6 +323,14 @@ The curves button on the timeline opens a curve pane for the picked bone of the 
 
 ![Curve editor for neck_1 with keys at frames 60 and 120](../media/model-curves.png)
 
+## Grooming hair
+
+Hair grown with Simulate > Hair can be combed and cut (`assets/simulate/particles`, `editor/tools/hair_groom`). Simulate > Comb the picked hair, Cut the picked hair, the Grooming section of a hair object's inspector and `hair comb_brush|cut_brush <name>` turn on a brush in the viewport: its ring sits on the strand nearest the pointer, and dragging combs the strands under it the way the pointer moves, or cuts every strand it touches. Alt+drag still orbits. `hair comb <name> x y z dx dy dz [radius]`, `hair cut <name> x y z [radius]` and `model_hair` do the same at a point.
+
+The groom is stored per strand: one direction per segment, and a trim that shortens the whole strand. Combing moves each knot toward the stroke, more toward the tip, then walks the strand from the root keeping every segment its length; cutting trims a strand at the first knot inside the brush. Both work on the strands as grown, so combs and cuts stack and Reset grows the hair back. Every bake starts the hair from its groomed shape, the viewport refreshes as you brush, and the groom saves with the project.
+
+![A ball of hair combed across the top and cut short on one side, with the comb brush ring](../media/model-hair-groom.png)
+
 ## Dynamic paint
 
 `dynamicpaint <brushes> [r g b] [radius] [strength]`, Simulate > Dynamic paint, the Dynamic paint section of an object's inspector and `model_dynamic_paint` turn scene objects into brushes that paint the open model (`editor/tools/dynamic_paint`). Kiln steps the scene through the frame range, so keys, constraints and follow-path all move the brushes, and samples each brush's surface in world space. Every model vertex within the radius of a brush on any frame blends toward the color with the same smooth falloff as the vertex paint brush, so a moving object leaves a trail. The playhead goes back where it was, and the result is ordinary vertex colors: they show in the Lit and Albedo views, render, save with the project and undo as one step.
