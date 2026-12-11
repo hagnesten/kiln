@@ -164,7 +164,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_render_layers", "Render layers: renders each view layer with the render panel's settings to its own file, the layer's name added before the extension (shot.png gives shot_front.png, shot_back.png), then switches back to the layer that was in use.", "path:Output file, default the render panel's output|layers:Only these view layers, separated by commas" },
 	{ "model_library_override", "Library overrides for linked objects: override keeps chosen parts of a linked object as edited in this project (color, materials, modifiers, simulation, shapes or all) while its mesh and every other part still follow the library file on each open and reload. clear drops overrides so those parts follow the file again.", "op:override (default) or clear|name:Linked object, default the picked one|parts:color, materials, modifiers, simulation, shapes or all, separated by commas" },
 	{ "model_pencil_modifier", "Grease pencil modifiers and effects: a stack that changes how strokes look without touching the drawing, applied top to bottom to every layer or one. Kinds: smooth (strength, passes), subdivide (levels), simplify (tolerance), noise (amount, scale, seed, speed; speed boils it over frames), thickness (factor), tint (r g b amount), offset (x y z), array (count, x y z step), mirror (axis 0/1/2, center), build (start frame, length in frames: draws the lines on over time); effects shadow (x y z, darkness), glow (width, strength: a halo that lights renders) and outline (width, r g b) add copies behind the lines. The viewport, renders and To mesh all use the result; the stack saves with the project and undoes.", "op:list (default), kinds, add, set, on, off, toggle, up, down or remove|kind:Modifier kind for add|layer:Layer it applies to, empty for every layer|values:Up to four numbers in the kind's order|index:Modifier number from list, default the picked one" },
-	{ "model_panes","Collapse and reopen the side panes. toggle (default), show or hide one pane: outliner, inspector, history or timeline. A collapsed pane leaves its icon on a slim rail at that edge of the window; clicking the icon brings it back. Hovering a pane divider also shows a button that collapses that side. focus collapses every side pane, or brings them all back when none is showing; all shows them all; list reports which are shown.", "op:toggle (default), show, hide, focus, all or list|name:outliner, inspector, history or timeline" }
+	{ "model_panes","Collapse and reopen the side panes. toggle (default), show or hide one pane: outliner, inspector, history or timeline. A collapsed pane leaves its icon on a slim rail at that edge of the window; clicking the icon brings it back. Hovering a pane divider also shows a button that collapses that side. focus collapses every side pane, or brings them all back when none is showing; all shows them all; list reports which are shown.", "op:toggle (default), show, hide, focus, all or list|name:outliner, inspector, history or timeline" },
+	{ "model_line_art", "Line-art rendering: inks outlines over every render, from the depth, normal and material buffers of the path tracer. Silhouettes mark where a surface ends against something farther away, creases mark edges sharper than the crease angle, borders mark where two materials or objects meet, including where objects cut into each other. on, off and toggle switch it; set takes kinds (silhouette, crease, border or all, separated by commas), values (thickness in pixels, crease angle in degrees, paper 0 to 1 that fades the shading to white for a pure drawing, depth gap) and color (the ink, r g b or hex). It is saved with the project and applies to PNG, JPG, EXR and MP4 renders.", "op:state (default), on, off, toggle or set|kinds:silhouette, crease, border or all|values:thickness [crease angle] [paper] [depth gap]|color:Ink color" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2342,6 +2343,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 			base::writer note;
 
 			ok = model_pencil_modifier ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"kind" ), mcp_args::mcp_text ( args, count, L"layer" ), mcp_args::mcp_text ( args, count, L"values" ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"index", -1.0 ) ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 148: {
+
+			base::writer note;
+
+			ok = model_line_art_op ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"kinds" ), mcp_args::mcp_text ( args, count, L"values" ), mcp_args::mcp_text ( args, count, L"color" ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

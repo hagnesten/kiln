@@ -315,6 +315,15 @@ bool models::editor::render_task_frame ( render_task& task, base::writer& note )
 	composite_buffers ( task.buffers );
 	render::tonemap_trace ( task.buffers, task.settings.exposure, task.pixels );
 
+	if ( model_line_art_on ) {
+
+		render::line_art_pixels ( task.buffers, model_line_art, task.pixels, model_line_art_last );
+
+		if ( task.still && task.exr )
+			render::line_art_linear ( task.buffers, model_line_art, model_line_art_last );
+
+	}
+
 	if ( request.passes && !task.video ) {
 
 		base::writer stem;

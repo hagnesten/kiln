@@ -151,6 +151,8 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"pencil_shadow", "model_pencil_modifier", L"op=add kind=shadow", L"Add a shadow behind the pencil lines", { }, { } },
 	{ L"pencil_glow", "model_pencil_modifier", L"op=add kind=glow", L"Add a glow around the pencil lines", { }, { } },
 	{ L"pencil_outline", "model_pencil_modifier", L"op=add kind=outline", L"Add an outline around the pencil lines", { }, { } },
+	{ L"line_art_toggle", "model_line_art", L"op=toggle", L"Ink line art over renders", { }, { } },
+	{ L"line_art_paper", "model_line_art", L"op=paper", L"Render a pure line drawing on white", { }, { } },
 	{ L"toggle_outliner", "model_panes", L"name=outliner", L"Collapse or reopen the outliner", { keys::OEM_4, true, false, false }, { } },
 	{ L"toggle_inspector", "model_panes", L"name=inspector", L"Collapse or reopen the inspector", { keys::OEM_6, true, false, false }, { } },
 	{ L"toggle_history", "model_panes", L"name=history", L"Collapse or reopen the history", { keys::OEM_6, true, true, false }, { } },

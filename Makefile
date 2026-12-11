@@ -300,6 +300,7 @@ SOURCES = \
 	src/editor/tools/joints/joints.cpp \
 	src/editor/tools/keying/keying.cpp \
 	src/editor/tools/library/library.cpp \
+	src/editor/tools/line_art_ops/line_art_ops.cpp \
 	src/editor/tools/material_slots/material_slots.cpp \
 	src/editor/tools/mcp/mcp.cpp \
 	src/editor/tools/mesh/mesh.cpp \
@@ -381,6 +382,7 @@ SOURCES = \
 	src/editor/views/here_panel/here_panel.cpp \
 	src/editor/views/inspector/inspector.cpp \
 	src/editor/views/library_panel/library_panel.cpp \
+	src/editor/views/line_art_panel/line_art_panel.cpp \
 	src/editor/views/model_modifier_panel/model_modifier_panel.cpp \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
 	src/editor/views/motion_panel/motion_panel.cpp \
@@ -438,6 +440,7 @@ SOURCES = \
 	src/render/h264_decode/h264_decode.cpp \
 	src/render/h264_encode/h264_encode.cpp \
 	src/render/jpeg/jpeg.cpp \
+	src/render/line_art/line_art.cpp \
 	src/render/png/png.cpp \
 	src/render/raster/raster.cpp \
 	src/render/software/software.cpp \
@@ -778,6 +781,7 @@ HEADERS = \
 	src/editor/tools/joints/joints.h \
 	src/editor/tools/keying/keying.h \
 	src/editor/tools/library/library.h \
+	src/editor/tools/line_art_ops/line_art_ops.h \
 	src/editor/tools/material_slots/material_slots.h \
 	src/editor/tools/mcp/mcp.h \
 	src/editor/tools/mesh/mesh.h \
@@ -859,6 +863,7 @@ HEADERS = \
 	src/editor/views/here_panel/here_panel.h \
 	src/editor/views/inspector/inspector.h \
 	src/editor/views/library_panel/library_panel.h \
+	src/editor/views/line_art_panel/line_art_panel.h \
 	src/editor/views/model_modifier_panel/model_modifier_panel.h \
 	src/editor/views/modifier_panel/modifier_panel.h \
 	src/editor/views/motion_panel/motion_panel.h \
@@ -919,6 +924,7 @@ HEADERS = \
 	src/render/h264_decode/h264_decode.h \
 	src/render/h264_encode/h264_encode.h \
 	src/render/jpeg/jpeg.h \
+	src/render/line_art/line_art.h \
 	src/render/png/png.h \
 	src/render/raster/raster.h \
 	src/render/software/software.h \

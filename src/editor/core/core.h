@@ -9,6 +9,7 @@
 #include "render/video/video.h"
 #include "render/trace/scene/scene.h"
 #include "render/trace/film/film.h"
+#include "render/line_art/line_art.h"
 #include "render/typeface/typeface.h"
 #include "editor/shared/layout/layout.h"
 #include "assets/editable_doc/editable_doc.h"
@@ -960,6 +961,22 @@ namespace models {
 		bool model_pencil_modifier ( const wchar_t* op, const wchar_t* kind, const wchar_t* layer, const wchar_t* values, int32_t index, base::writer& note );
 
 		float draw_pencil_mod_panel ( math::rect area, float y );
+
+		render::line_art_settings model_line_art;
+
+		bool model_line_art_on = false;
+
+		render::line_art_report model_line_art_last;
+
+		plugin::field model_line_art_fields [ 3 ];
+
+		int32_t model_line_art_for = -1;
+
+		void line_art_describe ( base::writer& note );
+
+		bool model_line_art_op ( const wchar_t* op, const wchar_t* kinds, const wchar_t* values, const wchar_t* color, base::writer& note );
+
+		float draw_line_art_panel ( math::rect area, float y );
 
 		bool model_enter_workspace ( int32_t index );
 

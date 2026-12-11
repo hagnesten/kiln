@@ -855,6 +855,15 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	}
 
+	if ( owner.model_line_art_on ) {
+
+		const render::line_art_settings& art = owner.model_line_art;
+		float values [ 10 ] = { art.silhouette ? 1.0f : 0.0f, art.crease ? 1.0f : 0.0f, art.border ? 1.0f : 0.0f, art.crease_angle, art.thickness, art.color [ 0 ], art.color [ 1 ], art.color [ 2 ], art.paper, art.depth_gap };
+
+		project_vector ( out, root, L"line_art", values, 10 );
+
+	}
+
 	if ( !owner.model_view_layers.empty ( ) ) {
 
 		int32_t layers = project_add ( out, root, assets::kv3_kind::ARRAY, L"view_layers" );
@@ -1154,6 +1163,28 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 	} else if ( sound >= 0 )
 		note.add ( L"The timeline sound is missing: " ).add ( sound_note.text ( ) ).add ( L" " );
 
+	float art [ 10 ] = { -1.0f };
+
+	read_project_vector ( tree, tree.root, L"line_art", art, 10 );
+	model_line_art_on = art [ 0 ] >= 0.0f;
+	model_line_art = render::line_art_settings ( );
+
+	if ( model_line_art_on ) {
+
+		model_line_art.silhouette = art [ 0 ] > 0.5f;
+		model_line_art.crease = art [ 1 ] > 0.5f;
+		model_line_art.border = art [ 2 ] > 0.5f;
+		model_line_art.crease_angle = art [ 3 ];
+		model_line_art.thickness = art [ 4 ];
+		model_line_art.color [ 0 ] = art [ 5 ];
+		model_line_art.color [ 1 ] = art [ 6 ];
+		model_line_art.color [ 2 ] = art [ 7 ];
+		model_line_art.paper = art [ 8 ];
+		model_line_art.depth_gap = art [ 9 ];
+
+	}
+
+	model_line_art_for = -1;
 	model_view_layers.clear ( );
 
 	for ( int32_t l = 0; l < project_list_count ( tree, L"view_layers" ) && l < view_layer_limit; l++ ) {

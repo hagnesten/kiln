@@ -1489,6 +1489,31 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"lineart" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t part [ 128 ] = { };
+		base::writer note;
+		base::writer numbers;
+		base::writer kinds;
+		double parsed = 0.0;
+
+		line.next ( op, 32 );
+
+		while ( line.next ( part, 128 ) )
+			if ( base::parse_real ( part, parsed ) )
+				numbers.add ( numbers.size ( ) ? L" " : L"" ).add ( part );
+			else
+				kinds.add ( kinds.size ( ) ? L"," : L"" ).add ( part );
+
+		model_line_art_op ( op, kinds.size ( ) ? kinds.text ( ) : nullptr, numbers.size ( ) ? numbers.text ( ) : nullptr, nullptr, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"pencilmod" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -7902,6 +7927,86 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_pencil_mod_pick = -1;
 		model_scene_revision++;
 		verify ( pencil_mods_ok, base::writer ( ).add ( L"pencil modifiers smooth, subdivide, simplify, repeat, mirror, build over frames, wobble and tint lines, effects add shadow and glow copies behind them, and the stack adds, orders, switches, sets and removes: " ).add ( pencil_mod_note.text ( ) ).text ( ) );
+
+		base::writer art_note;
+		render::trace_buffers art_buffers;
+		render::line_art_settings art_settings;
+		render::line_art_report art_report;
+		base::list < uint8_t > art_kinds;
+
+		art_buffers.width = 20;
+		art_buffers.height = 20;
+		art_buffers.depth.fill ( 400, 0.0f );
+		art_buffers.normal.fill ( 1200, 0.0f );
+		art_buffers.ids.fill ( 400, -1 );
+		art_buffers.color.fill ( 1200, 0.5f );
+
+		for ( int32_t y = 5; y < 15; y++ )
+			for ( int32_t x = 5; x < 15; x++ ) {
+
+				size_t at = static_cast < size_t > ( y * 20 + x );
+
+				art_buffers.depth [ at ] = 10.0f;
+				art_buffers.ids [ at ] = y < 9 ? 1 : 0;
+				art_buffers.normal [ at * 3 + ( x < 10 ? 2 : 0 ) ] = 1.0f;
+
+			}
+
+		render::line_art_edges ( art_buffers, art_settings, art_kinds, art_report );
+
+		bool arts = art_report.silhouette >= 30 && art_report.crease > 0 && art_report.border > 0 && art_kinds [ 0 ] == 0 && art_kinds [ 5 * 20 + 5 ] == 1;
+
+		art_settings.crease = false;
+		render::line_art_edges ( art_buffers, art_settings, art_kinds, art_report );
+		arts = arts && art_report.crease == 0 && art_report.silhouette >= 30;
+
+		base::list < uint8_t > art_pixels;
+		base::list < float > art_cover;
+
+		art_pixels.fill ( 1600, 128 );
+		art_settings.thickness = 3.0f;
+		art_settings.paper = 1.0f;
+		arts = arts && render::line_art_pixels ( art_buffers, art_settings, art_pixels, art_report ) && art_report.inked > art_report.silhouette && art_pixels [ 0 ] == 255 && art_pixels [ ( 5 * 20 + 5 ) * 4 ] < 40;
+		render::line_art_cover ( 20, 20, art_kinds, 1.0f, art_cover );
+		arts = arts && art_cover [ 5 * 20 + 5 ] == 1.0f && art_cover [ 0 ] == 0.0f;
+
+		render::line_art_settings art_before = model_line_art;
+		bool art_on_before = model_line_art_on;
+
+		arts = arts && model_line_art_op ( L"on", nullptr, nullptr, nullptr, art_note ) && model_line_art_on && model_line_art_op ( L"set", L"silhouette,border", L"2.5 40", L"1a1a1e", art_note ) && model_line_art.thickness == 2.5f && !model_line_art.crease && !model_line_art_op ( L"set", L"sparkles", nullptr, nullptr, art_note );
+		arts = arts && model_line_art_op ( L"paper", nullptr, nullptr, nullptr, art_note ) && model_line_art.paper == 1.0f && model_line_art_op ( L"state", nullptr, nullptr, nullptr, art_note ) && base::contains_folded ( art_note.text ( ), L"on paper" );
+
+		int32_t art_objects = model_objects.count ( );
+		studio_request art_request = model_render_settings;
+		wchar_t art_temp [ 400 ] = { };
+		base::writer art_path;
+
+		platform::environment ( L"TEMP", art_temp, 380 );
+
+		if ( !art_temp [ 0 ] )
+			platform::environment ( L"TMPDIR", art_temp, 380 );
+
+		art_path.add ( art_temp [ 0 ] ? art_temp : L"/tmp" ).add ( L"/kiln_line_art.png" );
+		art_request.width = 48;
+		art_request.height = 32;
+		art_request.samples = 1;
+		art_request.frames = 1;
+		art_request.passes = false;
+		art_request.queue = false;
+		model_line_art.crease = true;
+		model_line_art_last = render::line_art_report ( );
+		arts = arts && model_generate ( L"add", L"art_ball", L"metaball", nullptr, nullptr, L"0 0 0 6", art_note ) && model_render ( art_path.text ( ), art_request, art_note ) && model_line_art_last.silhouette > 0 && model_line_art_last.inked > 0;
+		platform::remove_file ( art_path.text ( ) );
+
+		while ( model_objects.count ( ) > art_objects )
+			model_objects.pop ( );
+
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		model_line_art = art_before;
+		model_line_art_on = art_on_before;
+		model_line_art_for = -1;
+		verify ( arts, base::writer ( ).add ( L"line art finds silhouettes, creases and material borders in the render buffers, thickens them into smooth ink, fades to paper, and draws over a real render: " ).add ( art_note.text ( ) ).text ( ) );
 
 		base::writer pane_note;
 
