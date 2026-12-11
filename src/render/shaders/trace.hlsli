@@ -76,9 +76,9 @@ struct light_t {
 	float3 radiance;
 	float blend;
 	float3 position;
-	float spare_a;
+	float reach_at;
 	float3 direction;
-	float spare_b;
+	float reach_count;
 
 };
 
@@ -984,6 +984,22 @@ bool light_sample ( light_t light, float3 from, inout uint state, out float3 wi,
 
 }
 
+bool light_reaches ( light_t light, int material ) {
+
+	if ( light.reach_at < 0.0f )
+		return true;
+
+	int slot = material;
+
+	if ( material == -2 )
+		slot = int ( light.reach_count );
+	else if ( material < 0 )
+		slot = int ( light.reach_count ) + 1;
+
+	return texels [ int ( light.reach_at ) + slot ].word != 0u;
+
+}
+
 float3 direct_light ( surface_t surface, float3 wo, inout uint state ) {
 
 	float3 total = float3 ( 0.0f, 0.0f, 0.0f );
@@ -994,6 +1010,9 @@ float3 direct_light ( surface_t surface, float3 wo, inout uint state ) {
 		float3 wi;
 		float distance = 0.0f;
 		float3 incoming;
+
+		if ( !light_reaches ( lights [ i ], surface.material ) )
+			continue;
 
 		if ( !light_sample ( lights [ i ], surface.position, state, wi, distance, incoming ) )
 			continue;
@@ -1032,10 +1051,14 @@ float catcher_shadow ( surface_t surface, inout uint state ) {
 		[loop]
 		for ( int i = 0; i < light_count; i++ ) {
 
-			float3 wi;
+			float3 wi = float3 ( 0.0f, 0.0f, 1.0f );
 			float distance = 0.0f;
-			float3 incoming;
-			bool reached = light_sample ( lights [ i ], surface.position, state, wi, distance, incoming );
+			float3 incoming = float3 ( 0.0f, 0.0f, 0.0f );
+			bool reached = light_reaches ( lights [ i ], surface.material );
+
+			if ( reached )
+				reached = light_sample ( lights [ i ], surface.position, state, wi, distance, incoming );
+
 			float facing = dot ( wi, surface.normal );
 
 			if ( reached && facing > 0.0f ) {

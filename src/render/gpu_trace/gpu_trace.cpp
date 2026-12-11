@@ -1,5 +1,6 @@
 #include "render/gpu_trace/gpu_trace.h"
 #include "render/gpu/gpu.h"
+#include "render/trace/light_paths/light_paths.h"
 #include "base/math/math.h"
 #include "base/utility/utility.h"
 
@@ -34,10 +35,6 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 
 	}
 
-	for ( const trace_light& light : scene.lights )
-		if ( !reason && ( !light.linked.empty ( ) || light.exclude ) )
-			reason = L"light linking";
-
 	return reason == nullptr;
 
 }
@@ -54,6 +51,42 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 	materials.clear ( );
 	lights.clear ( );
 	texels.clear ( );
+
+	for ( const trace_light& light : scene.lights ) {
+
+		gpu_light made;
+
+		made.kind = static_cast < int32_t > ( light.kind );
+		made.radius = light.radius;
+		made.cone = light.cone;
+		made.blend = light.blend;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			made.corner [ k ] = light.corner [ k ];
+			made.edge_u [ k ] = light.edge_u [ k ];
+			made.edge_v [ k ] = light.edge_v [ k ];
+			made.radiance [ k ] = light.radiance [ k ];
+			made.position [ k ] = light.position [ k ];
+			made.direction [ k ] = light.direction [ k ];
+
+		}
+
+		if ( !light.linked.empty ( ) ) {
+
+			int32_t count = scene.materials.count ( );
+
+			made.reach_at = static_cast < float > ( texels.count ( ) );
+			made.reach_count = static_cast < float > ( count );
+
+			for ( int32_t m = 0; m < count + 2; m++ )
+				texels.push ( light_reaches ( scene, light, m < count ? m : m == count ? -2 : -1 ) ? 1u : 0u );
+
+		}
+
+		lights.push ( made );
+
+	}
 
 	for ( const trace_texture& texture : scene.textures ) {
 
@@ -180,30 +213,6 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 		}
 
 		materials.push ( made );
-
-	}
-
-	for ( const trace_light& light : scene.lights ) {
-
-		gpu_light made;
-
-		made.kind = static_cast < int32_t > ( light.kind );
-		made.radius = light.radius;
-		made.cone = light.cone;
-		made.blend = light.blend;
-
-		for ( int32_t k = 0; k < 3; k++ ) {
-
-			made.corner [ k ] = light.corner [ k ];
-			made.edge_u [ k ] = light.edge_u [ k ];
-			made.edge_v [ k ] = light.edge_v [ k ];
-			made.radiance [ k ] = light.radiance [ k ];
-			made.position [ k ] = light.position [ k ];
-			made.direction [ k ] = light.direction [ k ];
-
-		}
-
-		lights.push ( made );
 
 	}
 

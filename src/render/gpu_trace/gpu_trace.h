@@ -76,9 +76,9 @@ namespace render {
 		float radiance [ 3 ] = { };
 		float blend = 0.0f;
 		float position [ 3 ] = { };
-		float spare_a = 0.0f;
+		float reach_at = -1.0f;
 		float direction [ 3 ] = { };
-		float spare_b = 0.0f;
+		float reach_count = 0.0f;
 
 	};
 
