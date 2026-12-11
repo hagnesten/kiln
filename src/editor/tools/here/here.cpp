@@ -11,7 +11,7 @@ const models::here_entry models::here_entries [ here_place_count ] = {
 	{ L"sculpt", L"Sculpting", L"Drag on the model to sculpt with the brush in the panel above; Shift inverts it.", L"dyntopo_on,dyntopo_off,multires,remesh,subdivide,view_clay,undo,ws_layout" },
 	{ L"paint", L"Texture paint", L"Drag on the model or the UV pane to paint the color texture of the picked material.", L"brush_draw,brush_erase,brush_soften,brush_smear,brush_clone,brush_stencil,stencil_image,paint_layer_add,paint_layer_merge,bake,texture_paint" },
 	{ L"vertex_paint", L"Vertex paint", L"Drag on the model to color its vertices; the colors blend across each face.", L"vertex_fill,vertex_clear,view_lit,vertex_paint" },
-	{ L"pencil", L"Grease pencil", L"Drag in the viewport to draw strokes in 3D.", L"pencil_draw,pencil_mesh,pencil_clear" },
+	{ L"pencil", L"Grease pencil", L"Drag in the viewport to draw strokes in 3D.", L"pencil_draw,pencil_mesh,pencil_clear,pencil_smooth,pencil_noise,pencil_glow" },
 	{ L"scene_object", L"A scene object", L"Move it with the gizmo, change it in the fields below, or give it motion, physics and nodes.", L"object_edit,duplicate_item,instance_item,hide_item,key_location,key_rotation,shape_inflate,sim_rigid,sim_cloth,geometry_nodes,slot_add,convert_mesh,join_object,look_through" },
 	{ L"bone", L"A bone", L"Pose it, constrain it or weight vertices to it.", L"constraint_ik,constraint_track,constraint_list,pose_save,pose_apply,pose_rest,add_bone,weights_heat,bones,ws_rig,ws_animate" },
 	{ L"attachment", L"An attachment", L"Move it in the fields below; effects hang from it in the game.", L"bones,ws_rig,checks" },

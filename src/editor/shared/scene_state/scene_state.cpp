@@ -57,6 +57,7 @@ void models::view_of_state ( const scene_state& state, scene_view& out ) {
 	out.empties = &state.empties;
 	out.materials = &state.materials;
 	out.strokes = &state.strokes;
+	out.pencil_mods = &state.pencil_mods;
 	out.channels = &state.channels;
 	out.constraints = &state.constraints;
 	out.strips = &state.strips;
@@ -287,6 +288,21 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 		h.floats ( item.color, 3 );
 		h.number ( item.thickness );
 		h.whole ( item.frame );
+
+	}
+
+	if ( state.pencil_mods ) {
+
+		h.whole ( state.pencil_mods->count ( ) );
+
+		for ( const assets::pencil_mod& item : *state.pencil_mods ) {
+
+			h.whole ( static_cast < int32_t > ( item.kind ) );
+			h.words ( item.layer );
+			h.floats ( item.values, assets::pencil_mod_values );
+			h.whole ( item.enabled ? 1 : 0 );
+
+		}
 
 	}
 

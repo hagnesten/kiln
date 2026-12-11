@@ -122,6 +122,7 @@
     <ClCompile Include="src\assets\particle_schema\particle_schema.cpp" />
     <ClCompile Include="src\assets\particle_sim\particle_sim.cpp" />
     <ClCompile Include="src\assets\particles\particles.cpp" />
+    <ClCompile Include="src\assets\pencil_effects\pencil_effects.cpp" />
     <ClCompile Include="src\assets\phys_edit\phys_edit.cpp" />
     <ClCompile Include="src\assets\phys_mesh\phys_mesh.cpp" />
     <ClCompile Include="src\assets\ply_io\ply_io.cpp" />
@@ -326,6 +327,7 @@
     <ClCompile Include="src\editor\tools\paint_layer_ops\paint_layer_ops.cpp" />
     <ClCompile Include="src\editor\tools\panes\panes.cpp" />
     <ClCompile Include="src\editor\tools\pencil\pencil.cpp" />
+    <ClCompile Include="src\editor\tools\pencil_mods\pencil_mods.cpp" />
     <ClCompile Include="src\editor\tools\physmesh\physmesh.cpp" />
     <ClCompile Include="src\editor\tools\pose_library\pose_library.cpp" />
     <ClCompile Include="src\editor\tools\presets\presets.cpp" />
@@ -396,6 +398,7 @@
     <ClCompile Include="src\editor\views\outliner\outliner.cpp" />
     <ClCompile Include="src\editor\views\overlays\overlays.cpp" />
     <ClCompile Include="src\editor\views\paint_layer_panel\paint_layer_panel.cpp" />
+    <ClCompile Include="src\editor\views\pencil_mod_panel\pencil_mod_panel.cpp" />
     <ClCompile Include="src\editor\views\pencil_view\pencil_view.cpp" />
     <ClCompile Include="src\editor\views\pose_panel\pose_panel.cpp" />
     <ClCompile Include="src\editor\views\render_panel\render_panel.cpp" />
@@ -585,6 +588,7 @@
     <ClInclude Include="src\assets\particle_schema\particle_schema.h" />
     <ClInclude Include="src\assets\particle_sim\particle_sim.h" />
     <ClInclude Include="src\assets\particles\particles.h" />
+    <ClInclude Include="src\assets\pencil_effects\pencil_effects.h" />
     <ClInclude Include="src\assets\phys_edit\phys_edit.h" />
     <ClInclude Include="src\assets\phys_mesh\phys_mesh.h" />
     <ClInclude Include="src\assets\ply_io\ply_io.h" />
@@ -801,6 +805,7 @@
     <ClInclude Include="src\editor\tools\paint_layer_ops\paint_layer_ops.h" />
     <ClInclude Include="src\editor\tools\panes\panes.h" />
     <ClInclude Include="src\editor\tools\pencil\pencil.h" />
+    <ClInclude Include="src\editor\tools\pencil_mods\pencil_mods.h" />
     <ClInclude Include="src\editor\tools\physmesh\physmesh.h" />
     <ClInclude Include="src\editor\tools\pose_library\pose_library.h" />
     <ClInclude Include="src\editor\tools\presets\presets.h" />
@@ -871,6 +876,7 @@
     <ClInclude Include="src\editor\views\outliner\outliner.h" />
     <ClInclude Include="src\editor\views\overlays\overlays.h" />
     <ClInclude Include="src\editor\views\paint_layer_panel\paint_layer_panel.h" />
+    <ClInclude Include="src\editor\views\pencil_mod_panel\pencil_mod_panel.h" />
     <ClInclude Include="src\editor\views\pencil_view\pencil_view.h" />
     <ClInclude Include="src\editor\views\pose_panel\pose_panel.h" />
     <ClInclude Include="src\editor\views\render_panel\render_panel.h" />

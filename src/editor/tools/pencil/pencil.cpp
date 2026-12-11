@@ -173,11 +173,13 @@ bool models::editor::pencil_shown_at ( int32_t stroke, float frame ) const {
 
 void models::editor::model_trace_strokes ( render::trace_scene& scene ) {
 
-	for ( int32_t s = 0; s < model_strokes.count ( ); s++ ) {
+	base::list < assets::pencil_line > lines;
 
-		const pencil_stroke& stroke = model_strokes [ static_cast < size_t > ( s ) ];
+	pencil_lines ( model_scene_time, lines );
 
-		if ( !pencil_shown ( s ) || stroke.points.count ( ) < 6 )
+	for ( const assets::pencil_line& stroke : lines ) {
+
+		if ( stroke.points.count ( ) < 6 )
 			continue;
 
 		assets::mod_mesh tube;
@@ -191,8 +193,12 @@ void models::editor::model_trace_strokes ( render::trace_scene& scene ) {
 
 		material.roughness = 0.9f;
 
-		for ( int32_t k = 0; k < 3; k++ )
+		for ( int32_t k = 0; k < 3; k++ ) {
+
 			material.color [ k ] = stroke.color [ k ];
+			material.emission [ k ] = stroke.color [ k ] * stroke.glow;
+
+		}
 
 		for ( int32_t v = 0; v < tube.positions.count ( ) / 3; v++ ) {
 
@@ -380,13 +386,15 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 	scene_object made;
 	base::writer fresh;
 	int32_t used = 0;
+	base::list < assets::pencil_line > lines;
 
-	for ( int32_t s = 0; s < model_strokes.count ( ); s++ ) {
+	pencil_lines ( model_scene_time, lines );
 
-		const pencil_stroke& stroke = model_strokes [ static_cast < size_t > ( s ) ];
+	for ( const assets::pencil_line& stroke : lines ) {
+
 		assets::mod_mesh tube;
 
-		if ( !pencil_shown ( s ) || ( layer && *layer && !base::same_text ( stroke.layer.get ( ), layer ) ) || !assets::curve_tube ( stroke.points, stroke.thickness * 0.5f, 6, 1, false, false, 1.0f, tube ) )
+		if ( ( layer && *layer && !base::same_text ( stroke.layer.get ( ), layer ) ) || !assets::curve_tube ( stroke.points, stroke.thickness * 0.5f, 6, 1, false, false, 1.0f, tube ) )
 			continue;
 
 		uint32_t first = static_cast < uint32_t > ( made.positions.count ( ) / 3 );

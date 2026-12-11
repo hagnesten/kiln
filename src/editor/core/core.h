@@ -947,6 +947,20 @@ namespace models {
 
 		bool model_panes_op ( const wchar_t* op, const wchar_t* name, base::writer& note );
 
+		base::list < assets::pencil_mod > model_pencil_mods;
+
+		int32_t model_pencil_mod_pick = -1;
+
+		plugin::field model_pencil_mod_field;
+
+		int32_t model_pencil_mod_field_for = -2;
+
+		void pencil_lines ( float frame, base::list < assets::pencil_line >& out );
+
+		bool model_pencil_modifier ( const wchar_t* op, const wchar_t* kind, const wchar_t* layer, const wchar_t* values, int32_t index, base::writer& note );
+
+		float draw_pencil_mod_panel ( math::rect area, float y );
+
 		bool model_enter_workspace ( int32_t index );
 
 		workspace_state model_workspaces [ workspace_slots ];

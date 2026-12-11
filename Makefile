@@ -113,6 +113,7 @@ SOURCES = \
 	src/assets/particle_schema/particle_schema.cpp \
 	src/assets/particle_sim/particle_sim.cpp \
 	src/assets/particles/particles.cpp \
+	src/assets/pencil_effects/pencil_effects.cpp \
 	src/assets/phys_edit/phys_edit.cpp \
 	src/assets/phys_mesh/phys_mesh.cpp \
 	src/assets/ply_io/ply_io.cpp \
@@ -317,6 +318,7 @@ SOURCES = \
 	src/editor/tools/paint_layer_ops/paint_layer_ops.cpp \
 	src/editor/tools/panes/panes.cpp \
 	src/editor/tools/pencil/pencil.cpp \
+	src/editor/tools/pencil_mods/pencil_mods.cpp \
 	src/editor/tools/physmesh/physmesh.cpp \
 	src/editor/tools/pose_library/pose_library.cpp \
 	src/editor/tools/presets/presets.cpp \
@@ -387,6 +389,7 @@ SOURCES = \
 	src/editor/views/outliner/outliner.cpp \
 	src/editor/views/overlays/overlays.cpp \
 	src/editor/views/paint_layer_panel/paint_layer_panel.cpp \
+	src/editor/views/pencil_mod_panel/pencil_mod_panel.cpp \
 	src/editor/views/pencil_view/pencil_view.cpp \
 	src/editor/views/pose_panel/pose_panel.cpp \
 	src/editor/views/render_panel/render_panel.cpp \
@@ -576,6 +579,7 @@ HEADERS = \
 	src/assets/particle_schema/particle_schema.h \
 	src/assets/particle_sim/particle_sim.h \
 	src/assets/particles/particles.h \
+	src/assets/pencil_effects/pencil_effects.h \
 	src/assets/phys_edit/phys_edit.h \
 	src/assets/phys_mesh/phys_mesh.h \
 	src/assets/ply_io/ply_io.h \
@@ -792,6 +796,7 @@ HEADERS = \
 	src/editor/tools/paint_layer_ops/paint_layer_ops.h \
 	src/editor/tools/panes/panes.h \
 	src/editor/tools/pencil/pencil.h \
+	src/editor/tools/pencil_mods/pencil_mods.h \
 	src/editor/tools/physmesh/physmesh.h \
 	src/editor/tools/pose_library/pose_library.h \
 	src/editor/tools/presets/presets.h \
@@ -862,6 +867,7 @@ HEADERS = \
 	src/editor/views/outliner/outliner.h \
 	src/editor/views/overlays/overlays.h \
 	src/editor/views/paint_layer_panel/paint_layer_panel.h \
+	src/editor/views/pencil_mod_panel/pencil_mod_panel.h \
 	src/editor/views/pencil_view/pencil_view.h \
 	src/editor/views/pose_panel/pose_panel.h \
 	src/editor/views/render_panel/render_panel.h \

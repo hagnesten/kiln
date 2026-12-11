@@ -1489,6 +1489,47 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"pencilmod" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t part [ 128 ] = { };
+		base::writer note;
+		base::writer numbers;
+		wchar_t kind [ 32 ] = { };
+		wchar_t layer [ 128 ] = { };
+		int32_t index = -1;
+		double parsed = 0.0;
+
+		line.next ( op, 32 );
+
+		while ( line.next ( part, 128 ) ) {
+
+			if ( base::parse_real ( part, parsed ) )
+				numbers.add ( numbers.size ( ) ? L" " : L"" ).add ( part );
+			else if ( !kind [ 0 ] && assets::pencil_mod_find ( part ) >= 0 )
+				base::copy_text ( part, kind, 32 );
+			else
+				base::copy_text ( part, layer, 128 );
+
+		}
+
+		bool adding = base::same_text ( op, L"add" );
+
+		if ( !adding && numbers.size ( ) && !base::same_text ( op, L"set" ) ) {
+
+			base::parse_real ( numbers.text ( ), parsed );
+			index = static_cast < int32_t > ( parsed );
+
+		}
+
+		model_pencil_modifier ( op, kind, layer [ 0 ] ? layer : nullptr, numbers.size ( ) && ( adding || base::same_text ( op, L"set" ) ) ? numbers.text ( ) : nullptr, index, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"panes" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -7784,6 +7825,83 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_view_layer_on = -1;
 		view_layer_changed ( );
 		verify ( layered, base::writer ( ).add ( L"view layers hide and show whole collections, switch, refuse duplicates and unknown names, and render each layer to its own file: " ).add ( layer_note.text ( ) ).text ( ) );
+
+		base::writer pencil_mod_note;
+		base::list < assets::pencil_line > probe;
+		assets::pencil_line zig;
+
+		zig.layer = base::text ( L"ink" );
+		zig.thickness = 0.5f;
+		zig.color [ 0 ] = 0.2f;
+
+		for ( int32_t i = 0; i < 9; i++ ) {
+
+			zig.points.push ( static_cast < float > ( i ) * 2.0f );
+			zig.points.push ( 0.0f );
+			zig.points.push ( i % 2 ? 1.0f : -1.0f );
+
+		}
+
+		auto amplitude = [ ] ( const assets::pencil_line& line ) {
+
+			float most = 0.0f;
+
+			for ( int32_t p = 3; p + 5 < line.points.count ( ); p += 3 )
+				most = base::max ( most, math::abs ( line.points [ static_cast < size_t > ( p + 2 ) ] ) );
+
+			return most;
+
+		};
+
+		auto run = [ & ] ( assets::pencil_mod_kind kind, float a, float b, float c, float d, float frame ) {
+
+			assets::pencil_mod mod;
+
+			mod.kind = kind;
+			mod.values [ 0 ] = a;
+			mod.values [ 1 ] = b;
+			mod.values [ 2 ] = c;
+			mod.values [ 3 ] = d;
+			probe.clear ( );
+			probe.push ( zig );
+
+			return assets::apply_pencil_mod ( mod, frame, probe );
+
+		};
+
+		bool pencil_mods_ok = run ( assets::pencil_mod_kind::SMOOTH, 0.5f, 4.0f, 0.0f, 0.0f, 0.0f ) && amplitude ( probe [ 0 ] ) < 0.5f && probe [ 0 ].points [ 0 ] == 0.0f;
+
+		pencil_mods_ok = pencil_mods_ok && run ( assets::pencil_mod_kind::SUBDIVIDE, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f ) && probe [ 0 ].points.count ( ) == ( 2 * 8 + 2 ) * 3;
+		pencil_mods_ok = pencil_mods_ok && run ( assets::pencil_mod_kind::SIMPLIFY, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f ) && probe [ 0 ].points.count ( ) == 6;
+		pencil_mods_ok = pencil_mods_ok && run ( assets::pencil_mod_kind::ARRAY, 3.0f, 0.0f, 5.0f, 0.0f, 0.0f ) && probe.count ( ) == 3 && probe [ 2 ].points [ 1 ] == 10.0f;
+		pencil_mods_ok = pencil_mods_ok && run ( assets::pencil_mod_kind::MIRROR, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f ) && probe.count ( ) == 2 && probe [ 1 ].points [ 3 ] == -2.0f;
+		pencil_mods_ok = pencil_mods_ok && run ( assets::pencil_mod_kind::BUILD, 0.0f, 10.0f, 0.0f, 0.0f, 5.0f ) && probe.count ( ) == 1 && math::abs ( assets::pencil_line_length ( probe [ 0 ] ) - assets::pencil_line_length ( zig ) * 0.5f ) < 0.01f;
+		pencil_mods_ok = pencil_mods_ok && run ( assets::pencil_mod_kind::BUILD, 0.0f, 10.0f, 0.0f, 0.0f, -1.0f ) && probe.empty ( );
+		pencil_mods_ok = pencil_mods_ok && run ( assets::pencil_mod_kind::SHADOW, 0.5f, 0.0f, 0.0f, 0.5f, 0.0f ) && probe.count ( ) == 2 && probe [ 0 ].push > 0.0f && math::abs ( probe [ 0 ].color [ 0 ] - 0.1f ) < 1e-4f && probe [ 1 ].push == 0.0f;
+		pencil_mods_ok = pencil_mods_ok && run ( assets::pencil_mod_kind::GLOW, 3.0f, 2.0f, 0.0f, 0.0f, 0.0f ) && probe.count ( ) == 2 && probe [ 0 ].glow == 2.0f && probe [ 0 ].thickness == 1.5f;
+		pencil_mods_ok = pencil_mods_ok && run ( assets::pencil_mod_kind::NOISE, 0.6f, 3.0f, 1.0f, 0.0f, 0.0f ) && probe [ 0 ].points.count ( ) == zig.points.count ( ) && probe [ 0 ].points [ 4 ] != 0.0f;
+		pencil_mods_ok = pencil_mods_ok && run ( assets::pencil_mod_kind::TINT, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f ) && probe [ 0 ].color [ 0 ] == 1.0f;
+
+		int32_t pencil_strokes_before = model_strokes.count ( );
+		base::list < assets::pencil_mod > pencil_mods_before = model_pencil_mods;
+		base::list < assets::pencil_line > built;
+
+		model_pencil_mods.clear ( );
+		pencil_mods_ok = pencil_mods_ok && model_pencil ( L"draw", L"0 0 10; 10 0 10; 20 5 10", L"ink", nullptr, 0.5, -1, pencil_mod_note );
+		pencil_mods_ok = pencil_mods_ok && model_pencil_modifier ( L"add", L"noise", nullptr, L"0.5 4 2", -1, pencil_mod_note ) && model_pencil_modifier ( L"add", L"glow", L"ink", nullptr, -1, pencil_mod_note ) && !model_pencil_modifier ( L"add", L"sparkle", nullptr, nullptr, -1, pencil_mod_note );
+		pencil_lines ( model_scene_time, built );
+		pencil_mods_ok = pencil_mods_ok && built.count ( ) == pencil_strokes_before + 2 && model_pencil_mods [ 0 ].values [ 2 ] == 2.0f;
+		pencil_mods_ok = pencil_mods_ok && model_pencil_modifier ( L"off", nullptr, nullptr, nullptr, 1, pencil_mod_note ) && !model_pencil_mods [ 1 ].enabled && model_pencil_modifier ( L"up", nullptr, nullptr, nullptr, 1, pencil_mod_note ) && model_pencil_mods [ 0 ].kind == assets::pencil_mod_kind::GLOW;
+		pencil_mods_ok = pencil_mods_ok && model_pencil_modifier ( L"set", nullptr, nullptr, L"5", 0, pencil_mod_note ) && model_pencil_mods [ 0 ].values [ 0 ] == 5.0f && model_pencil_modifier ( L"list", nullptr, nullptr, nullptr, -1, pencil_mod_note ) && base::contains_folded ( pencil_mod_note.text ( ), L"glow effect on ink (off)" );
+		pencil_mods_ok = pencil_mods_ok && model_pencil_modifier ( L"remove", nullptr, nullptr, nullptr, 0, pencil_mod_note ) && model_pencil_mods.count ( ) == 1 && !model_pencil_modifier ( L"remove", nullptr, nullptr, nullptr, 7, pencil_mod_note );
+
+		while ( model_strokes.count ( ) > pencil_strokes_before )
+			model_strokes.pop ( );
+
+		model_pencil_mods = pencil_mods_before;
+		model_pencil_mod_pick = -1;
+		model_scene_revision++;
+		verify ( pencil_mods_ok, base::writer ( ).add ( L"pencil modifiers smooth, subdivide, simplify, repeat, mirror, build over frames, wobble and tint lines, effects add shadow and glow copies behind them, and the stack adds, orders, switches, sets and removes: " ).add ( pencil_mod_note.text ( ) ).text ( ) );
 
 		base::writer pane_note;
 

@@ -163,7 +163,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_view_layer", "View layers: named sets of hidden collections. add makes a layer (collections it hides, separated by commas) and switches to it; use switches (all or empty shows everything); exclude and include hide or show collections in a layer (default the current one); remove deletes one; list reports every layer and what it hides. The viewport, renders, overlays and simulations only use objects whose collection the current layer shows. Saved with the project.", "op:list (default), add, use, exclude, include or remove|name:View layer name|collections:Collection names separated by commas" },
 	{ "model_render_layers", "Render layers: renders each view layer with the render panel's settings to its own file, the layer's name added before the extension (shot.png gives shot_front.png, shot_back.png), then switches back to the layer that was in use.", "path:Output file, default the render panel's output|layers:Only these view layers, separated by commas" },
 	{ "model_library_override", "Library overrides for linked objects: override keeps chosen parts of a linked object as edited in this project (color, materials, modifiers, simulation, shapes or all) while its mesh and every other part still follow the library file on each open and reload. clear drops overrides so those parts follow the file again.", "op:override (default) or clear|name:Linked object, default the picked one|parts:color, materials, modifiers, simulation, shapes or all, separated by commas" },
-	{ "model_panes", "Collapse and reopen the side panes. toggle (default), show or hide one pane: outliner, inspector, history or timeline. A collapsed pane leaves its icon on a slim rail at that edge of the window; clicking the icon brings it back. Hovering a pane divider also shows a button that collapses that side. focus collapses every side pane, or brings them all back when none is showing; all shows them all; list reports which are shown.", "op:toggle (default), show, hide, focus, all or list|name:outliner, inspector, history or timeline" }
+	{ "model_pencil_modifier", "Grease pencil modifiers and effects: a stack that changes how strokes look without touching the drawing, applied top to bottom to every layer or one. Kinds: smooth (strength, passes), subdivide (levels), simplify (tolerance), noise (amount, scale, seed, speed; speed boils it over frames), thickness (factor), tint (r g b amount), offset (x y z), array (count, x y z step), mirror (axis 0/1/2, center), build (start frame, length in frames: draws the lines on over time); effects shadow (x y z, darkness), glow (width, strength: a halo that lights renders) and outline (width, r g b) add copies behind the lines. The viewport, renders and To mesh all use the result; the stack saves with the project and undoes.", "op:list (default), kinds, add, set, on, off, toggle, up, down or remove|kind:Modifier kind for add|layer:Layer it applies to, empty for every layer|values:Up to four numbers in the kind's order|index:Modifier number from list, default the picked one" },
+	{ "model_panes","Collapse and reopen the side panes. toggle (default), show or hide one pane: outliner, inspector, history or timeline. A collapsed pane leaves its icon on a slim rail at that edge of the window; clicking the icon brings it back. Hovering a pane divider also shows a button that collapses that side. focus collapses every side pane, or brings them all back when none is showing; all shows them all; list reports which are shown.", "op:toggle (default), show, hide, focus, all or list|name:outliner, inspector, history or timeline" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2337,6 +2338,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 		}
 
 		case 146: {
+
+			base::writer note;
+
+			ok = model_pencil_modifier ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"kind" ), mcp_args::mcp_text ( args, count, L"layer" ), mcp_args::mcp_text ( args, count, L"values" ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"index", -1.0 ) ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 147: {
 
 			base::writer note;
 

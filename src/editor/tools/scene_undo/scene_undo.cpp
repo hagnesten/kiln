@@ -10,6 +10,7 @@ void models::editor::model_scene_live ( scene_view& out ) {
 	out.empties = &model_empties;
 	out.materials = &model_pbr;
 	out.strokes = &model_strokes;
+	out.pencil_mods = &model_pencil_mods;
 	out.channels = &model_channels;
 	out.constraints = &model_constraints;
 	out.strips = &model_strips;
@@ -34,6 +35,7 @@ void models::editor::model_scene_capture ( scene_state& out ) {
 	out.empties = model_empties;
 	out.materials = model_pbr;
 	out.strokes = model_strokes;
+	out.pencil_mods = model_pencil_mods;
 	out.channels = model_channels;
 	out.constraints = model_constraints;
 	out.strips = model_strips;
@@ -60,6 +62,7 @@ void models::editor::model_scene_restore ( const scene_state& state ) {
 	model_empties = state.empties;
 	model_pbr = state.materials;
 	model_strokes = state.strokes;
+	model_pencil_mods = state.pencil_mods;
 	model_channels = state.channels;
 	model_constraints = state.constraints;
 	model_strips = state.strips;

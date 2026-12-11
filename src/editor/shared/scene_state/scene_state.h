@@ -5,6 +5,7 @@
 #include "assets/paint_layers/paint_layers.h"
 #include "assets/sequencer/sequencer.h"
 #include "assets/paint/paint.h"
+#include "assets/pencil_effects/pencil_effects.h"
 
 namespace models {
 
@@ -16,6 +17,7 @@ namespace models {
 		base::list < scene_empty > empties;
 		base::list < pbr_material > materials;
 		base::list < pencil_stroke > strokes;
+		base::list < assets::pencil_mod > pencil_mods;
 		base::list < scene_channel > channels;
 		base::list < scene_constraint > constraints;
 		base::list < scene_strip > strips;
@@ -91,6 +93,7 @@ namespace models {
 		const base::list < scene_empty >* empties = nullptr;
 		const base::list < pbr_material >* materials = nullptr;
 		const base::list < pencil_stroke >* strokes = nullptr;
+		const base::list < assets::pencil_mod >* pencil_mods = nullptr;
 		const base::list < scene_channel >* channels = nullptr;
 		const base::list < scene_constraint >* constraints = nullptr;
 		const base::list < scene_strip >* strips = nullptr;

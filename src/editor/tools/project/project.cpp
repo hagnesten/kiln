@@ -364,6 +364,23 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 
 	}
 
+	if ( view.pencil_mods && !view.pencil_mods->empty ( ) ) {
+
+		int32_t mods = project_add ( out, root, assets::kv3_kind::ARRAY, L"pencil_modifiers" );
+
+		for ( const assets::pencil_mod& mod : *view.pencil_mods ) {
+
+			int32_t entry = project_add ( out, mods, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, entry, L"kind", assets::pencil_mod_infos [ static_cast < int32_t > ( mod.kind ) ].name );
+			project_text ( out, entry, L"layer", mod.layer.get ( ) ? mod.layer.get ( ) : L"" );
+			project_vector ( out, entry, L"values", mod.values, assets::pencil_mod_values );
+			project_number ( out, entry, L"enabled", mod.enabled ? 1.0 : 0.0 );
+
+		}
+
+	}
+
 	if ( !view.bone_constraints->empty ( ) ) {
 
 		int32_t constraints = project_add ( out, root, assets::kv3_kind::ARRAY, L"bone_constraints" );
@@ -566,6 +583,24 @@ void models::read_scene_tree ( const assets::kv3_tree& tree, scene_state& out ) 
 		stroke.thickness = static_cast < float > ( assets::tree_number ( tree, item, L"thickness", 0.4 ) );
 		stroke.frame = static_cast < int32_t > ( assets::tree_number ( tree, item, L"frame", -1.0 ) );
 		read_project_floats ( tree, item, L"points", stroke.points );
+
+	}
+
+	for ( int32_t m = 0; m < project_list_count ( tree, L"pencil_modifiers" ) && m < assets::pencil_mod_limit; m++ ) {
+
+		int32_t item = project_list_item ( tree, L"pencil_modifiers", m );
+		int32_t kind = assets::pencil_mod_find ( assets::tree_string ( tree, item, L"kind" ) );
+		const wchar_t* layer = assets::tree_string ( tree, item, L"layer" );
+
+		if ( kind < 0 )
+			continue;
+
+		assets::pencil_mod& mod = out.pencil_mods.emplace ( );
+
+		mod.kind = static_cast < assets::pencil_mod_kind > ( kind );
+		mod.layer = base::text ( layer ? layer : L"" );
+		read_project_vector ( tree, item, L"values", mod.values, assets::pencil_mod_values );
+		mod.enabled = assets::tree_number ( tree, item, L"enabled", 1.0 ) != 0.0;
 
 	}
 

@@ -22,13 +22,13 @@ void models::editor::draw_pencil ( math::rect view ) {
 
 	float per_unit = view.h * half_cosine / base::max ( 2.0f * half_sine, 1e-6f );
 
-	auto draw_one = [ & ] ( const pencil_stroke& stroke ) {
+	auto draw_one = [ & ] ( const auto& stroke ) {
 
 		math::vec2 previous;
 		bool has_previous = false;
 		float first [ 3 ] = { stroke.points.count ( ) >= 3 ? stroke.points [ 0 ] : 0.0f, stroke.points.count ( ) >= 3 ? stroke.points [ 2 ] : 0.0f, stroke.points.count ( ) >= 3 ? -stroke.points [ 1 ] : 0.0f };
 		float depth = base::max ( math::sqrt ( ( first [ 0 ] - eye [ 0 ] ) * ( first [ 0 ] - eye [ 0 ] ) + ( first [ 1 ] - eye [ 1 ] ) * ( first [ 1 ] - eye [ 1 ] ) + ( first [ 2 ] - eye [ 2 ] ) * ( first [ 2 ] - eye [ 2 ] ) ), 1e-3f );
-		float width = base::clamp ( stroke.thickness * per_unit / depth, 1.0f, 24.0f );
+		float width = base::clamp ( stroke.thickness * per_unit / depth, 1.0f, 64.0f );
 		render::color tint ( stroke.color [ 0 ], stroke.color [ 1 ], stroke.color [ 2 ], 1.0f );
 
 		for ( int32_t p = 0; p + 2 < stroke.points.count ( ); p += 3 ) {
@@ -57,9 +57,12 @@ void models::editor::draw_pencil ( math::rect view ) {
 
 	c.push_clip ( view );
 
-	for ( int32_t s = 0; s < model_strokes.count ( ); s++ )
-		if ( pencil_shown ( s ) )
-			draw_one ( model_strokes [ static_cast < size_t > ( s ) ] );
+	base::list < assets::pencil_line > lines;
+
+	pencil_lines ( model_scene_time, lines );
+
+	for ( const assets::pencil_line& line : lines )
+		draw_one ( line );
 
 	if ( model_pencil_drawing )
 		draw_one ( model_pencil_live );

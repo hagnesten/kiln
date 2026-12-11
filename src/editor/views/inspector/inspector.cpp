@@ -153,6 +153,9 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 	if ( model_pencil_on )
 		y = draw_pencil_panel ( area, y );
 
+	if ( model_pencil_on || !model_strokes.empty ( ) )
+		y = draw_pencil_mod_panel ( area, y );
+
 	if ( model_tex_on )
 		y = draw_tex_panel ( area, y );
 
