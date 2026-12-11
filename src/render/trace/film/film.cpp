@@ -49,6 +49,10 @@ void render::trace_rows ( trace_job& job ) {
 				}
 
 				buffers.depth [ at ] = 0.0f;
+				buffers.ids [ at ] = -1;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					buffers.facets [ at * 3 + static_cast < size_t > ( k ) ] = 0.0f;
 
 				continue;
 
@@ -63,6 +67,8 @@ void render::trace_rows ( trace_job& job ) {
 			float albedo [ 3 ] = { };
 			float normal [ 3 ] = { };
 			float depth = 0.0f;
+			int32_t first_id = -1;
+			float first_facet [ 3 ] = { };
 			double sum = 0.0;
 			double squares = 0.0;
 			int32_t taken = 0;
@@ -86,6 +92,16 @@ void render::trace_rows ( trace_job& job ) {
 				}
 
 				depth += sample.depth;
+
+				if ( s == 0 ) {
+
+					first_id = sample.material;
+
+					for ( int32_t k = 0; k < 3; k++ )
+						first_facet [ k ] = sample.facet [ k ];
+
+				}
+
 				taken++;
 
 				double light = static_cast < double > ( sample.radiance [ 0 ] * 0.2126f + sample.radiance [ 1 ] * 0.7152f + sample.radiance [ 2 ] * 0.0722f );
@@ -131,6 +147,10 @@ void render::trace_rows ( trace_job& job ) {
 			}
 
 			buffers.depth [ at ] = depth;
+			buffers.ids [ at ] = first_id;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				buffers.facets [ at * 3 + static_cast < size_t > ( k ) ] = first_facet [ k ];
 
 		}
 
@@ -151,6 +171,8 @@ bool render::trace_image ( const trace_scene& scene, const trace_settings& setti
 	buffers.albedo.resize ( pixels * 3 );
 	buffers.normal.resize ( pixels * 3 );
 	buffers.depth.resize ( pixels );
+	buffers.ids.resize ( pixels );
+	buffers.facets.resize ( pixels * 3 );
 
 	trace_job job;
 

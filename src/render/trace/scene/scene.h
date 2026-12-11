@@ -199,6 +199,7 @@ namespace render {
 		float subsurface_color [ 3 ] = { 1.0f, 0.4f, 0.3f };
 		float volume_density = 0.0f;
 		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
+		int32_t material = -1;
 
 	};
 

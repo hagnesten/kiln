@@ -18,6 +18,8 @@ namespace render {
 		base::list < float > albedo;
 		base::list < float > normal;
 		base::list < float > depth;
+		base::list < int32_t > ids;
+		base::list < float > facets;
 
 	};
 

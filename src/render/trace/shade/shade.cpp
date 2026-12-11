@@ -44,6 +44,7 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 			out.geometric [ 2 ] = 1.0f;
 			out.roughness = settings.ground_roughness;
 			out.floor = true;
+			out.material = -2;
 			out.fade = math::smoothstep ( settings.ground_radius * 0.2f, settings.ground_radius, math::sqrt ( dx * dx + dy * dy ) );
 
 			return out.fade < 0.999f;
@@ -93,6 +94,8 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 			shading = shading * -1.0f;
 
 		int32_t material_index = t < scene.triangle_materials.count ( ) ? scene.triangle_materials [ static_cast < size_t > ( t ) ] : -1;
+
+		out.material = material_index;
 		trace_material fallback;
 		const trace_material& material = material_index >= 0 && material_index < scene.materials.count ( ) ? scene.materials [ static_cast < size_t > ( material_index ) ] : fallback;
 		float texel [ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -1045,6 +1048,11 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 				out.normal [ k ] = surface.normal [ k ];
 
 			}
+
+			out.material = surface.material;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				out.facet [ k ] = surface.geometric [ k ];
 
 			out.depth = math::sqrt ( ( surface.point [ 0 ] - ray.origin [ 0 ] ) * ( surface.point [ 0 ] - ray.origin [ 0 ] ) + ( surface.point [ 1 ] - ray.origin [ 1 ] ) * ( surface.point [ 1 ] - ray.origin [ 1 ] ) + ( surface.point [ 2 ] - ray.origin [ 2 ] ) * ( surface.point [ 2 ] - ray.origin [ 2 ] ) );
 

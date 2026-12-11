@@ -15,6 +15,8 @@ namespace render {
 		float albedo [ 3 ] = { };
 		float normal [ 3 ] = { };
 		float depth = 0.0f;
+		float facet [ 3 ] = { };
+		int32_t material = -1;
 		bool background = true;
 
 	};
