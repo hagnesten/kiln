@@ -368,7 +368,9 @@ The `Makefile` builds a static x86-64 ELF with clang and lld, with no C runtime 
 make -j16 CONFIG=release
 ```
 
-The binary is written to `build/linux/release/kiln`; `CONFIG=debug` (the default) adds the test modes. On Linux Kiln opens its own window by talking the X11 protocol over the display socket, with the same undecorated frame as on Windows. Moving, resizing, maximizing and minimizing go through the window manager. The interface and the 3D viewport are drawn by the software renderer (`render/software`, `render/software_scene`), which shades the viewport like the Direct3D path: all view modes, textured materials and overlay lines, without shadows. Fonts come from the system font folders. Pass a model or mesh path on the command line, and `--archive <pak01_dir.vpk>` for a game archive.
+The binary is written to `build/linux/release/kiln`; `CONFIG=debug` (the default) adds the test modes. On Linux Kiln opens its own window by talking the X11 protocol over the display socket, with the same undecorated frame as on Windows. Moving, resizing, maximizing and minimizing go through the window manager. The interface and the 3D viewport are drawn by the software renderer (`render/software`, `render/software_scene`), which shades the viewport like the Direct3D path: all view modes, textured materials and overlay lines, without shadows. Fonts come from the system font folders. Pass a model or mesh path on the command line, and `--archive <pak01_dir.vpk>` for a game archive, or use File > Open, which opens Kiln's own file chooser.
+
+The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries, so it cannot reach a graphics driver; `kiln-gpu` is a small helper that can, and Kiln starts it when a render or the Traced view is set to use the graphics card. It path traces with OpenGL 4.3 compute through EGL and needs no window. Keep the two files together; without the helper, renders use the processor.
 
 ![Kiln on Linux, its software renderer lighting the torus with the sunset .hdr](docs/media/kiln-linux.png)
 
@@ -395,3 +397,4 @@ Each test runs headless against the game archive and writes a report.
 | `src/assets` | Source 2 resources, KV3, models, meshes, hulls, remeshing, sculpting and file formats |
 | `src/editor` | The model editor: views, tools, MCP table and test modes |
 | `src/shell` | Window, widgets, theme, workspaces, start page, capture and MCP server |
+| `tools/gpu_helper` | `kiln-gpu`, the Linux helper that path traces through OpenGL compute |

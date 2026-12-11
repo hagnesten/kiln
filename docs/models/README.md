@@ -377,7 +377,7 @@ The rig comes with controls in a rig_controls collection: ctl_body moves the who
 
 ## Path tracing on the graphics card
 
-On Windows the path tracer also runs on the graphics card as a Direct3D 11 compute program (`render/shaders/trace.hlsli`, `render/gpu_trace`). The "graphics card" chip in the render settings, View > Path trace on the graphics card, `gputrace on` and `model_gpu_trace` switch it on for renders and for the Traced view; `gpu=true` on `model_render` asks for it for one render. It uses the same BVH, lights, surface model and sampling as the processor tracer and returns the same color, albedo, normal, depth and material buffers, so denoising, passes and line art work unchanged. Each sample is drawn in 256-pixel tiles so a long render never stalls the display driver.
+The path tracer also runs on the graphics card as a compute program (`render/shaders/trace.hlsli`, `render/gpu_trace`): Direct3D 11 on Windows, OpenGL 4.3 on Linux. The "graphics card" chip in the render settings, View > Path trace on the graphics card, `gputrace on` and `model_gpu_trace` switch it on for renders and for the Traced view; `gpu=true` on `model_render` asks for it for one render. It uses the same BVH, lights, surface model and sampling as the processor tracer and returns the same color, albedo, normal, depth and material buffers, so denoising, passes and line art work unchanged. Each sample is drawn in 256-pixel tiles so a long render never stalls the display driver.
 
 | Traced on the graphics card | Traced on the processor instead |
 | --- | --- |
@@ -388,7 +388,18 @@ On Windows the path tracer also runs on the graphics card as a Direct3D 11 compu
 
 When a scene needs something from the right-hand column the render still finishes, on the processor, and its note says which feature caused it. `gputrace` names the device in use.
 
-On Linux tracing stays on the processor: Kiln there is one static program with no C library, which cannot load the system's Vulkan driver.
+Both systems run the same shader source. On Linux Kiln rewrites `trace.hlsli` into GLSL itself (`render/shader_port`) and the driver compiles it.
+
+| | Windows | Linux |
+| --- | --- | --- |
+| Interface | Direct3D 11 compute | OpenGL 4.3 compute through EGL, no window needed |
+| Shader | Compiled into the program at build time | Rewritten to GLSL at run time, compiled by the driver |
+| Where it runs | Inside Kiln | In `kiln-gpu`, a small helper beside the program |
+| Without a card | The software Direct3D device | The driver's software renderer, or the processor tracer |
+
+Kiln on Linux is one static program with no C library, so it cannot load a graphics driver. `kiln-gpu` is the part that can: Kiln starts it the first time the card is asked for, hands it the scene and the shader through a file, and reads the finished buffers back. It keeps the compiled shader and the uploaded scene between pictures, so the Traced view does not start over on every sample. If the helper or an OpenGL 4.3 driver is missing, the render finishes on the processor and the note says why. Vulkan is not used: it takes SPIR-V, which would need a second shader compiler, and OpenGL compute reaches the same cards.
+
+The Linux path was checked against the processor tracer on Mesa's software driver (llvmpipe): total light within 0.1% and the same material on 6133 of 6144 pixels. No Linux machine with a real card was available to run it on.
 
 ![The test scene path traced on the graphics card at 1920x1080 with 64 samples](../media/model-gpu-trace.png)
 
