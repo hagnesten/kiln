@@ -25,10 +25,7 @@ float models::editor::draw_library_panel ( math::rect area, float y, int32_t obj
 			file = at + 1;
 
 	from.add ( item.library_name.get ( ) ? item.library_name.get ( ) : L"" ).add ( L" in " ).add ( file );
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"LINKED FROM", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"LINKED FROM", nullptr );
 
 	uint64_t path_id = make_id ( "model_library_path" );
 	math::rect path_box ( left, y, right - left, 18.0f );
@@ -54,8 +51,7 @@ float models::editor::draw_library_panel ( math::rect area, float y, int32_t obj
 	tip ( local_id, L"Copy the data into this project and stop following the file", local_box );
 	y += library_button_height + 12.0f;
 
-	c.text ( L"OVERRIDES", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"OVERRIDES", nullptr );
 	y += c.paragraph ( L"An overridden part stays as you edit it here while the rest keeps following the file.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_FAINT ) ) + 6.0f;
 
 	float x = left;

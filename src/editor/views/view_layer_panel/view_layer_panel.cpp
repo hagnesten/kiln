@@ -12,8 +12,7 @@ float models::editor::draw_view_layer_panel ( math::rect area, float y, int32_t 
 	float half = math::floor ( ( right - left - 6.0f ) * 0.5f );
 	base::writer note;
 
-	c.text ( L"VIEW LAYERS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"VIEW LAYERS", nullptr );
 	y += c.paragraph ( L"A view layer hides chosen collections. Switch layers to see parts of the scene on their own, and render every layer to its own file.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 	float x = left;

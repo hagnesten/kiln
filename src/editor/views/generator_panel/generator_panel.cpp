@@ -30,10 +30,7 @@ float models::editor::draw_generator_panel ( math::rect area, float y, int32_t o
 
 	}
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"GENERATED FROM", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"GENERATED FROM", nullptr );
 
 	float x = left;
 

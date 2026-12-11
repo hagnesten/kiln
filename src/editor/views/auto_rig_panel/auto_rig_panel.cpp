@@ -17,8 +17,7 @@ float models::editor::draw_auto_rig_panel ( math::rect area, float y ) {
 	const wchar_t* labels [ 3 ] = { L"Rig it", L"Human", L"Animal" };
 	const wchar_t* tips [ 3 ] = { L"Read the shape as two- or four-legged and rig it", L"Rig as a two-legged character: spine, neck, head, arms and legs", L"Rig as a four-legged animal: spine, neck, head, tail and four legs" };
 
-	c.text ( L"AUTO-RIG", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"AUTO-RIG", nullptr );
 	y += c.paragraph ( L"One click places a skeleton inside the model, skins it with heat weights and adds controls: an empty for the body and for each hand and foot, with poles that aim the elbows and knees. Move the empties to pose it.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	for ( int32_t k = 0; k < 3; k++ ) {

@@ -239,9 +239,7 @@ float models::editor::draw_tex_panel ( math::rect area, float y ) {
 	base::writer note;
 	const wchar_t* canvas_name = model_tex_canvas >= 0 && model_tex_canvas < model_canvases.count ( ) ? model_canvases [ static_cast < size_t > ( model_tex_canvas ) ].material.get ( ) : L"";
 
-	c.text ( L"TEXTURE PAINT", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( canvas_name, render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT, ( right - left ) * 0.6f );
-	y += 16.0f;
+	y = section ( left, right, y, L"TEXTURE PAINT", canvas_name );
 	y += c.paragraph ( L"Drag on the model to paint its texture. The ring shows the brush size on the surface. Alt+drag orbits; turn painting off to pick and select again.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	float x = left;

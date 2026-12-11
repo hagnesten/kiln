@@ -11,34 +11,26 @@ float models::editor::draw_send_panel ( math::rect area, float y ) {
 	int32_t target = base::clamp ( model_send_target, 0, game_target_count - 1 );
 	bool source2 = game_targets [ target ].format == send_format::SOURCE2;
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 10.0f;
-	c.text ( L"SEND TO A GAME", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"SEND TO A GAME", nullptr );
+
+	float chip_w = math::floor ( ( right - left - static_cast < float > ( send_chip_columns - 1 ) * 4.0f ) / static_cast < float > ( send_chip_columns ) );
+	int32_t chip_rows = ( game_target_count + send_chip_columns - 1 ) / send_chip_columns;
 
 	for ( int32_t k = 0; k < game_target_count; k++ ) {
 
-		float chip_w = math::ceil ( chip_width ( game_targets [ k ].name ) );
 		uint64_t id = make_id ( "model_send_target", k );
+		math::rect box ( x + static_cast < float > ( k % send_chip_columns ) * ( chip_w + 4.0f ), y + static_cast < float > ( k / send_chip_columns ) * ( send_chip_height + 4.0f ), chip_w, send_chip_height );
 
-		if ( x + chip_w > right ) {
+		c.outline ( box, metric::radius, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
 
-			x = left;
-			y += send_chip_height + 4.0f;
-
-		}
-
-		c.outline ( math::rect ( x, y, chip_w, send_chip_height ), metric::radius, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
-
-		if ( gauge_chip ( id, math::rect ( x, y, chip_w, send_chip_height ), game_targets [ k ].name, target == k, true ) )
+		if ( gauge_chip ( id, box, game_targets [ k ].name, target == k, true ) )
 			model_send_target = k;
 
-		tip ( id, game_targets [ k ].title, math::rect ( x, y, chip_w, send_chip_height ) );
-		x += chip_w + 4.0f;
+		tip ( id, game_targets [ k ].title, box );
 
 	}
 
-	y += send_chip_height + 8.0f;
+	y += static_cast < float > ( chip_rows ) * ( send_chip_height + 4.0f ) + 4.0f;
 	y += c.paragraph ( game_targets [ target ].explain, render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	float addon_w = source2 ? 96.0f : 0.0f;

@@ -18,8 +18,7 @@ float models::editor::draw_light_link_panel ( math::rect area, float y, int32_t 
 
 	}
 
-	c.text ( L"LIGHT LINKING", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"LIGHT LINKING", nullptr );
 	y += c.paragraph ( L"Choose which objects this light reaches: only the listed ones, or everything except them. Separate names with commas; model is the open model and floor the studio floor.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 	const wchar_t* chips [ 3 ] = { L"everything", L"only", L"except" };
@@ -75,8 +74,7 @@ float models::editor::draw_holdout_panel ( math::rect area, float y, int32_t obj
 	float right = area.right ( ) - 12.0f;
 	base::writer note;
 
-	c.text ( L"IN RENDERS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"IN RENDERS", nullptr );
 	y += c.paragraph ( L"A holdout cuts a see-through hole where the object is. A shadow catcher shows only the shadows falling on it, for putting renders over photos.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 	const wchar_t* chips [ 3 ] = { L"normal", L"holdout", L"shadow catcher" };

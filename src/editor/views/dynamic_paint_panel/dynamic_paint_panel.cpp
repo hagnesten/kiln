@@ -8,8 +8,7 @@ float models::editor::draw_dynamic_paint_panel ( math::rect area, float y, int32
 	float right = area.right ( ) - 12.0f;
 	base::writer note;
 
-	c.text ( L"DYNAMIC PAINT", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"DYNAMIC PAINT", nullptr );
 	y += c.paragraph ( L"Use this object as a brush: step through the scene's frames and color the model's vertices wherever the object passes within the radius.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	c.text ( L"color r g b", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_SOFT ) );

@@ -10,8 +10,7 @@ float models::editor::draw_pencil_mod_panel ( math::rect area, float y ) {
 	float right = area.right ( ) - 12.0f;
 	base::writer note;
 
-	c.text ( L"PENCIL MODIFIERS AND EFFECTS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"PENCIL MODIFIERS AND EFFECTS", nullptr );
 	y += c.paragraph ( L"They change how the strokes look without touching the drawing, top to bottom, on every layer or one. Effects add a shadow, glow or outline behind the lines.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 	float x = left;

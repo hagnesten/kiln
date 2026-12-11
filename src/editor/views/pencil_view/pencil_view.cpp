@@ -155,9 +155,7 @@ float models::editor::draw_pencil_panel ( math::rect area, float y ) {
 	if ( !model_pencil_thickness_field.length )
 		set_field_text ( model_pencil_thickness_field, base::writer ( ).fixed ( model_pencil_thickness, 2 ).text ( ) );
 
-	c.text ( L"GREASE PENCIL", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( base::writer ( ).number ( shown ).add ( L" of " ).number ( model_strokes.count ( ) ).add ( L" strokes shown" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"GREASE PENCIL", base::writer ( ).number ( shown ).add ( L" of " ).number ( model_strokes.count ( ) ).add ( L" strokes shown" ).text ( ) );
 	y += c.paragraph ( L"Drag in the viewport to draw on a sheet through the 3D cursor, facing you. Alt+click moves the cursor; turn drawing off to orbit.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	float third = math::floor ( ( right - left - 12.0f ) / 3.0f );

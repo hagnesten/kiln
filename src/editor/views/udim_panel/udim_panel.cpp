@@ -25,9 +25,7 @@ float models::editor::draw_udim_panel ( math::rect area, float y ) {
 	if ( !model_udim_field.length && tiled && !tiled->pattern.empty ( ) )
 		set_field_text ( model_udim_field, tiled->pattern.get ( ) );
 
-	c.text ( L"UDIM TILES", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( status.text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"UDIM TILES", status.text ( ) );
 	y += c.paragraph ( L"UVs past the first square land on further tiles: 1001 is the first, 1002 the one to the right, 1011 the one above it. Each tile gets its own image, painted together and saved as name.1001.png, name.1002.png and so on.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 	model_udim_field.browse = plugin::browse_save;

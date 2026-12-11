@@ -20,9 +20,7 @@ float models::editor::draw_line_art_panel ( math::rect area, float y ) {
 
 	}
 
-	c.text ( L"LINE ART", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( model_line_art_on ? L"drawn on renders" : L"off", render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"LINE ART", model_line_art_on ? L"drawn on renders" : L"off" );
 	y += c.paragraph ( L"Inks outlines over every render, like a drawing: silhouettes where a surface ends, creases at sharp edges, borders where materials or objects meet. Paper turns the shading white for a pure line drawing.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 	const wchar_t* chips [ 5 ] = { L"on", L"silhouettes", L"creases", L"borders", L"paper" };

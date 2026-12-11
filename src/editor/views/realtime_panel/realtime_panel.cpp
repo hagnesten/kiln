@@ -16,9 +16,7 @@ float models::editor::draw_realtime_panel ( math::rect area, float y ) {
 	const bool lit [ 7 ] = { showing, model_render_settings.realtime, model_realtime_look.reflections, model_realtime_look.occlusion, model_realtime_look.bloom, model_realtime_look.shadows, model_realtime_look.probes };
 	float x = left;
 
-	c.text ( L"REAL-TIME RENDER", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( showing ? L"showing" : L"off", render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"REAL-TIME RENDER", showing ? L"showing" : L"off" );
 	y += c.paragraph ( L"The Realtime view lights the scene in a fraction of a second: soft shadows, bounced light from probes, ambient occlusion, reflections and bloom. It uses the same lights, materials and sky as the path tracer, so it is a fast stand-in for the final look.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 	for ( int32_t k = 0; k < 7; k++ ) {

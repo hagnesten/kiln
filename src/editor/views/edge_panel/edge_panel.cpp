@@ -24,12 +24,8 @@ float models::editor::draw_edge_panel ( math::rect area, float y, int32_t object
 	if ( !model_edge_angle.length )
 		set_field_text ( model_edge_angle, L"30" );
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"EDGE WEIGHTS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
 	counts.number ( assets::count_edge_marks ( owner.edge_marks, assets::edge_mark_crease ) ).add ( L" crease, " ).number ( assets::count_edge_marks ( owner.edge_marks, assets::edge_mark_bevel ) ).add ( L" bevel edges" );
-	c.text ( counts.text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"EDGE WEIGHTS", counts.text ( ) );
 
 	float x = left;
 

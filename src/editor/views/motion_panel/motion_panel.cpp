@@ -11,10 +11,7 @@ float models::editor::draw_motion_panel ( math::rect area, float y ) {
 	float half = math::floor ( ( right - left - 6.0f ) / 2.0f );
 	base::writer note;
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 10.0f;
-	c.text ( L"MOTION PATHS AND GHOSTS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"MOTION PATHS AND GHOSTS", nullptr );
 	y += c.paragraph ( L"Paths trace every moving object, light, camera and empty across the frame range, with a larger mark on each key. Ghosts show objects and pencil drawings a few frames before (gray) and after (accent).", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	uint64_t paths_id = make_id ( "model_paths_toggle" );

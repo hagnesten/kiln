@@ -28,8 +28,7 @@ float models::editor::draw_curve_text_panel ( math::rect area, float y, int32_t 
 
 	if ( curve ) {
 
-		c.text ( L"BEVEL PROFILE", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-		y += 16.0f;
+		y = section ( left, right, y, L"BEVEL PROFILE", nullptr );
 		y += c.paragraph ( L"The shape swept along the curve, sized by its radius. Another curve object's name in the field uses its points as the profile.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 		const wchar_t* shapes [ 6 ] = { L"round", L"square", L"star", L"diamond", L"gear", L"half" };
@@ -68,8 +67,7 @@ float models::editor::draw_curve_text_panel ( math::rect area, float y, int32_t 
 
 	} else {
 
-		c.text ( L"PATH AND FONTS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-		y += 16.0f;
+		y = section ( left, right, y, L"PATH AND FONTS", nullptr );
 		y += c.paragraph ( L"Follow names a curve object for the letters to stand on. Fonts lists .ttf or .otf files separated by |, and letters gives each letter a digit: 0 the interface font, 1 the first listed font and so on.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 		const wchar_t* captions [ 3 ] = { L"follow", L"fonts", L"letters" };

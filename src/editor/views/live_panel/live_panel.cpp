@@ -16,9 +16,7 @@ float models::editor::draw_live_panel ( math::rect area, float y ) {
 	if ( model_live_on )
 		status.number ( model_live_samples ).add ( L" of " ).number ( model_live_goal ).add ( L" samples" );
 
-	c.text ( L"LIVE PATH TRACING", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( status.text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"LIVE PATH TRACING", status.text ( ) );
 	y += c.paragraph ( L"The Traced view path traces the viewport with these render settings and lights, one sample at a time, and starts over whenever you move the view or edit anything, so you see the final look while you work.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
 	const wchar_t* chips [ 7 ] = { L"on", L"128", L"256", L"1024", L"25%", L"40%", L"70%" };

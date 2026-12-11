@@ -18,11 +18,7 @@ float models::editor::draw_slot_panel ( math::rect area, float y, int32_t object
 	if ( model_slot_pick > owner.slots.count ( ) )
 		model_slot_pick = 0;
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"MATERIAL SLOTS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( base::writer ( ).number ( owner.slots.count ( ) + 1 ).add ( owner.slots.empty ( ) ? L" material" : L" materials" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"MATERIAL SLOTS", base::writer ( ).number ( owner.slots.count ( ) + 1 ).add ( owner.slots.empty ( ) ? L" material" : L" materials" ).text ( ) );
 
 	int32_t remove_at = -1;
 

@@ -423,6 +423,7 @@ SOURCES = \
 	src/editor/views/scene_overlay/scene_overlay.cpp \
 	src/editor/views/scene_timeline/scene_timeline.cpp \
 	src/editor/views/sculpt_tools/sculpt_tools.cpp \
+	src/editor/views/section/section.cpp \
 	src/editor/views/selection/selection.cpp \
 	src/editor/views/send_panel/send_panel.cpp \
 	src/editor/views/sequencer_view/sequencer_view.cpp \
@@ -930,6 +931,7 @@ HEADERS = \
 	src/editor/views/scene_overlay/scene_overlay.h \
 	src/editor/views/scene_timeline/scene_timeline.h \
 	src/editor/views/sculpt_tools/sculpt_tools.h \
+	src/editor/views/section/section.h \
 	src/editor/views/selection/selection.h \
 	src/editor/views/send_panel/send_panel.h \
 	src/editor/views/sequencer_view/sequencer_view.h \

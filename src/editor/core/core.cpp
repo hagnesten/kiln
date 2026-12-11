@@ -6679,7 +6679,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_vertex_colors ( L"clear", nullptr, 0.0, -1.0, nullptr, tint_note );
 			model_vertex_colors ( L"set", L"a60d05", 4.0, 0.6, nullptr, tint_note );
 			model_selection = tint_selection;
-			verify ( tinted, L"vertex colors fill, paint by a point, show on the display mesh, undo and redo, follow vertices by position, save with the project and tint the viewport shading" );
+			verify ( tinted, L"vertex colors fill, paint by a point, show on the display mesh, undo and redo, follow vertices by position, spread onto new vertices and through a live subdivision modifier, save with the project and tint the viewport shading" );
 
 			model_tex_brush = layer_brush_kept;
 			model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, layer_note );

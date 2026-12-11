@@ -1068,6 +1068,8 @@ namespace models {
 
 		float draw_auto_rig_panel ( math::rect area, float y );
 
+		float section ( float left, float right, float y, const wchar_t* title, const wchar_t* status = nullptr );
+
 		assets::track_session model_track;
 
 		plugin::field model_track_field;

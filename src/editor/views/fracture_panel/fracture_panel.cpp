@@ -9,8 +9,7 @@ float models::editor::draw_fracture_panel ( math::rect area, float y, int32_t ob
 	float right = area.right ( ) - 12.0f;
 	base::writer note;
 
-	c.text ( L"FRACTURE", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"FRACTURE", nullptr );
 	y += c.paragraph ( L"Break the object into closed Voronoi pieces that become rigid bodies; the original is hidden. Bake the simulation to watch them fall.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	c.text ( L"pieces", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_SOFT ) );

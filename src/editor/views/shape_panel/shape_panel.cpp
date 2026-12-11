@@ -12,11 +12,7 @@ float models::editor::draw_shape_panel ( math::rect area, float y, int32_t objec
 	base::writer note;
 	base::text name ( item.name.get ( ) );
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"SHAPE KEYS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( base::writer ( ).number ( item.shapes.count ( ) ).add ( item.shapes.count ( ) == 1 ? L" shape" : L" shapes" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"SHAPE KEYS", base::writer ( ).number ( item.shapes.count ( ) ).add ( item.shapes.count ( ) == 1 ? L" shape" : L" shapes" ).text ( ) );
 
 	if ( item.shapes.empty ( ) )
 		y += c.paragraph ( L"A shape key is another form of this mesh that blends in by a weight from 0 to 1, keyed over time. Name one and pick how it changes the mesh.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
@@ -125,9 +121,7 @@ float models::editor::draw_shape_panel ( math::rect area, float y, int32_t objec
 	}
 
 	y += 34.0f;
-	c.text ( L"ACTIONS AND STRIPS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( base::writer ( ).number ( model_strips.count ( ) ).add ( model_strips.count ( ) == 1 ? L" strip" : L" strips" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"ACTIONS AND STRIPS", base::writer ( ).number ( model_strips.count ( ) ).add ( model_strips.count ( ) == 1 ? L" strip" : L" strips" ).text ( ) );
 	y += c.paragraph ( L"Gather this object's keys into a named action, then place the action as strips on the timeline to repeat, retime or layer it.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 	text_field ( make_id ( "model_action_name" ), model_action_field, math::rect ( left, y, right - left, 24.0f ), L"Action name, like walk", icons::TAG, render::font::SMALL );
 	y += 30.0f;

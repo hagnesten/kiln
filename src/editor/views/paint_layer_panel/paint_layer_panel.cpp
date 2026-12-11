@@ -16,11 +16,7 @@ float models::editor::draw_paint_layer_panel ( float y, float left, float right 
 	for ( const assets::paint_stack& parked : model_layer_parked )
 		elsewhere += parked.layers.empty ( ) ? 0 : 1;
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"LAYERS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( base::writer ( ).number ( count ).add ( count == 1 ? L" layer" : L" layers" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"LAYERS", base::writer ( ).number ( count ).add ( count == 1 ? L" layer" : L" layers" ).text ( ) );
 
 	if ( !count )
 		y += c.paragraph ( L"Layers keep strokes apart: each one has its own paint and opacity, and the stack blends into the texture. Add one to paint on it without touching what is below. Every texture keeps its own stack.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;

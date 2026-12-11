@@ -25,8 +25,7 @@ float models::editor::draw_retopo_panel ( math::rect area, float y, int32_t obje
 	else
 		drawn_name.add ( item.name.get ( ) ).add ( L"_retopo" );
 
-	c.text ( L"RETOPOLOGY", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"RETOPOLOGY", nullptr );
 	y += c.paragraph ( drawn ? L"This mesh was drawn on another object's surface. Relax evens out its inner corners and Snap pulls every corner back onto the surface." : L"Draw clean faces on this object's surface: click four points for a quad, Shift+click the third for a triangle, Ctrl+click to start a new strip. The new mesh is a separate object.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	const wchar_t* labels [ 3 ] = { mine ? L"Stop" : L"Draw", L"Relax", L"Snap" };

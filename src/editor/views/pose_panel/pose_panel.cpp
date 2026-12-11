@@ -14,12 +14,8 @@ float models::editor::draw_pose_library ( float y, float left, float right ) {
 		set_field_text ( model_pose_blend_field, L"1.00" );
 
 	base::parse_real ( model_pose_blend_field.text, blend );
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"POSE LIBRARY", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
 	count.number ( model_poses.count ( ) ).add ( model_poses.count ( ) == 1 ? L" pose" : L" poses" ).add ( model_posed ( ) ? L", posed" : L", at rest" );
-	c.text ( count.text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"POSE LIBRARY", count.text ( ) );
 
 	float blend_w = 64.0f;
 	math::rect name_box ( left, y, right - left - blend_w - 38.0f, 24.0f );

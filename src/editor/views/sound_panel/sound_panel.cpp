@@ -10,10 +10,7 @@ float models::editor::draw_sound_panel ( math::rect area, float y ) {
 	float right = area.right ( ) - 12.0f;
 	base::writer note;
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 10.0f;
-	c.text ( L"TIMELINE SOUND", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"TIMELINE SOUND", nullptr );
 
 	if ( !model_sound.loaded ) {
 

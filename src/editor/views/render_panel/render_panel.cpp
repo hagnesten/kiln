@@ -123,11 +123,7 @@ float models::editor::draw_render_settings ( math::rect area, float y ) {
 	if ( !model_render_fields_ready )
 		render_fields_fill ( );
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"RENDER", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( L"Path traced, F12 renders", render::font::SMALL, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 18.0f;
+	y = section ( left, right, y, L"RENDER", model_render_settings.realtime ? L"real-time, F12 renders" : L"path traced, F12 renders" );
 
 	c.text ( L"output", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_SOFT ) );
 	model_render_output.browse = plugin::browse_save;

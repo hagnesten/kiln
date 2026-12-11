@@ -9,11 +9,7 @@ float models::editor::draw_model_modifier_panel ( float y, float left, float rig
 	plugin::painter& c = paint ( );
 	base::writer note;
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"MODIFIERS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( base::writer ( ).number ( model_modifiers.count ( ) ).add ( L" live" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"MODIFIERS", base::writer ( ).number ( model_modifiers.count ( ) ).add ( L" live" ).text ( ) );
 
 	if ( model_modifiers.empty ( ) )
 		y += c.paragraph ( L"Modifiers change how the model looks without changing the mesh you edit: they run live on every level of detail, in the viewport and in renders, and follow the skeleton when posed. Add one:", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;

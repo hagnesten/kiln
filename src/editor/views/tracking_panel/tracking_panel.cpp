@@ -22,11 +22,7 @@ float models::editor::draw_tracking_panel ( math::rect area, float y ) {
 	else
 		status.number ( model_track.frames ).add ( L" frames, " ).number ( model_track.paths.count ( ) ).add ( L" features" );
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"CAMERA TRACKING", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( status.text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"CAMERA TRACKING", status.text ( ) );
 	y += c.paragraph ( L"Camera tracking follows features through filmed footage and works out how the real camera moved, so models can be rendered as if they were in the shot. Load a numbered PNG sequence, then Detect, Track, Solve and Apply.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 	model_track_field.browse = plugin::browse_file;
 	model_track_field.browse_types = L"*.png";

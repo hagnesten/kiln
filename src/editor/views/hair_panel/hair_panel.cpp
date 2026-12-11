@@ -16,8 +16,7 @@ float models::editor::draw_hair_panel ( math::rect area, float y, int32_t object
 	bool mine = model_groom_on && model_groom_object == object;
 	base::writer note;
 
-	c.text ( L"GROOMING", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"GROOMING", nullptr );
 	y += c.paragraph ( L"Comb drags the strands under the ring the way you drag; Cut shortens every strand the ring touches. Alt+drag still orbits. Reset grows the hair back.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	const wchar_t* labels [ 3 ] = { L"Comb", L"Cut", L"Reset" };

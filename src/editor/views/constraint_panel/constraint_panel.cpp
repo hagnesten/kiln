@@ -15,11 +15,7 @@ float models::editor::draw_bone_constraints ( float y, float left, float right )
 	for ( const bone_constraint& item : model_bone_constraints )
 		mine += base::same_text ( item.bone.get ( ), bone.get ( ) ) ? 1 : 0;
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"CONSTRAINTS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( base::writer ( ).number ( mine ).add ( L" on this bone" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"CONSTRAINTS", base::writer ( ).number ( mine ).add ( L" on this bone" ).text ( ) );
 
 	float x = left;
 

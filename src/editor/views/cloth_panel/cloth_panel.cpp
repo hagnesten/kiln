@@ -15,9 +15,7 @@ float models::editor::draw_cloth_panel ( math::rect area, float y, int32_t objec
 	float half = math::floor ( ( right - left - 6.0f ) / 2.0f );
 	base::writer note;
 
-	c.text ( L"PINS AND SEWING", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( base::writer ( ).number ( item.sim.pins.count ( ) / 4 ).add ( L" pins" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"PINS AND SEWING", base::writer ( ).number ( item.sim.pins.count ( ) / 4 ).add ( L" pins" ).text ( ) );
 	y += c.paragraph ( L"Pins hold every vertex inside a sphere still; put the 3D cursor where the cloth should hang from. Sewing (the last value above) pulls open borders that lie closer than that distance to another border together.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	uint64_t pin_id = make_id ( "model_cloth_pin" );

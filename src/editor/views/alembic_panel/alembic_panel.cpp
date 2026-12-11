@@ -14,10 +14,7 @@ float models::editor::draw_alembic_panel ( math::rect area, float y ) {
 	const wchar_t* ops [ 3 ] = { L"export", L"import", L"state" };
 	const wchar_t* tips [ 3 ] = { L"Write the model, the scene objects with their animation and the cameras to the .abc file", L"Bring the file's meshes and cameras into the scene; moving meshes play back as point caches", L"Say what an export would hold without writing anything" };
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"ALEMBIC", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	y += 16.0f;
+	y = section ( left, right, y, L"ALEMBIC", nullptr );
 	y += c.paragraph ( L"Alembic .abc files carry meshes, cameras and baked animation between apps as a point cache: every frame's vertex positions, exactly as they were simulated or animated.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 	model_alembic_field.browse = plugin::browse_save;
 	model_alembic_field.browse_types = L"*.abc";

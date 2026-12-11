@@ -109,9 +109,7 @@ float models::editor::draw_vertex_paint_panel ( math::rect area, float y ) {
 	float right = area.right ( ) - 12.0f;
 	base::writer note;
 
-	c.text ( L"VERTEX PAINT", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( base::writer ( ).number ( assets::count_tinted ( model_mesh ) ).add ( L" colored" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"VERTEX PAINT", base::writer ( ).number ( assets::count_tinted ( model_mesh ) ).add ( L" colored" ).text ( ) );
 	y += c.paragraph ( L"Drag on the model to color its vertices; the color blends across each face. The ring shows the brush size. Alt+drag orbits.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	const wchar_t* captions [ 3 ] = { L"color", L"radius", L"strength" };

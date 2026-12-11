@@ -48,16 +48,11 @@ float models::editor::draw_modifier_panel ( math::rect area, float y, int32_t ob
 	if ( model_modifier_fields_for != object || ( model_modifier_fields_revision != model_scene_revision && !editing_field ) )
 		modifier_fields_fill ( object );
 
-	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
-	y += 8.0f;
-	c.text ( L"MODIFIERS", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-
 	const assets::mod_mesh& result = scene_mesh ( object );
 	base::writer summary;
 
 	summary.number ( result.triangles.count ( ) / 3 ).add ( L" triangles" );
-	c.text ( summary.text ( ), render::font::SMALL, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
-	y += 16.0f;
+	y = section ( left, right, y, L"MODIFIERS", summary.text ( ) );
 
 	if ( object < model_object_caches.count ( ) && !model_object_caches [ static_cast < size_t > ( object ) ].problem.empty ( ) ) {
 
