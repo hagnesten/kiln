@@ -158,7 +158,9 @@ SOURCES = \
 	src/assets/thumbnail/thumbnail.cpp \
 	src/assets/udim/udim.cpp \
 	src/assets/unity/unity.cpp \
+	src/assets/usd_crate/usd_crate.cpp \
 	src/assets/usd_io/usd_io.cpp \
+	src/assets/usdc_io/usdc_io.cpp \
 	src/assets/uv_angle/uv_angle.cpp \
 	src/assets/uv_unwrap/uv_unwrap.cpp \
 	src/assets/vertex_compact/vertex_compact.cpp \
@@ -643,7 +645,9 @@ HEADERS = \
 	src/assets/thumbnail/thumbnail.h \
 	src/assets/udim/udim.h \
 	src/assets/unity/unity.h \
+	src/assets/usd_crate/usd_crate.h \
 	src/assets/usd_io/usd_io.h \
+	src/assets/usdc_io/usdc_io.h \
 	src/assets/uv_angle/uv_angle.h \
 	src/assets/uv_unwrap/uv_unwrap.h \
 	src/assets/vertex_compact/vertex_compact.h \

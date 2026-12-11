@@ -31,6 +31,65 @@ void assets::abc_multiply ( const double* first, const double* then, double* out
 
 }
 
+void assets::abc_rotation ( const double* axis, double degrees, double* matrix ) {
+
+	double length = math::sqrt ( axis [ 0 ] * axis [ 0 ] + axis [ 1 ] * axis [ 1 ] + axis [ 2 ] * axis [ 2 ] );
+
+	abc_identity ( matrix );
+
+	if ( length <= 0.0000001 )
+		return;
+
+	float angle = static_cast < float > ( degrees * 0.017453292519943295 );
+	double s = math::sin ( angle );
+	double c = math::cos ( angle );
+	double t = 1.0 - c;
+	double x = axis [ 0 ] / length;
+	double y = axis [ 1 ] / length;
+	double z = axis [ 2 ] / length;
+
+	matrix [ 0 ] = t * x * x + c;
+	matrix [ 1 ] = t * x * y + s * z;
+	matrix [ 2 ] = t * x * z - s * y;
+	matrix [ 4 ] = t * x * y - s * z;
+	matrix [ 5 ] = t * y * y + c;
+	matrix [ 6 ] = t * y * z + s * x;
+	matrix [ 8 ] = t * x * z + s * y;
+	matrix [ 9 ] = t * y * z - s * x;
+	matrix [ 10 ] = t * z * z + c;
+
+}
+
+bool assets::abc_invert ( const double* matrix, double* out ) {
+
+	const double* m = matrix;
+	double determinant = m [ 0 ] * ( m [ 5 ] * m [ 10 ] - m [ 6 ] * m [ 9 ] ) - m [ 1 ] * ( m [ 4 ] * m [ 10 ] - m [ 6 ] * m [ 8 ] ) + m [ 2 ] * ( m [ 4 ] * m [ 9 ] - m [ 5 ] * m [ 8 ] );
+	double made [ 16 ];
+
+	if ( determinant > -1e-18 && determinant < 1e-18 )
+		return false;
+
+	abc_identity ( made );
+	made [ 0 ] = ( m [ 5 ] * m [ 10 ] - m [ 6 ] * m [ 9 ] ) / determinant;
+	made [ 1 ] = ( m [ 2 ] * m [ 9 ] - m [ 1 ] * m [ 10 ] ) / determinant;
+	made [ 2 ] = ( m [ 1 ] * m [ 6 ] - m [ 2 ] * m [ 5 ] ) / determinant;
+	made [ 4 ] = ( m [ 6 ] * m [ 8 ] - m [ 4 ] * m [ 10 ] ) / determinant;
+	made [ 5 ] = ( m [ 0 ] * m [ 10 ] - m [ 2 ] * m [ 8 ] ) / determinant;
+	made [ 6 ] = ( m [ 2 ] * m [ 4 ] - m [ 0 ] * m [ 6 ] ) / determinant;
+	made [ 8 ] = ( m [ 4 ] * m [ 9 ] - m [ 5 ] * m [ 8 ] ) / determinant;
+	made [ 9 ] = ( m [ 1 ] * m [ 8 ] - m [ 0 ] * m [ 9 ] ) / determinant;
+	made [ 10 ] = ( m [ 0 ] * m [ 5 ] - m [ 1 ] * m [ 4 ] ) / determinant;
+
+	for ( int32_t c = 0; c < 3; c++ )
+		made [ 12 + c ] = -( m [ 12 ] * made [ c ] + m [ 13 ] * made [ 4 + c ] + m [ 14 ] * made [ 8 + c ] );
+
+	for ( int32_t i = 0; i < 16; i++ )
+		out [ i ] = made [ i ];
+
+	return true;
+
+}
+
 void assets::abc_transform ( const double* matrix, const float* point, float* out ) {
 
 	double made [ 3 ];
@@ -960,29 +1019,7 @@ void assets::abc_local_matrix ( const abc_reader& reader, const base::list < abc
 
 			}
 
-			double length = static_cast < double > ( math::sqrt ( static_cast < float > ( axis [ 0 ] * axis [ 0 ] + axis [ 1 ] * axis [ 1 ] + axis [ 2 ] * axis [ 2 ] ) ) );
-
-			if ( length > 0.0000001 ) {
-
-				float angle = static_cast < float > ( degrees * 0.017453292519943295 );
-				double s = math::sin ( angle );
-				double c = math::cos ( angle );
-				double t = 1.0 - c;
-				double x = axis [ 0 ] / length;
-				double y = axis [ 1 ] / length;
-				double z = axis [ 2 ] / length;
-
-				made [ 0 ] = t * x * x + c;
-				made [ 1 ] = t * x * y + s * z;
-				made [ 2 ] = t * x * z - s * y;
-				made [ 4 ] = t * x * y - s * z;
-				made [ 5 ] = t * y * y + c;
-				made [ 6 ] = t * y * z + s * x;
-				made [ 8 ] = t * x * z + s * y;
-				made [ 9 ] = t * y * z - s * x;
-				made [ 10 ] = t * z * z + c;
-
-			}
+			abc_rotation ( axis, degrees, made );
 
 		}
 
@@ -1154,10 +1191,23 @@ bool assets::abc_object ( abc_reader& reader, uint64_t group, const wchar_t* nam
 
 					for ( uint32_t s = 0; s < points.samples; s++ ) {
 
-						abc_floats ( reader, points, s, frame );
+						if ( !abc_floats ( reader, points, s, frame ) ) {
+
+							made.samples = static_cast < int32_t > ( s );
+
+							break;
+
+						}
 
 						for ( int32_t i = 0; i < made.positions.count ( ); i++ )
 							made.frames.push ( i < frame.count ( ) ? frame [ static_cast < size_t > ( i ) ] : made.positions [ static_cast < size_t > ( i ) ] );
+
+					}
+
+					if ( made.samples < 2 ) {
+
+						made.samples = 1;
+						made.frames.clear ( );
 
 					}
 

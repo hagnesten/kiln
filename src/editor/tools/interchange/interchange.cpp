@@ -7,6 +7,7 @@
 #include "assets/ply_io/ply_io.h"
 #include "assets/collada_io/collada_io.h"
 #include "assets/usd_io/usd_io.h"
+#include "assets/usdc_io/usdc_io.h"
 #include "assets/obj_io/obj_io.h"
 #include "assets/mtl_io/mtl_io.h"
 #include "assets/vertex_tints/vertex_tints.h"
@@ -201,20 +202,23 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 	bool ply = path && base::ends_with_folded ( path, L".ply" );
 	bool dae = path && base::ends_with_folded ( path, L".dae" );
 	bool usd = path && ( base::ends_with_folded ( path, L".usda" ) || base::ends_with_folded ( path, L".usd" ) );
+	bool usdc = path && base::ends_with_folded ( path, L".usdc" );
 
-	if ( model_mesh.vertices.empty ( ) || ( !obj && !smd && !dmx && !fbx && !stl && !ply && !dae && !usd ) ) {
+	if ( model_mesh.vertices.empty ( ) || ( !obj && !smd && !dmx && !fbx && !stl && !ply && !dae && !usd && !usdc ) ) {
 
-		note.add ( L"Open a model and give a .glb, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae, .usda or .abc path." );
+		note.add ( L"Open a model and give a .glb, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae, .usda, .usdc or .abc path." );
 
 		return false;
 
 	}
 
-	if ( stl || ply || dae || usd ) {
+	if ( stl || ply || dae || usd || usdc ) {
 
 		base::list < uint8_t > bytes;
 
-		if ( stl )
+		if ( usdc )
+			assets::write_usdc ( model_mesh, bytes );
+		else if ( stl )
 			assets::write_stl ( model_mesh, bytes );
 		else if ( ply )
 			assets::write_ply ( model_mesh, bytes );
@@ -231,7 +235,7 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 
 		}
 
-		note.add ( L"Exported " ).add ( path ).add ( stl ? L" as binary STL, z up: " : ply ? L" as binary PLY, y up: " : dae ? L" as Collada 1.4.1, y up, inches: " : L" as USD text, y up, inches: " ).number ( lod_corner_count ( model_mesh ) / 3 ).add ( L" triangles" );
+		note.add ( L"Exported " ).add ( path ).add ( stl ? L" as binary STL, z up: " : ply ? L" as binary PLY, y up: " : dae ? L" as Collada 1.4.1, y up, inches: " : usdc ? L" as binary USD (crate 0.8), y up, inches: " : L" as USD text, y up, inches: " ).number ( lod_corner_count ( model_mesh ) / 3 ).add ( L" triangles" );
 
 		return true;
 

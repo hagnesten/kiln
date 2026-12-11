@@ -6,6 +6,7 @@
 #include "assets/ply_io/ply_io.h"
 #include "assets/collada_io/collada_io.h"
 #include "assets/usd_io/usd_io.h"
+#include "assets/usdc_io/usdc_io.h"
 #include "base/files/files.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -176,11 +177,17 @@ bool models::read_import_file ( const wchar_t* path, assets::import_mesh& out, b
 
 	}
 
+	if ( base::ends_with_folded ( path, L".usdz" ) )
+		return assets::read_usdz ( data, size, out, problem );
+
+	if ( base::ends_with_folded ( path, L".usdc" ) || ( base::ends_with_folded ( path, L".usd" ) && assets::crate_is ( data, size ) ) )
+		return assets::read_usdc ( data, size, out, problem );
+
 	if ( base::ends_with_folded ( path, L".usda" ) || base::ends_with_folded ( path, L".usd" ) ) {
 
 		if ( !assets::read_usda ( data, size, out ) ) {
 
-			problem = base::text ( L"not a readable USD text file with a Mesh; binary .usdc and .usdz are not read yet" );
+			problem = base::text ( L"not a readable USD text file with a Mesh" );
 
 			return false;
 
@@ -209,7 +216,7 @@ bool models::read_import_file ( const wchar_t* path, assets::import_mesh& out, b
 
 	}
 
-	problem = base::text ( L"use a .glb, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae, .usda or .abc file" );
+	problem = base::text ( L"use a .glb, .fbx, .obj, .smd, .dmx, .stl, .ply, .dae, .usda, .usdc, .usdz or .abc file" );
 
 	return false;
 

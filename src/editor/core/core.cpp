@@ -76,6 +76,7 @@
 #include "editor/tools/scene_anim/scene_anim.h"
 #include "platform/keys/keys.h"
 #include "assets/usd_io/usd_io.h"
+#include "assets/usdc_io/usdc_io.h"
 #include "editor/tools/importer/importer.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/tools/paint/paint.h"
@@ -6975,9 +6976,9 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		if ( !format_temp [ 0 ] )
 			base::copy_text ( L"/tmp", format_temp, 400 );
 
-		const wchar_t* format_names [ 4 ] = { L"/kiln_self_test.stl", L"/kiln_self_test.ply", L"/kiln_self_test.dae", L"/kiln_self_test.usda" };
+		const wchar_t* format_names [ 5 ] = { L"/kiln_self_test.stl", L"/kiln_self_test.ply", L"/kiln_self_test.dae", L"/kiln_self_test.usda", L"/kiln_self_test.usdc" };
 
-		for ( int32_t f = 0; formats && f < 4; f++ ) {
+		for ( int32_t f = 0; formats && f < 5; f++ ) {
 
 			base::writer format_path;
 			assets::import_mesh read_back;
@@ -7020,7 +7021,122 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			sample_top = base::max ( sample_top, sample_mesh.positions [ static_cast < size_t > ( v ) ] );
 
 		samples = samples && math::abs ( sample_top - 5.0f ) < 0.001f;
-		verify ( formats && samples, L"a model written as STL, PLY, Collada and USD text reads back with the same triangles and size, and Z-up Collada polygons in meters and face-varying USD UVs read correctly" );
+		verify ( formats && samples, L"a model written as STL, PLY, Collada, USD text and binary USD reads back with the same triangles and size, and Z-up Collada polygons in meters and face-varying USD UVs read correctly" );
+
+		base::list < int32_t > crate_numbers_in;
+		base::list < int32_t > crate_numbers_out;
+		base::list < uint8_t > crate_packed;
+		const int32_t crate_seeds [ 9 ] = { 0, 1, 2, 3, 300, -70000, 2000000000, -2000000000, 5 };
+
+		for ( int32_t i = 0; i < 400; i++ )
+			crate_numbers_in.push ( i < 9 ? crate_seeds [ i ] : ( i % 7 == 0 ? i * 40000 : i + 3 ) );
+
+		assets::crate_pack_ints ( crate_numbers_in, crate_packed );
+
+		bool crates = assets::crate_ints ( crate_packed.data ( ), static_cast < uint64_t > ( crate_packed.count ( ) ), 400, crate_numbers_out ) && crate_numbers_out.count ( ) == 400;
+
+		for ( int32_t i = 0; crates && i < 400; i++ )
+			crates = crate_numbers_out [ static_cast < size_t > ( i ) ] == crate_numbers_in [ static_cast < size_t > ( i ) ];
+
+		crates = crates && math::abs ( assets::crate_half ( 0x3C00 ) - 1.0f ) < 1e-6f && math::abs ( assets::crate_half ( 0xC000 ) + 2.0f ) < 1e-6f && math::abs ( assets::crate_half ( 0x3555 ) - 0.33325195f ) < 1e-6f;
+
+		if ( crates ) {
+
+			assets::crate_writer made;
+			assets::import_mesh posed;
+			base::text crate_problem;
+			const float quad_points [ 12 ] = { 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+			const float quad_uvs [ 4 ] = { 0.25f, 0.75f, 0.5f, 0.5f };
+			const int32_t quad_count = 4;
+			const int32_t quad_indices [ 4 ] = { 0, 1, 2, 3 };
+			const int32_t quad_slots [ 4 ] = { 0, 1, 1, 0 };
+
+			assets::crate_begin ( made );
+
+			int32_t holder = assets::crate_add_path ( made, 0, "A", false );
+			int32_t quad = assets::crate_add_path ( made, holder, "quad", false );
+			const char* op_names [ 3 ] = { "xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale" };
+			const uint32_t op_values [ 3 ] = { 10u, 90u << 8, 2u | ( 2u << 8 ) | ( 2u << 16 ) };
+			uint32_t op_tokens [ 3 ];
+
+			for ( int32_t i = 0; i < 3; i++ ) {
+
+				op_tokens [ i ] = assets::crate_add_token ( made, op_names [ i ] );
+				assets::crate_begin_spec ( made, assets::crate_add_path ( made, holder, op_names [ i ], true ), assets::crate_spec_type::ATTRIBUTE );
+				assets::crate_add_field ( made, "default", assets::crate_rep_small ( assets::crate_type::VEC3F, op_values [ i ] ) );
+				assets::crate_end_spec ( made );
+
+			}
+
+			uint64_t order_rep = ( assets::crate_rep_tokens ( made, op_tokens, 3 ) & assets::crate_payload_mask ) | ( static_cast < uint64_t > ( assets::crate_type::TOKEN ) << 48 ) | assets::crate_array_bit;
+
+			assets::crate_begin_spec ( made, assets::crate_add_path ( made, holder, "xformOpOrder", true ), assets::crate_spec_type::ATTRIBUTE );
+			assets::crate_add_field ( made, "default", order_rep );
+			assets::crate_end_spec ( made );
+			assets::crate_begin_spec ( made, 0, assets::crate_spec_type::PSEUDO_ROOT );
+			assets::crate_add_field ( made, "upAxis", assets::crate_rep_token ( made, "Z" ) );
+			assets::crate_add_field ( made, "metersPerUnit", assets::crate_rep_double ( made, 0.0254 ) );
+			assets::crate_end_spec ( made );
+			assets::crate_begin_spec ( made, holder, assets::crate_spec_type::PRIM );
+			assets::crate_add_field ( made, "typeName", assets::crate_rep_token ( made, "Xform" ) );
+			assets::crate_end_spec ( made );
+			assets::crate_begin_spec ( made, quad, assets::crate_spec_type::PRIM );
+			assets::crate_add_field ( made, "typeName", assets::crate_rep_token ( made, "Mesh" ) );
+			assets::crate_end_spec ( made );
+			assets::crate_begin_spec ( made, assets::crate_add_path ( made, quad, "points", true ), assets::crate_spec_type::ATTRIBUTE );
+			assets::crate_add_field ( made, "default", assets::crate_rep_floats ( made, assets::crate_type::VEC3F, quad_points, 4, 3 ) );
+			assets::crate_end_spec ( made );
+			assets::crate_begin_spec ( made, assets::crate_add_path ( made, quad, "faceVertexCounts", true ), assets::crate_spec_type::ATTRIBUTE );
+			assets::crate_add_field ( made, "default", assets::crate_rep_ints ( made, &quad_count, 1 ) );
+			assets::crate_end_spec ( made );
+			assets::crate_begin_spec ( made, assets::crate_add_path ( made, quad, "faceVertexIndices", true ), assets::crate_spec_type::ATTRIBUTE );
+			assets::crate_add_field ( made, "default", assets::crate_rep_ints ( made, quad_indices, 4 ) );
+			assets::crate_end_spec ( made );
+			assets::crate_begin_spec ( made, assets::crate_add_path ( made, quad, "primvars:st", true ), assets::crate_spec_type::ATTRIBUTE );
+			assets::crate_add_field ( made, "typeName", assets::crate_rep_token ( made, "texCoord2f[]" ) );
+			assets::crate_add_field ( made, "default", assets::crate_rep_floats ( made, assets::crate_type::VEC2F, quad_uvs, 2, 2 ) );
+			assets::crate_add_field ( made, "interpolation", assets::crate_rep_token ( made, "faceVarying" ) );
+			assets::crate_end_spec ( made );
+			assets::crate_begin_spec ( made, assets::crate_add_path ( made, quad, "primvars:st:indices", true ), assets::crate_spec_type::ATTRIBUTE );
+			assets::crate_add_field ( made, "default", assets::crate_rep_ints ( made, quad_slots, 4 ) );
+			assets::crate_end_spec ( made );
+			assets::crate_finish ( made );
+			crates = assets::read_usdc ( made.bytes.data ( ), static_cast < uint64_t > ( made.bytes.count ( ) ), posed, crate_problem ) && posed.triangles.count ( ) == 6 && posed.uvs.count ( ) * 3 == posed.positions.count ( ) * 2;
+
+			bool found_point = false;
+			bool found_uv = false;
+
+			for ( int32_t v = 0; crates && v + 2 < posed.positions.count ( ); v += 3 )
+				found_point = found_point || ( math::abs ( posed.positions [ static_cast < size_t > ( v ) ] - 10.0f ) < 1e-3f && math::abs ( posed.positions [ static_cast < size_t > ( v + 1 ) ] ) < 1e-3f && math::abs ( posed.positions [ static_cast < size_t > ( v + 2 ) ] + 2.0f ) < 1e-3f );
+
+			for ( int32_t v = 0; crates && v + 1 < posed.uvs.count ( ); v += 2 )
+				found_uv = found_uv || ( math::abs ( posed.uvs [ static_cast < size_t > ( v ) ] - 0.25f ) < 1e-5f && math::abs ( posed.uvs [ static_cast < size_t > ( v + 1 ) ] - 0.25f ) < 1e-5f );
+
+			crates = crates && found_point && found_uv;
+
+			for ( int32_t cut = 8; cut < made.bytes.count ( ); cut += 29 ) {
+
+				assets::import_mesh broken;
+				base::text why;
+
+				assets::read_usdc ( made.bytes.data ( ), static_cast < uint64_t > ( cut ), broken, why );
+
+			}
+
+			for ( int32_t flip = 90; flip < made.bytes.count ( ); flip += 13 ) {
+
+				assets::import_mesh broken;
+				base::text why;
+				base::list < uint8_t > damaged = made.bytes;
+
+				damaged [ static_cast < size_t > ( flip ) ] ^= 0xA5;
+				assets::read_usdc ( damaged.data ( ), static_cast < uint64_t > ( damaged.count ( ) ), broken, why );
+
+			}
+
+		}
+
+		verify ( crates, L"binary USD: the integer coding round-trips, half floats decode, and a crate with translate, rotate and scale ops, a quad, indexed face-varying UVs and a Z-up axis reads at the right place, with truncated and damaged files refused without a crash" );
 
 		studio_request tiny;
 		base::writer render_note;

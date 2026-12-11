@@ -144,6 +144,10 @@ namespace assets {
 
 	void abc_multiply ( const double* first, const double* then, double* out );
 
+	void abc_rotation ( const double* axis, double degrees, double* matrix );
+
+	bool abc_invert ( const double* matrix, double* out );
+
 	void abc_transform ( const double* matrix, const float* point, float* out );
 
 	void abc_look_at ( const float* eye, const float* target, double* matrix );
