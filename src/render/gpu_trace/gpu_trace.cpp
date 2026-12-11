@@ -13,8 +13,6 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 		reason = L"an HDR environment picture";
 	else if ( settings.caustics )
 		reason = L"caustics";
-	else if ( settings.transparent )
-		reason = L"a transparent background";
 
 	int64_t texel_total = 0;
 
@@ -31,8 +29,6 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 
 		if ( material.shader >= 0 )
 			reason = L"shader node materials";
-		else if ( material.holdout || material.catcher )
-			reason = L"holdouts and shadow catchers";
 		else if ( material.subsurface > 0.0f && material.subsurface_radius > 0.0f )
 			reason = L"subsurface scattering with a radius";
 
@@ -149,6 +145,7 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 		}
 
 		made.volume_density = material.volume_density;
+		made.texture_flags = ( material.holdout ? 4 : 0 ) + ( material.catcher ? 8 : 0 );
 
 		made.roughness = material.roughness;
 		made.metallic = material.metallic;
@@ -167,7 +164,7 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 			made.texture_at = texture_at [ static_cast < size_t > ( material.texture ) ];
 			made.texture_width = texture.width;
 			made.texture_height = texture.height;
-			made.texture_flags = texture_straight [ static_cast < size_t > ( material.texture ) ] + ( material.cutout ? 2 : 0 );
+			made.texture_flags += texture_straight [ static_cast < size_t > ( material.texture ) ] + ( material.cutout ? 2 : 0 );
 
 		}
 
@@ -252,6 +249,7 @@ void render::gpu_trace_frame ( const trace_scene& scene, const trace_settings& s
 	out.ground_center [ 1 ] = settings.ground_center [ 1 ];
 	out.ground_radius = settings.ground_radius;
 	out.ground_roughness = settings.ground_roughness;
+	out.see_through = settings.transparent ? 1.0f : 0.0f;
 	out.moving = camera.moving ? 1 : 0;
 	out.focus_fixed = camera.focus > 0.0f ? 1 : 0;
 
@@ -314,7 +312,7 @@ void render::gpu_trace_store ( trace_buffers& buffers, int32_t which, const floa
 			for ( size_t k = 0; k < 3; k++ )
 				buffers.color [ i * 3 + k ] = math::finite ( texel [ k ] ) ? texel [ k ] * share : 0.0f;
 
-			buffers.alpha [ i ] = 1.0f;
+			buffers.alpha [ i ] = math::finite ( texel [ 3 ] ) ? texel [ 3 ] * share : 1.0f;
 
 		} else if ( which == 1 ) {
 

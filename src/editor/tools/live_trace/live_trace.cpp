@@ -279,7 +279,7 @@ bool models::editor::model_gpu_trace ( const wchar_t* op, base::writer& note ) {
 	else if ( model_render_settings.gpu && model_gpu_live )
 		note.add ( L" The Traced view is running on it." );
 
-	note.add ( L" It covers triangles, the ground, the sky gradient, every light kind, depth of field and the full surface model (rough, metal, glass, clearcoat, sheen, anisotropy) with color textures, normal maps, cutouts, fog, media inside objects and camera motion blur; shader nodes, smoke and fire, HDR skies, caustics, light linking, holdouts and subsurface scattering with a radius use the processor." );
+	note.add ( L" It covers triangles, the ground, the sky gradient, every light kind, depth of field and the full surface model (rough, metal, glass, clearcoat, sheen, anisotropy) with color textures, normal maps, cutouts, fog, media inside objects, camera motion blur, holdouts, shadow catchers and transparent backgrounds; shader nodes, smoke and fire, HDR skies, caustics, light linking and subsurface scattering with a radius use the processor." );
 
 	return true;
 

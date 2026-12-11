@@ -9721,6 +9721,35 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		if ( gpu_ran && gpus ) {
 
+			render::trace_buffers cut_processor;
+			render::trace_buffers cut_card;
+			double cut [ 4 ] = { };
+			int32_t pixels = 96 * 64;
+
+			gpu_settings.transparent = true;
+			gpu_scene.materials [ 0 ].holdout = true;
+			gpu_scene.materials [ 1 ].catcher = true;
+			gpus = render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && render::trace_image ( gpu_scene, gpu_settings, gpu_camera, cut_processor ) && render::gpu_trace_image ( gpu_probe, gpu_scene, 13, gpu_settings, gpu_camera, cut_card, gpu_why ) && cut_card.alpha.count ( ) == pixels && cut_processor.alpha.count ( ) == pixels;
+
+			for ( int32_t i = 0; gpus && i < pixels; i++ ) {
+
+				cut [ 0 ] += cut_processor.alpha [ static_cast < size_t > ( i ) ];
+				cut [ 1 ] += cut_card.alpha [ static_cast < size_t > ( i ) ];
+				cut [ 2 ] += math::abs ( cut_processor.alpha [ static_cast < size_t > ( i ) ] - cut_card.alpha [ static_cast < size_t > ( i ) ] ) / pixels;
+				cut [ 3 ] += cut_card.color [ static_cast < size_t > ( i ) * 3 ];
+
+			}
+
+			gpu_settings.transparent = false;
+			gpu_scene.materials [ 0 ].holdout = false;
+			gpu_scene.materials [ 1 ].catcher = false;
+			gpus = gpus && cut [ 0 ] > 5.0 && cut [ 0 ] < pixels * 0.9 && math::abs ( static_cast < float > ( cut [ 1 ] / base::max ( cut [ 0 ], 1e-6 ) - 1.0 ) ) < 0.06f && cut [ 2 ] < 0.02;
+			gpu_note.add ( L"; transparent with a holdout and a catcher: coverage " ).fixed ( cut [ 0 ], 1 ).add ( L" by the processor and " ).fixed ( cut [ 1 ], 1 ).add ( L" by the card, apart " ).fixed ( cut [ 2 ], 4 );
+
+		}
+
+		if ( gpu_ran && gpus ) {
+
 			render::trace_buffers swept_processor;
 			render::trace_buffers swept_card;
 			double swept [ 2 ] = { };
@@ -9895,7 +9924,8 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		render::gpu_trace_release ( gpu_probe );
 
-		bool gpu_toggled = model_gpu_trace ( L"on", gpu_note ) && model_render_settings.gpu && !model_gpu_trace ( L"sideways", gpu_note ) && model_gpu_trace ( L"off", gpu_note ) && !model_render_settings.gpu;
+		base::writer gpu_said;
+		bool gpu_toggled = model_gpu_trace ( L"on", gpu_said ) && model_render_settings.gpu && !model_gpu_trace ( L"sideways", gpu_said ) && model_gpu_trace ( L"off", gpu_said ) && !model_render_settings.gpu && gpu_said.size ( ) > 40;
 
 		render::gpu_trace_release ( model_gpu_tracer );
 		model_gpu_reason = nullptr;
@@ -9963,7 +9993,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		compiles = compiles && loops == 1 && calls_made == 1 && sizes_seen == 1 && !render::words_compile ( "void run ( uint3 id : SV_DispatchThreadID ) { missing = 1; }", 60, compiled, compile_trouble ) && compile_trouble;
 		compiles = compiles && render::words_compile ( port_from, port_size, compiled, compile_trouble ) && compiled.count ( ) > 4000;
 		verify ( compiles, L"Kiln's shader compiler turns the tracing program into SPIR-V for Vulkan: a loop, a call with an out value and the thread counts come through, and an unknown name is refused" );
-		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses caustics and shader nodes with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain, in fog, with a moving camera, through a medium inside glass, and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
+		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses caustics and shader nodes with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain, in fog, on a transparent background with a holdout and a shadow catcher, with a moving camera, through a medium inside glass, and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
 
 		base::writer track_note;
 		base::list < assets::track_path > track_paths;

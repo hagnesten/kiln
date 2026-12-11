@@ -105,6 +105,8 @@ struct surface_t {
 	int material;
 	float3 volume_color;
 	float volume_density;
+	bool holdout;
+	bool catcher;
 
 };
 
@@ -144,7 +146,7 @@ cbuffer frame : register ( b0 ) {
 	float3 aim_start;
 	int focus_fixed;
 	float3 aim_end;
-	float spare_e;
+	float see_through;
 	float3 world_up;
 	float spare_f;
 
@@ -390,7 +392,7 @@ bool surface_at ( float3 ray_start, float3 direction, out surface_t made ) {
 
 				material_t skin = materials [ probe.material ];
 
-				if ( skin.texture_flags >= 2 && skin.texture_width > 0 && skin.texture_height > 0 ) {
+				if ( ( skin.texture_flags / 2 ) % 2 == 1 && skin.texture_width > 0 && skin.texture_height > 0 ) {
 
 					float probe_share = 1.0f - where.x - where.y;
 					float probe_u = probe.uv_a.x * probe_share + probe.uv_b.x * where.x + probe.uv_c.x * where.y;
@@ -434,6 +436,8 @@ bool surface_at ( float3 ray_start, float3 direction, out surface_t made ) {
 	made.material = -1;
 	made.volume_color = float3 ( 1.0f, 1.0f, 1.0f );
 	made.volume_density = 0.0f;
+	made.holdout = false;
+	made.catcher = false;
 
 	if ( ground != 0 && direction.z < -1e-6f ) {
 
@@ -499,8 +503,11 @@ bool surface_at ( float3 ray_start, float3 direction, out surface_t made ) {
 
 		int straight = 0;
 
-		if ( material.texture_flags == 1 || material.texture_flags == 3 )
+		if ( material.texture_flags % 2 == 1 )
 			straight = 1;
+
+		made.holdout = ( material.texture_flags / 4 ) % 2 == 1;
+		made.catcher = ( material.texture_flags / 8 ) % 2 == 1;
 
 		if ( material.texture_width > 0 && material.texture_height > 0 )
 			made.albedo = material.color * texture_color ( material.texture_at, material.texture_width, material.texture_height, straight, u, v );
@@ -1014,6 +1021,48 @@ float3 direct_light ( surface_t surface, float3 wo, inout uint state ) {
 
 }
 
+float catcher_shadow ( surface_t surface, inout uint state ) {
+
+	float total = 0.0f;
+	float lit = 0.0f;
+
+	[loop]
+	for ( int s = 0; s < 2; s++ ) {
+
+		[loop]
+		for ( int i = 0; i < light_count; i++ ) {
+
+			float3 wi;
+			float distance = 0.0f;
+			float3 incoming;
+			bool reached = light_sample ( lights [ i ], surface.position, state, wi, distance, incoming );
+			float facing = dot ( wi, surface.normal );
+
+			if ( reached && facing > 0.0f ) {
+
+				float amount = luminance_of ( incoming ) * facing;
+				float seen = 0.0f;
+				float2 where;
+				int found_at = -1;
+
+				total += amount;
+
+				if ( !trace_scene ( surface.position + surface.geometric * trace_offset, wi, distance - trace_offset * 2.0f, true, seen, where, found_at ) )
+					lit += amount;
+
+			}
+
+		}
+
+	}
+
+	if ( total > 1e-8f )
+		return clamp ( 1.0f - lit / total, 0.0f, 1.0f );
+
+	return 0.0f;
+
+}
+
 float3 fog_light ( float3 from, inout uint state ) {
 
 	float3 total = float3 ( 0.0f, 0.0f, 0.0f );
@@ -1108,6 +1157,7 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 	bool finished = false;
 	int media [ 8 ];
 	int media_count = 0;
+	float alpha = 1.0f;
 
 	media [ 0 ] = 0;
 
@@ -1193,9 +1243,18 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 
 		if ( !hit ) {
 
-			if ( bounce == 0 )
+			if ( bounce == 0 ) {
+
 				radiance = background;
-			else
+
+				if ( see_through > 0.5f ) {
+
+					radiance = float3 ( 0.0f, 0.0f, 0.0f );
+					alpha = 0.0f;
+
+				}
+
+			} else
 				radiance += throughput * environment ( direction );
 
 			finished = true;
@@ -1214,6 +1273,31 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 			first_facet = surface.geometric;
 			first_depth = length ( surface.position - origin );
 			first_material = float ( surface.material );
+
+			if ( surface.holdout || surface.catcher || ( surface.floor_hit && see_through > 0.5f ) ) {
+
+				float shade = 0.0f;
+
+				if ( surface.catcher || surface.floor_hit )
+					shade = catcher_shadow ( surface, state );
+
+				if ( surface.floor_hit )
+					shade = shade * ( 1.0f - surface.fade );
+
+				if ( see_through > 0.5f || surface.holdout ) {
+
+					radiance = float3 ( 0.0f, 0.0f, 0.0f );
+					alpha = shade;
+
+				} else
+					radiance = background * ( 1.0f - shade );
+
+				fade = 0.0f;
+				finished = true;
+
+				continue;
+
+			}
 
 		}
 
@@ -1317,7 +1401,7 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 	if ( !all ( isfinite ( radiance ) ) )
 		radiance = float3 ( 0.0f, 0.0f, 0.0f );
 
-	out_color [ at ] = out_color [ at ] + float4 ( radiance, 1.0f );
+	out_color [ at ] = out_color [ at ] + float4 ( radiance, alpha );
 	out_albedo [ at ] = out_albedo [ at ] + float4 ( first_albedo, first_depth );
 	out_normal [ at ] = out_normal [ at ] + float4 ( first_normal, 0.0f );
 
