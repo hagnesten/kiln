@@ -272,6 +272,10 @@ A `.kiln` project holds the whole working state in one file: the model, painted 
 
 - **Materials:** plain PBR values (color, roughness, metal, sheen, emission), plus glass (transmission and index of refraction), a clearcoat layer, anisotropic highlights and subsurface scattering. They are set on any material, or scene object (`scene/<name>`), whose name contains a match. Subsurface has two modes. With `subsurface_radius` at 0, light wraps further around the surface and takes the subsurface color, which is quick and also runs on the graphics card. With a radius above 0, the render walks each light path through the inside of the object: it enters, scatters every `subsurface_radius` scene units on average, and leaves somewhere else on the same surface, so thin parts glow when lit from behind. The walk is traced on the processor.
 
+Picking a material in the outline opens the Material panel in the inspector, with a field for every one of these values and a hover explanation on each.
+
+![The Material panel with a field for every material value](docs/media/kiln-material-panel.png)
+
 ![Glass, clearcoat, subsurface wrap and anisotropic metal](docs/media/kiln-materials.png)
 
 | Subsurface wrap (radius 0) | Subsurface walk (radius 3), same light from behind |
@@ -469,7 +473,7 @@ The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries,
 
 ## Tests
 
-`--self-test <report>` runs 149 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 149 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
+`--self-test <report>` runs 150 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 150 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
 
 | Command | Checks |
 | --- | --- |
