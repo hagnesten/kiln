@@ -17,6 +17,7 @@ namespace render {
 		float depth = 0.0f;
 		float facet [ 3 ] = { };
 		int32_t material = -1;
+		float alpha = 1.0f;
 		bool background = true;
 
 	};

@@ -1,5 +1,6 @@
 #include "render/trace/shade/shade.h"
 #include "render/trace/volume/volume.h"
+#include "render/trace/light_paths/light_paths.h"
 #include "base/math/math.h"
 #include "base/utility/utility.h"
 
@@ -98,6 +99,9 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 		out.material = material_index;
 		trace_material fallback;
 		const trace_material& material = material_index >= 0 && material_index < scene.materials.count ( ) ? scene.materials [ static_cast < size_t > ( material_index ) ] : fallback;
+
+		out.holdout = material.holdout;
+		out.catcher = material.catcher;
 		float texel [ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 		if ( material.texture >= 0 && material.texture < scene.textures.count ( ) )
@@ -567,7 +571,7 @@ void render::direct_light ( const trace_scene& scene, const trace_surface& surfa
 		float distance = 0.0f;
 		float incoming [ 3 ];
 
-		if ( !light_sample ( light, surface.point, random, wi, distance, incoming ) )
+		if ( !light_reaches ( scene, light, surface.material ) || !light_sample ( light, surface.point, random, wi, distance, incoming ) )
 			continue;
 
 		float value [ 3 ];
@@ -886,11 +890,43 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 
 	float throughput [ 3 ] = { 1.0f, 1.0f, 1.0f };
 	float fade = 0.0f;
+	bool seek_lights = false;
+	bool diffuse_seen = false;
 
 	for ( int32_t bounce = 0; bounce <= settings.bounces; bounce++ ) {
 
 		trace_surface surface;
 		bool hit = surface_at ( scene, settings, ray, surface );
+
+		if ( seek_lights ) {
+
+			float reach = trace_far;
+
+			if ( hit )
+				reach = math::sqrt ( ( surface.point [ 0 ] - ray.origin [ 0 ] ) * ( surface.point [ 0 ] - ray.origin [ 0 ] ) + ( surface.point [ 1 ] - ray.origin [ 1 ] ) * ( surface.point [ 1 ] - ray.origin [ 1 ] ) + ( surface.point [ 2 ] - ray.origin [ 2 ] ) * ( surface.point [ 2 ] - ray.origin [ 2 ] ) );
+
+			for ( const trace_light& light : scene.lights ) {
+
+				float shine [ 3 ];
+
+				if ( !light_hit ( light, ray, reach, shine ) )
+					continue;
+
+				float added [ 3 ] = { throughput [ 0 ] * shine [ 0 ], throughput [ 1 ] * shine [ 1 ], throughput [ 2 ] * shine [ 2 ] };
+				float peak = base::max ( added [ 0 ], base::max ( added [ 1 ], added [ 2 ] ) );
+
+				if ( peak > trace_firefly )
+					for ( int32_t k = 0; k < 3; k++ )
+						added [ k ] *= trace_firefly / peak;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					out.radiance [ k ] += added [ k ];
+
+			}
+
+			seek_lights = false;
+
+		}
 
 		if ( !scene.volumes.empty ( ) ) {
 
@@ -998,7 +1034,7 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 
 			float sky [ 3 ];
 
-			if ( bounce == 0 && settings.sky_image && settings.sky_shown ) {
+			if ( bounce == 0 && settings.sky_image && settings.sky_shown && !settings.transparent ) {
 
 				environment ( settings, ray.direction, sky );
 
@@ -1017,10 +1053,12 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 
 				for ( int32_t k = 0; k < 3; k++ ) {
 
-					out.radiance [ k ] = settings.background [ k ];
+					out.radiance [ k ] = settings.transparent ? 0.0f : settings.background [ k ];
 					out.albedo [ k ] = settings.background [ k ];
 
 				}
+
+				out.alpha = settings.transparent ? 0.0f : 1.0f;
 
 				return;
 
@@ -1055,6 +1093,22 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 				out.facet [ k ] = surface.geometric [ k ];
 
 			out.depth = math::sqrt ( ( surface.point [ 0 ] - ray.origin [ 0 ] ) * ( surface.point [ 0 ] - ray.origin [ 0 ] ) + ( surface.point [ 1 ] - ray.origin [ 1 ] ) * ( surface.point [ 1 ] - ray.origin [ 1 ] ) + ( surface.point [ 2 ] - ray.origin [ 2 ] ) * ( surface.point [ 2 ] - ray.origin [ 2 ] ) );
+
+			if ( surface.holdout || surface.catcher || ( surface.floor && settings.transparent ) ) {
+
+				float shadow = surface.catcher || surface.floor ? catcher_shadow ( scene, surface, random ) : 0.0f;
+
+				if ( surface.floor )
+					shadow *= 1.0f - surface.fade;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					out.radiance [ k ] = settings.transparent || surface.holdout ? 0.0f : settings.background [ k ] * ( 1.0f - shadow );
+
+				out.alpha = settings.transparent || surface.holdout ? shadow : 1.0f;
+
+				return;
+
+			}
 
 		}
 
@@ -1091,6 +1145,11 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 
 		for ( int32_t k = 0; k < 3; k++ )
 			throughput [ k ] *= weight [ k ];
+
+		bool mirror = specular_surface ( surface );
+
+		seek_lights = settings.caustics && diffuse_seen && mirror;
+		diffuse_seen = diffuse_seen || !mirror;
 
 		if ( bounce >= 2 ) {
 

@@ -50,6 +50,7 @@ void render::trace_rows ( trace_job& job ) {
 
 				buffers.depth [ at ] = 0.0f;
 				buffers.ids [ at ] = -1;
+				buffers.alpha [ at ] = settings.transparent ? 0.0f : 1.0f;
 
 				for ( int32_t k = 0; k < 3; k++ )
 					buffers.facets [ at * 3 + static_cast < size_t > ( k ) ] = 0.0f;
@@ -68,6 +69,7 @@ void render::trace_rows ( trace_job& job ) {
 			float normal [ 3 ] = { };
 			float depth = 0.0f;
 			int32_t first_id = -1;
+			float coverage = 0.0f;
 			float first_facet [ 3 ] = { };
 			double sum = 0.0;
 			double squares = 0.0;
@@ -92,6 +94,7 @@ void render::trace_rows ( trace_job& job ) {
 				}
 
 				depth += sample.depth;
+				coverage += sample.alpha;
 
 				if ( s == 0 ) {
 
@@ -148,6 +151,7 @@ void render::trace_rows ( trace_job& job ) {
 
 			buffers.depth [ at ] = depth;
 			buffers.ids [ at ] = first_id;
+			buffers.alpha [ at ] = coverage * share;
 
 			for ( int32_t k = 0; k < 3; k++ )
 				buffers.facets [ at * 3 + static_cast < size_t > ( k ) ] = first_facet [ k ];
@@ -173,6 +177,7 @@ bool render::trace_image ( const trace_scene& scene, const trace_settings& setti
 	buffers.depth.resize ( pixels );
 	buffers.ids.resize ( pixels );
 	buffers.facets.resize ( pixels * 3 );
+	buffers.alpha.resize ( pixels );
 
 	trace_job job;
 

@@ -20,6 +20,7 @@ namespace render {
 		base::list < float > depth;
 		base::list < int32_t > ids;
 		base::list < float > facets;
+		base::list < float > alpha;
 
 	};
 

@@ -44,6 +44,8 @@ namespace render {
 		int32_t shader = -1;
 		float volume_density = 0.0f;
 		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
+		bool holdout = false;
+		bool catcher = false;
 
 	};
 
@@ -69,6 +71,8 @@ namespace render {
 		float radius = 0.0f;
 		float cone = 0.0f;
 		float blend = 0.0f;
+		base::list < int32_t > linked;
+		bool exclude = false;
 
 	};
 
@@ -122,6 +126,8 @@ namespace render {
 		float sky_turn = 0.0f;
 		float sky_strength = 1.0f;
 		bool sky_shown = true;
+		bool caustics = false;
+		bool transparent = false;
 		const volatile int32_t* stop = nullptr;
 		volatile int32_t* rows_done = nullptr;
 
@@ -168,6 +174,7 @@ namespace render {
 		base::list < uint32_t > indices;
 		base::list < int32_t > triangle_materials;
 		base::list < trace_material > materials;
+		base::list < int32_t > material_owner;
 		base::list < trace_texture > textures;
 		base::list < assets::shader_program > shaders;
 		base::list < trace_light > lights;
@@ -200,6 +207,8 @@ namespace render {
 		float volume_density = 0.0f;
 		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
 		int32_t material = -1;
+		bool holdout = false;
+		bool catcher = false;
 
 	};
 
