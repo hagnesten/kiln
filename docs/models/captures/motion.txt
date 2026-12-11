@@ -1,0 +1,26 @@
+size 1920 1080
+theme dark
+modelnewempty plane 160
+frames 8
+tool model_scene_object op=add name=ball path=docs/models/captures/captures-in/simcube.obj position="0 0 10" scale=1.5
+tool model_scene_animate op=key name=ball property=x values="0 -70"
+tool model_scene_animate op=key name=ball property=x values="120 70"
+tool model_scene_animate op=key name=ball property=z values="0 8"
+tool model_scene_animate op=key name=ball property=z values="60 60"
+tool model_scene_animate op=key name=ball property=z values="120 8"
+tool model_scene_animate op=key name=ball property=y values="0 -20"
+tool model_scene_animate op=key name=ball property=y values="120 20"
+tool model_scene_animate op=frame number=60
+motionpaths on 2
+motionpaths ghosts 0 3 12
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

@@ -323,6 +323,14 @@ The curves button on the timeline opens a curve pane for the picked bone of the 
 
 ![Curve editor for neck_1 with keys at frames 60 and 120](../media/model-curves.png)
 
+## Motion paths and ghosts
+
+View > Motion paths (Shift+Alt+P), `motionpaths on [every]` and `model_motion_paths` trace every object, light, camera and empty that moves over the scene's frame range (`editor/tools/motion_paths`). Kiln steps the scene through the range, records each item's world position, drops the items that never move and puts the playhead back where it was; the samples are cached until a key, constraint, strip or the range changes. Each path is a line with a mark per sample, larger on frames that hold a key; the picked item's path is in the accent color.
+
+`motionpaths ghosts 0 <count> <step>` (View > Onion ghosts, or the buttons in the inspector) shows ghosts around the current frame: scene objects as their bounding boxes where they are `step`, `2 × step` … frames before and after, and grease pencil drawings from neighboring pencil frames that are not shown now. Ghosts before the current frame are gray and ghosts after it are in the accent color. Skeleton poses keep their own onion skin (`model_onion`).
+
+![A cube flying an arc: its motion path with marks per sample, and three ghosts each way](../media/model-motion-paths.png)
+
 ## Timeline sound
 
 `timelinesound load <file> [start]` (or `model_timeline_sound`, Animation > Put a sound on the timeline, or the Timeline sound section of the inspector) puts a .wav, .mp3 or game .vsnd_c on the scene timeline, decoded by Kiln's own readers and kept as 16-bit stereo (`editor/tools/scene_sound`). The timeline shows it as a waveform row under the ruler, from its start frame to its end; drag the waveform sideways to move it. While the scene plays, the sound plays from the matching point and is restarted whenever it drifts more than 80 ms from the scene clock, which keeps it in step across loops and frame-rate hiccups. Clicking the ruler while stopped plays 120 ms from that frame, so scrubbing is heard. Volume (0 to 4) and mute apply to playback and renders alike. An .mp4 render of the scene mixes the sound in at 48 kHz, resampled so each video frame lines up with its scene frame. Projects keep the sound's path, start, volume and mute.

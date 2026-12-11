@@ -88,7 +88,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | One-click auto-rig for humans and animals, with controls | Missing | |
 | Grease pencil modifiers and effects | Missing | |
 | Onion skin for skeletons | Done | Clock button in the viewport, `model_onion` |
-| Motion paths, onion skin for scene objects and pencil frames | Missing | |
+| Motion paths, onion skin for scene objects and pencil frames | Done | View menu, Shift+Alt+P, inspector Motion paths and ghosts, `model_motion_paths`, `motionpaths` |
 | Timeline that plays sound | Done: waveform under the ruler, plays in step with the scene, scrubs, goes into .mp4 renders, saved with the project; Windows plays through waveOut, Linux through the ALSA PCM device | Animation menu, inspector Timeline sound, `model_timeline_sound`, `timelinesound` |
 
 ## Simulation
