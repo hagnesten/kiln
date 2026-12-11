@@ -87,7 +87,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Pose library, heat weights, weight transfer | Done | `model_pose_library`, `model_weights` |
 | Object, camera and light animation, follow path | Done | Animation menu, `model_scene_animate` |
 | One-click auto-rig for humans and animals, with controls | Missing | |
-| Grease pencil modifiers and effects | Missing | |
+| Grease pencil modifiers and effects | Done: a per-layer stack of smooth, subdivide, simplify, noise, thickness, tint, offset, array, mirror and build, plus shadow, glow and outline effects, used by the viewport, renders and To mesh | Add menu, inspector Pencil modifiers and effects, `model_pencil_modifier`, `pencilmod` |
 | Onion skin for skeletons | Done | Clock button in the viewport, `model_onion` |
 | Motion paths, onion skin for scene objects and pencil frames | Done | View menu, Shift+Alt+P, inspector Motion paths and ghosts, `model_motion_paths`, `motionpaths` |
 | Timeline that plays sound | Done: waveform under the ruler, plays in step with the scene, scrubs, goes into .mp4 renders, saved with the project; Windows plays through waveOut, Linux through the ALSA PCM device | Animation menu, inspector Timeline sound, `model_timeline_sound`, `timelinesound` |

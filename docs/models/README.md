@@ -339,6 +339,21 @@ The new mesh is its own scene object, `<reference>_retopo`, so it saves, undoes,
 
 ![A clean quad cage drawn around an egg-shaped metaball, with three waiting points of the next quad](../media/model-retopo.png)
 
+## Grease pencil modifiers and effects
+
+Pencil strokes get a modifier stack that changes how they look without touching the drawing (`assets/pencil_effects`, `editor/tools/pencil_mods`). The Pencil modifiers and effects section of the inspector (shown while drawing or once strokes exist), Add > Smooth, Noise, Build, Shadow, Glow or Outline the pencil lines, `pencilmod add <kind> [layer] [values]` and `model_pencil_modifier` add them; each applies to every layer or to one, top to bottom, and can be switched off, moved up or down and removed. Picking a row shows its values in a field.
+
+- **smooth** (strength, passes), **subdivide** (levels, corner cutting), **simplify** (tolerance, keeps the points that stray from a straight line)
+- **noise** (amount, scale, seed, speed): a hand-drawn wobble that boils from frame to frame when speed is above zero
+- **thickness** (factor), **tint** (r g b amount), **offset** (x y z)
+- **array** (count, step x y z) and **mirror** (axis, center) add copies
+- **build** (start, length): the lines draw on over time in the order they were drawn
+- effects: **shadow** (offset, darkness), **glow** (width, strength) and **outline** (width, color) add copies behind the lines, pushed back from the viewport camera so they stay behind; the glow also emits light in renders
+
+The viewport, path-traced renders and To mesh all use the modified lines. The stack saves with the project and every change undoes.
+
+![A sketched house with noise, an outline and a shadow, and a neon circle and cross with a glow and an array](../media/model-pencil-mods.png)
+
 ## View layers and render layers
 
 A view layer is a named set of collections to hide (`editor/tools/view_layers`). View > New view layer, the View layers section of an object's inspector, `viewlayer add <name> <collections>` and `model_view_layer` make one and switch to it; the chips in the inspector switch between layers, and `all` shows everything again. The button under them hides or shows the picked object's collection in the current layer. The viewport, renders, overlays and simulations skip every object, light, camera and empty whose collection the layer hides, and the outliner dims them. Layers and the one in use save with the project.
