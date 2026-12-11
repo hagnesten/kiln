@@ -4,6 +4,78 @@
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 
+int32_t models::split_import_parts ( const assets::import_mesh& source, assets::build_model& built ) {
+
+	if ( built.parts.count ( ) != 1 )
+		return 0;
+
+	assets::build_part whole = static_cast < assets::build_part&& > ( built.parts [ 0 ] );
+	int32_t count = whole.positions.count ( ) / 3;
+	int32_t groups = source.material_names.count ( ) + 1;
+
+	built.parts.clear ( );
+
+	for ( int32_t g = 0; g < groups; g++ ) {
+
+		base::list < int32_t > remap;
+		assets::build_part made;
+
+		remap.fill ( static_cast < size_t > ( count ), -1 );
+
+		for ( int32_t t = 0; t < source.triangle_materials.count ( ); t++ ) {
+
+			int32_t group = source.triangle_materials [ static_cast < size_t > ( t ) ];
+
+			if ( ( group < 0 ? groups - 1 : group ) != g )
+				continue;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				uint32_t from = whole.triangles [ static_cast < size_t > ( t * 3 + k ) ];
+
+				if ( remap [ from ] < 0 ) {
+
+					remap [ from ] = made.positions.count ( ) / 3;
+
+					for ( int32_t c = 0; c < 3; c++ ) {
+
+						made.positions.push ( whole.positions [ static_cast < size_t > ( from ) * 3 + static_cast < size_t > ( c ) ] );
+						made.normals.push ( whole.normals [ static_cast < size_t > ( from ) * 3 + static_cast < size_t > ( c ) ] );
+
+					}
+
+					for ( int32_t c = 0; c < 2; c++ )
+						made.uvs.push ( whole.uvs [ static_cast < size_t > ( from ) * 2 + static_cast < size_t > ( c ) ] );
+
+				}
+
+				made.triangles.push ( static_cast < uint32_t > ( remap [ from ] ) );
+
+			}
+
+		}
+
+		if ( made.triangles.empty ( ) )
+			continue;
+
+		base::writer name;
+
+		if ( g < source.material_names.count ( ) )
+			name.add ( imported_material_folder ).add ( source.material_names [ static_cast < size_t > ( g ) ].get ( ) ).add ( L".vmat" );
+		else
+			name.add ( whole.material.get ( ) );
+
+		made.material = base::text ( name.text ( ) );
+		built.parts.push ( static_cast < assets::build_part&& > ( made ) );
+
+	}
+
+	assets::bind_to_root ( built );
+
+	return built.parts.count ( );
+
+}
+
 bool models::import_skeleton ( const assets::import_mesh& source, assets::build_model& built, assets::build_part& part ) {
 
 	int32_t bones = source.bone_names.count ( );
@@ -178,6 +250,11 @@ bool models::editor::model_import_new ( const wchar_t* file, const wchar_t* path
 		assets::build_normals ( part );
 
 	bool rigged = import_skeleton ( source, built, part );
+	int32_t triangles = part.triangles.count ( ) / 3;
+	int32_t split = 0;
+
+	if ( !rigged && ( !material || !material [ 0 ] ) && source.material_names.count ( ) > 0 && source.triangle_materials.count ( ) == triangles )
+		split = split_import_parts ( source, built );
 
 	if ( !open_built_model ( *this, built, problem ) ) {
 
@@ -187,7 +264,80 @@ bool models::editor::model_import_new ( const wchar_t* file, const wchar_t* path
 
 	}
 
-	note.add ( L"Imported " ).add ( file ).add ( L" as a new model at " ).add ( built.path.get ( ) ).add ( L": " ).number ( count ).add ( L" vertices, " ).number ( part.triangles.count ( ) / 3 ).add ( L" triangles, " ).number ( built.bones.count ( ) ).add ( rigged ? L" bones from the file" : L" root bone" );
+	int32_t applied = 0;
+
+	for ( const assets::build_part& made : built.parts ) {
+
+		const wchar_t* name = made.material.get ( );
+		const wchar_t* short_name = name;
+
+		for ( const wchar_t* at = name; at && *at; at++ )
+			if ( *at == L'/' )
+				short_name = at + 1;
+
+		base::writer bare;
+
+		for ( const wchar_t* at = short_name; at && *at && *at != L'.'; at++ )
+			bare.add ( *at );
+
+		int32_t found = assets::find_obj_material ( source.materials, bare.text ( ) );
+
+		if ( found < 0 )
+			continue;
+
+		const assets::obj_material& from = source.materials [ static_cast < size_t > ( found ) ];
+		pbr_material value;
+		base::writer unused;
+
+		value.match = base::text ( name );
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			value.color [ k ] = from.diffuse [ k ];
+			value.emission [ k ] = from.emission [ k ];
+
+		}
+
+		value.roughness = assets::mtl_roughness ( from );
+		value.metallic = from.metallic >= 0.0f ? from.metallic : 0.0f;
+		value.transmission = from.opacity < 1.0f ? 1.0f - from.opacity : 0.0f;
+		value.ior = from.ior;
+		model_material_set ( L"set", value, unused );
+		applied++;
+
+	}
+
+	if ( source.colors.count ( ) == count * 4 ) {
+
+		model_tints.clear ( );
+
+		for ( int32_t v = 0; v < count; v++ ) {
+
+			const float* p = source.positions.data ( ) + static_cast < size_t > ( v ) * 3;
+			float view [ 3 ] = { p [ 0 ], p [ 2 ], -p [ 1 ] };
+
+			for ( int32_t k = 0; k < 3; k++ )
+				model_tints.push ( view [ k ] );
+
+			for ( int32_t k = 0; k < 4; k++ )
+				model_tints.push ( source.colors [ static_cast < size_t > ( v ) * 4 + static_cast < size_t > ( k ) ] );
+
+		}
+
+		model_tints_revision++;
+
+	}
+
+	note.add ( L"Imported " ).add ( file ).add ( L" as a new model at " ).add ( built.path.get ( ) ).add ( L": " ).number ( count ).add ( L" vertices, " ).number ( triangles ).add ( L" triangles, " ).number ( built.bones.count ( ) ).add ( rigged ? L" bones from the file" : L" root bone" );
+
+	if ( split > 1 )
+		note.add ( L", " ).number ( split ).add ( L" materials" );
+
+	if ( applied )
+		note.add ( L", " ).number ( applied ).add ( L" with values from the .mtl" );
+
+	if ( source.colors.count ( ) == count * 4 )
+		note.add ( L", vertex colors" );
 
 	return true;
 

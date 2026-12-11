@@ -6,6 +6,10 @@
 #include "assets/ply_io/ply_io.h"
 #include "assets/collada_io/collada_io.h"
 #include "assets/usd_io/usd_io.h"
+#include "assets/obj_io/obj_io.h"
+#include "assets/mtl_io/mtl_io.h"
+#include "assets/vertex_tints/vertex_tints.h"
+#include "render/png/png.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 #include "base/files/files.h"
@@ -32,6 +36,105 @@ int32_t models::snap_positions ( const assets::model_mesh& mesh, base::list < fl
 	}
 
 	return moved;
+
+}
+
+int32_t models::editor::model_obj_materials ( const wchar_t* obj_path, base::list < assets::obj_material >& out ) {
+
+	int32_t textures = 0;
+	int32_t cut = -1;
+	int32_t dot = -1;
+
+	out.clear ( );
+
+	for ( int32_t i = 0; obj_path && obj_path [ i ]; i++ ) {
+
+		if ( obj_path [ i ] == L'\\' || obj_path [ i ] == L'/' )
+			cut = i;
+
+		if ( obj_path [ i ] == L'.' )
+			dot = i;
+
+	}
+
+	for ( const assets::model_part& part : model_mesh.parts ) {
+
+		if ( !( part.lod_mask & 1u ) || !part.index_count )
+			continue;
+
+		const wchar_t* name = part.material.get ( ) && *part.material.get ( ) ? part.material.get ( ) : L"default";
+
+		if ( assets::find_obj_material ( out, name ) >= 0 )
+			continue;
+
+		assets::obj_material& made = out.emplace ( );
+		const pbr_material* look = nullptr;
+
+		made.name = base::text ( name );
+
+		for ( const pbr_material& candidate : model_pbr )
+			if ( !look && candidate.match.get ( ) && *candidate.match.get ( ) && base::contains_folded ( name, candidate.match.get ( ) ) )
+				look = &candidate;
+
+		if ( look ) {
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				made.diffuse [ k ] = look->color [ k ];
+				made.emission [ k ] = look->emission [ k ];
+
+			}
+
+			made.roughness = look->roughness;
+			made.metallic = look->metallic;
+			made.opacity = 1.0f - look->transmission;
+			made.ior = look->ior;
+			made.shininess = 2.0f / base::max ( look->roughness * look->roughness, 1e-3f ) - 2.0f;
+
+			continue;
+
+		}
+
+		assets::texture_image image;
+		int32_t mode = 0;
+
+		if ( !obj_path || dot <= cut || !model_material_image ( name, false, image, mode ) || image.width <= 0 || image.height <= 0 || image.rgba.count ( ) < image.width * image.height * 4 )
+			continue;
+
+		base::writer file;
+		base::writer full;
+		base::list < uint8_t > bgra = image.rgba;
+
+		for ( size_t i = 0; i + 3 < bgra.size ( ); i += 4 ) {
+
+			uint8_t red = bgra [ i ];
+
+			bgra [ i ] = bgra [ i + 2 ];
+			bgra [ i + 2 ] = red;
+
+		}
+
+		for ( int32_t i = cut + 1; i < dot; i++ )
+			file.add ( obj_path [ i ] );
+
+		file.add ( L"_" ).number ( out.count ( ) ).add ( L".png" );
+
+		for ( int32_t i = 0; i <= cut; i++ )
+			full.add ( obj_path [ i ] );
+
+		full.add ( file.text ( ) );
+
+		if ( render::write_png ( full.text ( ), bgra.data ( ), image.width, image.height ) ) {
+
+			made.color_map = base::text ( file.text ( ) );
+			made.diffuse [ 0 ] = made.diffuse [ 1 ] = made.diffuse [ 2 ] = 1.0f;
+			textures++;
+
+		}
+
+	}
+
+	return textures;
 
 }
 
@@ -80,6 +183,8 @@ bool models::smd_positions ( const assets::model_mesh& mesh, const assets::smd_s
 }
 
 bool models::editor::model_export_file ( const wchar_t* path, base::writer& note ) {
+
+	assets::apply_vertex_tints ( model_tints, model_mesh );
 
 	if ( path && base::ends_with_folded ( path, L".glb" ) )
 		return model_export_gltf ( path, note );
@@ -160,9 +265,41 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 		assets::write_dmx_text ( document, text );
 		smd = true;
 
-	} else if ( obj )
-		assets::write_obj ( model_mesh, model.path.get ( ), text );
-	else
+	}
+
+	base::list < assets::obj_material > obj_materials;
+	base::writer mtl_path;
+	base::writer mtl_name;
+	int32_t obj_textures = 0;
+
+	if ( obj ) {
+
+		int32_t cut = -1;
+		int32_t dot = -1;
+
+		for ( int32_t i = 0; path [ i ]; i++ ) {
+
+			if ( path [ i ] == L'\\' || path [ i ] == L'/' )
+				cut = i;
+
+			if ( path [ i ] == L'.' )
+				dot = i;
+
+		}
+
+		for ( int32_t i = 0; i < dot; i++ )
+			mtl_path.add ( path [ i ] );
+
+		mtl_path.add ( L".mtl" );
+
+		for ( int32_t i = cut + 1; i < dot; i++ )
+			mtl_name.add ( path [ i ] );
+
+		mtl_name.add ( L".mtl" );
+		obj_textures = model_obj_materials ( path, obj_materials );
+		assets::write_obj ( model_mesh, model.path.get ( ), text, mtl_name.text ( ) );
+
+	} else if ( !dmx )
 		assets::write_smd ( model_mesh, text );
 
 	if ( !files::write ( path, text.data ( ), text.count ( ) ) ) {
@@ -173,7 +310,19 @@ bool models::editor::model_export_file ( const wchar_t* path, base::writer& note
 
 	}
 
+	if ( obj ) {
+
+		base::list < char > mtl;
+
+		assets::write_mtl ( obj_materials, mtl );
+		files::write ( mtl_path.text ( ), mtl.data ( ), mtl.count ( ) );
+
+	}
+
 	note.add ( L"Exported " ).add ( path ).add ( L": " ).number ( model_mesh.vertices.count ( ) ).add ( L" vertices, " ).number ( lod_corner_count ( model_mesh ) / 3 ).add ( L" triangles" );
+
+	if ( obj )
+		note.add ( L", " ).number ( obj_materials.count ( ) ).add ( L" materials in " ).add ( mtl_name.text ( ) ).add ( obj_textures ? L" with " : L"" ).add ( obj_textures ? base::writer ( ).number ( obj_textures ).add ( L" textures" ).text ( ) : L"" );
 
 	if ( smd )
 		note.add ( L", " ).number ( model_mesh.bones.count ( ) ).add ( L" bones" );

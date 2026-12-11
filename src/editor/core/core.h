@@ -14,6 +14,7 @@
 #include "assets/editable_doc/editable_doc.h"
 #include "assets/model_outline/model_outline.h"
 #include "assets/vmdl/vmdl.h"
+#include "assets/mtl_io/mtl_io.h"
 #include "assets/anim/anim.h"
 #include "assets/nm_anim/nm_anim.h"
 #include "assets/nm_graph/nm_graph.h"
@@ -842,6 +843,8 @@ namespace models {
 		bool model_write_passes ( const wchar_t* stem, const render::trace_buffers& buffers, base::writer& note );
 
 		bool model_material_image ( const wchar_t* material, bool normal, assets::texture_image& out, int32_t& mode );
+
+		int32_t model_obj_materials ( const wchar_t* obj_path, base::list < assets::obj_material >& out );
 
 		bool model_material_cutout ( const wchar_t* material );
 

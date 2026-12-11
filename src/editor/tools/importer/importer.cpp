@@ -75,6 +75,26 @@ bool models::read_import_file ( const wchar_t* path, assets::import_mesh& out, b
 
 		}
 
+		if ( scene.library.get ( ) && *scene.library.get ( ) ) {
+
+			base::writer library;
+			base::list < char > text;
+			int32_t cut = -1;
+
+			for ( int32_t i = 0; path [ i ]; i++ )
+				if ( path [ i ] == L'\\' || path [ i ] == L'/' )
+					cut = i;
+
+			for ( int32_t i = 0; i <= cut; i++ )
+				library.add ( path [ i ] );
+
+			library.add ( scene.library.get ( ) );
+
+			if ( files::read_limited ( library.text ( ), text, import_file_limit ) )
+				assets::read_mtl ( reinterpret_cast < const uint8_t* > ( text.data ( ) ), static_cast < uint64_t > ( text.count ( ) ), out.materials );
+
+		}
+
 		return true;
 
 	}

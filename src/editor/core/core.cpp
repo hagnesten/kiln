@@ -6632,6 +6632,76 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 	}
 
+	{
+
+		wchar_t obj_temp [ 512 ] = { };
+		base::writer obj_path;
+		base::writer mtl_path;
+		base::writer obj_note;
+		const char* obj_text = "mtllib kiln_mtl_probe.mtl\nv 0 0 0 1 0 0\nv 1 0 0 1 0 0\nv 0 1 0 1 0 0\nv 1 1 0 0 0 1\nv 2 1 0 0 0 1\nusemtl red_paint\nf 1 2 3\nusemtl blue_glass\nf 2 4 3\nf 2 5 4\n";
+		const char* mtl_text = "newmtl red_paint\nKd 0.8 0.1 0.05\nNs 900\nPm 0\nnewmtl blue_glass\nKd 0.2 0.4 0.9\nd 0.25\nNi 1.5\nPr 0.05\nPm 0\nKe 0 0 0\n";
+		base::list < uint8_t > obj_bytes;
+		base::list < uint8_t > mtl_bytes;
+
+		if ( platform::environment ( L"TEMP", obj_temp, 480 ) <= 0 )
+			base::copy_text ( L"/tmp", obj_temp, 512 );
+
+		obj_path.add ( obj_temp ).add ( L"/kiln_mtl_probe.obj" );
+		mtl_path.add ( obj_temp ).add ( L"/kiln_mtl_probe.mtl" );
+
+		for ( const char* at = obj_text; *at; at++ )
+			obj_bytes.push ( static_cast < uint8_t > ( *at ) );
+
+		for ( const char* at = mtl_text; *at; at++ )
+			mtl_bytes.push ( static_cast < uint8_t > ( *at ) );
+
+		bool objs = disk::write_bytes ( obj_path.text ( ), obj_bytes ) && disk::write_bytes ( mtl_path.text ( ), mtl_bytes );
+		base::list < assets::obj_material > parsed;
+
+		objs = objs && assets::read_mtl ( mtl_bytes.data ( ), static_cast < uint64_t > ( mtl_bytes.count ( ) ), parsed ) && parsed.count ( ) == 2 && math::abs ( parsed [ 1 ].opacity - 0.25f ) < 1e-5f && math::abs ( assets::mtl_roughness ( parsed [ 1 ] ) - 0.05f ) < 1e-5f && assets::mtl_roughness ( parsed [ 0 ] ) < 0.1f;
+		objs = objs && model_import_new ( obj_path.text ( ), L"models/kiln/mtl_probe.vmdl", nullptr, obj_note ) && base::contains_folded ( obj_note.text ( ), L"2 materials" ) && base::contains_folded ( obj_note.text ( ), L"vertex colors" );
+
+		int32_t red_parts = 0;
+		int32_t blue_parts = 0;
+
+		for ( const assets::model_part& part : model_mesh.parts ) {
+
+			red_parts += base::contains_folded ( part.material.get ( ), L"imported/red_paint" ) ? 1 : 0;
+			blue_parts += base::contains_folded ( part.material.get ( ), L"imported/blue_glass" ) ? 1 : 0;
+
+		}
+
+		const pbr_material* glass = nullptr;
+
+		for ( const pbr_material& candidate : model_pbr )
+			if ( base::contains_folded ( candidate.match.get ( ), L"blue_glass" ) )
+				glass = &candidate;
+
+		objs = objs && red_parts > 0 && blue_parts > 0 && glass && math::abs ( glass->transmission - 0.75f ) < 1e-4f && math::abs ( glass->color [ 2 ] - 0.9f ) < 1e-4f && model_tints.count ( ) > 0;
+
+		base::writer back_path;
+		base::list < char > back_mtl;
+		base::list < assets::obj_material > back;
+		base::writer back_mtl_path;
+
+		back_path.add ( obj_temp ).add ( L"/kiln_mtl_back.obj" );
+		back_mtl_path.add ( obj_temp ).add ( L"/kiln_mtl_back.mtl" );
+		objs = objs && model_export_file ( back_path.text ( ), obj_note ) && files::read ( back_mtl_path.text ( ), back_mtl ) && assets::read_mtl ( reinterpret_cast < const uint8_t* > ( back_mtl.data ( ) ), static_cast < uint64_t > ( back_mtl.count ( ) ), back ) && back.count ( ) == 2;
+
+
+		int32_t back_glass = assets::find_obj_material ( back, L"materials/imported/blue_glass.vmat" );
+
+		objs = objs && back_glass >= 0 && math::abs ( back [ static_cast < size_t > ( back_glass ) ].opacity - 0.25f ) < 1e-4f;
+
+		base::list < char > back_obj;
+		assets::obj_scene back_scene;
+
+		objs = objs && files::read ( back_path.text ( ), back_obj ) && assets::read_obj ( reinterpret_cast < const uint8_t* > ( back_obj.data ( ) ), static_cast < uint64_t > ( back_obj.count ( ) ), back_scene );
+		objs = objs && base::same_text ( back_scene.library.get ( ), L"kiln_mtl_back.mtl" ) && back_scene.material_names.count ( ) == 2 && back_scene.colors.count ( ) == back_scene.positions.count ( );
+		verify ( objs, L"OBJ files with .mtl libraries import as one part per material with their color, roughness, glass and vertex colors, and export writes the .mtl beside the .obj and reads back" );
+
+	}
+
 	notes.add ( L"models: " ).number ( passed ).add ( L" passed, " ).number ( failed ).add ( L" failed" );
 
 	int32_t length = 0;
