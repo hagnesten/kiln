@@ -375,6 +375,25 @@ The rig comes with controls in a rig_controls collection: ctl_body moves the who
 
 ![A blocky dog auto-rigged with a spine, tail, neck and four IK legs](../media/model-auto-rig-animal.png)
 
+## Camera tracking
+
+Camera tracking works out how a real camera moved through a filmed shot, so models can be rendered as if they were there (`assets/track_features`, `assets/track_solve`, `editor/tools/tracking_ops`). The Camera tracking section at the end of the inspector, View > Camera tracking, `trackcamera` and `model_track_camera` run the steps:
+
+| Step | Command | What happens |
+| --- | --- | --- |
+| Load | `trackcamera load <first frame>` | Reads a numbered PNG sequence such as `plate.0001.png`, `plate.0002.png` and shows it in the viewport |
+| Mask | `trackcamera mask <left top right bottom>` | Marks a box, from 0 to 1 across the picture, where features are never detected or kept: people, cars, anything that moves on its own |
+| Detect | `trackcamera detect [count]` | Finds strong corners on the first frame, spread across the picture |
+| Track | `trackcamera track [count]` | Follows each feature frame to frame, from a coarse picture to a fine one, checks every step by tracking back, and adds new features as old ones leave |
+| Solve | `trackcamera solve [focal mm]` | Picks the two frames with the most sideways motion, finds the camera move between them, places the features in 3D, adds the other frames one by one and refines cameras and points together. It reports the average error in pixels |
+| Apply | `trackcamera apply` | Puts `tracked_camera` in the scene with a key on every solved frame, and empties at tracked points in a `tracking` collection |
+
+The solve needs the lens focal length (35 mm on a 36 mm sensor unless given) and a camera that travels sideways; a camera that only pans has no depth to measure and is refused with that reason. The scene is scaled so the points sit about 100 units from the first camera. `trackcamera view` switches between the footage and the scene, and `trackcamera frame <n>` picks the frame shown.
+
+Footage is a numbered PNG sequence. Video files are not read yet; export the shot to frames first.
+
+![A 16-frame shot tracked and solved: features on the cube corners, a mask in the corner, the keyed camera and its markers](../media/model-track-camera.png)
+
 ## Real-time render
 
 The Realtime chip beside Traced, View > Show the real-time render in the viewport, `realtime on` and `model_realtime` light the viewport with Kiln's real-time engine (`render/realtime`). It shares the path tracer's scene, lights, materials and sky, so it is a fast stand-in for the final look: the picture below took about a quarter of a second a frame.

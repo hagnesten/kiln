@@ -108,7 +108,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 
 | Item | State | Where |
 |---|---|---|
-| Camera tracking and solving from video, with masks | Missing | |
+| Camera tracking and solving from video, with masks | Partial | View > Camera tracking, `trackcamera`, `model_track_camera`: feature detection, tracking, masks, the camera solve and a keyed scene camera all work on numbered PNG sequences. Video files are not read yet: camera footage needs a full H.264 decoder, and Kiln's only reads its own encoder's streams |
 
 ## Rendering
 
