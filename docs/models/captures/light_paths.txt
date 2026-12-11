@@ -1,0 +1,31 @@
+size 1920 1080
+theme dark
+modelnewempty sphere 14
+frames 8
+tool model_material match=graygrid color="0.95 0.98 1" roughness=0.01 transmission=1 ior=1.5
+tool model_scene_object op=add name=block path=docs/models/captures/captures-in/simcube.obj position="-26 10 5" scale=2.5 color="0.78 0.42 0.25" roughness=0.5
+tool model_scene_object op=add name=post path=docs/models/captures/captures-in/simcube.obj position="26 -24 6" scale=1.5 color="0.25 0.5 0.8" roughness=0.4
+tool model_scene_light op=add name=key kind=spot position="4 -4 80" target="0 0 0" power=5 size=2 cone=40
+tool model_scene_light op=add name=fill kind=disk position="-40 -60 50" target="0 0 6" power=1.2 size=30
+tool model_scene_light op=add name=rim kind=spot position="-60 40 30" target="-26 10 5" color="1 0.55 0.2" power=4 size=4 cone=30
+lightlink only rim block
+tool model_render path=docs/models/captures/captures-out/light_paths/caustics.png width=1920 height=1080 samples=256 lights=scene zoom=2.2 pitch=22 caustics=true
+holdout holdout post
+tool model_render path=docs/models/captures/captures-out/light_paths/transparent.png width=1920 height=1080 samples=48 lights=scene zoom=2.2 pitch=22 transparent=true
+tool model_scene_node op=pick name=rim
+move 900 500
+wheel -12
+frames 4
+move 1760 300
+wheel -8
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

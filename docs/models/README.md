@@ -339,6 +339,21 @@ The new mesh is its own scene object, `<reference>_retopo`, so it saves, undoes,
 
 ![A clean quad cage drawn around an egg-shaped metaball, with three waiting points of the next quad](../media/model-retopo.png)
 
+## Light linking, caustics, holdouts and shadow catchers
+
+Four render controls for lighting and compositing (`render/trace/light_paths`, `editor/tools/light_paths_ops`):
+
+- **Light linking**: the Light linking section of a scene light's inspector, `lightlink only <light> <objects>` and `model_light_link` choose which objects a light reaches: only the listed ones, or everything except them (`model` is the open model, `floor` the studio floor). Here the orange rim light reaches only the block.
+- **Caustics**: the caustics chip in the render settings, Render > Turn caustics on or off, `caustics=true` on a render and `model_light_paths` let light focus through glass and off mirror-like metal: a path that leaves a rough surface, passes through glass or bounces off a mirror and then meets a light carries that light back, which draws the bright focus under a glass ball.
+- **Holdouts and shadow catchers**: the In renders chips of an object's inspector, `holdout holdout|catcher|normal <object>` and `model_holdout`. A holdout cuts a see-through hole where the object is while still hiding what is behind it; a shadow catcher shows only the shadows that fall on it.
+- **Transparent background**: the transparent chip and `transparent=true` leave the background see-through in PNG renders and turn the studio floor into a shadow catcher, so a render drops straight onto a photo or a page. JPG, EXR and MP4 put the background color in the see-through parts.
+
+![A glass ball focusing a spot light into a caustic on the floor, with an orange rim light linked to the block only](../media/model-caustics.png)
+
+![The same scene rendered transparent, shown over a checkerboard: only the objects and their shadows remain, and the blue box is a holdout](../media/model-transparent.png)
+
+![The Light linking section of a spot light's inspector](../media/model-light-linking.png)
+
 ## Line-art rendering
 
 Render > Ink line art over renders, the Line art section under the render settings, `lineart on` and `model_line_art` draw outlines over every render, like Freestyle (`render/line_art`). The path tracer keeps, for each pixel, the depth, the shading normal, the face's own normal and which material it hit; line art compares every pixel with its neighbors:

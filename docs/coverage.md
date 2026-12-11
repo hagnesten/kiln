@@ -123,7 +123,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | GPU tracing (Direct3D 11 compute, Vulkan) | Missing | The tracer runs on every CPU core |
 | Real-time render mode (reflections, ambient occlusion, bloom, soft shadows, light probes) | Missing | The Lit view has PBR, HDRI and one soft shadow |
 | Denoiser written from scratch | Done | Edge-aware à-trous on lighting over albedo; render panel denoise |
-| Light linking, caustics, holdout and shadow catcher | Missing | |
+| Light linking, caustics, holdout and shadow catcher | Done: lights reach only or all but listed objects, light focuses through glass and off mirrors, holdouts cut alpha, shadow catchers and a transparent background keep only shadows in PNGs | Light and object inspectors, render panel chips, Render menu, `model_light_link`, `model_holdout`, `model_light_paths`, `lightlink`, `holdout`, `lightpaths` |
 | Render layers and view layers | Done: every view layer renders to its own file in one step | Render menu, inspector View layers, `model_render_layers`, `renderlayers` |
 | Line-art rendering | Done: silhouettes, creases from face normals and material or object borders found in the path tracer's depth, normal and ID buffers, inked at any thickness and color over PNG, JPG, EXR and MP4 renders, or alone on paper | Render menu, render panel Line art, `model_line_art`, `lineart` |
 | PNG, EXR, JPG | Done | Render panel output |
