@@ -123,6 +123,14 @@ namespace render {
 		float see_through = 0.0f;
 		float world_up [ 3 ] = { 0.0f, 0.0f, 1.0f };
 		float caustics_on = 0.0f;
+		int32_t sky_at = 0;
+		int32_t sky_width = 0;
+		int32_t sky_height = 0;
+		float sky_turn = 0.0f;
+		float sky_strength = 1.0f;
+		int32_t sky_shown = 1;
+		float spare_h = 0.0f;
+		float spare_i = 0.0f;
 
 	};
 
@@ -152,6 +160,8 @@ namespace render {
 		char request_path [ 128 ] = { };
 		char reply_path [ 128 ] = { };
 		wchar_t problem_text [ 256 ] = { };
+		const assets::hdr_image* sky = nullptr;
+		int32_t sky_at = 0;
 
 	};
 
@@ -183,7 +193,13 @@ namespace render {
 
 	void gpu_trace_release ( gpu_tracer& tracer );
 
-	void gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >& extras, base::list < gpu_material >& materials, base::list < gpu_light >& lights, base::list < uint32_t >& texels );
+	void gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >& extras, base::list < gpu_material >& materials, base::list < gpu_light >& lights, base::list < uint32_t >& texels, const assets::hdr_image* sky = nullptr, int32_t* sky_at = nullptr );
+
+	uint32_t gpu_sky_word ( const float* rgb );
+
+	uint64_t gpu_sky_key ( const assets::hdr_image* sky );
+
+	void gpu_sky_frame ( const gpu_tracer& tracer, const trace_settings& settings, gpu_frame& frame );
 
 	void gpu_trace_frame ( const trace_scene& scene, const trace_settings& settings, const trace_camera& camera, gpu_frame& out );
 

@@ -10,13 +10,14 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 
 	if ( !scene.volumes.empty ( ) )
 		reason = L"smoke and fire volumes";
-	else if ( settings.sky_image && settings.sky_image->width > 0 )
-		reason = L"an HDR environment picture";
 
 	int64_t texel_total = 0;
 
 	for ( const trace_texture& texture : scene.textures )
 		texel_total += static_cast < int64_t > ( base::max ( texture.width, 0 ) ) * static_cast < int64_t > ( base::max ( texture.height, 0 ) );
+
+	if ( settings.sky_image )
+		texel_total += static_cast < int64_t > ( base::max ( settings.sky_image->width, 0 ) ) * static_cast < int64_t > ( base::max ( settings.sky_image->height, 0 ) );
 
 	if ( !reason && texel_total > gpu_texel_limit )
 		reason = L"more texture than the graphics card path holds";
@@ -35,7 +36,75 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 
 }
 
-void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >& extras, base::list < gpu_material >& materials, base::list < gpu_light >& lights, base::list < uint32_t >& texels ) {
+uint32_t render::gpu_sky_word ( const float* rgb ) {
+
+	float most = base::max ( rgb [ 0 ], base::max ( rgb [ 1 ], rgb [ 2 ] ) );
+
+	if ( !( most > 1e-30f ) || !math::finite ( most ) )
+		return 0u;
+
+	int32_t power = 0;
+	float scaled = most;
+
+	while ( scaled >= 1.0f && power < 100 ) {
+
+		scaled *= 0.5f;
+		power++;
+
+	}
+
+	while ( scaled < 0.5f && power > -100 ) {
+
+		scaled *= 2.0f;
+		power--;
+
+	}
+
+	float scale = 256.0f * scaled / most;
+	uint32_t word = static_cast < uint32_t > ( base::clamp ( power + 128, 0, 255 ) ) << 24;
+
+	for ( int32_t k = 0; k < 3; k++ )
+		word |= static_cast < uint32_t > ( base::clamp ( base::max ( rgb [ k ], 0.0f ) * scale + 0.5f, 0.0f, 255.0f ) ) << ( k * 8 );
+
+	return word;
+
+}
+
+uint64_t render::gpu_sky_key ( const assets::hdr_image* sky ) {
+
+	if ( !sky || sky->width <= 0 || sky->height <= 0 )
+		return 0;
+
+	uint64_t key = 0xCBF29CE484222325ull ^ ( static_cast < uint64_t > ( sky->width ) << 32 ) ^ static_cast < uint64_t > ( sky->height );
+	int32_t count = sky->rgb.count ( );
+	int32_t stride = base::max ( count / 257, 1 );
+
+	for ( int32_t i = 0; i < count; i += stride ) {
+
+		uint32_t bits = 0;
+		float value = sky->rgb [ static_cast < size_t > ( i ) ];
+
+		__builtin_memcpy ( &bits, &value, 4 );
+		key = ( key ^ bits ) * 0x100000001B3ull;
+
+	}
+
+	return key | 1ull;
+
+}
+
+void render::gpu_sky_frame ( const gpu_tracer& tracer, const trace_settings& settings, gpu_frame& frame ) {
+
+	frame.sky_at = tracer.sky_at;
+	frame.sky_width = tracer.sky ? tracer.sky->width : 0;
+	frame.sky_height = tracer.sky ? tracer.sky->height : 0;
+	frame.sky_turn = settings.sky_turn;
+	frame.sky_strength = settings.sky_strength;
+	frame.sky_shown = settings.sky_shown ? 1 : 0;
+
+}
+
+void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >& extras, base::list < gpu_material >& materials, base::list < gpu_light >& lights, base::list < uint32_t >& texels, const assets::hdr_image* sky, int32_t* sky_at ) {
 
 	int32_t triangles = scene.order.count ( );
 	int32_t points = scene.normals.count ( ) / 3;
@@ -221,6 +290,13 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 
 	if ( lights.empty ( ) )
 		lights.push ( gpu_light ( ) );
+
+	if ( sky_at )
+		*sky_at = texels.count ( );
+
+	if ( sky && sky->width > 0 && sky->height > 0 && sky->rgb.count ( ) >= sky->width * sky->height * 3 )
+		for ( int32_t i = 0; i < sky->width * sky->height; i++ )
+			texels.push ( gpu_sky_word ( sky->rgb.data ( ) + static_cast < size_t > ( i ) * 3 ) );
 
 	if ( texels.empty ( ) )
 		texels.push ( 0xFFFFFFFFu );
@@ -500,7 +576,7 @@ bool render::gpu_trace_upload ( gpu_tracer& tracer, const trace_scene& scene, ui
 
 	base::list < uint32_t > texels;
 
-	gpu_trace_pack ( scene, extras, materials, lights, texels );
+	gpu_trace_pack ( scene, extras, materials, lights, texels, tracer.sky, &tracer.sky_at );
 
 	const void* data [ gpu_trace_inputs ] = { scene.nodes.empty ( ) ? static_cast < const void* > ( &no_node ) : scene.nodes.data ( ), scene.packed.empty ( ) ? static_cast < const void* > ( no_triangle ) : scene.packed.data ( ), extras.data ( ), materials.data ( ), lights.data ( ), texels.data ( ) };
 	const uint32_t strides [ gpu_trace_inputs ] = { sizeof ( trace_node ), 36, sizeof ( gpu_extra ), sizeof ( gpu_material ), sizeof ( gpu_light ), 4 };
@@ -588,6 +664,9 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 	if ( !gpu_trace_supports ( scene, settings, camera, problem ) || !gpu_trace_start ( tracer, problem ) )
 		return false;
 
+	tracer.sky = settings.sky_image && settings.sky_image->width > 0 ? settings.sky_image : nullptr;
+	scene_key ^= gpu_sky_key ( tracer.sky );
+
 	int32_t pixels = settings.width * settings.height;
 
 	if ( !gpu_trace_upload ( tracer, scene, scene_key ) || !gpu_trace_targets ( tracer, pixels ) ) {
@@ -605,6 +684,7 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 	ID3D11ShaderResourceView* no_inputs [ gpu_trace_inputs ] = { };
 
 	gpu_trace_frame ( scene, settings, camera, frame );
+	gpu_sky_frame ( tracer, settings, frame );
 	frame.seed = static_cast < uint32_t > ( settings.seed ^ ( settings.seed >> 32 ) );
 
 	for ( int32_t i = 0; i < gpu_trace_outputs; i++ )
@@ -880,6 +960,9 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 	if ( !gpu_trace_supports ( scene, settings, camera, problem ) || !gpu_trace_start ( tracer, problem ) )
 		return false;
 
+	tracer.sky = settings.sky_image && settings.sky_image->width > 0 ? settings.sky_image : nullptr;
+	scene_key ^= gpu_sky_key ( tracer.sky );
+
 	gpu_wire_request request;
 	gpu_frame frame;
 	base::list < char > shader;
@@ -900,9 +983,6 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 	request.samples = samples;
 	request.tile = gpu_trace_tile;
 	request.scene_sent = fresh ? 1 : 0;
-
-	for ( size_t i = 0; i < sizeof ( gpu_frame ); i++ )
-		request.frame [ i ] = reinterpret_cast < const uint8_t* > ( &frame ) [ i ];
 
 	if ( !tracer.shader_sent ) {
 
@@ -935,7 +1015,7 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 
 	if ( fresh ) {
 
-		gpu_trace_pack ( scene, extras, materials, lights, texels );
+		gpu_trace_pack ( scene, extras, materials, lights, texels, tracer.sky, &tracer.sky_at );
 		data [ 5 ] = texels.data ( );
 		request.buffer_bytes [ 5 ] = 4 * texels.count ( );
 		data [ 0 ] = scene.nodes.empty ( ) ? static_cast < const void* > ( &no_node ) : scene.nodes.data ( );
@@ -950,6 +1030,11 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 		request.buffer_bytes [ 4 ] = static_cast < int32_t > ( sizeof ( gpu_light ) ) * lights.count ( );
 
 	}
+
+	gpu_sky_frame ( tracer, settings, frame );
+
+	for ( size_t i = 0; i < sizeof ( gpu_frame ); i++ )
+		request.frame [ i ] = reinterpret_cast < const uint8_t* > ( &frame ) [ i ];
 
 	bool wrote = file != platform::no_file && platform::write ( file, &request, sizeof ( request ) ) == static_cast < int64_t > ( sizeof ( request ) );
 

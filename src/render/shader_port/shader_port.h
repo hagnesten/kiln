@@ -7,7 +7,7 @@ namespace render {
 
 	constexpr int32_t port_name_room = 48;
 
-	constexpr int32_t port_member_room = 40;
+	constexpr int32_t port_member_room = 64;
 
 	constexpr int32_t port_struct_room = 16;
 

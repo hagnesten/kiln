@@ -152,6 +152,14 @@ cbuffer frame : register ( b0 ) {
 	float see_through;
 	float3 world_up;
 	float caustics_on;
+	int sky_at;
+	int sky_width;
+	int sky_height;
+	float sky_turn;
+	float sky_strength;
+	int sky_shown;
+	float spare_h;
+	float spare_i;
 
 };
 
@@ -595,6 +603,22 @@ bool surface_at ( float3 ray_start, float3 direction, bool floors, out surface_t
 }
 
 float3 environment ( float3 direction ) {
+
+	if ( sky_width > 0 ) {
+
+		float u = 0.5f + ( atan2 ( direction.y, direction.x ) + sky_turn ) / 6.2831853f;
+		float v = acos ( clamp ( direction.z, -1.0f, 1.0f ) ) / pi;
+
+		u = u - float ( whole_below ( u ) );
+
+		int x = min ( int ( u * float ( sky_width ) ), sky_width - 1 );
+		int y = min ( int ( v * float ( sky_height ) ), sky_height - 1 );
+		uint word = texels [ sky_at + y * sky_width + x ].word;
+		float scale = pow ( 2.0f, float ( word >> 24u ) - 136.0f ) * sky_strength;
+
+		return float3 ( float ( word & 255u ), float ( ( word >> 8u ) & 255u ), float ( ( word >> 16u ) & 255u ) ) * scale;
+
+	}
 
 	float t = saturate ( direction.z * 0.5f + 0.5f );
 
@@ -1491,6 +1515,11 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 
 					radiance = float3 ( 0.0f, 0.0f, 0.0f );
 					alpha = 0.0f;
+
+				} else if ( sky_width > 0 && sky_shown != 0 ) {
+
+					radiance = environment ( direction );
+					first_albedo = radiance;
 
 				}
 

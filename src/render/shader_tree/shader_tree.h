@@ -7,7 +7,7 @@ namespace render {
 
 	constexpr int32_t tree_name_room = 48;
 
-	constexpr int32_t tree_field_room = 40;
+	constexpr int32_t tree_field_room = 64;
 
 	constexpr int32_t tree_param_room = 8;
 

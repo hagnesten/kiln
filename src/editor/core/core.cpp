@@ -9656,7 +9656,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		render::gpu_trace_pack ( gpu_scene, gpu_extras, gpu_surfaces, gpu_lamps, gpu_texels );
 		render::gpu_trace_frame ( gpu_scene, gpu_settings, gpu_camera, gpu_view );
-		gpus = gpus && gpu_texels.count ( ) == 1 && gpu_surfaces [ 0 ].texture_width == 0 && sizeof ( render::gpu_extra ) == 80 && sizeof ( render::gpu_material ) == 144 && sizeof ( render::gpu_light ) == 96 && sizeof ( render::gpu_frame ) == 256 && sizeof ( render::trace_node ) == 32 && gpu_extras.count ( ) == 24 && gpu_surfaces.count ( ) == 2 && gpu_lamps.count ( ) == 2 && gpu_lamps [ 1 ].kind == 1 && gpu_view.node_count == gpu_scene.nodes.count ( ) && gpu_view.light_count == 2 && math::abs ( gpu_view.aspect - 1.5f ) < 1e-5f;
+		gpus = gpus && gpu_texels.count ( ) == 1 && gpu_surfaces [ 0 ].texture_width == 0 && sizeof ( render::gpu_extra ) == 80 && sizeof ( render::gpu_material ) == 144 && sizeof ( render::gpu_light ) == 96 && sizeof ( render::gpu_frame ) == 288 && sizeof ( render::trace_node ) == 32 && gpu_extras.count ( ) == 24 && gpu_surfaces.count ( ) == 2 && gpu_lamps.count ( ) == 2 && gpu_lamps [ 1 ].kind == 1 && gpu_view.node_count == gpu_scene.nodes.count ( ) && gpu_view.light_count == 2 && math::abs ( gpu_view.aspect - 1.5f ) < 1e-5f;
 
 		bool gpu_ran = gpus && render::gpu_trace_image ( gpu_probe, gpu_scene, 9, gpu_settings, gpu_camera, gpu_by_card, gpu_why );
 
@@ -9716,6 +9716,55 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			gpu_settings.fog_density = 0.0f;
 			gpus = gpus && math::abs ( static_cast < float > ( misty [ 1 ] / base::max ( misty [ 0 ], 1e-6 ) - 1.0 ) ) < 0.04f && math::abs ( static_cast < float > ( misty [ 0 ] / base::max ( misty [ 2 ], 1e-6 ) - 1.0 ) ) > 0.08f;
 			gpu_note.add ( L"; fog: light ratio " ).fixed ( misty [ 1 ] / base::max ( misty [ 0 ], 1e-6 ), 4 ).add ( L", fog changes the light by " ).fixed ( misty [ 0 ] / base::max ( misty [ 2 ], 1e-6 ), 3 );
+
+		}
+
+		if ( gpu_ran && gpus ) {
+
+			render::trace_buffers skied_processor;
+			render::trace_buffers skied_card;
+			assets::hdr_image dome;
+			double skied [ 4 ] = { };
+			int32_t pixels = 96 * 64;
+			float bright [ 3 ] = { 3.0f, 700.0f, 0.02f };
+
+			dome.width = 32;
+			dome.height = 16;
+
+			for ( int32_t y = 0; y < 16; y++ )
+				for ( int32_t x = 0; x < 32; x++ ) {
+
+					dome.rgb.push ( y < 8 ? 0.4f + 0.05f * static_cast < float > ( x ) : 0.05f );
+					dome.rgb.push ( y < 8 ? 0.9f : 0.04f + 0.002f * static_cast < float > ( x ) );
+					dome.rgb.push ( y < 8 ? 2.5f - 0.03f * static_cast < float > ( x ) : 0.03f );
+
+				}
+
+			uint32_t packed_sky = render::gpu_sky_word ( bright );
+			float unpacked = static_cast < float > ( ( packed_sky >> 8 ) & 255u );
+
+			for ( int32_t e = static_cast < int32_t > ( packed_sky >> 24 ) - 136; e != 0; e += e < 0 ? 1 : -1 )
+				unpacked *= e < 0 ? 0.5f : 2.0f;
+
+			gpu_settings.sky_image = &dome;
+			gpu_settings.sky_strength = 1.5f;
+			gpu_settings.sky_turn = 0.7f;
+			gpus = math::abs ( unpacked - 700.0f ) < 3.0f && render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && render::trace_image ( gpu_scene, gpu_settings, gpu_camera, skied_processor ) && render::gpu_trace_image ( gpu_probe, gpu_scene, 9, gpu_settings, gpu_camera, skied_card, gpu_why ) && skied_card.color.count ( ) == pixels * 3;
+
+			for ( int32_t i = 0; gpus && i < pixels * 3; i++ ) {
+
+				skied [ 0 ] += skied_processor.color [ static_cast < size_t > ( i ) ];
+				skied [ 1 ] += skied_card.color [ static_cast < size_t > ( i ) ];
+				skied [ 2 ] += gpu_by_processor.color [ static_cast < size_t > ( i ) ];
+				skied [ 3 ] += math::abs ( skied_processor.albedo [ static_cast < size_t > ( i ) ] - skied_card.albedo [ static_cast < size_t > ( i ) ] ) / ( pixels * 3.0 );
+
+			}
+
+			gpu_settings.sky_image = nullptr;
+			gpu_settings.sky_strength = 1.0f;
+			gpu_settings.sky_turn = 0.0f;
+			gpus = gpus && math::abs ( static_cast < float > ( skied [ 1 ] / base::max ( skied [ 0 ], 1e-6 ) - 1.0 ) ) < 0.04f && math::abs ( static_cast < float > ( skied [ 0 ] / base::max ( skied [ 2 ], 1e-6 ) - 1.0 ) ) > 0.1f && skied [ 3 ] < 0.02;
+			gpu_note.add ( L"; HDR sky: light ratio " ).fixed ( skied [ 1 ] / base::max ( skied [ 0 ], 1e-6 ), 4 ).add ( L", the sky changes the light by " ).fixed ( skied [ 0 ] / base::max ( skied [ 2 ], 1e-6 ), 3 ).add ( L", backdrop apart " ).fixed ( skied [ 3 ], 4 );
 
 		}
 
@@ -10068,7 +10117,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		};
 
 		ports = ports && ported_has ( "#version 430" ) && ported_has ( "void main ( ) { uvec3 id = gl_GlobalInvocationID;" ) && ported_has ( "layout ( local_size_x = 8, local_size_y = 8, local_size_z = 1 ) in;" ) && ported_has ( "layout ( std140, binding = 0 ) uniform frame_block" ) && ported_has ( "triangle_t triangles_at ( int port_at ) { int port_base = port_at * 9;" ) && ported_has ( "layout ( std430, binding = 9 ) buffer out_facet_block { vec4 out_facet [ ]; };" ) && ported_has ( "texels_at (" ) && ported_has ( "nodes_at ( stack [ depth ] )" ) && ported_has ( "lights_at ( i )" ) && !ported_has ( "float3" ) && !ported_has ( "[loop]" ) && !ported_has ( "static" ) && !ported_has ( "register" ) && !ported_has ( "SV_" );
-		verify ( ports, L"the tracing program is rewritten as an OpenGL compute shader: buffers become bindings with readers, the constant block and the entry point carry over" );
+		verify ( ports, base::writer ( ).add ( L"the tracing program is rewritten as an OpenGL compute shader: buffers become bindings with readers, the constant block and the entry point carry over" ).add ( port_trouble ? L": " : L"" ).add ( port_trouble ? port_trouble : "" ).text ( ) );
 
 		base::list < uint32_t > compiled;
 		const char* compile_trouble = nullptr;
@@ -10102,8 +10151,8 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		compiles = compiles && loops == 1 && calls_made == 1 && sizes_seen == 1 && !render::words_compile ( "void run ( uint3 id : SV_DispatchThreadID ) { missing = 1; }", 60, compiled, compile_trouble ) && compile_trouble;
 		compiles = compiles && render::words_compile ( port_from, port_size, compiled, compile_trouble ) && compiled.count ( ) > 4000;
-		verify ( compiles, L"Kiln's shader compiler turns the tracing program into SPIR-V for Vulkan: a loop, a call with an out value and the thread counts come through, and an unknown name is refused" );
-		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses smoke and shader nodes with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain, in fog, with caustics, with a subsurface walk, with linked lights, on a transparent background with a holdout and a shadow catcher, with a moving camera, through a medium inside glass, and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
+		verify ( compiles, base::writer ( ).add ( L"Kiln's shader compiler turns the tracing program into SPIR-V for Vulkan: a loop, a call with an out value and the thread counts come through, and an unknown name is refused" ).add ( compile_trouble ? L": " : L"" ).add ( compile_trouble ? compile_trouble : "" ).text ( ) );
+		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses smoke and shader nodes with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain, in fog, under an HDR sky, with caustics, with a subsurface walk, with linked lights, on a transparent background with a holdout and a shadow catcher, with a moving camera, through a medium inside glass, and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
 
 		base::writer track_note;
 		base::list < assets::track_path > track_paths;
