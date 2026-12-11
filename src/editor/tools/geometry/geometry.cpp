@@ -7,13 +7,14 @@
 #include "assets/mesh_tools/mesh_tools.h"
 #include "editor/tools/gltf_io/gltf_io.h"
 #include "editor/tools/hitbox/hitbox.h"
+#include "assets/mesh_coarsen/mesh_coarsen.h"
 #include "base/sort/sort.h"
 #include "base/math/math.h"
 #include "base/utility/utility.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill", L"poke", L"collapse", L"dissolve", L"connect", L"spin", L"rip", L"slide", L"sharp", L"refine", L"degenerate", L"symmetrize", L"snapsymmetry" };
+const wchar_t* const models::geometry_op_names [ geometry_op_count ] = { L"extrude", L"inset", L"bevel", L"split", L"weld", L"mirror", L"bridge", L"flip", L"normals", L"loopcut", L"fill", L"knife", L"gridfill", L"poke", L"collapse", L"dissolve", L"connect", L"spin", L"rip", L"slide", L"sharp", L"refine", L"degenerate", L"symmetrize", L"snapsymmetry", L"coarsen" };
 
 int32_t models::geometry_op_index ( const wchar_t* name ) {
 
@@ -34,6 +35,9 @@ double models::geometry_default_amount ( const wchar_t* name ) {
 
 	if ( base::same_text ( op, L"weld" ) || base::same_text ( op, L"merge" ) || base::same_text ( op, L"degenerate" ) )
 		return 0.01;
+
+	if ( base::same_text ( op, L"coarsen" ) )
+		return 1.0;
 
 	if ( base::same_text ( op, L"inset" ) || base::same_text ( op, L"bevel" ) )
 		return 0.25;
@@ -155,6 +159,9 @@ int32_t models::run_geometry_op ( int32_t op, const assets::topology_mesh& mesh,
 
 		case geometry_degenerate_op:
 			return assets::dissolve_degenerate ( mesh, target.vertices, amount, out, problem );
+
+		case geometry_coarsen_op:
+			return assets::coarsen_edges ( mesh, target.vertices, amount, out, problem );
 
 		case geometry_symmetrize_op: {
 
@@ -328,7 +335,7 @@ int32_t models::geometry_doc (assets::editable_doc& doc, const base::list < vert
 	if ( op < 0 || op >= geometry_op_count || selection.empty ( ) )
 		return 0;
 
-	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op || op == geometry_gridfill_op || op == geometry_collapse_op || op == geometry_dissolve_op || op == geometry_connect_op || op == geometry_rip_op || op == geometry_slide_op || op == geometry_sharp_op || op == geometry_degenerate_op;
+	bool by_vertex = op == 4 || op == 5 || op == geometry_normals_op || op == geometry_loopcut_op || op == geometry_fill_op || op == geometry_gridfill_op || op == geometry_collapse_op || op == geometry_dissolve_op || op == geometry_connect_op || op == geometry_rip_op || op == geometry_slide_op || op == geometry_sharp_op || op == geometry_degenerate_op || op == geometry_coarsen_op;
 	int32_t meshes = assets::embedded_mesh_count ( doc );
 	base::list < geometry_target > targets;
 
@@ -505,7 +512,14 @@ int32_t models::geometry_doc (assets::editable_doc& doc, const base::list < vert
 		if ( !assets::apply_topology ( doc, call, edit, touched, problem ) )
 			continue;
 
-		if ( op != 3 && op != 4 && op != 7 && op != geometry_degenerate_op ) {
+		if ( op == geometry_coarsen_op ) {
+
+			base::list < assets::topology_call > fresh_calls;
+
+			if ( assets::read_topology_calls ( doc, target.mesh, fresh_calls ) && target.call < fresh_calls.count ( ) )
+				assets::recompute_normals ( doc, fresh_calls [ static_cast < size_t > ( target.call ) ], target.vertices );
+
+		} else if ( op != 3 && op != 4 && op != 7 && op != geometry_degenerate_op ) {
 
 			base::list < assets::topology_call > fresh_calls;
 			base::list < uint8_t > which;
@@ -560,7 +574,7 @@ int32_t models::editor::model_geometry_op ( const wchar_t* name, float amount, f
 
 	if ( op < 0 ) {
 
-		note.add ( L"Unknown geometry operation " ).add ( name ? name : L"" ).add ( L"; use extrude, inset, bevel, split, weld, merge, mirror, bridge, flip, normals, loopcut, fill, knife, gridfill, poke, collapse, dissolve, connect, spin, rip, slide, sharp, refine, degenerate, symmetrize or snapsymmetry." );
+		note.add ( L"Unknown geometry operation " ).add ( name ? name : L"" ).add ( L"; use extrude, inset, bevel, split, weld, merge, mirror, bridge, flip, normals, loopcut, fill, knife, gridfill, poke, collapse, dissolve, connect, spin, rip, slide, sharp, refine, degenerate, coarsen, symmetrize or snapsymmetry." );
 
 		return 0;
 

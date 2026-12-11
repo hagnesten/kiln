@@ -278,6 +278,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"refine", "model_geometry", L"op=refine", L"Refine long edges", { }, { } },
 	{ L"degenerate", "model_geometry", L"op=degenerate amount=0.01", L"Degenerate dissolve: collapse tiny edges and flat faces", { }, { } },
 	{ L"symmetrize", "model_geometry", L"op=symmetrize amount=0", L"Symmetrize: rebuild the -X half as a mirror of the +X half", { }, { } },
+	{ L"coarsen", "model_geometry", L"op=coarsen amount=1", L"Coarsen: collapse short edges without folding the surface", { }, { } },
 	{ L"snap_symmetry", "model_geometry", L"op=snapsymmetry amount=0", L"Snap to symmetry: move -X vertices onto their +X partners", { }, { } },
 	{ L"select_linked", "model_select", L"rule=linked", L"Select linked", { 'L', true, false, false }, { } },
 	{ L"select_less", "model_select", L"rule=less", L"Shrink the selection", { keys::OEM_MINUS, true, false, false }, { } },

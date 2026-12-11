@@ -80,6 +80,7 @@ SOURCES = \
 	src/assets/kv3_writer/kv3_writer.cpp \
 	src/assets/material_params/material_params.cpp \
 	src/assets/material_slot/material_slot.cpp \
+	src/assets/mesh_coarsen/mesh_coarsen.cpp \
 	src/assets/mesh_edit/mesh_edit.cpp \
 	src/assets/mesh_import/mesh_import.cpp \
 	src/assets/mesh_ops/mesh_ops.cpp \
@@ -582,6 +583,7 @@ HEADERS = \
 	src/assets/kv3_writer/kv3_writer.h \
 	src/assets/material_params/material_params.h \
 	src/assets/material_slot/material_slot.h \
+	src/assets/mesh_coarsen/mesh_coarsen.h \
 	src/assets/mesh_edit/mesh_edit.h \
 	src/assets/mesh_import/mesh_import.h \
 	src/assets/mesh_ops/mesh_ops.h \

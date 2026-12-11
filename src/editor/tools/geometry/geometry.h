@@ -6,7 +6,9 @@
 
 namespace models {
 
-	constexpr int32_t geometry_op_count = 25;
+	constexpr int32_t geometry_op_count = 26;
+
+	constexpr int32_t geometry_coarsen_op = 25;
 
 	constexpr int32_t geometry_degenerate_op = 22;
 

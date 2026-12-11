@@ -33,6 +33,7 @@
 #include "render/trace/volume/volume.h"
 #include "editor/tools/geometry/geometry.h"
 #include "assets/mesh_tools/mesh_tools.h"
+#include "assets/mesh_coarsen/mesh_coarsen.h"
 #include "editor/tools/here/here.h"
 #include "editor/tools/send_game/send_game.h"
 #include "editor/tools/scene_sound/scene_sound.h"
@@ -6096,6 +6097,140 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		every_corner.fill ( static_cast < size_t > ( plane.vertex_count ), 1 );
 		sculpting = sculpting && assets::dissolve_degenerate ( plane, every_corner, 1000.0f, shrunk, refine_problem ) > 0 && assets::dissolve_degenerate ( plane, every_corner, 1e-6f, untouched, refine_problem ) == 0 && models::sculpt_collapse_share < 0.5f;
 		verify ( sculpting, L"sculpt masks protect, symmetry repeats on two axes, ring alphas, anchored strokes, rotate, mask and face set brushes, boundary edges, and dyntopo both splits long edges and removes slivers" );
+
+		assets::mod_mesh coarse_ball;
+		assets::topology_mesh coarse_mesh;
+		assets::topology_edit coarse_edit;
+		base::list < int32_t > coarse_weld;
+		base::list < uint8_t > coarse_all;
+		base::text coarse_problem;
+
+		assets::geo_sphere ( 4.0f, 16, coarse_ball );
+
+		for ( int32_t v = 0; v < coarse_ball.positions.count ( ) / 3; v++ ) {
+
+			int32_t same = -1;
+			const float* p = coarse_ball.positions.data ( ) + static_cast < size_t > ( v ) * 3;
+
+			for ( int32_t w = 0; w < coarse_mesh.vertex_count && same < 0; w++ ) {
+
+				const float* q = coarse_mesh.positions.data ( ) + static_cast < size_t > ( w ) * 3;
+
+				if ( math::abs ( p [ 0 ] - q [ 0 ] ) + math::abs ( p [ 1 ] - q [ 1 ] ) + math::abs ( p [ 2 ] - q [ 2 ] ) < 1e-4f )
+					same = w;
+
+			}
+
+			if ( same < 0 ) {
+
+				same = coarse_mesh.vertex_count++;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					coarse_mesh.positions.push ( p [ k ] );
+
+			}
+
+			coarse_weld.push ( same );
+
+		}
+
+		for ( int32_t t = 0; t + 2 < coarse_ball.triangles.count ( ); t += 3 ) {
+
+			uint32_t corner [ 3 ];
+
+			for ( int32_t k = 0; k < 3; k++ )
+				corner [ k ] = static_cast < uint32_t > ( coarse_weld [ coarse_ball.triangles [ static_cast < size_t > ( t + k ) ] ] );
+
+			if ( corner [ 0 ] == corner [ 1 ] || corner [ 1 ] == corner [ 2 ] || corner [ 0 ] == corner [ 2 ] )
+				continue;
+
+			for ( uint32_t value : corner )
+				coarse_mesh.triangles.push ( value );
+
+		}
+
+		coarse_all.fill ( static_cast < size_t > ( coarse_mesh.vertex_count ), 1 );
+
+		auto sound_surface = [ & ] ( const assets::topology_mesh& mesh, const base::list < uint32_t >& triangles, bool closed, bool outward ) {
+
+			bool fine = !triangles.empty ( );
+
+			for ( int32_t t = 0; fine && t + 2 < triangles.count ( ); t += 3 ) {
+
+				const float* p [ 3 ];
+				float middle [ 3 ] = { };
+
+				for ( int32_t k = 0; k < 3; k++ ) {
+
+					p [ k ] = mesh.positions.data ( ) + static_cast < size_t > ( triangles [ static_cast < size_t > ( t + k ) ] ) * 3;
+
+					for ( int32_t axis = 0; axis < 3; axis++ )
+						middle [ axis ] += p [ k ] [ axis ];
+
+				}
+
+				float e1 [ 3 ] = { p [ 1 ] [ 0 ] - p [ 0 ] [ 0 ], p [ 1 ] [ 1 ] - p [ 0 ] [ 1 ], p [ 1 ] [ 2 ] - p [ 0 ] [ 2 ] };
+				float e2 [ 3 ] = { p [ 2 ] [ 0 ] - p [ 0 ] [ 0 ], p [ 2 ] [ 1 ] - p [ 0 ] [ 1 ], p [ 2 ] [ 2 ] - p [ 0 ] [ 2 ] };
+				float n [ 3 ] = { e1 [ 1 ] * e2 [ 2 ] - e1 [ 2 ] * e2 [ 1 ], e1 [ 2 ] * e2 [ 0 ] - e1 [ 0 ] * e2 [ 2 ], e1 [ 0 ] * e2 [ 1 ] - e1 [ 1 ] * e2 [ 0 ] };
+
+				fine = fine && ( !outward || n [ 0 ] * middle [ 0 ] + n [ 1 ] * middle [ 1 ] + n [ 2 ] * middle [ 2 ] > 0.0f );
+
+				for ( int32_t k = 0; closed && fine && k < 3; k++ ) {
+
+					uint32_t a = triangles [ static_cast < size_t > ( t + k ) ];
+					uint32_t b = triangles [ static_cast < size_t > ( t + ( k + 1 ) % 3 ) ];
+					int32_t twins = 0;
+
+					for ( int32_t u = 0; u + 2 < triangles.count ( ); u += 3 )
+						for ( int32_t j = 0; j < 3; j++ )
+							twins += triangles [ static_cast < size_t > ( u + j ) ] == b && triangles [ static_cast < size_t > ( u + ( j + 1 ) % 3 ) ] == a ? 1 : 0;
+
+					fine = twins == 1;
+
+				}
+
+			}
+
+			return fine;
+
+		};
+
+		auto surface_area = [ & ] ( const assets::topology_mesh& mesh, const base::list < uint32_t >& triangles ) {
+
+			double total = 0.0;
+
+			for ( int32_t t = 0; t + 2 < triangles.count ( ); t += 3 ) {
+
+				const float* p0 = mesh.positions.data ( ) + static_cast < size_t > ( triangles [ static_cast < size_t > ( t ) ] ) * 3;
+				const float* p1 = mesh.positions.data ( ) + static_cast < size_t > ( triangles [ static_cast < size_t > ( t + 1 ) ] ) * 3;
+				const float* p2 = mesh.positions.data ( ) + static_cast < size_t > ( triangles [ static_cast < size_t > ( t + 2 ) ] ) * 3;
+				float e1 [ 3 ] = { p1 [ 0 ] - p0 [ 0 ], p1 [ 1 ] - p0 [ 1 ], p1 [ 2 ] - p0 [ 2 ] };
+				float e2 [ 3 ] = { p2 [ 0 ] - p0 [ 0 ], p2 [ 1 ] - p0 [ 1 ], p2 [ 2 ] - p0 [ 2 ] };
+				float n [ 3 ] = { e1 [ 1 ] * e2 [ 2 ] - e1 [ 2 ] * e2 [ 1 ], e1 [ 2 ] * e2 [ 0 ] - e1 [ 0 ] * e2 [ 2 ], e1 [ 0 ] * e2 [ 1 ] - e1 [ 1 ] * e2 [ 0 ] };
+
+				total += 0.5 * math::sqrt ( n [ 0 ] * n [ 0 ] + n [ 1 ] * n [ 1 ] + n [ 2 ] * n [ 2 ] );
+
+			}
+
+			return total;
+
+		};
+
+		bool coarsened = sound_surface ( coarse_mesh, coarse_mesh.triangles, true, true );
+		int32_t coarse_before = coarse_mesh.triangles.count ( ) / 3;
+		int32_t coarse_done = assets::coarsen_edges ( coarse_mesh, coarse_all, 1.6f, coarse_edit, coarse_problem );
+		double ball_area = surface_area ( coarse_mesh, coarse_edit.triangles );
+
+		coarsened = coarsened && coarse_done > 20 && coarse_edit.triangles.count ( ) / 3 == coarse_before - coarse_done * 2 && coarse_edit.sources.empty ( ) && sound_surface ( coarse_mesh, coarse_edit.triangles, true, true ) && ball_area > 150.0 && ball_area < 201.1;
+
+		assets::topology_edit coarse_none;
+		assets::topology_edit coarse_flat;
+		double plane_area = surface_area ( plane, plane.triangles );
+
+		coarsened = coarsened && assets::coarsen_edges ( coarse_mesh, coarse_all, 1e-4f, coarse_none, coarse_problem ) == 0 && !coarse_problem.empty ( );
+		coarsened = coarsened && assets::coarsen_edges ( plane, every_corner, 1000.0f, coarse_flat, coarse_problem ) > 0 && math::abs ( static_cast < float > ( surface_area ( plane, coarse_flat.triangles ) - plane_area ) ) < static_cast < float > ( plane_area * 1e-4 ) && models::sculpt_collapse_share >= 0.4f;
+		notes.add ( L"models note coarsen collapsed " ).number ( coarse_done ).add ( L" edges of a " ).number ( coarse_before ).add ( L"-triangle ball, area " ).fixed ( ball_area, 1 ).add ( L" of 201.1\n" );
+		verify ( coarsened, L"coarsen lowers detail by collapsing short edges: a ball stays closed with every face pointing out and two triangles fewer per collapse, an open sheet keeps its outline and area, and nothing collapses when no edge is short enough" );
 
 		assets::topology_mesh sliver;
 		assets::topology_edit cleaned;

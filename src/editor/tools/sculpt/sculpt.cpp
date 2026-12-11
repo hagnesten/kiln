@@ -597,7 +597,7 @@ int32_t models::editor::model_sculpt_finish ( base::writer& note ) {
 
 		base::writer collapsed;
 
-		if ( !model_selection.empty ( ) && model_geometry_op ( L"degenerate", model_sculpt_detail * sculpt_collapse_share, 1.0f, collapsed ) > 0 )
+		if ( !model_selection.empty ( ) && model_geometry_op ( L"coarsen", model_sculpt_detail * sculpt_collapse_share, 1.0f, collapsed ) > 0 )
 			note.add ( L"; dyntopo: " ).add ( collapsed.text ( ) );
 
 		model_selection = kept;

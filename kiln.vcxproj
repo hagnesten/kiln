@@ -89,6 +89,7 @@
     <ClCompile Include="src\assets\kv3_writer\kv3_writer.cpp" />
     <ClCompile Include="src\assets\material_params\material_params.cpp" />
     <ClCompile Include="src\assets\material_slot\material_slot.cpp" />
+    <ClCompile Include="src\assets\mesh_coarsen\mesh_coarsen.cpp" />
     <ClCompile Include="src\assets\mesh_edit\mesh_edit.cpp" />
     <ClCompile Include="src\assets\mesh_import\mesh_import.cpp" />
     <ClCompile Include="src\assets\mesh_ops\mesh_ops.cpp" />
@@ -591,6 +592,7 @@
     <ClInclude Include="src\assets\kv3_writer\kv3_writer.h" />
     <ClInclude Include="src\assets\material_params\material_params.h" />
     <ClInclude Include="src\assets\material_slot\material_slot.h" />
+    <ClInclude Include="src\assets\mesh_coarsen\mesh_coarsen.h" />
     <ClInclude Include="src\assets\mesh_edit\mesh_edit.h" />
     <ClInclude Include="src\assets\mesh_import\mesh_import.h" />
     <ClInclude Include="src\assets\mesh_ops\mesh_ops.h" />
