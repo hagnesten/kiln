@@ -438,6 +438,20 @@ The swap button left of the browser button, `modelab mark|swap|clear` and `model
 
 `modelvpk <path.vpk>` (or `model_save_vpk`) packs the open model, and the edited game clip if there is one, into a VPK at their game paths, so the result mounts like game content. Kiln writes the VPK itself, as version 1 with the data inside the directory file. It opens the VPK again with its own reader before reporting. Game paths are kept whole: `agents/models/...` stays under `agents/`.
 
+## Sending to a game
+
+Send to a game (Ship menu, Ctrl+Shift+G, the Send to a game section at the end of the inspector, `sendtogame <game> [folder] [addon]` or `model_send_to_game`) puts the model where a game or engine picks it up, in one step (`editor/tools/send_game`). The folder is checked first, so nothing lands in the wrong place:
+
+- **cs2** needs the install folder holding `game/csgo`; with no folder, Kiln finds it from the open `pak01_dir.vpk`. The compiled `.vmdl_c`, and the edited clip if there is one, go into `game/csgo_addons/<addon>` at their game paths and are reloaded and compared. The ModelDoc `.vmdl` source and its `.glb` go into `content/csgo_addons/<addon>`, so the Workshop Tools can rebuild it. Materials that neither the game nor the addon has are named, since Kiln does not compile materials yet. Start CS2 with `-tools -addon <addon>` to load it.
+- **godot** needs `project.godot` and gets a `.glb` under `models/kiln`, scaled from Source units to meters (0.0254).
+- **unity** needs `Assets` and `ProjectSettings` and gets an `.fbx` under `Assets/Kiln`; the FBX unit scale carries the size.
+- **unreal** needs a `.uproject` and gets an `.fbx` under `Content/Kiln`.
+- **roblox** takes any folder for Studio's 3D Importer and reports the triangle count against Roblox's 20,000-triangle limit for one mesh.
+
+Skeletons, skin weights, materials and the playing clip travel in the `.glb` and `.fbx` files as they do for File > Export.
+
+![Send to a game in the inspector after sending a torus to Roblox](../media/model-send-to-game.png)
+
 ## Turntables
 
 The video button by the save folder exports a 72-frame turntable as `turntable.mp4` into the folder. `modelturntable <folder or .mp4> [<frames>]` and `model_turntable` take any frame count up to 720. The camera turns once around the model at its current pitch and distance. Frames render at 640×360 without overlays and go to numbered PNG files or to an H.264 MP4 written by Kiln itself. The status line counts the frames and reports when the file is written.

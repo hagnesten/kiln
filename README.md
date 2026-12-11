@@ -124,6 +124,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 | Baking | High-to-low tangent-space normal and ambient occlusion maps through the path tracer's tree, on every core, with PNG and material output. |
 | Multiresolution | Kept subdivision levels: sculpt on the top level, switch levels with exact undo, bake down to the level you ship. |
 | Retopology | Quad remeshing that follows a smoothed curvature field with every vertex on the original surface, and shrinkwrap onto another surface. |
+| Send to a game | One step into a CS2 addon (compiled model, clip and ModelDoc source), a Godot project (.glb in meters), Unity or Unreal (.fbx in the project), or Roblox (.fbx with its triangle budget). |
 | Mesh cleanup | Merge by distance, fill holes, degenerate dissolve, symmetrize (rebuild one half as a welded mirror) and snap to symmetry. |
 | Decimation | Quadric edge collapse that keeps seams and open edges. |
 | UV unwrapping | Seam detection, flattening and chart packing, shown in a UV pane. |
