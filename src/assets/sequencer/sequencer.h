@@ -12,11 +12,19 @@ namespace assets {
 		IMAGE,
 		SEQUENCE,
 		COLOR,
-		SOUND
+		SOUND,
+		TEXT,
+		VIDEO
 
 	};
 
-	constexpr int32_t strip_kind_count = 4;
+	constexpr int32_t strip_kind_count = 6;
+
+	constexpr int32_t seq_glyph_count = 50;
+
+	extern const wchar_t* const seq_glyph_letters;
+
+	extern const uint8_t seq_glyphs [ seq_glyph_count ] [ 7 ];
 
 	constexpr int32_t strip_limit = 256;
 
@@ -75,6 +83,10 @@ namespace assets {
 	void seq_frame_path ( const wchar_t* pattern, int32_t number, base::text& out );
 
 	void seq_frame ( const seq_project& project, int32_t frame, seq_fetch fetch, void* context, base::list < float >& rgb );
+
+	int32_t seq_text_width ( const wchar_t* text );
+
+	void seq_draw_text ( const seq_project& project, const seq_strip& strip, float weight, base::list < float >& rgb );
 
 	bool seq_has_sound ( const seq_project& project );
 
