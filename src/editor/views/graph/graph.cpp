@@ -170,7 +170,7 @@ void models::editor::draw_model_graph ( math::rect area ) {
 	}
 
 	if ( model_graph_active.empty ( ) || model_graph_clip < 0 )
-		c.text ( L"No clip is reached with these parameters.", render::font::SMALL, math::vec2 ( chain.x, chain.y + row_h * 0.5f ), ink ( tone::INK_FAINT ), render::align::LEFT, chain.w );
+		c.text ( L"No clip matches these parameters.", render::font::SMALL, math::vec2 ( chain.x, chain.y + row_h * 0.5f ), ink ( tone::INK_FAINT ), render::align::LEFT, chain.w );
 
 	c.pop_clip ( );
 

@@ -6,6 +6,6 @@ namespace models {
 
 	constexpr double scene_watch_interval = 0.25;
 
-	constexpr int32_t scene_label_room = 72;
+	constexpr int32_t scene_label_room = 240;
 
 }

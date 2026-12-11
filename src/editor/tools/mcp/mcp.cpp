@@ -3283,9 +3283,9 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 
 	if ( ok && journaled && index >= 0 && index < model_mcp_count ) {
 
-		wchar_t label [ 64 ] = { };
+		wchar_t label [ 512 ] = { };
 
-		base::copy_first_line ( text.text ( ), label, 64 );
+		base::copy_first_line ( text.text ( ), label, 512 );
 
 		for ( int32_t k = 0; !label [ 0 ] && k < 63 && model_mcp_tools [ index ].name [ k ]; k++ )
 			label [ k ] = static_cast < wchar_t > ( model_mcp_tools [ index ].name [ k ] );

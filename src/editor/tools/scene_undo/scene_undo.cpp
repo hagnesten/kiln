@@ -254,10 +254,20 @@ bool models::editor::model_scene_watch ( const wchar_t* label ) {
 	wchar_t cut [ scene_label_room ] = { };
 	int32_t n = 0;
 
-	while ( text [ n ] && n < scene_label_room - 1 ) {
+	while ( text [ n ] && text [ n ] != L'\n' && n < scene_label_room - 1 ) {
 
 		cut [ n ] = text [ n ];
 		n++;
+
+	}
+
+	if ( text [ n ] && text [ n ] != L'\n' ) {
+
+		while ( n > scene_label_room / 2 && cut [ n - 1 ] != L' ' )
+			n--;
+
+		cut [ n - 1 ] = 0x2026;
+		cut [ n ] = 0;
 
 	}
 

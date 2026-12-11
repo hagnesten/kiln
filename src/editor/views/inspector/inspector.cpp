@@ -67,22 +67,41 @@ void models::editor::draw_model_history ( math::rect area ) {
 
 	bool scene_last = !model_scene_undo.empty ( ) && model_scene_undo [ static_cast < size_t > ( model_scene_undo.count ( ) - 1 ) ].model_at == model_steps.at;
 
+	auto label_height = [ & ] ( const wchar_t* label, float room ) {
+
+		if ( c.measure ( label, render::font::SMALL ) <= room )
+			return row_h;
+
+		return c.paragraph ( label, render::font::SMALL, math::vec2 ( left, y ), room, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ) ) + 10.0f;
+
+	};
+	auto label_draw = [ & ] ( const wchar_t* label, float x, float room, float tall, render::color tint ) {
+
+		if ( tall <= row_h )
+			c.text ( label, render::font::SMALL, math::vec2 ( x, y + row_h * 0.5f ), tint, render::align::LEFT, room );
+		else
+			c.paragraph ( label, render::font::SMALL, math::vec2 ( x, y + 5.0f ), room, tint );
+
+	};
 	auto scene_row = [ & ] ( const scene_step& step, bool done, bool current ) {
 
-		math::rect line ( area.x + 4.0f, y, area.w - 8.0f, row_h );
+		float tall = label_height ( step.label.get ( ), right - left - 16.0f );
+		math::rect line ( area.x + 4.0f, y, area.w - 8.0f, tall );
 
 		if ( current )
 			c.fill ( line, metric::radius, ink ( tone::SELECT ) );
 
 		c.icon ( step.patches.empty ( ) ? icons::LAYERS : icons::COLOR, math::vec2 ( left + 4.0f, y + row_h * 0.5f ), 10.0f, done ? ink ( tone::INK_SOFT ) : ink ( tone::INK_FAINT ) );
-		c.text ( step.label.get ( ), render::font::SMALL, math::vec2 ( left + 16.0f, y + row_h * 0.5f ), done ? ink ( tone::INK ) : ink ( tone::INK_FAINT ), render::align::LEFT, right - left - 16.0f );
-		y += row_h;
+		label_draw ( step.label.get ( ), left + 16.0f, right - left - 16.0f, tall, done ? ink ( tone::INK ) : ink ( tone::INK_FAINT ) );
+		y += tall;
 
 	};
 
 	for ( int32_t k = -1; k < model_steps.steps.count ( ) && y < area.bottom ( ); k++ ) {
 
-		math::rect line ( area.x + 4.0f, y, area.w - 8.0f, row_h );
+		const wchar_t* label = k < 0 ? L"Opened" : model_steps.steps [ static_cast < size_t > ( k ) ].label.get ( );
+		float tall = label_height ( label, right - left );
+		math::rect line ( area.x + 4.0f, y, area.w - 8.0f, tall );
 		uint64_t id = make_id ( "model_history_row", k + 1 );
 		plugin::widget& row = state ( id );
 		bool current = k + 1 == model_steps.at && !scene_last;
@@ -96,8 +115,8 @@ void models::editor::draw_model_history ( math::rect area ) {
 		else if ( row.hover > 0.5f )
 			c.fill ( line, metric::radius, ink ( tone::HOVER ) );
 
-		c.text ( k < 0 ? L"Opened" : model_steps.steps [ static_cast < size_t > ( k ) ].label.get ( ), render::font::SMALL, math::vec2 ( left, y + row_h * 0.5f ), future ? ink ( tone::INK_FAINT ) : ink ( tone::INK ), render::align::LEFT, right - left );
-		y += row_h;
+		label_draw ( label, left, right - left, tall, future ? ink ( tone::INK_FAINT ) : ink ( tone::INK ) );
+		y += tall;
 
 		for ( int32_t s = 0; s < model_scene_undo.count ( ) && y < area.bottom ( ); s++ )
 			if ( model_scene_undo [ static_cast < size_t > ( s ) ].model_at == k + 1 )
