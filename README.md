@@ -1,4 +1,4 @@
-﻿# Kiln
+# Kiln
 
 Kiln is a 3D modeling studio: model, sculpt, rig, animate, bake and render meshes for stills, video and any game engine. It opens and saves FBX, glTF, OBJ, SMD, DMX, STL and PLY, renders with its own path tracer and writes MP4, and also reads and writes compiled Source 2 `.vmdl_c` models directly. It is written in C++ without the C runtime or third-party libraries and ships as a single executable.
 
@@ -19,7 +19,7 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Physics | Collision hulls, spheres, capsules, triangle meshes and ragdoll joints |
 | Ship | Model checks, then `.vmdl_c`, VPK, ModelDoc `.vmdl` or glTF output |
 
-![Sculpt workspace with the brush panel](docs/media/kiln-sculpt.png)
+![The Sculpt workspace with the brush panel beside a torus](docs/media/kiln-sculpt.png)
 
 ![The pose library under a picked bone, with three saved poses](docs/media/kiln-pose-library.png)
 
@@ -352,7 +352,7 @@ make -j16 CONFIG=release
 
 The binary is written to `build/linux/release/kiln`; `CONFIG=debug` (the default) adds the test modes. On Linux Kiln opens its own window by talking the X11 protocol over the display socket, with the same undecorated frame as on Windows. Moving, resizing, maximizing and minimizing go through the window manager. The interface and the 3D viewport are drawn by the software renderer (`render/software`, `render/software_scene`), which shades the viewport like the Direct3D path: all view modes, textured materials and overlay lines, without shadows. Fonts come from the system font folders. Pass a model or mesh path on the command line, and `--archive <pak01_dir.vpk>` for a game archive.
 
-![Kiln on Linux in its X11 window](docs/media/kiln-linux.png)
+![Kiln on Linux, its software renderer lighting the torus with the sunset .hdr](docs/media/kiln-linux.png)
 
 ## Tests
 
