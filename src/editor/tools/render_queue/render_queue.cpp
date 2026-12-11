@@ -701,6 +701,26 @@ bool models::editor::model_render_queue ( const wchar_t* op, const wchar_t* path
 
 }
 
+void models::editor::detach ( ) {
+
+	render_task* tasks [ 3 ] = { &model_render_now, &model_live_task, &model_render_sync };
+
+	for ( render_task* task : tasks ) {
+
+		__atomic_store_n ( &task->stop, 1, __ATOMIC_RELEASE );
+
+		if ( task->thread )
+			platform::join_threads ( &task->thread, 1 );
+
+		task->thread = nullptr;
+
+	}
+
+	model_render_entries.clear ( );
+	render::gpu_trace_release ( model_gpu_tracer );
+
+}
+
 void models::editor::advance_render_queue ( ) {
 
 	render_task& task = model_render_now;

@@ -735,6 +735,8 @@ namespace models {
 
 		void advance_render_queue ( );
 
+		void detach ( ) override;
+
 		bool model_script ( const wchar_t* text, base::list < wchar_t >& out );
 
 		bool generator_mesh ( int32_t object, assets::mod_mesh& out, uint64_t* key );
