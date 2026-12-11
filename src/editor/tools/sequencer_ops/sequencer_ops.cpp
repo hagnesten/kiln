@@ -386,6 +386,21 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 	}
 
+	if ( base::same_text ( verb, L"place" ) ) {
+
+		float read [ 4 ] = { strip->place [ 0 ], strip->place [ 1 ], strip->scale, static_cast < float > ( strip->wipe ) };
+
+		parse_floats ( values, read, 4 );
+		strip->place [ 0 ] = base::max ( -4.0f, base::min ( read [ 0 ], 4.0f ) );
+		strip->place [ 1 ] = base::max ( -4.0f, base::min ( read [ 1 ], 4.0f ) );
+		strip->scale = base::max ( 0.01f, base::min ( read [ 2 ], 16.0f ) );
+		strip->wipe = base::max ( 0, base::min ( static_cast < int32_t > ( read [ 3 ] ), 2 ) );
+		note.add ( L"Strip placed " ).fixed ( strip->place [ 0 ], 2 ).add ( L" across and " ).fixed ( strip->place [ 1 ], 2 ).add ( L" down from the center at " ).fixed ( strip->scale, 2 ).add ( L" times its size; its fades " ).add ( strip->wipe ? L"are a " : L"are a plain " ).add ( assets::strip_wipe_names [ strip->wipe ] );
+
+		return changed ( );
+
+	}
+
 	if ( base::same_text ( verb, L"move" ) ) {
 
 		strip->channel = base::max ( 0, base::min ( channel, assets::seq_channel_count - 1 ) );
@@ -419,7 +434,7 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 	}
 
-	note.add ( L"Sequencer ops: show, hide, toggle, kinds, list, size, add, set, move, mute, unmute, remove, clear, frame, render." );
+	note.add ( L"Sequencer ops: show, hide, toggle, kinds, list, size, add, set, place, move, mute, unmute, remove, clear, frame, render." );
 
 	return false;
 

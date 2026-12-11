@@ -1594,6 +1594,7 @@ namespace models {
 		int32_t model_seq_preview_key = -1;
 
 		plugin::field model_seq_fields [ 6 ];
+		plugin::field model_seq_place;
 
 		int32_t model_seq_fields_for = -2;
 

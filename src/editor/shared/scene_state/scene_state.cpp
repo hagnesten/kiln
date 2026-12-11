@@ -422,6 +422,9 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 			h.whole ( strip.fade_out );
 			h.whole ( strip.blend );
 			h.whole ( strip.muted ? 1 : 0 );
+			h.floats ( strip.place, 2 );
+			h.number ( strip.scale );
+			h.whole ( strip.wipe );
 
 		}
 

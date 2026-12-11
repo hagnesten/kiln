@@ -48,8 +48,15 @@ namespace assets {
 		int32_t fade_out = 0;
 		int32_t blend = 0;
 		bool muted = false;
+		float place [ 2 ] = { };
+		float scale = 1.0f;
+		int32_t wipe = 0;
 
 	};
+
+	extern const wchar_t* const strip_wipe_names [ 3 ];
+
+	float seq_strip_reveal ( const seq_strip& strip, int32_t frame );
 
 	struct seq_image {
 

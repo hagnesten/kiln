@@ -5172,6 +5172,30 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		}
 
+		assets::seq_project placed_test;
+		assets::seq_strip moved_strip;
+		base::list < float > placed_rgb;
+
+		placed_test.width = 8;
+		placed_test.height = 4;
+		moved_strip.color [ 0 ] = moved_strip.color [ 1 ] = moved_strip.color [ 2 ] = 1.0f;
+		moved_strip.scale = 0.5f;
+		moved_strip.place [ 0 ] = 0.25f;
+		placed_test.strips.push ( moved_strip );
+		assets::seq_frame ( placed_test, 0, nullptr, nullptr, placed_rgb );
+
+		int32_t placed_lit = 0;
+
+		for ( int32_t i = 0; i < 32; i++ )
+			placed_lit += placed_rgb [ static_cast < size_t > ( i * 3 ) ] > 0.5f ? 1 : 0;
+
+		sequenced = sequenced && placed_lit == 8 && placed_rgb [ static_cast < size_t > ( ( 1 * 8 + 4 ) * 3 ) ] == 1.0f && placed_rgb [ static_cast < size_t > ( ( 1 * 8 + 7 ) * 3 ) ] == 1.0f && placed_rgb [ static_cast < size_t > ( ( 1 * 8 + 3 ) * 3 ) ] == 0.0f && placed_rgb [ 0 ] == 0.0f;
+		placed_test.strips [ 0 ].scale = 1.0f;
+		placed_test.strips [ 0 ].place [ 0 ] = 0.0f;
+		placed_test.strips [ 0 ].wipe = 1;
+		placed_test.strips [ 0 ].fade_in = 3;
+		assets::seq_frame ( placed_test, 1, nullptr, nullptr, placed_rgb );
+		sequenced = sequenced && placed_rgb [ 0 ] == 1.0f && placed_rgb [ static_cast < size_t > ( 3 * 3 ) ] == 1.0f && placed_rgb [ static_cast < size_t > ( 4 * 3 ) ] == 0.0f && assets::seq_strip_weight ( placed_test.strips [ 0 ], 1 ) == 1.0f;
 		sequenced = sequenced && assets::seq_text_width ( L"HI" ) == 11 && title_lit == 17 + 11 && lit_left == 17 && same_case && title_rgb [ 0 ] == 0.0f && assets::seq_find_kind ( L"video" ) == static_cast < int32_t > ( assets::strip_kind::VIDEO );
 
 		wchar_t seq_temp [ 512 ] = { };

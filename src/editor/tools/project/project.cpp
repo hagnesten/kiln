@@ -353,6 +353,10 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 			project_vector ( out, entry, L"color", strip.color, 3 );
 			project_number ( out, entry, L"opacity", strip.opacity );
 
+			float placing [ 4 ] = { strip.place [ 0 ], strip.place [ 1 ], strip.scale, static_cast < float > ( strip.wipe ) };
+
+			project_vector ( out, entry, L"placing", placing, 4 );
+
 		}
 
 	}
@@ -579,6 +583,14 @@ void models::read_scene_tree ( const assets::kv3_tree& tree, scene_state& out ) 
 			strip.blend = static_cast < int32_t > ( timing [ 6 ] );
 			strip.muted = timing [ 7 ] > 0.5f;
 			strip.opacity = static_cast < float > ( assets::tree_number ( tree, item, L"opacity", 1.0 ) );
+
+			float placing [ 4 ] = { 0.0f, 0.0f, 1.0f, 0.0f };
+
+			read_project_vector ( tree, item, L"placing", placing, 4 );
+			strip.place [ 0 ] = placing [ 0 ];
+			strip.place [ 1 ] = placing [ 1 ];
+			strip.scale = placing [ 2 ] > 0.0f ? placing [ 2 ] : 1.0f;
+			strip.wipe = base::clamp ( static_cast < int32_t > ( placing [ 3 ] ), 0, 2 );
 
 		}
 

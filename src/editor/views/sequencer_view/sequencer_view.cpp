@@ -1,5 +1,6 @@
 #include "editor/views/sequencer_view/sequencer_view.h"
 #include "editor/tools/sequencer_ops/sequencer_ops.h"
+#include "editor/views/skeleton/skeleton.h"
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 #include "base/math/math.h"
@@ -230,6 +231,7 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 			set_field_text ( model_seq_fields [ 2 ], base::writer ( ).number ( strip.fade_out ).text ( ) );
 			set_field_text ( model_seq_fields [ 3 ], base::writer ( ).number ( strip.length ).text ( ) );
 			set_field_text ( model_seq_fields [ 4 ], base::writer ( ).number ( strip.offset ).text ( ) );
+			set_field_text ( model_seq_place, base::writer ( ).fixed ( strip.place [ 0 ], 2 ).add ( L" " ).fixed ( strip.place [ 1 ], 2 ).add ( L" " ).fixed ( strip.scale, 2 ).text ( ) );
 			model_seq_fields_for = model_seq_pick;
 
 		}
@@ -246,6 +248,18 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 
 			c.text ( captions [ f ], render::font::TINY, math::vec2 ( fx, fy + 6.0f ), ink ( tone::INK_SOFT ) );
 			entered = text_field ( make_id ( "seq_field", f ), model_seq_fields [ f ], math::rect ( fx, fy + 12.0f, sw * 0.5f - 3.0f, 24.0f ), L"0", 0, render::font::SMALL ) || entered;
+
+		}
+
+		c.text ( L"place x y, scale", render::font::TINY, math::vec2 ( sx + sw * 0.5f + 3.0f, sy + 86.0f ), ink ( tone::INK_SOFT ) );
+
+		if ( text_field ( make_id ( "seq_place" ), model_seq_place, math::rect ( sx + sw * 0.5f + 3.0f, sy + 92.0f, sw * 0.5f - 3.0f, 24.0f ), L"0 0 1", 0, render::font::SMALL ) && model_seq_place.length ) {
+
+			float read [ 3 ] = { strip.place [ 0 ], strip.place [ 1 ], strip.scale };
+
+			parse_floats ( model_seq_place.text, read, 3 );
+			model_sequencer ( L"place", nullptr, nullptr, model_seq_pick, 0, 0, 0, base::writer ( ).fixed ( read [ 0 ], 3 ).add ( L" " ).fixed ( read [ 1 ], 3 ).add ( L" " ).fixed ( read [ 2 ], 3 ).add ( L" " ).number ( strip.wipe ).text ( ), note );
+			model_seq_fields_for = -2;
 
 		}
 
@@ -281,6 +295,29 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 			}
 
 			tip ( id, b == 0 ? L"Cover the channels below" : b == 1 ? L"Add light to the channels below" : L"Darken the channels below by this strip", box );
+			bx += chip_w + 4.0f;
+
+		}
+
+		sy += 26.0f;
+		bx = sx;
+
+		for ( int32_t b = 0; b < 3; b++ ) {
+
+			float chip_w = math::ceil ( chip_width ( assets::strip_wipe_names [ b ] ) );
+			uint64_t id = make_id ( "seq_wipe", b );
+			math::rect box ( bx, sy, chip_w, 22.0f );
+
+			c.outline ( box, metric::radius, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
+
+			if ( gauge_chip ( id, box, assets::strip_wipe_names [ b ], strip.wipe == b, true ) ) {
+
+				strip.wipe = b;
+				model_seq_revision++;
+
+			}
+
+			tip ( id, b == 0 ? L"Fade in and fade out change how solid the strip is" : b == 1 ? L"Fade in and fade out sweep the strip in and out from the left" : L"Fade in and fade out sweep the strip in and out from the top", box );
 			bx += chip_w + 4.0f;
 
 		}

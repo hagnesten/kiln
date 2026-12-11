@@ -78,6 +78,8 @@ void assets::seq_draw_text ( const seq_project& project, const seq_strip& strip,
 
 const wchar_t* const assets::strip_blend_names [ 3 ] = { L"over", L"add", L"multiply" };
 
+const wchar_t* const assets::strip_wipe_names [ 3 ] = { L"fade", L"wipe across", L"wipe down" };
+
 int32_t assets::seq_find_kind ( const wchar_t* name ) {
 
 	for ( int32_t k = 0; name && k < strip_kind_count; k++ )
@@ -105,16 +107,24 @@ float assets::seq_strip_weight ( const seq_strip& strip, int32_t frame ) {
 		return 0.0f;
 
 	float weight = base::max ( 0.0f, base::min ( 1.0f, strip.opacity ) );
+
+	return strip.wipe ? weight : weight * seq_strip_reveal ( strip, frame );
+
+}
+
+float assets::seq_strip_reveal ( const seq_strip& strip, int32_t frame ) {
+
 	int32_t into = frame - strip.start;
 	int32_t left = strip.start + strip.length - 1 - frame;
+	float shown = 1.0f;
 
 	if ( strip.fade_in > 0 && into < strip.fade_in )
-		weight *= static_cast < float > ( into + 1 ) / static_cast < float > ( strip.fade_in + 1 );
+		shown *= static_cast < float > ( into + 1 ) / static_cast < float > ( strip.fade_in + 1 );
 
 	if ( strip.fade_out > 0 && left < strip.fade_out )
-		weight *= static_cast < float > ( left + 1 ) / static_cast < float > ( strip.fade_out + 1 );
+		shown *= static_cast < float > ( left + 1 ) / static_cast < float > ( strip.fade_out + 1 );
 
-	return weight;
+	return shown;
 
 }
 
@@ -201,11 +211,13 @@ void assets::seq_frame ( const seq_project& project, int32_t frame, seq_fetch fe
 
 			}
 
-			float fit = sampled ? base::min ( static_cast < float > ( project.width ) / static_cast < float > ( image.width ), static_cast < float > ( project.height ) / static_cast < float > ( image.height ) ) : 1.0f;
-			float shown_w = sampled ? static_cast < float > ( image.width ) * fit : static_cast < float > ( project.width );
-			float shown_h = sampled ? static_cast < float > ( image.height ) * fit : static_cast < float > ( project.height );
-			float left = ( static_cast < float > ( project.width ) - shown_w ) * 0.5f;
-			float top = ( static_cast < float > ( project.height ) - shown_h ) * 0.5f;
+			float size = base::clamp ( strip.scale, 0.01f, 16.0f );
+			float fit = ( sampled ? base::min ( static_cast < float > ( project.width ) / static_cast < float > ( image.width ), static_cast < float > ( project.height ) / static_cast < float > ( image.height ) ) : 1.0f ) * size;
+			float shown_w = sampled ? static_cast < float > ( image.width ) * fit : static_cast < float > ( project.width ) * size;
+			float shown_h = sampled ? static_cast < float > ( image.height ) * fit : static_cast < float > ( project.height ) * size;
+			float left = ( static_cast < float > ( project.width ) - shown_w ) * 0.5f + strip.place [ 0 ] * static_cast < float > ( project.width );
+			float top = ( static_cast < float > ( project.height ) - shown_h ) * 0.5f + strip.place [ 1 ] * static_cast < float > ( project.height );
+			float reveal = strip.wipe ? seq_strip_reveal ( strip, frame ) : 1.0f;
 
 			for ( int32_t y = 0; y < project.height; y++ ) {
 
@@ -214,10 +226,22 @@ void assets::seq_frame ( const seq_project& project, int32_t frame, seq_fetch fe
 				if ( sampled && ( sy < 0.0f || sy >= static_cast < float > ( image.height ) ) )
 					continue;
 
+				if ( !sampled && ( static_cast < float > ( y ) + 0.5f < top || static_cast < float > ( y ) + 0.5f >= top + shown_h ) )
+					continue;
+
+				if ( strip.wipe == 2 && ( static_cast < float > ( y ) + 0.5f ) / static_cast < float > ( project.height ) > reveal )
+					continue;
+
 				for ( int32_t x = 0; x < project.width; x++ ) {
 
 					float source [ 3 ] = { strip.color [ 0 ], strip.color [ 1 ], strip.color [ 2 ] };
 					float alpha = weight;
+
+					if ( strip.wipe == 1 && ( static_cast < float > ( x ) + 0.5f ) / static_cast < float > ( project.width ) > reveal )
+						continue;
+
+					if ( !sampled && ( static_cast < float > ( x ) + 0.5f < left || static_cast < float > ( x ) + 0.5f >= left + shown_w ) )
+						continue;
 
 					if ( sampled ) {
 
