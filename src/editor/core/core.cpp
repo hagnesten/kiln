@@ -34,6 +34,7 @@
 #include "editor/tools/fracture_ops/fracture_ops.h"
 #include "editor/tools/cloth_pins/cloth_pins.h"
 #include "editor/tools/dynamic_paint/dynamic_paint.h"
+#include "editor/tools/hair_groom/hair_groom.h"
 #include "assets/simulate/deform/deform.h"
 #include "assets/simulate/sim_table/sim_table.h"
 #include "editor/shared/disk/disk.h"
@@ -1459,6 +1460,43 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		else
 			model_sculpt_options ( key, value, note );
 
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"hair" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t name [ 128 ] = { };
+		wchar_t parts [ 7 ] [ 32 ] = { };
+		double numbers [ 7 ] = { };
+		int32_t read = 0;
+		base::writer note;
+		base::writer at;
+		base::writer direction;
+
+		line.next ( op, 32 );
+		line.next ( name, 128 );
+
+		for ( int32_t k = 0; k < 7; k++ )
+			if ( line.next ( parts [ k ], 32 ) && base::parse_real ( parts [ k ], numbers [ k ] ) )
+				read++;
+
+		bool comb = base::same_text ( op, L"comb" );
+		bool placed = ( comb || base::same_text ( op, L"cut" ) ) && read >= 3;
+
+		if ( placed )
+			at.fixed ( numbers [ 0 ], 4 ).add ( L" " ).fixed ( numbers [ 1 ], 4 ).add ( L" " ).fixed ( numbers [ 2 ], 4 );
+
+		if ( comb && read >= 6 )
+			direction.fixed ( numbers [ 3 ], 4 ).add ( L" " ).fixed ( numbers [ 4 ], 4 ).add ( L" " ).fixed ( numbers [ 5 ], 4 );
+
+		double radius = comb ? ( read >= 7 ? numbers [ 6 ] : 0.0 ) : ( placed && read >= 4 ? numbers [ 3 ] : ( !placed && read >= 1 ? numbers [ 0 ] : 0.0 ) );
+
+		model_hair ( op, name, at.size ( ) ? at.text ( ) : nullptr, direction.size ( ) ? direction.text ( ) : nullptr, radius, 0.0, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -7377,6 +7415,76 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_objects.pop ( );
 		model_object_caches.clear ( );
 		model_scene_revision++;
+		assets::mod_mesh scalp;
+		assets::sim_settings fur;
+
+		sheet ( scalp, 0.0f, 10.0f, 4, 4, 20.0f );
+		fur.kind = assets::sim_kind::HAIR;
+
+		for ( int32_t k = 0; k < assets::sim_value_count; k++ )
+			fur.values [ k ] = assets::sim_infos [ static_cast < int32_t > ( assets::sim_kind::HAIR ) ].defaults [ k ];
+
+		base::list < float > fur_rest;
+		base::list < float > fur_pieces;
+		int32_t fur_knots = assets::hair_segment_count ( fur ) + 1;
+		int32_t fur_strands = assets::hair_strand_count ( fur );
+
+		auto tip_x = [ & ] ( const base::list < float >& rest ) {
+
+			double sum = 0.0;
+
+			for ( int32_t s = 0; s < fur_strands; s++ )
+				sum += rest [ static_cast < size_t > ( ( s * fur_knots + fur_knots - 1 ) * 3 ) ] - rest [ static_cast < size_t > ( s * fur_knots * 3 ) ];
+
+			return static_cast < float > ( sum / fur_strands );
+
+		};
+
+		bool hairs = assets::hair_rest ( fur, scalp, fur_rest, fur_pieces ) && fur_rest.count ( ) == fur_strands * fur_knots * 3;
+		float straight_x = hairs ? tip_x ( fur_rest ) : 0.0f;
+		const float comb_center [ 3 ] = { 5.0f, 5.0f, 23.0f };
+		const float comb_delta [ 3 ] = { 10.0f, 0.0f, 0.0f };
+
+		hairs = hairs && assets::hair_comb ( fur, scalp, comb_center, 30.0f, comb_delta, 1.0f ) == fur_strands && assets::hair_rest ( fur, scalp, fur_rest, fur_pieces ) && tip_x ( fur_rest ) > straight_x + 1.0f;
+
+		for ( int32_t s = 0; hairs && s < fur_strands; s++ )
+			for ( int32_t j = 1; j < fur_knots; j++ ) {
+
+				const float* a = fur_rest.data ( ) + ( s * fur_knots + j - 1 ) * 3;
+				const float* b = fur_rest.data ( ) + ( s * fur_knots + j ) * 3;
+				float span = math::sqrt ( ( b [ 0 ] - a [ 0 ] ) * ( b [ 0 ] - a [ 0 ] ) + ( b [ 1 ] - a [ 1 ] ) * ( b [ 1 ] - a [ 1 ] ) + ( b [ 2 ] - a [ 2 ] ) * ( b [ 2 ] - a [ 2 ] ) );
+
+				hairs = math::abs ( span - fur_pieces [ static_cast < size_t > ( s ) ] ) < 1e-3f;
+
+			}
+
+		assets::sim_settings shaved = fur;
+		const float shave_center [ 3 ] = { 5.0f, 5.0f, 1000.0f };
+
+		shaved.groom.clear ( );
+		hairs = hairs && assets::hair_cut ( shaved, scalp, shave_center, 1000.0f - 23.5f ) > fur_strands / 2 && assets::hair_rest ( shaved, scalp, fur_rest, fur_pieces );
+
+		float tallest = 0.0f;
+
+		for ( int32_t s = 0; hairs && s < fur_strands; s++ )
+			tallest = base::max ( tallest, fur_rest [ static_cast < size_t > ( ( s * fur_knots + fur_knots - 1 ) * 3 + 2 ) ] );
+
+		assets::sim_cache fur_cache;
+		assets::sim_world fur_world;
+
+		hairs = hairs && tallest < 24.0f && assets::hair_bake ( fur, scalp, fur_world, 2, fur_cache ) && fur_cache.frames == 2;
+
+		base::writer hair_note;
+
+		model_cursor_point [ 0 ] = model_cursor_point [ 1 ] = model_cursor_point [ 2 ] = 0.0f;
+		hairs = hairs && model_generate ( L"add", L"fuzz", L"metaball", nullptr, nullptr, L"0 0 0 4", hair_note ) && model_simulate ( L"set", L"fuzz", L"hair", nullptr, -1, hair_note ) && model_hair ( L"comb", L"fuzz", L"0 0 4", L"3 0 0", 12.0, 1.0, hair_note ) && base::contains_folded ( hair_note.text ( ), L"Combed" );
+		hairs = hairs && !model_objects [ static_cast < size_t > ( scene_find ( L"fuzz" ).index ) ].sim.groom.empty ( ) && model_objects [ static_cast < size_t > ( scene_find ( L"fuzz" ).index ) ].baked.frames >= 1 && model_hair ( L"reset", L"fuzz", nullptr, nullptr, 0.0, 0.0, hair_note ) && model_objects [ static_cast < size_t > ( scene_find ( L"fuzz" ).index ) ].sim.groom.empty ( );
+		hairs = hairs && model_hair ( L"comb_brush", L"fuzz", nullptr, nullptr, 0.0, 0.0, hair_note ) && model_groom_on && model_hair ( L"off", L"fuzz", nullptr, nullptr, 0.0, 0.0, hair_note ) && !model_groom_on && !model_hair ( L"comb", L"nobody", nullptr, nullptr, 0.0, 0.0, hair_note );
+		model_objects.pop ( );
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		verify ( hairs, base::writer ( ).add ( L"hair combing bends strands toward the stroke without stretching them, cutting shortens the strands the brush touches, the bake uses the groom, and the hair tool combs, resets and brushes: " ).add ( hair_note.text ( ) ).text ( ) );
+
 		base::writer paint_note;
 		bool paints = model_new_empty ( L"plane", 40.0f, L"models/kiln/dynamic_paint_probe.vmdl", nullptr, paint_note ) && model_generate ( L"add", L"painter", L"metaball", nullptr, nullptr, L"0 0 0 3", paint_note );
 

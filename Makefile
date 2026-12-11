@@ -286,6 +286,7 @@ SOURCES = \
 	src/editor/tools/graph/graph.cpp \
 	src/editor/tools/graph_edit/graph_edit.cpp \
 	src/editor/tools/graph_ops/graph_ops.cpp \
+	src/editor/tools/hair_groom/hair_groom.cpp \
 	src/editor/tools/here/here.cpp \
 	src/editor/tools/hitbox/hitbox.cpp \
 	src/editor/tools/hulls/hulls.cpp \
@@ -368,6 +369,7 @@ SOURCES = \
 	src/editor/views/gizmo/gizmo.cpp \
 	src/editor/views/graph/graph.cpp \
 	src/editor/views/grid/grid.cpp \
+	src/editor/views/hair_panel/hair_panel.cpp \
 	src/editor/views/here_panel/here_panel.cpp \
 	src/editor/views/inspector/inspector.cpp \
 	src/editor/views/library_panel/library_panel.cpp \
@@ -751,6 +753,7 @@ HEADERS = \
 	src/editor/tools/graph/graph.h \
 	src/editor/tools/graph_edit/graph_edit.h \
 	src/editor/tools/graph_ops/graph_ops.h \
+	src/editor/tools/hair_groom/hair_groom.h \
 	src/editor/tools/here/here.h \
 	src/editor/tools/hitbox/hitbox.h \
 	src/editor/tools/hulls/hulls.h \
@@ -833,6 +836,7 @@ HEADERS = \
 	src/editor/views/gizmo/gizmo.h \
 	src/editor/views/graph/graph.h \
 	src/editor/views/grid/grid.h \
+	src/editor/views/hair_panel/hair_panel.h \
 	src/editor/views/here_panel/here_panel.h \
 	src/editor/views/inspector/inspector.h \
 	src/editor/views/library_panel/library_panel.h \

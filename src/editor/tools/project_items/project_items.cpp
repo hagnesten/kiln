@@ -140,6 +140,8 @@ void models::read_project_object ( const assets::kv3_tree& tree, int32_t item, s
 
 		read_project_vector ( tree, item, L"simulation_values", made.sim.values, assets::sim_value_count );
 		read_project_floats ( tree, item, L"simulation_pins", made.sim.pins );
+		read_project_floats ( tree, item, L"simulation_groom", made.sim.groom );
+		read_project_floats ( tree, item, L"simulation_trim", made.sim.trim );
 
 	}
 
@@ -297,6 +299,12 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 
 		if ( !object.sim.pins.empty ( ) )
 			project_floats ( out, item, L"simulation_pins", object.sim.pins );
+
+		if ( !object.sim.groom.empty ( ) )
+			project_floats ( out, item, L"simulation_groom", object.sim.groom );
+
+		if ( !object.sim.trim.empty ( ) )
+			project_floats ( out, item, L"simulation_trim", object.sim.trim );
 
 	}
 

@@ -1466,7 +1466,39 @@ namespace models {
 
 		void build_pin_overlay ( );
 
-		bool model_dynamic_paint ( const wchar_t* brushes, const wchar_t* color, double radius, double strength, int32_t first, int32_t last, base::writer& note );
+		bool model_groom_on = false;
+
+		bool model_groom_cut = false;
+
+		bool model_groom_active = false;
+
+		int32_t model_groom_object = -1;
+
+		int32_t model_groom_strokes = 0;
+
+		float model_groom_radius = 4.0f;
+
+		float model_groom_strength = 0.8f;
+
+		float model_groom_depth = 0.0f;
+
+		float model_groom_last [ 3 ] = { };
+
+		bool model_hair_rebake ( int32_t object, int32_t frames );
+
+		int32_t hair_object ( const wchar_t* name );
+
+		bool model_hair ( const wchar_t* op, const wchar_t* name, const wchar_t* at, const wchar_t* direction, double radius, double strength, base::writer& note );
+
+		bool groom_hit ( const float* origin, const float* direction, float* center_view, float& depth );
+
+		bool hair_groom_input ( math::rect view, uint64_t viewport_id );
+
+		void draw_groom_ring ( math::rect view );
+
+		float draw_hair_panel ( math::rect area, float y, int32_t object );
+
+		bool model_dynamic_paint (const wchar_t* brushes, const wchar_t* color, double radius, double strength, int32_t first, int32_t last, base::writer& note );
 
 		plugin::field model_dynamic_paint_field;
 
