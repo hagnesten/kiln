@@ -33,9 +33,7 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 		if ( reason )
 			break;
 
-		if ( material.cutout )
-			reason = L"cutout materials";
-		else if ( material.shader >= 0 )
+		if ( material.shader >= 0 )
 			reason = L"shader node materials";
 		else if ( material.volume_density > 0.0f )
 			reason = L"materials with a volume inside";
@@ -172,7 +170,7 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 			made.texture_at = texture_at [ static_cast < size_t > ( material.texture ) ];
 			made.texture_width = texture.width;
 			made.texture_height = texture.height;
-			made.texture_straight = texture_straight [ static_cast < size_t > ( material.texture ) ];
+			made.texture_flags = texture_straight [ static_cast < size_t > ( material.texture ) ] + ( material.cutout ? 2 : 0 );
 
 		}
 

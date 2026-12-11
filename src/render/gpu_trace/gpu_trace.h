@@ -55,7 +55,7 @@ namespace render {
 		int32_t texture_at = 0;
 		int32_t texture_width = 0;
 		int32_t texture_height = 0;
-		int32_t texture_straight = 0;
+		int32_t texture_flags = 0;
 		int32_t normal_at = 0;
 		int32_t normal_width = 0;
 		int32_t normal_height = 0;

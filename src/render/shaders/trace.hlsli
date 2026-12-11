@@ -55,7 +55,7 @@ struct material_t {
 	int texture_at;
 	int texture_width;
 	int texture_height;
-	int texture_straight;
+	int texture_flags;
 	int normal_at;
 	int normal_width;
 	int normal_height;
@@ -321,12 +321,82 @@ float3 texture_color ( int start, int wide, int tall, int straight, float u, flo
 
 }
 
-bool surface_at ( float3 origin, float3 direction, out surface_t made ) {
+float texture_alpha ( int start, int wide, int tall, float u, float v ) {
 
+	float x = ( u - float ( whole_below ( u ) ) ) * float ( wide ) - 0.5f;
+	float y = ( v - float ( whole_below ( v ) ) ) * float ( tall ) - 0.5f;
+	int x0 = whole_below ( x );
+	int y0 = whole_below ( y );
+	float fx = x - float ( x0 );
+	float fy = y - float ( y0 );
+	int xa = ( x0 + wide ) % wide;
+	int xb = ( x0 + 1 + wide ) % wide;
+	int ya = ( y0 + tall ) % tall;
+	int yb = ( y0 + 1 + tall ) % tall;
+	float top = float ( texels [ start + ya * wide + xa ].word >> 24u ) * ( 1.0f - fx ) + float ( texels [ start + ya * wide + xb ].word >> 24u ) * fx;
+	float bottom = float ( texels [ start + yb * wide + xa ].word >> 24u ) * ( 1.0f - fx ) + float ( texels [ start + yb * wide + xb ].word >> 24u ) * fx;
+
+	return ( top * ( 1.0f - fy ) + bottom * fy ) * ( 1.0f / 255.0f );
+
+}
+
+bool surface_at ( float3 ray_start, float3 direction, out surface_t made ) {
+
+	float3 origin = ray_start;
 	float distance = trace_far;
 	float2 where = float2 ( 0.0f, 0.0f );
 	int found_at = -1;
-	bool found = trace_scene ( origin, direction, trace_far, false, distance, where, found_at );
+	bool found = false;
+	bool searching = true;
+	int passes = 0;
+
+	[loop]
+	while ( searching && passes < 8 ) {
+
+		passes++;
+		searching = false;
+		found = trace_scene ( origin, direction, trace_far, false, distance, where, found_at );
+
+		float floor_before = trace_far;
+
+		if ( ground != 0 && direction.z < -1e-6f ) {
+
+			float floor_t = ( ground_height - origin.z ) / direction.z;
+
+			if ( floor_t > 1e-4f )
+				floor_before = floor_t;
+
+		}
+
+		if ( found && distance <= floor_before ) {
+
+			extra_t probe = extras [ found_at ];
+
+			if ( probe.material >= 0 ) {
+
+				material_t skin = materials [ probe.material ];
+
+				if ( skin.texture_flags >= 2 && skin.texture_width > 0 && skin.texture_height > 0 ) {
+
+					float probe_share = 1.0f - where.x - where.y;
+					float probe_u = probe.uv_a.x * probe_share + probe.uv_b.x * where.x + probe.uv_c.x * where.y;
+					float probe_v = probe.uv_a.y * probe_share + probe.uv_b.y * where.x + probe.uv_c.y * where.y;
+
+					if ( texture_alpha ( skin.texture_at, skin.texture_width, skin.texture_height, probe_u, probe_v ) < 0.35f ) {
+
+						origin = origin + direction * ( distance + 1e-3f );
+						searching = true;
+
+					}
+
+				}
+
+			}
+
+		}
+
+	}
+
 	float floor_distance = trace_far;
 
 	made.position = float3 ( 0.0f, 0.0f, 0.0f );
@@ -358,7 +428,7 @@ bool surface_at ( float3 origin, float3 direction, out surface_t made ) {
 
 	}
 
-	if ( !found && floor_distance == trace_far )
+	if ( searching || ( !found && floor_distance == trace_far ) )
 		return false;
 
 	if ( !found || floor_distance < distance ) {
@@ -411,8 +481,13 @@ bool surface_at ( float3 origin, float3 direction, out surface_t made ) {
 		float u = extra.uv_a.x * share + extra.uv_b.x * where.x + extra.uv_c.x * where.y;
 		float v = extra.uv_a.y * share + extra.uv_b.y * where.x + extra.uv_c.y * where.y;
 
+		int straight = 0;
+
+		if ( material.texture_flags == 1 || material.texture_flags == 3 )
+			straight = 1;
+
 		if ( material.texture_width > 0 && material.texture_height > 0 )
-			made.albedo = material.color * texture_color ( material.texture_at, material.texture_width, material.texture_height, material.texture_straight, u, v );
+			made.albedo = material.color * texture_color ( material.texture_at, material.texture_width, material.texture_height, straight, u, v );
 
 		if ( material.normal_width > 0 && material.normal_height > 0 ) {
 

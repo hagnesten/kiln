@@ -9618,9 +9618,9 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		gpu_settings.fog_density = 0.01f;
 		gpus = gpus && !render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && gpu_why;
 		gpu_settings.fog_density = 0.0f;
-		gpu_scene.materials [ 0 ].cutout = true;
+		gpu_scene.materials [ 0 ].shader = 0;
 		gpus = gpus && !render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && gpu_why;
-		gpu_scene.materials [ 0 ].cutout = false;
+		gpu_scene.materials [ 0 ].shader = -1;
 
 		base::list < render::gpu_extra > gpu_extras;
 		base::list < render::gpu_material > gpu_surfaces;
@@ -9675,7 +9675,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			gpu_checks [ i * 4 ] = odd ? 230 : 40;
 			gpu_checks [ i * 4 + 1 ] = odd ? 120 : 200;
 			gpu_checks [ i * 4 + 2 ] = static_cast < uint8_t > ( 30 + i * 3 );
-			gpu_checks [ i * 4 + 3 ] = 255;
+			gpu_checks [ i * 4 + 3 ] = i % 5 == 2 ? 0 : 255;
 
 		}
 
@@ -9708,8 +9708,9 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		gpu_scene.materials [ 0 ].normal = gpu_bumpy;
 		gpu_scene.materials [ 1 ].normal = gpu_bumpy;
 		gpu_scene.materials [ 1 ].normal_mode = 1;
+		gpu_scene.materials [ 1 ].cutout = true;
 		render::gpu_trace_pack ( gpu_scene, gpu_extras, gpu_surfaces, gpu_lamps, gpu_texels );
-		gpus = gpus && gpu_texels.count ( ) == 128 && gpu_surfaces [ 0 ].texture_width == 8 && gpu_surfaces [ 1 ].texture_height == 8 && gpu_surfaces [ 0 ].texture_straight == 0 && gpu_surfaces [ 0 ].normal_at == 64 && gpu_surfaces [ 1 ].normal_mode == 1 && ( gpu_texels [ 64 ] & 255u ) == 56u && ( gpu_texels [ 0 ] >> 24 ) == 255u && render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why );
+		gpus = gpus && gpu_texels.count ( ) == 128 && gpu_surfaces [ 0 ].texture_width == 8 && gpu_surfaces [ 1 ].texture_height == 8 && gpu_surfaces [ 0 ].texture_flags == 0 && gpu_surfaces [ 1 ].texture_flags == 2 && ( gpu_texels [ 2 ] >> 24 ) == 0u && gpu_surfaces [ 0 ].normal_at == 64 && gpu_surfaces [ 1 ].normal_mode == 1 && ( gpu_texels [ 64 ] & 255u ) == 56u && ( gpu_texels [ 0 ] >> 24 ) == 255u && render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why );
 
 		if ( gpu_ran && gpus ) {
 
@@ -9720,6 +9721,9 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			double bent_plain = 0.0;
 			double lit [ 2 ] = { };
 			int32_t pixels = 96 * 64;
+			int32_t same_parts = 0;
+			int32_t holes = 0;
+			double deeper [ 3 ] = { };
 
 			gpus = render::trace_image ( gpu_scene, gpu_settings, gpu_camera, textured_processor ) && render::gpu_trace_image ( gpu_probe, gpu_scene, 10, gpu_settings, gpu_camera, textured_card, gpu_why ) && textured_card.albedo.count ( ) == pixels * 3;
 
@@ -9733,7 +9737,21 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 			}
 
-			gpus = gpus && apart < 0.02 && bent_apart < 0.01 && bent_plain > bent_apart * 4.0 && math::abs ( static_cast < float > ( lit [ 1 ] / base::max ( lit [ 0 ], 1e-6 ) - 1.0 ) ) < 0.04f;
+			for ( int32_t i = 0; gpus && i < pixels; i++ ) {
+
+				same_parts += textured_processor.ids [ static_cast < size_t > ( i ) ] == textured_card.ids [ static_cast < size_t > ( i ) ] ? 1 : 0;
+				holes += math::abs ( textured_processor.depth [ static_cast < size_t > ( i ) ] - gpu_by_processor.depth [ static_cast < size_t > ( i ) ] ) > 0.5f ? 1 : 0;
+				if ( gpu_by_processor.ids [ static_cast < size_t > ( i ) ] != 1 || gpu_by_card.ids [ static_cast < size_t > ( i ) ] != 1 )
+					continue;
+
+				deeper [ 0 ] += textured_processor.depth [ static_cast < size_t > ( i ) ];
+				deeper [ 1 ] += textured_card.depth [ static_cast < size_t > ( i ) ];
+				deeper [ 2 ] += gpu_by_processor.depth [ static_cast < size_t > ( i ) ];
+
+			}
+
+			gpu_note.add ( L"; cutout holes on " ).number ( holes ).add ( L" pixels, depth over the holed box " ).fixed ( deeper [ 0 ], 1 ).add ( L" by the processor and " ).fixed ( deeper [ 1 ], 1 ).add ( L" by the card against " ).fixed ( deeper [ 2 ], 1 ).add ( L" without holes, same part on " ).number ( same_parts );
+			gpus = gpus && holes > 20 && deeper [ 0 ] > deeper [ 2 ] * 1.002 && math::abs ( static_cast < float > ( ( deeper [ 1 ] - deeper [ 2 ] ) / ( deeper [ 0 ] - deeper [ 2 ] ) - 1.0 ) ) < 0.15f && same_parts > pixels * 96 / 100 && apart < 0.02 && bent_apart < 0.01 && bent_plain > bent_apart * 4.0 && math::abs ( static_cast < float > ( lit [ 1 ] / base::max ( lit [ 0 ], 1e-6 ) - 1.0 ) ) < 0.04f;
 			gpu_note.add ( L"; textured: albedo apart " ).fixed ( apart, 4 ).add ( L", normals apart " ).fixed ( bent_apart, 4 ).add ( L" where the map bends them by " ).fixed ( bent_plain, 4 ).add ( L", light ratio " ).fixed ( lit [ 1 ] / base::max ( lit [ 0 ], 1e-6 ), 4 );
 
 		}
@@ -9808,7 +9826,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		compiles = compiles && loops == 1 && calls_made == 1 && sizes_seen == 1 && !render::words_compile ( "void run ( uint3 id : SV_DispatchThreadID ) { missing = 1; }", 60, compiled, compile_trouble ) && compile_trouble;
 		compiles = compiles && render::words_compile ( port_from, port_size, compiled, compile_trouble ) && compiled.count ( ) > 4000;
 		verify ( compiles, L"Kiln's shader compiler turns the tracing program into SPIR-V for Vulkan: a loop, a call with an out value and the thread counts come through, and an unknown name is refused" );
-		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses fog and cutouts with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain and with a color texture and a normal map: " ).add ( gpu_note.text ( ) ).text ( ) );
+		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses fog and shader nodes with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
 
 		base::writer track_note;
 		base::list < assets::track_path > track_paths;
