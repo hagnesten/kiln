@@ -50,6 +50,7 @@ namespace models {
 		base::list < float > bottom;
 		int32_t active = -1;
 		int32_t canvas = -1;
+		base::list < assets::paint_stack > parked;
 
 	};
 

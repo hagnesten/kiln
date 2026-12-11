@@ -18,6 +18,15 @@ namespace assets {
 
 	};
 
+	struct paint_stack {
+
+		int32_t canvas = -1;
+		base::list < paint_layer > layers;
+		base::list < float > bottom;
+		int32_t active = -1;
+
+	};
+
 	void composite_layers ( const base::list < float >& bottom, const base::list < paint_layer >& layers, base::list < float >& out );
 
 }

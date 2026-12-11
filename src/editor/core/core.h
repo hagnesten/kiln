@@ -1046,6 +1046,10 @@ namespace models {
 
 		void layers_composite ( );
 
+		base::list < assets::paint_stack > model_layer_parked;
+
+		void layers_follow ( );
+
 		int32_t tex_dab ( const assets::brush_stamp& stamp );
 
 		bool model_paint_layers ( const wchar_t* op, const wchar_t* name, int32_t index, double value, base::writer& note );

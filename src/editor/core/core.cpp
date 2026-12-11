@@ -5811,8 +5811,23 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 					base::copy_text ( L"/tmp", layer_temp, 512 );
 
 				layer_project.add ( layer_temp ).add ( L"/kiln_self_test_layers.kiln" );
-				layered = layered && model_project_save ( layer_project.text ( ), layer_note ) && model_project_open ( layer_project.text ( ), layer_note ) && model_layers.count ( ) == 1 && math::abs ( model_layers [ 0 ].opacity - 0.5f ) < 1e-4f && model_layers [ 0 ].name.get ( ) && base::same_text ( model_layers [ 0 ].name.get ( ), L"Rust" ) && model_layer_bottom.size ( ) == layer_kept.size ( ) && model_layers [ 0 ].alpha [ middle / 3 ] > 0.99f;
-				layered = layered && model_paint_brush ( L"on", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, layer_note ) && model_layer_canvas == model_tex_canvas;
+				layered = layered && model_project_save ( layer_project.text ( ), layer_note ) && model_project_open ( layer_project.text ( ), layer_note ) && model_layer_parked.count ( ) == 1 && model_layers.empty ( );
+				layered = layered && model_paint_brush ( L"on", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, layer_note );
+				layers_follow ( );
+				layered = layered && model_layer_canvas == model_tex_canvas && model_layer_parked.empty ( ) && model_layers.count ( ) == 1 && math::abs ( model_layers [ 0 ].opacity - 0.5f ) < 1e-4f && model_layers [ 0 ].name.get ( ) && base::same_text ( model_layers [ 0 ].name.get ( ), L"Rust" ) && model_layer_bottom.size ( ) == layer_kept.size ( ) && model_layers [ 0 ].alpha [ middle / 3 ] > 0.99f;
+
+				int32_t first_canvas = model_tex_canvas;
+
+				model_canvases.push ( model_canvases [ static_cast < size_t > ( first_canvas ) ] );
+				model_canvases [ static_cast < size_t > ( model_canvases.count ( ) - 1 ) ].material = base::text ( L"second_probe" );
+				model_tex_canvas = model_canvases.count ( ) - 1;
+				layered = layered && model_paint_layers ( L"add", L"Grime", -1, 0.0, layer_note ) && model_layers.count ( ) == 1 && base::same_text ( model_layers [ 0 ].name.get ( ), L"Grime" ) && model_layer_parked.count ( ) == 1 && model_layer_parked [ 0 ].canvas == first_canvas;
+				layered = layered && model_paint_layers ( L"stacks", nullptr, -1, 0.0, layer_note ) && base::contains_folded ( layer_note.text ( ), L"second_probe" );
+				model_tex_canvas = first_canvas;
+				layers_follow ( );
+				layered = layered && model_layers.count ( ) == 1 && base::same_text ( model_layers [ 0 ].name.get ( ), L"Rust" ) && model_layer_parked.count ( ) == 1 && model_layer_parked [ 0 ].canvas == model_canvases.count ( ) - 1;
+				model_layer_parked.clear ( );
+				model_canvases.pop ( );
 
 				assets::paint_canvas& layer_reopened = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
 

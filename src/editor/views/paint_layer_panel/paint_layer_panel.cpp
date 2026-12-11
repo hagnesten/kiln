@@ -7,8 +7,14 @@ float models::editor::draw_paint_layer_panel ( float y, float left, float right 
 
 	plugin::painter& c = paint ( );
 	base::writer note;
-	bool ours = model_layer_canvas == model_tex_canvas;
-	int32_t count = ours ? model_layers.count ( ) : 0;
+
+	layers_follow ( );
+
+	int32_t count = model_layer_canvas == model_tex_canvas ? model_layers.count ( ) : 0;
+	int32_t elsewhere = 0;
+
+	for ( const assets::paint_stack& parked : model_layer_parked )
+		elsewhere += parked.layers.empty ( ) ? 0 : 1;
 
 	c.fill ( math::rect ( left, y, right - left, 1.0f ), 0.0f, ink ( tone::LINE ) );
 	y += 8.0f;
@@ -16,10 +22,11 @@ float models::editor::draw_paint_layer_panel ( float y, float left, float right 
 	c.text ( base::writer ( ).number ( count ).add ( count == 1 ? L" layer" : L" layers" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
 	y += 16.0f;
 
-	if ( !ours && !model_layers.empty ( ) && model_layer_canvas >= 0 && model_layer_canvas < model_canvases.count ( ) )
-		y += c.paragraph ( base::writer ( ).add ( L"The layers belong to " ).add ( model_canvases [ static_cast < size_t > ( model_layer_canvas ) ].material.get ( ) ).add ( L"; paint that texture to use them, or merge them there first." ).text ( ), render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
-	else if ( !count )
-		y += c.paragraph ( L"Layers keep strokes apart: each one has its own paint and opacity, and the stack blends into the texture. Add one to paint on it without touching what is below.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
+	if ( !count )
+		y += c.paragraph ( L"Layers keep strokes apart: each one has its own paint and opacity, and the stack blends into the texture. Add one to paint on it without touching what is below. Every texture keeps its own stack.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
+
+	if ( elsewhere > 0 )
+		y += c.paragraph ( base::writer ( ).number ( elsewhere ).add ( elsewhere == 1 ? L" other texture has" : L" other textures have" ).add ( L" layers too; paint on them to see their stack here." ).text ( ), render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_FAINT ) ) + 6.0f;
 
 	int32_t pick = -2;
 	int32_t flip = -1;

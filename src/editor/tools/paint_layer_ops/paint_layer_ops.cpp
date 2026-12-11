@@ -16,10 +16,58 @@ void models::editor::layers_composite ( ) {
 
 }
 
+void models::editor::layers_follow ( ) {
+
+	if ( model_tex_canvas < 0 || model_tex_canvas >= model_canvases.count ( ) || model_tex_canvas == model_layer_canvas )
+		return;
+
+	if ( !model_layers.empty ( ) && model_layer_canvas >= 0 ) {
+
+		assets::paint_stack* slot = nullptr;
+
+		for ( assets::paint_stack& parked : model_layer_parked )
+			if ( parked.canvas == model_layer_canvas )
+				slot = &parked;
+
+		if ( !slot )
+			slot = &model_layer_parked.emplace ( );
+
+		slot->canvas = model_layer_canvas;
+		slot->layers = static_cast < base::list < assets::paint_layer >&& > ( model_layers );
+		slot->bottom = static_cast < base::list < float >&& > ( model_layer_bottom );
+		slot->active = model_layer_active;
+
+	}
+
+	model_layers.clear ( );
+	model_layer_bottom.clear ( );
+	model_layer_active = -1;
+	model_layer_canvas = model_tex_canvas;
+
+	for ( int32_t p = 0; p < model_layer_parked.count ( ); p++ ) {
+
+		assets::paint_stack& parked = model_layer_parked [ static_cast < size_t > ( p ) ];
+
+		if ( parked.canvas != model_tex_canvas )
+			continue;
+
+		model_layers = static_cast < base::list < assets::paint_layer >&& > ( parked.layers );
+		model_layer_bottom = static_cast < base::list < float >&& > ( parked.bottom );
+		model_layer_active = parked.active;
+		model_layer_parked.remove_at ( static_cast < size_t > ( p ) );
+
+		break;
+
+	}
+
+}
+
 int32_t models::editor::tex_dab ( const assets::brush_stamp& stamp ) {
 
 	if ( model_tex_canvas < 0 || model_tex_canvas >= model_canvases.count ( ) )
 		return 0;
+
+	layers_follow ( );
 
 	assets::paint_canvas& canvas = model_canvases [ static_cast < size_t > ( model_tex_canvas ) ];
 
@@ -60,8 +108,25 @@ bool models::editor::model_paint_layers ( const wchar_t* op, const wchar_t* name
 
 	const wchar_t* verb = op && *op ? op : L"list";
 
+	layers_follow ( );
+
 	if ( model_layers.empty ( ) )
 		model_layer_canvas = model_tex_canvas;
+
+	if ( base::same_text ( verb, L"stacks" ) ) {
+
+		note.add ( L"Textures with paint layers:" );
+
+		if ( !model_layers.empty ( ) && model_layer_canvas >= 0 && model_layer_canvas < model_canvases.count ( ) )
+			note.add ( L"\n" ).add ( model_canvases [ static_cast < size_t > ( model_layer_canvas ) ].material.get ( ) ).add ( L", " ).number ( model_layers.count ( ) ).add ( L" layers, being painted" );
+
+		for ( const assets::paint_stack& parked : model_layer_parked )
+			if ( parked.canvas >= 0 && parked.canvas < model_canvases.count ( ) )
+				note.add ( L"\n" ).add ( model_canvases [ static_cast < size_t > ( parked.canvas ) ].material.get ( ) ).add ( L", " ).number ( parked.layers.count ( ) ).add ( L" layers" );
+
+		return true;
+
+	}
 
 	if ( model_layer_canvas < 0 || model_layer_canvas >= model_canvases.count ( ) ) {
 

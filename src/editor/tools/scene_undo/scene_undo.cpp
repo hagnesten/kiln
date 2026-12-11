@@ -110,6 +110,7 @@ void models::editor::model_layer_capture ( layer_state& out ) {
 	out.bottom = model_layer_bottom;
 	out.active = model_layer_active;
 	out.canvas = model_layer_canvas;
+	out.parked = model_layer_parked;
 
 }
 
@@ -119,6 +120,7 @@ void models::editor::model_layer_restore ( const layer_state& state ) {
 	model_layer_bottom = state.bottom;
 	model_layer_active = state.active;
 	model_layer_canvas = state.canvas;
+	model_layer_parked = state.parked;
 	model_layer_revision++;
 	redraw ( 2 );
 
