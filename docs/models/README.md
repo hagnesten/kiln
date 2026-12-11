@@ -323,6 +323,12 @@ The curves button on the timeline opens a curve pane for the picked bone of the 
 
 ![Curve editor for neck_1 with keys at frames 60 and 120](../media/model-curves.png)
 
+## Dynamic paint
+
+`dynamicpaint <brushes> [r g b] [radius] [strength]`, Simulate > Dynamic paint, the Dynamic paint section of an object's inspector and `model_dynamic_paint` turn scene objects into brushes that paint the open model (`editor/tools/dynamic_paint`). Kiln steps the scene through the frame range, so keys, constraints and follow-path all move the brushes, and samples each brush's surface in world space. Every model vertex within the radius of a brush on any frame blends toward the color with the same smooth falloff as the vertex paint brush, so a moving object leaves a trail. The playhead goes back where it was, and the result is ordinary vertex colors: they show in the Lit and Albedo views, render, save with the project and undo as one step.
+
+![Two small balls orbiting a sphere, one around the equator and one over the poles, leaving blue and amber trails](../media/model-dynamic-paint.png)
+
 ## Cloth pins and sewing
 
 Cloth can be held and stitched (`editor/tools/cloth_pins`, `assets/simulate/deform`). `cloth pin <name> [x y z] [radius]`, Simulate > Pin the picked cloth at the 3D cursor, the Pins and sewing section of a cloth object's inspector and `model_cloth` add pin spheres in scene units: every cloth vertex inside one keeps its place while the rest falls, drapes and folds. The spheres show as rings in the viewport and are saved with the project, next to the older "pin" value that holds the top fraction of the cloth.

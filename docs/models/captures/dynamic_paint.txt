@@ -1,0 +1,42 @@
+size 1920 1080
+theme dark
+modelnewempty sphere 48
+frames 8
+tool model_generate op=add name=blue kind=metaball points="0 0 0 3"
+tool model_scene_animate op=key name=blue property=x values="0 24"
+tool model_scene_animate op=key name=blue property=x values="10 0"
+tool model_scene_animate op=key name=blue property=x values="20 -24"
+tool model_scene_animate op=key name=blue property=x values="30 0"
+tool model_scene_animate op=key name=blue property=x values="40 24"
+tool model_scene_animate op=key name=blue property=y values="0 0"
+tool model_scene_animate op=key name=blue property=y values="10 24"
+tool model_scene_animate op=key name=blue property=y values="20 0"
+tool model_scene_animate op=key name=blue property=y values="30 -24"
+tool model_scene_animate op=key name=blue property=y values="40 0"
+tool model_scene_animate op=key name=blue property=z values="0 0"
+tool model_generate op=add name=amber kind=metaball points="0 0 0 3"
+tool model_scene_animate op=key name=amber property=x values="0 24"
+tool model_scene_animate op=key name=amber property=x values="10 0"
+tool model_scene_animate op=key name=amber property=x values="20 -24"
+tool model_scene_animate op=key name=amber property=x values="30 0"
+tool model_scene_animate op=key name=amber property=x values="40 24"
+tool model_scene_animate op=key name=amber property=z values="0 0"
+tool model_scene_animate op=key name=amber property=z values="10 24"
+tool model_scene_animate op=key name=amber property=z values="20 0"
+tool model_scene_animate op=key name=amber property=z values="30 -24"
+tool model_scene_animate op=key name=amber property=z values="40 0"
+tool model_dynamic_paint brushes=blue color="0.1 0.35 0.9" radius=7 strength=0.8 first=0 last=40
+tool model_dynamic_paint brushes=amber color="0.95 0.55 0.1" radius=7 strength=0.8 first=0 last=40
+tool model_scene_animate op=frame number=7
+motionpaths on 1
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100
