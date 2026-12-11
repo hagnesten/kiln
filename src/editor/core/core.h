@@ -1117,6 +1117,14 @@ namespace models {
 
 		int32_t model_send_target = 0;
 
+		bool model_history_saved = true;
+
+		void model_write_history ( assets::kv3_tree& tree, int32_t root );
+
+		int32_t model_read_history ( const assets::kv3_tree& tree );
+
+		bool model_undo_history ( const wchar_t* op, base::writer& note );
+
 		bool vertex_paint_input ( math::rect view, uint64_t viewport_id );
 
 		void draw_vertex_paint_ring ( math::rect view );

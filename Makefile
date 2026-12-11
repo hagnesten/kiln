@@ -316,6 +316,7 @@ SOURCES = \
 	src/editor/tools/retarget/retarget.cpp \
 	src/editor/tools/retopo/retopo.cpp \
 	src/editor/tools/save/save.cpp \
+	src/editor/tools/saved_history/saved_history.cpp \
 	src/editor/tools/scene/scene.cpp \
 	src/editor/tools/scene_anim/scene_anim.cpp \
 	src/editor/tools/scene_anim_ops/scene_anim_ops.cpp \
@@ -767,6 +768,7 @@ HEADERS = \
 	src/editor/tools/retarget/retarget.h \
 	src/editor/tools/retopo/retopo.h \
 	src/editor/tools/save/save.h \
+	src/editor/tools/saved_history/saved_history.h \
 	src/editor/tools/scene/scene.h \
 	src/editor/tools/scene_anim/scene_anim.h \
 	src/editor/tools/scene_anim_ops/scene_anim_ops.h \

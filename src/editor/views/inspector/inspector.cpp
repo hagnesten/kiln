@@ -49,6 +49,17 @@ void models::editor::draw_model_history ( math::rect area ) {
 	if ( icon_button ( make_id ( "model_undo" ), math::vec2 ( right - 34.0f, y + row_h * 0.5f ), 22.0f, icons::UNDO, 11.0f, L"Undo (Ctrl+Z): model edits and scene changes alike" ) )
 		model_undo_any ( );
 
+	if ( icon_button ( make_id ( "model_history_keep" ), math::vec2 ( right - 58.0f, y + row_h * 0.5f ), 22.0f, model_history_saved ? icons::LOCK : icons::PIN, 11.0f, model_history_saved ? L"Saved with the project: every step comes back when it opens. Click to keep history in memory only" : L"Kept in memory only. Click to save every step with the project" ) ) {
+
+		base::writer note;
+
+		model_undo_history ( model_history_saved ? L"off" : L"keep", note );
+		model_save_note = base::text ( note.text ( ) );
+
+	}
+
+	c.text ( model_history_saved ? L"saved with project" : L"memory only", render::font::SMALL, math::vec2 ( right - 74.0f, y + row_h * 0.5f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
+
 	y += row_h + 4.0f;
 	c.push_clip ( area );
 

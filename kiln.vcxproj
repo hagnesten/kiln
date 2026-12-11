@@ -325,6 +325,7 @@
     <ClCompile Include="src\editor\tools\retarget\retarget.cpp" />
     <ClCompile Include="src\editor\tools\retopo\retopo.cpp" />
     <ClCompile Include="src\editor\tools\save\save.cpp" />
+    <ClCompile Include="src\editor\tools\saved_history\saved_history.cpp" />
     <ClCompile Include="src\editor\tools\scene\scene.cpp" />
     <ClCompile Include="src\editor\tools\scene_anim\scene_anim.cpp" />
     <ClCompile Include="src\editor\tools\scene_anim_ops\scene_anim_ops.cpp" />
@@ -776,6 +777,7 @@
     <ClInclude Include="src\editor\tools\retarget\retarget.h" />
     <ClInclude Include="src\editor\tools\retopo\retopo.h" />
     <ClInclude Include="src\editor\tools\save\save.h" />
+    <ClInclude Include="src\editor\tools\saved_history\saved_history.h" />
     <ClInclude Include="src\editor\tools\scene\scene.h" />
     <ClInclude Include="src\editor\tools\scene_anim\scene_anim.h" />
     <ClInclude Include="src\editor\tools\scene_anim_ops\scene_anim_ops.h" />

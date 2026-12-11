@@ -1457,6 +1457,20 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"undohistory" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		base::writer note;
+
+		line.next ( op, 32 );
+		model_undo_history ( op, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"sendtogame" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -6889,6 +6903,39 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		sends = sends && model_send_to_game ( L"roblox", send_root ( L"send_roblox", send_dir ), nullptr, send_note ) && path_exists ( send_root ( L"send_roblox/fbx_probe.fbx", send_file ) ) && base::contains_folded ( send_note.text ( ), L"triangles" );
 		sends = sends && !model_send_to_game ( L"unity", send_root ( L"send_godot", send_dir ), nullptr, send_note ) && !model_send_to_game ( L"quake", send_root ( L"send_godot", send_dir ), nullptr, send_note );
 		sends = sends && cs2_root_of ( L"D:\\Steam\\Game\\csgo\\pak01_dir.vpk", found_root ) && base::same_text ( found_root.text ( ), L"D:\\Steam" );
+		base::writer history_note;
+		base::writer history_path;
+		bool histories = model_new_empty ( L"box", 16.0f, L"models/kiln/history_probe.vmdl", nullptr, history_note );
+
+		model_scene_resync ( );
+
+		for ( int32_t k = 0; histories && k < 70; k++ ) {
+
+			model_cursor_point [ 0 ] = static_cast < float > ( k + 1 );
+			histories = model_scene_watch ( base::writer ( ).add ( L"Cursor " ).number ( k + 1 ).text ( ) );
+
+		}
+
+		model_selection.clear ( );
+		model_select_rule ( L"mesh", 0.0, false );
+		histories = histories && model_geometry_op ( L"poke", 0.0f, 1.0f, history_note ) > 0;
+		model_cursor_point [ 0 ] = 100.0f;
+		histories = histories && model_scene_watch ( L"Cursor 100" ) && model_scene_undo.count ( ) == 71 && model_steps.steps.count ( ) == 1;
+
+		int32_t history_total = model_scene_undo.count ( ) + model_steps.steps.count ( );
+
+		history_path.add ( obj_temp ).add ( L"/kiln_history_probe.kiln" );
+		histories = histories && model_project_save ( history_path.text ( ), history_note );
+		model_undo_history ( L"forget", history_note );
+		histories = histories && model_scene_undo.empty ( ) && model_steps.steps.empty ( );
+		histories = histories && model_project_open ( history_path.text ( ), history_note ) && model_scene_undo.count ( ) + model_steps.steps.count ( ) == history_total && model_steps.at == 1 && model_cursor_point [ 0 ] == 100.0f;
+		histories = histories && base::same_text ( model_scene_undo [ 0 ].label.get ( ), L"Cursor 1" ) && model_undo_any ( ) && model_cursor_point [ 0 ] == 70.0f && model_undo_any ( ) && model_steps.at == 0 && model_undo_any ( ) && model_cursor_point [ 0 ] == 69.0f;
+
+		base::writer history_state;
+
+		histories = histories && model_undo_history ( L"state", history_state ) && base::contains_folded ( history_state.text ( ), L"saved with the project" );
+		verify ( histories, base::writer ( ).add ( L"undo history has no 64-step limit, saves with the project, and a reopened project undoes scene changes and model edits in order: " ).add ( history_note.text ( ) ).text ( ) );
+
 		verify ( sends, L"send to a game writes a CS2 addon (compiled model, ModelDoc source, missing materials named), a Godot .glb in meters, Unity and Unreal .fbx files in their project folders and a Roblox .fbx with its triangle count, and refuses the wrong kind of project" );
 
 	}
