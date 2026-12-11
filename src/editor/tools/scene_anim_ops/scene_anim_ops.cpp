@@ -140,7 +140,7 @@ bool models::editor::model_scene_animate ( const wchar_t* op, const wchar_t* nam
 		for ( int32_t m = 0; m < members; m++ )
 			if ( !scene_property ( ref, group [ m ] ) ) {
 
-				note.add ( L"Properties: x y z (or location), turn_x turn_y turn_z (rotation), scale, red green blue, roughness and shape:<name> on objects; target_x.. (target) and field on cameras; power, size, cone and colour on lights." );
+				note.add ( L"Properties: x y z (or location), turn_x turn_y turn_z (rotation), scale, red green blue, roughness and shape:<name> on objects; target_x.. (target) and field on cameras; power, size, cone and color on lights." );
 
 				return false;
 

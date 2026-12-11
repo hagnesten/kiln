@@ -303,13 +303,13 @@ bool models::editor::model_uv_edit ( const wchar_t* op, base::writer& note ) {
 
 	if ( align_u || align_v ) {
 
-		double centre = 0.0;
+		double center = 0.0;
 		int32_t used = 0;
 
 		for ( int32_t index : model_selection )
 			if ( index >= 0 && index < vertices.count ( ) ) {
 
-				centre += vertices [ static_cast < size_t > ( index ) ].uv [ align_u ? 0 : 1 ];
+				center += vertices [ static_cast < size_t > ( index ) ].uv [ align_u ? 0 : 1 ];
 				used++;
 
 			}
@@ -318,8 +318,8 @@ bool models::editor::model_uv_edit ( const wchar_t* op, base::writer& note ) {
 			if ( index >= 0 && index < vertices.count ( ) ) {
 
 				indices.push ( index );
-				uvs.push ( align_u ? static_cast < float > ( centre / used ) : vertices [ static_cast < size_t > ( index ) ].uv [ 0 ] );
-				uvs.push ( align_v ? static_cast < float > ( centre / used ) : vertices [ static_cast < size_t > ( index ) ].uv [ 1 ] );
+				uvs.push ( align_u ? static_cast < float > ( center / used ) : vertices [ static_cast < size_t > ( index ) ].uv [ 0 ] );
+				uvs.push ( align_v ? static_cast < float > ( center / used ) : vertices [ static_cast < size_t > ( index ) ].uv [ 1 ] );
 
 			}
 

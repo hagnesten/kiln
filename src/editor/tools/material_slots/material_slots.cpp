@@ -337,7 +337,7 @@ bool models::editor::model_material_slots ( const wchar_t* op, const wchar_t* na
 
 			const object_slot& entry = owner.slots [ static_cast < size_t > ( s ) ];
 
-			note.add ( L"\n" ).add ( entry.name.get ( ) ).add ( L": " ).number ( used [ static_cast < size_t > ( s + 1 ) ] ).add ( L" faces, colour " ).fixed ( entry.color [ 0 ], 2 ).add ( L" " ).fixed ( entry.color [ 1 ], 2 ).add ( L" " ).fixed ( entry.color [ 2 ], 2 ).add ( L", roughness " ).fixed ( entry.roughness, 2 ).add ( L", metal " ).fixed ( entry.metallic, 2 );
+			note.add ( L"\n" ).add ( entry.name.get ( ) ).add ( L": " ).number ( used [ static_cast < size_t > ( s + 1 ) ] ).add ( L" faces, color " ).fixed ( entry.color [ 0 ], 2 ).add ( L" " ).fixed ( entry.color [ 1 ], 2 ).add ( L" " ).fixed ( entry.color [ 2 ], 2 ).add ( L", roughness " ).fixed ( entry.roughness, 2 ).add ( L", metal " ).fixed ( entry.metallic, 2 );
 
 		}
 
@@ -389,7 +389,7 @@ bool models::editor::model_material_slots ( const wchar_t* op, const wchar_t* na
 
 		if ( color && *color && !parse_slot_color ( color, entry.color ) ) {
 
-			note.add ( L"Colours are r g b from 0 to 1, or hex like e07b39." );
+			note.add ( L"Colors are r g b from 0 to 1, or hex like e07b39." );
 
 			if ( adding )
 				owner.slots.pop ( );

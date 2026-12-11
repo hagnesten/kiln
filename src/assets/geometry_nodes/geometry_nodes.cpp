@@ -14,7 +14,7 @@ const assets::node_kind_info assets::geo_kinds [ geo_kind_count ] = {
 	{ L"transform", L"Moves, turns around the up axis and scales the geometry", 1, true, { L"move x", L"move y", L"move z", L"turn", L"scale" }, { 0.0f, 0.0f, 0.0f, 0.0f, 1.0f }, { L"geometry" } },
 	{ L"join", L"Puts two pieces of geometry together into one", 2, true, { }, { }, { L"first", L"second" } },
 	{ L"subdivide", L"Smooths and splits every triangle into four, levels times", 1, true, { L"levels" }, { 1.0f }, { L"geometry" } },
-	{ L"smooth", L"Moves each point toward the average of its neighbours", 1, true, { L"factor", L"iterations" }, { 0.5f, 5.0f }, { L"geometry" } },
+	{ L"smooth", L"Moves each point toward the average of its neighbors", 1, true, { L"factor", L"iterations" }, { 0.5f, 5.0f }, { L"geometry" } },
 	{ L"solidify", L"Gives a surface a thickness", 1, true, { L"thickness" }, { 1.0f }, { L"geometry" } },
 	{ L"wireframe", L"Turns every edge into a strut", 1, true, { L"thickness" }, { 0.3f }, { L"geometry" } },
 	{ L"noise", L"Pushes points in and out along their normals by cloudy noise", 1, true, { L"strength", L"scale" }, { 1.0f, 0.2f }, { L"geometry" } },

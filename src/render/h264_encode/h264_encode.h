@@ -11,7 +11,7 @@ namespace render {
 
 	};
 
-	struct h264_neighbour {
+	struct h264_neighbor {
 
 		bool available = false;
 		int32_t reference = -1;
@@ -93,7 +93,7 @@ namespace render {
 
 	void h264_predict_inter ( const h264_encoder& encoder, int32_t mbx, int32_t mby, h264_motion motion, h264_block& block );
 
-	h264_neighbour h264_motion_neighbour ( const h264_encoder& encoder, int32_t mbx, int32_t mby );
+	h264_neighbor h264_motion_neighbor ( const h264_encoder& encoder, int32_t mbx, int32_t mby );
 
 	h264_motion h264_predict_motion ( const h264_encoder& encoder, int32_t mbx, int32_t mby );
 

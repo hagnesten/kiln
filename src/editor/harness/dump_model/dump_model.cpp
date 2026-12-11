@@ -97,8 +97,8 @@ bool harness::hull_probe_mode ( plugin::host& owner ) {
 		note ( L"insert_t_junctions", started );
 		assets::orient_faces ( points, hull );
 		note ( L"orient_faces", started );
-		assets::orient_by_neighbours ( points, hull );
-		note ( L"orient_by_neighbours", started );
+		assets::orient_by_neighbors ( points, hull );
+		note ( L"orient_by_neighbors", started );
 		assets::close_open_edges ( hull );
 		note ( L"close_open_edges", started );
 

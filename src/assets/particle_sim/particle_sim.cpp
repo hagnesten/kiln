@@ -3029,7 +3029,7 @@ void assets::particle_quads ( const particle_scene& scene, const float* right, c
 
 			}
 
-			float travelled = 0.0f;
+			float traveled = 0.0f;
 
 			for ( int32_t k = 0; k < count; k++ ) {
 
@@ -3228,12 +3228,12 @@ void assets::particle_quads ( const particle_scene& scene, const float* right, c
 
 						}
 
-						float v_start = ( travelled + scene.time * renderer.v_scroll ) / renderer.v_world + renderer.v_offset;
+						float v_start = ( traveled + scene.time * renderer.v_scroll ) / renderer.v_world + renderer.v_offset;
 						float v_end = v_start + span / renderer.v_world;
 						float s0 = 0.0f;
 						int32_t pieces = 0;
 
-						travelled += span;
+						traveled += span;
 
 						while ( s0 < 1.0f && pieces++ < particle_rope_pieces ) {
 

@@ -18,7 +18,7 @@ void assets::add_blended_vertex ( topology_edit& out, int32_t source, const floa
 
 }
 
-void assets::vertex_neighbours ( const topology_mesh& mesh, const base::list < int32_t >& canon, base::list < int32_t >& starts, base::list < int32_t >& links ) {
+void assets::vertex_neighbors ( const topology_mesh& mesh, const base::list < int32_t >& canon, base::list < int32_t >& starts, base::list < int32_t >& links ) {
 
 	base::list < uint64_t > pairs;
 
@@ -117,7 +117,7 @@ int32_t assets::collapse_vertices ( const topology_mesh& mesh, const base::list 
 	base::list < int32_t > sizes;
 
 	canonical_vertices ( mesh, canon );
-	vertex_neighbours ( mesh, canon, starts, links );
+	vertex_neighbors ( mesh, canon, starts, links );
 	group.fill ( static_cast < size_t > ( mesh.vertex_count ), -1 );
 
 	base::list < uint8_t > chosen;
@@ -983,7 +983,7 @@ int32_t assets::slide_vertices ( const topology_mesh& mesh, const base::list < u
 	base::list < int32_t > reps;
 
 	canonical_vertices ( mesh, canon );
-	vertex_neighbours ( mesh, canon, starts, links );
+	vertex_neighbors ( mesh, canon, starts, links );
 	chosen.fill ( static_cast < size_t > ( mesh.vertex_count ), 0 );
 
 	for ( int32_t v = 0; v < mesh.vertex_count && v < vertices.count ( ); v++ )

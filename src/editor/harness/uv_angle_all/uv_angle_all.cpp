@@ -113,12 +113,12 @@ bool harness::model_uv_angle_all_mode ( plugin::host& owner ) {
 		int32_t moved = 0;
 		bool shifted = read && models::move_uvs_doc ( doc, spans, selection, 0.1f, -0.05f, 2.0f, 90.0f, &step, moved );
 		bool exact = shifted && models::call_uvs ( doc, calls [ 0 ], after ) && moved == 4;
-		double centre [ 2 ] = { };
+		double center [ 2 ] = { };
 
 		for ( int32_t v = 0; exact && v < 4; v++ ) {
 
-			centre [ 0 ] += before [ static_cast < size_t > ( v ) * 2 ] * 0.25;
-			centre [ 1 ] += before [ static_cast < size_t > ( v ) * 2 + 1 ] * 0.25;
+			center [ 0 ] += before [ static_cast < size_t > ( v ) * 2 ] * 0.25;
+			center [ 1 ] += before [ static_cast < size_t > ( v ) * 2 + 1 ] * 0.25;
 
 		}
 
@@ -130,11 +130,11 @@ bool harness::model_uv_angle_all_mode ( plugin::host& owner ) {
 
 			if ( v < 4 ) {
 
-				double dx = ( x - centre [ 0 ] ) * 2.0;
-				double dy = ( y - centre [ 1 ] ) * 2.0;
+				double dx = ( x - center [ 0 ] ) * 2.0;
+				double dy = ( y - center [ 1 ] ) * 2.0;
 
-				want [ 0 ] = centre [ 0 ] - dy + 0.1;
-				want [ 1 ] = centre [ 1 ] + dx - 0.05;
+				want [ 0 ] = center [ 0 ] - dy + 0.1;
+				want [ 1 ] = center [ 1 ] + dx - 0.05;
 
 			}
 

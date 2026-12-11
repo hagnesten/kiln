@@ -3,16 +3,16 @@
 
 const assets::node_kind_info assets::comp_kinds [ comp_kind_count ] = {
 	{ L"render", L"The rendered image", 0, true, { }, { } },
-	{ L"albedo", L"The surface colours without light", 0, true, { }, { } },
-	{ L"depth", L"Distance from the camera as grey, white at far", 0, true, { L"far" }, { 200.0f } },
+	{ L"albedo", L"The surface colors without light", 0, true, { }, { } },
+	{ L"depth", L"Distance from the camera as gray, white at far", 0, true, { L"far" }, { 200.0f } },
 	{ L"blur", L"Softens the image by a radius in pixels", 1, true, { L"radius" }, { 4.0f }, { L"image" } },
 	{ L"glare", L"Bright parts bleed light around them", 1, true, { L"threshold", L"strength", L"radius" }, { 1.0f, 0.6f, 12.0f }, { L"image" } },
 	{ L"exposure", L"Brighter or darker by stops", 1, true, { L"stops" }, { 0.0f }, { L"image" } },
 	{ L"color_balance", L"Lift the shadows, bend the mid-tones, gain the highlights, and saturation", 1, true, { L"lift", L"gamma", L"gain", L"saturation" }, { 0.0f, 1.0f, 1.0f, 1.0f }, { L"image" } },
 	{ L"vignette", L"Darkens toward the corners", 1, true, { L"amount", L"softness" }, { 0.4f, 0.5f }, { L"image" } },
-	{ L"invert", L"Turns colours into their opposites", 1, true, { }, { }, { L"image" } },
+	{ L"invert", L"Turns colors into their opposites", 1, true, { }, { }, { L"image" } },
 	{ L"mix", L"Joins two images: mode 0 mix, 1 add, 2 multiply, 3 screen", 2, true, { L"mode", L"factor" }, { 0.0f, 0.5f }, { L"first", L"second" } },
-	{ L"fog", L"Fades far surfaces into a colour by depth", 1, true, { L"density", L"red", L"green", L"blue" }, { 0.01f, 0.7f, 0.75f, 0.8f }, { L"image" } },
+	{ L"fog", L"Fades far surfaces into a color by depth", 1, true, { L"density", L"red", L"green", L"blue" }, { 0.01f, 0.7f, 0.75f, 0.8f }, { L"image" } },
 	{ L"output", L"What is saved as the render", 1, false, { }, { }, { L"image" } }
 };
 
@@ -266,11 +266,11 @@ bool assets::comp_evaluate ( const node_graph& graph, const comp_input& input, b
 				for ( size_t i = 0; i < pixels; i++ ) {
 
 					float* p = image.data ( ) + i * 3;
-					float grey = p [ 0 ] * 0.2126f + p [ 1 ] * 0.7152f + p [ 2 ] * 0.0722f;
+					float gray = p [ 0 ] * 0.2126f + p [ 1 ] * 0.7152f + p [ 2 ] * 0.0722f;
 
 					for ( int32_t k = 0; k < 3; k++ ) {
 
-						float value = grey + ( p [ k ] - grey ) * v [ 3 ];
+						float value = gray + ( p [ k ] - gray ) * v [ 3 ];
 						float lifted = value * v [ 2 ] + v [ 0 ] * ( 1.0f - base::clamp ( value, 0.0f, 1.0f ) );
 
 						p [ k ] = lifted > 0.0f ? math::pow ( lifted, 1.0f / base::max ( v [ 1 ], 0.01f ) ) : lifted;

@@ -5,19 +5,19 @@
 const assets::node_kind_info assets::shader_kinds [ shader_kind_count ] = {
 	{ L"coordinates", L"Where the surface is: mode 0 position, 1 UV, 2 normal, times a scale", 0, true, { L"mode", L"scale" }, { 0.0f, 0.1f } },
 	{ L"value", L"One number for every point", 0, true, { L"value" }, { 0.5f } },
-	{ L"color", L"One colour for every point", 0, true, { L"red", L"green", L"blue" }, { 0.8f, 0.3f, 0.2f } },
-	{ L"checker", L"Alternating squares of two colours", 3, true, { L"scale", L"first", L"second" }, { 4.0f, 0.9f, 0.1f }, { L"vector", L"first", L"second" } },
-	{ L"noise", L"Cloudy random grey, with more fine detail as detail rises", 1, true, { L"scale", L"detail", L"roughness" }, { 4.0f, 4.0f, 0.5f }, { L"vector" } },
+	{ L"color", L"One color for every point", 0, true, { L"red", L"green", L"blue" }, { 0.8f, 0.3f, 0.2f } },
+	{ L"checker", L"Alternating squares of two colors", 3, true, { L"scale", L"first", L"second" }, { 4.0f, 0.9f, 0.1f }, { L"vector", L"first", L"second" } },
+	{ L"noise", L"Cloudy random gray, with more fine detail as detail rises", 1, true, { L"scale", L"detail", L"roughness" }, { 4.0f, 4.0f, 0.5f }, { L"vector" } },
 	{ L"wave", L"Bands along an axis: 0 x, 1 y, 2 z, 3 rings; distortion bends them with noise", 1, true, { L"scale", L"distortion", L"axis" }, { 4.0f, 0.0f, 0.0f }, { L"vector" } },
 	{ L"gradient", L"Black to white along an axis (0 x, 1 y, 2 z) from low to high", 1, true, { L"axis", L"low", L"high" }, { 2.0f, -1.0f, 1.0f }, { L"vector" } },
-	{ L"voronoi", L"Cells around random points: mode 0 distance to the nearest, 1 a colour per cell", 1, true, { L"scale", L"mode" }, { 4.0f, 0.0f }, { L"vector" } },
-	{ L"ramp", L"Turns a number into a colour between a low and a high colour", 1, true, { L"low red", L"low green", L"low blue", L"high red", L"high green", L"high blue" }, { 0.05f, 0.08f, 0.2f, 0.95f, 0.55f, 0.15f }, { L"factor" } },
-	{ L"mix", L"Joins two colours by a factor: mode 0 mix, 1 add, 2 multiply, 3 screen", 3, true, { L"factor", L"mode" }, { 0.5f, 0.0f }, { L"factor", L"first", L"second" } },
+	{ L"voronoi", L"Cells around random points: mode 0 distance to the nearest, 1 a color per cell", 1, true, { L"scale", L"mode" }, { 4.0f, 0.0f }, { L"vector" } },
+	{ L"ramp", L"Turns a number into a color between a low and a high color", 1, true, { L"low red", L"low green", L"low blue", L"high red", L"high green", L"high blue" }, { 0.05f, 0.08f, 0.2f, 0.95f, 0.55f, 0.15f }, { L"factor" } },
+	{ L"mix", L"Joins two colors by a factor: mode 0 mix, 1 add, 2 multiply, 3 screen", 3, true, { L"factor", L"mode" }, { 0.5f, 0.0f }, { L"factor", L"first", L"second" } },
 	{ L"math", L"Per channel: mode 0 add, 1 subtract, 2 multiply, 3 divide, 4 power, 5 minimum, 6 maximum, 7 greater than", 2, true, { L"mode", L"first", L"second" }, { 2.0f, 0.5f, 0.5f }, { L"first", L"second" } },
 	{ L"facing", L"Bright where the surface turns away from the camera, for rims and edges", 0, true, { L"power" }, { 2.0f } },
 	{ L"mapping", L"Moves and stretches a vector before textures read it: offset x y z, then scale x y z", 1, true, { L"offset x", L"offset y", L"offset z", L"scale x", L"scale y", L"scale z" }, { 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f }, { L"vector" } },
 	{ L"bump", L"Fakes small dents and ridges from a height: plug a texture into height and this into the output's normal", 1, true, { L"strength", L"distance" }, { 1.0f, 0.1f }, { L"height" } },
-	{ L"output", L"The material: colour, roughness, metallic, emission and normal; an open input keeps the material's own value", 5, false, { L"glow" }, { 1.0f }, { L"color", L"roughness", L"metallic", L"emission", L"normal" } }
+	{ L"output", L"The material: color, roughness, metallic, emission and normal; an open input keeps the material's own value", 5, false, { L"glow" }, { 1.0f }, { L"color", L"roughness", L"metallic", L"emission", L"normal" } }
 };
 
 void assets::shader_default_graph ( node_graph& graph ) {
@@ -185,7 +185,7 @@ float assets::shader_fractal ( const float* p, float scale, float detail, float 
 
 }
 
-float assets::shader_grey ( const float* value ) {
+float assets::shader_gray ( const float* value ) {
 
 	return ( value [ 0 ] + value [ 1 ] + value [ 2 ] ) / 3.0f;
 
@@ -219,7 +219,7 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 
 		};
 
-		auto grey = [ & ] ( float g ) {
+		auto gray = [ & ] ( float g ) {
 
 			result [ 0 ] = g;
 			result [ 1 ] = g;
@@ -242,7 +242,7 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 			}
 
 			case shader_kind::VALUE:
-				grey ( v [ 0 ] );
+				gray ( v [ 0 ] );
 				break;
 
 			case shader_kind::COLOR:
@@ -265,7 +265,7 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 			}
 
 			case shader_kind::NOISE:
-				grey ( shader_fractal ( vector ( ), v [ 0 ], v [ 1 ], v [ 2 ] ) );
+				gray ( shader_fractal ( vector ( ), v [ 0 ], v [ 1 ], v [ 2 ] ) );
 				break;
 
 			case shader_kind::WAVE: {
@@ -277,7 +277,7 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 				if ( v [ 1 ] != 0.0f )
 					along += v [ 1 ] * ( shader_fractal ( p, v [ 0 ], 3.0f, 0.5f ) - 0.5f );
 
-				grey ( 0.5f + 0.5f * math::sin ( along * v [ 0 ] * 6.2831853f ) );
+				gray ( 0.5f + 0.5f * math::sin ( along * v [ 0 ] * 6.2831853f ) );
 				break;
 
 			}
@@ -288,7 +288,7 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 				int32_t axis = base::max ( 0, base::min ( 2, static_cast < int32_t > ( v [ 0 ] ) ) );
 				float span = v [ 2 ] - v [ 1 ];
 
-				grey ( span != 0.0f ? base::max ( 0.0f, base::min ( 1.0f, ( p [ axis ] - v [ 1 ] ) / span ) ) : 0.0f );
+				gray ( span != 0.0f ? base::max ( 0.0f, base::min ( 1.0f, ( p [ axis ] - v [ 1 ] ) / span ) ) : 0.0f );
 				break;
 
 			}
@@ -326,7 +326,7 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 					result [ 2 ] = shader_unit ( owner * 2654435761u + 7u );
 
 				} else
-					grey ( base::min ( 1.0f, math::sqrt ( best ) ) );
+					gray ( base::min ( 1.0f, math::sqrt ( best ) ) );
 
 				break;
 
@@ -335,7 +335,7 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 			case shader_kind::RAMP: {
 
 				const float* linked = input ( 0 );
-				float t = base::max ( 0.0f, base::min ( 1.0f, linked ? shader_grey ( linked ) : 0.5f ) );
+				float t = base::max ( 0.0f, base::min ( 1.0f, linked ? shader_gray ( linked ) : 0.5f ) );
 
 				for ( int32_t k = 0; k < 3; k++ )
 					result [ k ] = math::lerp ( v [ k ], v [ k + 3 ], t );
@@ -349,7 +349,7 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 				const float* factor = input ( 0 );
 				const float* a = input ( 1 );
 				const float* b = input ( 2 );
-				float t = base::max ( 0.0f, base::min ( 1.0f, factor ? shader_grey ( factor ) : v [ 0 ] ) );
+				float t = base::max ( 0.0f, base::min ( 1.0f, factor ? shader_gray ( factor ) : v [ 0 ] ) );
 				int32_t mode = static_cast < int32_t > ( v [ 1 ] );
 
 				for ( int32_t k = 0; k < 3; k++ ) {
@@ -404,7 +404,7 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 				float facing = math::abs ( point.normal [ 0 ] * point.view [ 0 ] + point.normal [ 1 ] * point.view [ 1 ] + point.normal [ 2 ] * point.view [ 2 ] );
 				float edge = base::max ( 0.0f, 1.0f - facing );
 
-				grey ( edge > 0.0f ? math::pow ( edge, base::max ( 0.05f, v [ 0 ] ) ) : 0.0f );
+				gray ( edge > 0.0f ? math::pow ( edge, base::max ( 0.05f, v [ 0 ] ) ) : 0.0f );
 				break;
 
 			}
@@ -424,13 +424,13 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 
 				const float* height = input ( 0 );
 
-				grey ( height ? shader_grey ( height ) : 0.0f );
+				gray ( height ? shader_gray ( height ) : 0.0f );
 				break;
 
 			}
 
 			default:
-				grey ( 0.0f );
+				gray ( 0.0f );
 				break;
 
 		}
@@ -475,14 +475,14 @@ bool assets::shader_run ( const shader_program& program, const shader_point& poi
 	if ( roughness ) {
 
 		out.has [ 1 ] = true;
-		out.roughness = base::max ( 0.0f, base::min ( 1.0f, shader_grey ( roughness ) ) );
+		out.roughness = base::max ( 0.0f, base::min ( 1.0f, shader_gray ( roughness ) ) );
 
 	}
 
 	if ( metallic ) {
 
 		out.has [ 2 ] = true;
-		out.metallic = base::max ( 0.0f, base::min ( 1.0f, shader_grey ( metallic ) ) );
+		out.metallic = base::max ( 0.0f, base::min ( 1.0f, shader_gray ( metallic ) ) );
 
 	}
 
@@ -509,7 +509,7 @@ bool assets::shader_run ( const shader_program& program, const shader_point& poi
 			first [ k ] /= length;
 
 		float second [ 3 ] = { n [ 1 ] * first [ 2 ] - n [ 2 ] * first [ 1 ], n [ 2 ] * first [ 0 ] - n [ 0 ] * first [ 2 ], n [ 0 ] * first [ 1 ] - n [ 1 ] * first [ 0 ] };
-		float base_height = shader_grey ( values [ height ] );
+		float base_height = shader_gray ( values [ height ] );
 		float slope [ 2 ] = { };
 
 		for ( int32_t axis = 0; axis < 2; axis++ ) {
@@ -522,7 +522,7 @@ bool assets::shader_run ( const shader_program& program, const shader_point& poi
 				moved.position [ k ] += along [ k ] * distance;
 
 			if ( shader_values ( program, moved, shifted ) )
-				slope [ axis ] = ( shader_grey ( shifted [ height ] ) - base_height ) / distance;
+				slope [ axis ] = ( shader_gray ( shifted [ height ] ) - base_height ) / distance;
 
 		}
 

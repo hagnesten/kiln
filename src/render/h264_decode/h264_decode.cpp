@@ -1156,7 +1156,7 @@ bool render::h264_decode_macroblock ( h264_decoder& decoder, h264_reader& reader
 
 	if ( !h264_decode_luma_intra ( decoder, mbx, mby, mode ) || !h264_decode_chroma_intra ( decoder, mbx, mby, static_cast < int32_t > ( chroma_mode ) ) ) {
 
-		decoder.problem = L"an intra prediction mode needs a missing neighbour";
+		decoder.problem = L"an intra prediction mode needs a missing neighbor";
 
 		return false;
 

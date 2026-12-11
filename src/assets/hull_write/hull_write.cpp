@@ -133,7 +133,7 @@ void assets::orient_faces ( const float* points, hull_result& hull ) {
 
 }
 
-int32_t assets::orient_by_neighbours ( const float* points, hull_result& hull ) {
+int32_t assets::orient_by_neighbors ( const float* points, hull_result& hull ) {
 
 	int32_t count = hull.faces.count ( );
 	int32_t flipped = 0;
@@ -415,7 +415,7 @@ void assets::prepare_hull ( const float* points, hull_result& hull ) {
 	drop_collinear ( points, hull );
 	insert_t_junctions ( points, hull );
 	orient_faces ( points, hull );
-	orient_by_neighbours ( points, hull );
+	orient_by_neighbors ( points, hull );
 	close_open_edges ( hull );
 
 }

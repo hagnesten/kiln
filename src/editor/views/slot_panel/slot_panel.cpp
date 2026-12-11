@@ -42,7 +42,7 @@ float models::editor::draw_slot_panel ( math::rect area, float y, int32_t object
 			c.fill ( row, 0.0f, ink ( tone::HOVER ) );
 
 		c.outline ( math::rect ( row.x + 6.0f, row.y + 5.0f, 14.0f, 14.0f ), 3.0f, render::color ( color [ 0 ], color [ 1 ], color [ 2 ], 1.0f ), 1.0f, ink ( tone::LINE_STRONG ) );
-		c.text ( s ? owner.slots [ static_cast < size_t > ( s - 1 ) ].name.get ( ) : L"base (the object's colour)", render::font::SMALL, math::vec2 ( row.x + 28.0f, row.center ( ).y ), ink ( tone::INK ), render::align::LEFT, row.w - 60.0f );
+		c.text ( s ? owner.slots [ static_cast < size_t > ( s - 1 ) ].name.get ( ) : L"base (the object's color)", render::font::SMALL, math::vec2 ( row.x + 28.0f, row.center ( ).y ), ink ( tone::INK ), render::align::LEFT, row.w - 60.0f );
 		tip ( id, L"Pick this slot; the buttons below give it faces", row );
 
 		if ( s && icon_button ( make_id ( "model_slot_remove", s ), math::vec2 ( row.right ( ) - 12.0f, row.center ( ).y ), 20.0f, icons::REMOVE, 10.0f, L"Remove this slot; its faces go back to base" ) )
@@ -68,9 +68,9 @@ float models::editor::draw_slot_panel ( math::rect area, float y, int32_t object
 	math::rect color_box ( left + half + 6.0f, y, half, 24.0f );
 
 	text_field ( make_id ( "model_slot_name" ), model_slot_name_field, name_box, L"Slot name", icons::TAG, render::font::SMALL );
-	text_field ( make_id ( "model_slot_color" ), model_slot_color_field, color_box, L"Colour, e07b39", icons::COLOR, render::font::SMALL );
+	text_field ( make_id ( "model_slot_color" ), model_slot_color_field, color_box, L"Color, e07b39", icons::COLOR, render::font::SMALL );
 
-	if ( icon_button ( make_id ( "model_slot_add" ), math::vec2 ( right - 12.0f, y + 12.0f ), 22.0f, icons::ADD, 11.0f, L"Add a slot with this name and colour, or recolour the slot of that name" ) && model_slot_name_field.length ) {
+	if ( icon_button ( make_id ( "model_slot_add" ), math::vec2 ( right - 12.0f, y + 12.0f ), 22.0f, icons::ADD, 11.0f, L"Add a slot with this name and color, or recolor the slot of that name" ) && model_slot_name_field.length ) {
 
 		bool exists = find_object_slot ( owner, model_slot_name_field.text ) > 0;
 

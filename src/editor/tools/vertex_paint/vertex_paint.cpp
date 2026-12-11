@@ -114,7 +114,7 @@ bool models::editor::model_vertex_colors ( const wchar_t* op, const wchar_t* col
 
 	if ( model_mesh.vertices.empty ( ) ) {
 
-		note.add ( L"Open a model first: vertex colours live on its vertices." );
+		note.add ( L"Open a model first: vertex colors live on its vertices." );
 
 		return false;
 
@@ -152,7 +152,7 @@ bool models::editor::model_vertex_colors ( const wchar_t* op, const wchar_t* col
 
 			if ( digits != 6 ) {
 
-				note.add ( L"Give the colour as six hex digits like d23c1e, or three numbers from 0 to 1." );
+				note.add ( L"Give the color as six hex digits like d23c1e, or three numbers from 0 to 1." );
 
 				return false;
 
@@ -181,7 +181,7 @@ bool models::editor::model_vertex_colors ( const wchar_t* op, const wchar_t* col
 
 	if ( base::same_text ( verb, L"state" ) || base::same_text ( verb, L"set" ) ) {
 
-		note.add ( L"Vertex paint " ).add ( model_vpaint_on ? L"on" : L"off" ).add ( L": colour " ).fixed ( model_vpaint_color [ 0 ], 2 ).add ( L" " ).fixed ( model_vpaint_color [ 1 ], 2 ).add ( L" " ).fixed ( model_vpaint_color [ 2 ], 2 ).add ( L", radius " ).fixed ( model_vpaint_radius, 2 ).add ( L", strength " ).fixed ( model_vpaint_strength, 2 ).add ( L"; " ).number ( assets::count_tinted ( model_mesh ) ).add ( L" of " ).number ( model_mesh.vertices.count ( ) ).add ( L" vertices coloured" );
+		note.add ( L"Vertex paint " ).add ( model_vpaint_on ? L"on" : L"off" ).add ( L": color " ).fixed ( model_vpaint_color [ 0 ], 2 ).add ( L" " ).fixed ( model_vpaint_color [ 1 ], 2 ).add ( L" " ).fixed ( model_vpaint_color [ 2 ], 2 ).add ( L", radius " ).fixed ( model_vpaint_radius, 2 ).add ( L", strength " ).fixed ( model_vpaint_strength, 2 ).add ( L"; " ).number ( assets::count_tinted ( model_mesh ) ).add ( L" of " ).number ( model_mesh.vertices.count ( ) ).add ( L" vertices colored" );
 
 		return true;
 
@@ -198,7 +198,7 @@ bool models::editor::model_vertex_colors ( const wchar_t* op, const wchar_t* col
 
 		}
 
-		note.add ( model_vpaint_on ? L"Vertex paint is on: drag on the model to colour its vertices" : L"Vertex paint is off; the viewport orbits and picks again" );
+		note.add ( model_vpaint_on ? L"Vertex paint is on: drag on the model to color its vertices" : L"Vertex paint is off; the viewport orbits and picks again" );
 		redraw ( 2 );
 
 		return true;
@@ -267,14 +267,14 @@ bool models::editor::model_vertex_colors ( const wchar_t* op, const wchar_t* col
 
 		model_tints.clear ( );
 		model_tints_revision++;
-		note.add ( L"Cleared the vertex colours" );
+		note.add ( L"Cleared the vertex colors" );
 		redraw ( 2 );
 
 		return finish ( note.text ( ) );
 
 	}
 
-	note.add ( L"Vertex colour ops: state, set, on, off, toggle, fill, paint, clear." );
+	note.add ( L"Vertex color ops: state, set, on, off, toggle, fill, paint, clear." );
 
 	return false;
 

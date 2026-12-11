@@ -230,7 +230,7 @@ bool harness::model_phys_mesh_all_mode ( plugin::host& owner ) {
 
 	}
 
-	append ( report, base::writer ( ).add ( L"models with physics meshes " ).number ( models ).add ( L" rebuilt and reloaded identically " ).number ( passed ).add ( L" meshes " ).number ( meshes ).add ( L" triangles " ).number ( triangles ).add ( L" Valve trees that check " ).number ( valve_valid ).add ( L" 9x9 centre coverage matching " ).number ( coverage_match [ 0 ] ).add ( L" 9x9 box coverage matching " ).number ( coverage_match [ 1 ] ).add ( L" 9x9 overlap coverage matching " ).number ( coverage_match [ 2 ] ).add ( L" bounds matching " ).number ( bounds_match ).add ( L" rebuilt trees that check " ).number ( rebuilt_valid ).add ( L" parts moved and scaled with their trees still checking " ).number ( moved_meshes ).add ( L" nodes Valve " ).number ( valve_nodes ).add ( L" ours " ).number ( our_nodes ) );
+	append ( report, base::writer ( ).add ( L"models with physics meshes " ).number ( models ).add ( L" rebuilt and reloaded identically " ).number ( passed ).add ( L" meshes " ).number ( meshes ).add ( L" triangles " ).number ( triangles ).add ( L" Valve trees that check " ).number ( valve_valid ).add ( L" 9x9 center coverage matching " ).number ( coverage_match [ 0 ] ).add ( L" 9x9 box coverage matching " ).number ( coverage_match [ 1 ] ).add ( L" 9x9 overlap coverage matching " ).number ( coverage_match [ 2 ] ).add ( L" bounds matching " ).number ( bounds_match ).add ( L" rebuilt trees that check " ).number ( rebuilt_valid ).add ( L" parts moved and scaled with their trees still checking " ).number ( moved_meshes ).add ( L" nodes Valve " ).number ( valve_nodes ).add ( L" ours " ).number ( our_nodes ) );
 	write_text ( out_path, report );
 
 	return true;

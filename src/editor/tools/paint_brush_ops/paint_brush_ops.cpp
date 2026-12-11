@@ -62,7 +62,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 	auto describe = [ & ] ( ) {
 
-		note.add ( L"Brush " ).add ( assets::brush_mode_names [ static_cast < int32_t > ( model_tex_brush.mode ) ] ).add ( L", radius " ).fixed ( model_tex_brush.radius, 2 ).add ( L", strength " ).fixed ( model_tex_brush.strength, 2 ).add ( L", hardness " ).fixed ( model_tex_brush.hardness, 2 ).add ( L", colour " ).fixed ( model_tex_brush.color [ 0 ], 2 ).add ( L" " ).fixed ( model_tex_brush.color [ 1 ], 2 ).add ( L" " ).fixed ( model_tex_brush.color [ 2 ], 2 ).add ( L", clone offset " ).number ( model_tex_brush.clone [ 0 ] ).add ( L" " ).number ( model_tex_brush.clone [ 1 ] ).add ( model_tex_on ? L"; painting is on" : L"; painting is off" );
+		note.add ( L"Brush " ).add ( assets::brush_mode_names [ static_cast < int32_t > ( model_tex_brush.mode ) ] ).add ( L", radius " ).fixed ( model_tex_brush.radius, 2 ).add ( L", strength " ).fixed ( model_tex_brush.strength, 2 ).add ( L", hardness " ).fixed ( model_tex_brush.hardness, 2 ).add ( L", color " ).fixed ( model_tex_brush.color [ 0 ], 2 ).add ( L" " ).fixed ( model_tex_brush.color [ 1 ], 2 ).add ( L" " ).fixed ( model_tex_brush.color [ 2 ], 2 ).add ( L", clone offset " ).number ( model_tex_brush.clone [ 0 ] ).add ( L" " ).number ( model_tex_brush.clone [ 1 ] ).add ( model_tex_on ? L"; painting is on" : L"; painting is off" );
 
 	};
 
@@ -105,7 +105,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 		if ( color && *color && !parse_slot_color ( color, model_tex_brush.color ) ) {
 
-			note.add ( L"Give the colour as hex like e07b39 or r g b from 0 to 1." );
+			note.add ( L"Give the color as hex like e07b39 or r g b from 0 to 1." );
 
 			return false;
 
@@ -229,7 +229,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 			if ( !at || !*at || !disk::read_bytes_from_disk ( native.text ( ), bytes ) || !loader::decode_png ( bytes.data ( ), static_cast < uint64_t > ( bytes.count ( ) ), picture ) || picture.width < 1 || picture.height < 1 ) {
 
-				note.add ( L"Give at as the path of a .png: white parts take paint, black parts are protected, greys in between." );
+				note.add ( L"Give at as the path of a .png: white parts take paint, black parts are protected, grays in between." );
 
 				return false;
 

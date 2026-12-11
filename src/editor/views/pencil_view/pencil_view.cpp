@@ -158,7 +158,7 @@ float models::editor::draw_pencil_panel ( math::rect area, float y ) {
 	y += c.paragraph ( L"Drag in the viewport to draw on a sheet through the 3D cursor, facing you. Alt+click moves the cursor; turn drawing off to orbit.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 	float third = math::floor ( ( right - left - 12.0f ) / 3.0f );
-	const wchar_t* captions [ 3 ] = { L"layer", L"colour", L"thickness" };
+	const wchar_t* captions [ 3 ] = { L"layer", L"color", L"thickness" };
 	plugin::field* fields [ 3 ] = { &model_pencil_layer_field, &model_pencil_color_field, &model_pencil_thickness_field };
 	const wchar_t* hints [ 3 ] = { L"Lines", L"1a1a1e", L"0.40" };
 	bool entered = false;

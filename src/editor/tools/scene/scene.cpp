@@ -176,7 +176,7 @@ bool models::editor::model_material_set ( const wchar_t* op, const pbr_material&
 		note.add ( L"Materials " ).number ( model_pbr.count ( ) );
 
 		for ( const pbr_material& item : model_pbr )
-			note.add ( L"\n" ).add ( item.match.get ( ) ).add ( L" colour " ).fixed ( item.color [ 0 ], 3 ).add ( L" " ).fixed ( item.color [ 1 ], 3 ).add ( L" " ).fixed ( item.color [ 2 ], 3 ).add ( L" roughness " ).fixed ( item.roughness, 2 ).add ( L" metallic " ).fixed ( item.metallic, 2 ).add ( L" emission " ).fixed ( item.emission [ 0 ], 2 ).add ( L" " ).fixed ( item.emission [ 1 ], 2 ).add ( L" " ).fixed ( item.emission [ 2 ], 2 );
+			note.add ( L"\n" ).add ( item.match.get ( ) ).add ( L" color " ).fixed ( item.color [ 0 ], 3 ).add ( L" " ).fixed ( item.color [ 1 ], 3 ).add ( L" " ).fixed ( item.color [ 2 ], 3 ).add ( L" roughness " ).fixed ( item.roughness, 2 ).add ( L" metallic " ).fixed ( item.metallic, 2 ).add ( L" emission " ).fixed ( item.emission [ 0 ], 2 ).add ( L" " ).fixed ( item.emission [ 1 ], 2 ).add ( L" " ).fixed ( item.emission [ 2 ], 2 );
 
 		return true;
 

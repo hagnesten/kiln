@@ -115,7 +115,7 @@ bool harness::model_transform_all_mode ( plugin::host& owner ) {
 
 		}
 
-		check ( good, L"a proportional lift of the plane's centre does not follow the falloff exactly" );
+		check ( good, L"a proportional lift of the plane's center does not follow the falloff exactly" );
 
 		doc_history::history history;
 		base::list < uint8_t > restored;

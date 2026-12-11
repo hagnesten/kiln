@@ -4242,7 +4242,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		brushed = brushed && model_paint_brush ( L"set", L"smear", L"ff8000", 3.0, 0.5, 0.2, L"10 4", nullptr, brush_note ) && model_tex_brush.mode == assets::brush_mode::SMEAR && math::abs ( model_tex_brush.color [ 1 ] - render::srgb_to_linear ( 128.0f / 255.0f ) ) < 1e-3f && model_tex_brush.clone [ 1 ] == 4;
 		brushed = brushed && !model_paint_brush ( L"set", L"spray", nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, brush_note ) && model_paint_brush ( L"modes", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, brush_note );
 		model_tex_brush = brush_kept;
-		verify ( brushed, L"texture brushes paint only surfaces facing the stroke, draw, smear along the stroke, erase back to the texture, paint flat in UV space, clone from an offset and soften edges, a stencil protects texels until it is inverted, and the brush settings parse colours, modes and clone offsets" );
+		verify ( brushed, L"texture brushes paint only surfaces facing the stroke, draw, smear along the stroke, erase back to the texture, paint flat in UV space, clone from an offset and soften edges, a stencil protects texels until it is inverted, and the brush settings parse colors, modes and clone offsets" );
 
 		base::writer addon_folder;
 		base::writer addon_file;
@@ -4552,7 +4552,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		bool volumed = volume_light [ 0 ] [ 0 ] > 0.0 && math::abs ( static_cast < float > ( volume_light [ 0 ] [ 0 ] - volume_light [ 0 ] [ 1 ] ) ) < static_cast < float > ( volume_light [ 0 ] [ 0 ] * 0.2 ) && volume_light [ 1 ] [ 1 ] < volume_light [ 1 ] [ 0 ] * 0.7 && volume_light [ 1 ] [ 0 ] > 0.0;
 
-		verify ( volumed, L"a medium inside a clear object scatters light and colours it by its volume colour, while an empty clear object lets light through unchanged" );
+		verify ( volumed, L"a medium inside a clear object scatters light and colors it by its volume color, while an empty clear object lets light through unchanged" );
 
 		script ( L"generate", L"add name=curve_probe kind=curve" );
 
@@ -4797,7 +4797,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_pbr.pop ( );
 
 		model_shader_material = -1;
-		verify ( shaded, L"shader nodes compile in order and drive colour and roughness per point, checker squares alternate, noise stays between 0 and 1 with real variation, links refuse loops, the rim preset glows only at grazing angles, mapping offsets and scales vectors, bump tilts the normal down a slope and leaves it on a flat height, and the editor makes, edits and clears a material's shader" );
+		verify ( shaded, L"shader nodes compile in order and drive color and roughness per point, checker squares alternate, noise stays between 0 and 1 with real variation, links refuse loops, the rim preset glows only at grazing angles, mapping offsets and scales vectors, bump tilts the normal down a slope and leaves it on a flat height, and the editor makes, edits and clears a material's shader" );
 
 		verify ( heated, L"heat weights give each bone its own end of a limb, blend smoothly through the joint, rise steadily along it and sum to one" );
 
@@ -4857,7 +4857,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			slotted = slotted && value == 0;
 
 		model_scene_node ( L"remove", L"slot_box", nullptr, slot_note );
-		verify ( slotted, L"material slots take faces by rule, follow those faces through a subdivision, draw as their own parts in their own colour, refuse bad input, and give faces back when removed" );
+		verify ( slotted, L"material slots take faces by rule, follow those faces through a subdivision, draw as their own parts in their own color, refuse bad input, and give faces back when removed" );
 
 		verify ( weighted, L"crease weights keep subdivided edges sharp (half weights halfway), carry down every level, bevel weights chamfer only marked edges, and scene objects mark their sharp edges" );
 
@@ -5621,7 +5621,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 			}
 
-			verify ( lods, L"model modifiers run on every level of detail, and the vertices they make keep the bones, weights and colours of the nearest original vertex so posed models still bend" );
+			verify ( lods, L"model modifiers run on every level of detail, and the vertices they make keep the bones, weights and colors of the nearest original vertex so posed models still bend" );
 
 			int32_t pbr_slot = model_stage.material_slot ( L"materials/dev/graygrid.vmat" );
 			bool pbr_shown = pbr_slot >= 0;
@@ -5650,7 +5650,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 			}
 
-			verify ( pbr_shown, L"Material panel colours, roughness and metal show in the viewport's lit shading and go back to the material's own look when cleared" );
+			verify ( pbr_shown, L"Material panel colors, roughness and metal show in the viewport's lit shading and go back to the material's own look when cleared" );
 
 			scene_object blur_item;
 			base::writer blur_note;
@@ -5840,7 +5840,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_vertex_colors ( L"clear", nullptr, 0.0, -1.0, nullptr, tint_note );
 			model_vertex_colors ( L"set", L"a60d05", 4.0, 0.6, nullptr, tint_note );
 			model_selection = tint_selection;
-			verify ( tinted, L"vertex colours fill, paint by a point, show on the display mesh, undo and redo, follow vertices by position, save with the project and tint the viewport shading" );
+			verify ( tinted, L"vertex colors fill, paint by a point, show on the display mesh, undo and redo, follow vertices by position, save with the project and tint the viewport shading" );
 
 			model_tex_brush = layer_brush_kept;
 			model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, layer_note );
@@ -6260,7 +6260,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			sample_top = base::max ( sample_top, sample_mesh.positions [ static_cast < size_t > ( v ) ] );
 
 		samples = samples && math::abs ( sample_top - 5.0f ) < 0.001f;
-		verify ( formats && samples, L"a model written as STL, PLY, Collada and USD text reads back with the same triangles and size, and Z-up Collada polygons in metres and face-varying USD UVs read correctly" );
+		verify ( formats && samples, L"a model written as STL, PLY, Collada and USD text reads back with the same triangles and size, and Z-up Collada polygons in meters and face-varying USD UVs read correctly" );
 
 		studio_request tiny;
 		base::writer render_note;
@@ -6302,14 +6302,14 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		studio_request queued = tiny;
 		base::writer queued_path;
-		base::writer cancelled_path;
+		base::writer canceled_path;
 		base::list < uint8_t > queued_file;
 		studio_request none;
 
 		queued.passes = false;
 		queued.queue = true;
 		queued_path.add ( format_temp ).add ( L"/kiln_self_test_queue.png" );
-		cancelled_path.add ( format_temp ).add ( L"/kiln_self_test_cancel.mp4" );
+		canceled_path.add ( format_temp ).add ( L"/kiln_self_test_cancel.mp4" );
 
 		bool queue_ok = model_render ( queued_path.text ( ), queued, render_note ) && model_render_entries.count ( ) == 1;
 
@@ -6318,12 +6318,12 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		queued.width = 64;
 		queued.height = 64;
 		queued.samples = 64;
-		queue_ok = queue_ok && model_render ( cancelled_path.text ( ), queued, render_note );
+		queue_ok = queue_ok && model_render ( canceled_path.text ( ), queued, render_note );
 		advance_render_queue ( );
 		queue_ok = queue_ok && model_render_now.active && model_render_queue ( L"cancel", nullptr, none, -1, render_note ) && model_render_queue ( L"wait", nullptr, none, -1, render_note );
-		queue_ok = queue_ok && !model_render_log.empty ( ) && base::contains_folded ( model_render_log.back ( ).get ( ), L"cancelled" ) && !disk::read_bytes_from_disk ( cancelled_path.text ( ), queued_file );
+		queue_ok = queue_ok && !model_render_log.empty ( ) && base::contains_folded ( model_render_log.back ( ).get ( ), L"canceled" ) && !disk::read_bytes_from_disk ( canceled_path.text ( ), queued_file );
 		platform::remove_file ( queued_path.text ( ) );
-		verify ( queue_ok, L"queued renders run on their own threads to finished files, and cancelling stops a long video without writing it" );
+		verify ( queue_ok, L"queued renders run on their own threads to finished files, and canceling stops a long video without writing it" );
 
 		const wchar_t* pass_names [ 2 ] = { L"/kiln_self_test_normal.png", L"/kiln_self_test_albedo.png" };
 
@@ -6516,7 +6516,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		for ( int32_t k = 0; k < 3; k++ )
 			shaped = shaped && math::abs ( hsv_out [ k ] - hsv_in [ k ] ) < 1e-4f;
 
-		verify ( shaped, L"command inputs become choices, flags, numbers with defaults, colours and vectors from their descriptions" );
+		verify ( shaped, L"command inputs become choices, flags, numbers with defaults, colors and vectors from their descriptions" );
 		verify ( base::same_text ( shell::action_menu ( shell::find_key_action ( L"bevel" ) ), L"Mesh" ), L"each action names the menu it lives in" );
 
 		base::writer mapped_text;

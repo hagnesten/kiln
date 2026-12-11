@@ -347,7 +347,7 @@ float shell::app::draw_input ( uint64_t id, const finder_input& input, plugin::f
 			picker_id = picker_id == id ? 0 : id;
 
 		canvas.outline ( swatch, theme::radius, render::color ( rgb [ 0 ], rgb [ 1 ], rgb [ 2 ], 1.0f ), 1.0f, ink ( plugin::tone::LINE_STRONG ) );
-		tip ( swatch_id, L"Pick a colour", swatch );
+		tip ( swatch_id, L"Pick a color", swatch );
 
 		if ( text_field ( id, value, math::rect ( area.x + form_swatch + 8.0f, area.y, area.w - form_swatch - 8.0f, finder_field ), L"r g b from 0 to 1, or click the swatch", 0, render::font::UI ) )
 			submitted = true;

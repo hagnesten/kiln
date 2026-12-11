@@ -298,7 +298,7 @@ void shell::app::load_finder_marks ( ) {
 	const char* at = text.data ( );
 	int32_t recents = 0;
 
-	finder.favourites.clear ( );
+	finder.favorites.clear ( );
 
 	while ( at && *at ) {
 
@@ -325,8 +325,8 @@ void shell::app::load_finder_marks ( ) {
 		if ( entry < 0 )
 			continue;
 
-		if ( base::same_text ( kind, "pin" ) && finder.favourites.count ( ) < finder_favourite_room )
-			finder.favourites.push ( entry );
+		if ( base::same_text ( kind, "pin" ) && finder.favorites.count ( ) < finder_favorite_room )
+			finder.favorites.push ( entry );
 		else if ( base::same_text ( kind, "recent" ) && recents < finder_recent_room )
 			finder.recent [ recents++ ] = entry;
 
@@ -363,7 +363,7 @@ void shell::app::save_finder_marks ( ) {
 
 	};
 
-	for ( int32_t entry : finder.favourites )
+	for ( int32_t entry : finder.favorites )
 		line ( "pin", entry );
 
 	for ( int32_t entry : finder.recent )
@@ -396,7 +396,7 @@ void shell::app::filter_finder ( ) {
 	};
 	auto pinned = [ & ] ( int32_t entry ) {
 
-		for ( int32_t item : finder.favourites )
+		for ( int32_t item : finder.favorites )
 			if ( item == entry )
 				return true;
 
@@ -414,7 +414,7 @@ void shell::app::filter_finder ( ) {
 
 			}
 
-		for ( int32_t entry : finder.favourites )
+		for ( int32_t entry : finder.favorites )
 			if ( entry >= 0 && entry < count && !has ( entry ) ) {
 
 				finder.shown.push ( entry );
@@ -573,10 +573,10 @@ bool shell::app::run_finder ( ) {
 
 void shell::app::finder_pin ( int32_t entry ) {
 
-	for ( int32_t i = 0; i < finder.favourites.count ( ); i++ )
-		if ( finder.favourites [ static_cast < size_t > ( i ) ] == entry ) {
+	for ( int32_t i = 0; i < finder.favorites.count ( ); i++ )
+		if ( finder.favorites [ static_cast < size_t > ( i ) ] == entry ) {
 
-			finder.favourites.remove_at ( static_cast < size_t > ( i ) );
+			finder.favorites.remove_at ( static_cast < size_t > ( i ) );
 			finder.marks++;
 			save_finder_marks ( );
 
@@ -584,9 +584,9 @@ void shell::app::finder_pin ( int32_t entry ) {
 
 		}
 
-	if ( finder.favourites.count ( ) < finder_favourite_room ) {
+	if ( finder.favorites.count ( ) < finder_favorite_room ) {
 
-		finder.favourites.push ( entry );
+		finder.favorites.push ( entry );
 		finder.marks++;
 		save_finder_marks ( );
 
@@ -688,7 +688,7 @@ void shell::app::draw_finder_button ( math::rect area ) {
 	if ( item.hover > 0.5f )
 		wanted_cursor = plugin::pointer::HAND;
 
-	tip ( id, L"Find any command by describing it in plain words, read what it does and run it with labelled inputs (Ctrl+K or F3)", area );
+	tip ( id, L"Find any command by describing it in plain words, read what it does and run it with labeled inputs (Ctrl+K or F3)", area );
 
 }
 
@@ -870,7 +870,7 @@ void shell::app::draw_finder ( ) {
 	float y = body.y - finder.form_scroll.offset;
 	bool pinned = false;
 
-	for ( int32_t item : finder.favourites )
+	for ( int32_t item : finder.favorites )
 		pinned = pinned || item == finder.form;
 
 	canvas.text ( entry.title.get ( ), render::font::UI_STRONG, math::vec2 ( body.x, y + 12.0f ), ink ( plugin::tone::INK ), render::align::LEFT, body.w - 40.0f );

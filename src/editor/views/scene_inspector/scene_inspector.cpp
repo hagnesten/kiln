@@ -238,7 +238,7 @@ float models::editor::draw_scene_inspector ( math::rect area, float y ) {
 	c.text ( ref.kind == scene_kind::OBJECT ? L"Mesh object. Enter in a field applies it." : ref.kind == scene_kind::CAMERA ? L"Camera. Renders can look through it." : ref.kind == scene_kind::LIGHT ? L"Area light, used by renders with scene lights." : L"Empty: a point other items can follow.", render::font::SMALL, math::vec2 ( left, y + row_h * 0.5f ), ink ( tone::INK_FAINT ), render::align::LEFT, right - left );
 	y += row_h + 4.0f;
 
-	const wchar_t* labels [ scene_field_count ] = { L"name", L"parent", L"collection", ref.kind == scene_kind::CAMERA ? L"eye" : L"position", L"turn", L"scale", L"target", L"colour", ref.kind == scene_kind::LIGHT ? L"power" : ref.kind == scene_kind::CAMERA ? L"field" : L"roughness", L"size" };
+	const wchar_t* labels [ scene_field_count ] = { L"name", L"parent", L"collection", ref.kind == scene_kind::CAMERA ? L"eye" : L"position", L"turn", L"scale", L"target", L"color", ref.kind == scene_kind::LIGHT ? L"power" : ref.kind == scene_kind::CAMERA ? L"field" : L"roughness", L"size" };
 	const wchar_t* hints [ scene_field_count ] = { L"unique name", L"item to follow, empty for none", L"group name", L"x y z", L"degrees about x y z", L"1 is the file's size", L"x y z it faces", L"r g b from 0 to 1", ref.kind == scene_kind::CAMERA ? L"degrees" : L"a number", L"edge length" };
 	bool shown [ scene_field_count ] = { true, true, true, true, ref.kind == scene_kind::OBJECT || ref.kind == scene_kind::EMPTY, ref.kind == scene_kind::OBJECT || ref.kind == scene_kind::EMPTY, ref.kind == scene_kind::LIGHT || ref.kind == scene_kind::CAMERA, ref.kind == scene_kind::OBJECT || ref.kind == scene_kind::LIGHT, ref.kind != scene_kind::EMPTY, ref.kind == scene_kind::LIGHT };
 

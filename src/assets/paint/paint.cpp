@@ -748,7 +748,7 @@ bool assets::run_paint_spec ( const wchar_t* text, const base::list < paint_bone
 			const wchar_t* code = words [ first - 1 ];
 
 			if ( !base::parse_hex ( code, hex ) )
-				return fail ( L"expected a colour as rrggbb" );
+				return fail ( L"expected a color as rrggbb" );
 
 			for ( int32_t k = 0; k < 3; k++ )
 				color [ k ] = render::srgb_to_linear ( static_cast < float > ( ( hex >> ( 16 - k * 8 ) ) & 0xFF ) / 255.0f );

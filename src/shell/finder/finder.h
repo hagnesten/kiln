@@ -11,7 +11,7 @@ namespace shell {
 
 	constexpr int32_t finder_recent_room = 8;
 
-	constexpr int32_t finder_favourite_room = 32;
+	constexpr int32_t finder_favorite_room = 32;
 
 	constexpr int32_t finder_summary_room = 160;
 
@@ -72,7 +72,7 @@ namespace shell {
 		int32_t want_entry = -1;
 		base::text prefill;
 		int32_t recent [ finder_recent_room ] = { -1, -1, -1, -1, -1, -1, -1, -1 };
-		base::list < int32_t > favourites;
+		base::list < int32_t > favorites;
 
 	};
 

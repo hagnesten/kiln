@@ -246,7 +246,7 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 
 		if ( color && *color && !parse_slot_color ( color, model_pencil_color ) ) {
 
-			note.add ( L"Colours are r g b from 0 to 1, or hex like 1a1a1e." );
+			note.add ( L"Colors are r g b from 0 to 1, or hex like 1a1a1e." );
 
 			return false;
 
@@ -311,7 +311,7 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 
 		if ( color && *color && !parse_slot_color ( color, made.color ) ) {
 
-			note.add ( L"Colours are r g b from 0 to 1, or hex like 1a1a1e." );
+			note.add ( L"Colors are r g b from 0 to 1, or hex like 1a1a1e." );
 
 			return false;
 

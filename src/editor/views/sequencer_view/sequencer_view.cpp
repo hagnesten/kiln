@@ -17,9 +17,9 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 	c.push_clip ( area );
 	c.text ( L"SEQUENCER", render::font::TINY, math::vec2 ( left, area.y + sequencer_header * 0.5f ), ink ( tone::INK_FAINT ) );
 
-	const wchar_t* adds [ 4 ] = { L"Colour strip", L"Image strip", L"Sequence strip", L"Sound strip" };
+	const wchar_t* adds [ 4 ] = { L"Color strip", L"Image strip", L"Sequence strip", L"Sound strip" };
 	const wchar_t* add_kinds [ 4 ] = { L"color", L"image", L"sequence", L"sound" };
-	const wchar_t* add_tips [ 4 ] = { L"Add a plain colour strip at the playhead, on the lowest free channel", L"Add the picture at the path in the field as a strip", L"Add numbered pictures as a strip; # in the path marks the frame digits, like C:\\renders\\shot_####.png", L"Add the .wav at the path in the field as sound; it plays in rendered .mp4 files" };
+	const wchar_t* add_tips [ 4 ] = { L"Add a plain color strip at the playhead, on the lowest free channel", L"Add the picture at the path in the field as a strip", L"Add numbered pictures as a strip; # in the path marks the frame digits, like C:\\renders\\shot_####.png", L"Add the .wav at the path in the field as sound; it plays in rendered .mp4 files" };
 	float x = left + 86.0f;
 
 	for ( int32_t a = 0; a < 4; a++ ) {
@@ -214,7 +214,7 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 
 	if ( model_seq_pick < 0 || model_seq_pick >= project.strips.count ( ) ) {
 
-		c.paragraph ( L"Add strips with the buttons above: colours, single pictures or numbered picture sequences such as rendered frames. Drag a strip to move it in time or to another channel; higher channels cover lower ones. Click the ruler to scrub. Render writes an .mp4 or numbered .png frames.", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) );
+		c.paragraph ( L"Add strips with the buttons above: colors, single pictures or numbered picture sequences such as rendered frames. Drag a strip to move it in time or to another channel; higher channels cover lower ones. Click the ruler to scrub. Render writes an .mp4 or numbered .png frames.", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) );
 
 	} else {
 

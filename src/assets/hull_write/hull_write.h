@@ -35,7 +35,7 @@ namespace assets {
 
 	void orient_faces ( const float* points, hull_result& hull );
 
-	int32_t orient_by_neighbours ( const float* points, hull_result& hull );
+	int32_t orient_by_neighbors ( const float* points, hull_result& hull );
 
 	int32_t close_open_edges ( hull_result& hull );
 

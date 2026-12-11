@@ -6,11 +6,11 @@
 const wchar_t* const assets::brush_mode_names [ brush_mode_count ] = { L"draw", L"erase", L"soften", L"smear", L"clone", L"stencil" };
 
 const wchar_t* const assets::brush_mode_about [ brush_mode_count ] = {
-	L"Paints the brush colour",
+	L"Paints the brush color",
 	L"Brings back the texture underneath",
-	L"Blurs colours under the brush together",
-	L"Drags colour along the stroke",
-	L"Copies colour from elsewhere in the texture, offset by clone x and y texels",
+	L"Blurs colors under the brush together",
+	L"Drags color along the stroke",
+	L"Copies color from elsewhere in the texture, offset by clone x and y texels",
 	L"Paints a stencil that protects the texture from the other brushes; the stencil shows pink while painting"
 };
 

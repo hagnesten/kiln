@@ -280,7 +280,7 @@ bool models::move_uvs_doc ( assets::editable_doc& doc, const base::list < vertex
 				continue;
 
 			assets::vertex_field field;
-			double centre [ 2 ] = { };
+			double center [ 2 ] = { };
 			int32_t used = 0;
 
 			field.format = data.uv_format;
@@ -294,8 +294,8 @@ bool models::move_uvs_doc ( assets::editable_doc& doc, const base::list < vertex
 					continue;
 
 				assets::read_field ( data.bytes.data ( ) + static_cast < size_t > ( v ) * data.stride, field, 2, value );
-				centre [ 0 ] += value [ 0 ];
-				centre [ 1 ] += value [ 1 ];
+				center [ 0 ] += value [ 0 ];
+				center [ 1 ] += value [ 1 ];
 				used++;
 
 			}
@@ -303,8 +303,8 @@ bool models::move_uvs_doc ( assets::editable_doc& doc, const base::list < vertex
 			if ( !used )
 				continue;
 
-			centre [ 0 ] /= used;
-			centre [ 1 ] /= used;
+			center [ 0 ] /= used;
+			center [ 1 ] /= used;
 
 			doc_history::doc_raw* raw = nullptr;
 
@@ -327,9 +327,9 @@ bool models::move_uvs_doc ( assets::editable_doc& doc, const base::list < vertex
 
 				assets::read_field ( bytes, field, 2, value );
 
-				float x = static_cast < float > ( ( value [ 0 ] - centre [ 0 ] ) * scale );
-				float y = static_cast < float > ( ( value [ 1 ] - centre [ 1 ] ) * scale );
-				float result [ 2 ] = { static_cast < float > ( centre [ 0 ] + x * cosine - y * sine + du ), static_cast < float > ( centre [ 1 ] + x * sine + y * cosine + dv ) };
+				float x = static_cast < float > ( ( value [ 0 ] - center [ 0 ] ) * scale );
+				float y = static_cast < float > ( ( value [ 1 ] - center [ 1 ] ) * scale );
+				float result [ 2 ] = { static_cast < float > ( center [ 0 ] + x * cosine - y * sine + du ), static_cast < float > ( center [ 1 ] + x * sine + y * cosine + dv ) };
 
 				assets::write_field ( bytes, data.uv_offset, data.uv_format, 2, result );
 				moved++;

@@ -360,7 +360,7 @@ int32_t assets::assets_self_test ( wchar_t* report, int32_t room ) {
 		uint8_t rgba [ 64 ];
 
 		decode_bc1_block ( bc1, rgba, true );
-		verify ( rgba [ 0 ] == 255 && rgba [ 1 ] == 0 && rgba [ 2 ] == 0 && rgba [ 63 ] == 255, L"a BC1 block decodes its first colour" );
+		verify ( rgba [ 0 ] == 255 && rgba [ 1 ] == 0 && rgba [ 2 ] == 0 && rgba [ 63 ] == 255, L"a BC1 block decodes its first color" );
 
 		uint8_t bc7 [ 16 ] = { };
 		int32_t at = 0;
@@ -413,7 +413,7 @@ int32_t assets::assets_self_test ( wchar_t* report, int32_t room ) {
 		const uint8_t eac [ 8 ] = { 128, 0, 0, 0, 0, 0, 0, 0 };
 
 		decode_etc2_block ( etc, rgba, false );
-		verify ( rgba [ 0 ] == 2 && rgba [ 1 ] == 2 && rgba [ 2 ] == 2, L"an ETC2 block decodes its base colour" );
+		verify ( rgba [ 0 ] == 2 && rgba [ 1 ] == 2 && rgba [ 2 ] == 2, L"an ETC2 block decodes its base color" );
 		decode_eac_block ( eac, rgba, 3, false );
 		verify ( rgba [ 3 ] == 128 && rgba [ 63 ] == 128, L"an EAC alpha block decodes its base value" );
 		verify ( half_bits_to_float ( 0x3C00 ) == 1.0f && float_to_half ( 1.0f ) == 0x3C00 && float_to_half ( -2.0f ) == 0xC000, L"half floats convert both ways" );
@@ -1159,7 +1159,7 @@ int32_t assets::assets_self_test ( wchar_t* report, int32_t room ) {
 
 		bool faded = drawn_vertices.count ( ) == 6 * particle_vertex_floats && math::abs ( drawn_vertices [ 1 ] + 10.0f ) < 1e-3f;
 
-		verify ( tailed && faded, L"trails scale, taper, fade in their length and shade their tail colour and alpha" );
+		verify ( tailed && faded, L"trails scale, taper, fade in their length and shade their tail color and alpha" );
 
 		sprite.draw = particle_draw::ROPES;
 		sprite.v_world = 20.0f;
@@ -1379,12 +1379,12 @@ int32_t assets::assets_self_test ( wchar_t* report, int32_t room ) {
 
 		};
 
-		float centre [ 4 ] = { };
+		float center [ 4 ] = { };
 		float lit [ 4 ] = { };
 
-		project ( middle [ 0 ], middle [ 1 ], middle [ 2 ], centre );
+		project ( middle [ 0 ], middle [ 1 ], middle [ 2 ], center );
 		project ( middle [ 0 ] + sun [ 0 ], middle [ 1 ] + sun [ 1 ], middle [ 2 ] + sun [ 2 ], lit );
-		verify ( math::abs ( centre [ 0 ] ) < 0.001f && math::abs ( centre [ 1 ] ) < 0.001f && centre [ 2 ] > 0.0f && centre [ 2 ] < 1.0f && lit [ 2 ] < centre [ 2 ], L"the sun's shadow view centres the model and puts points toward the sun nearer" );
+		verify ( math::abs ( center [ 0 ] ) < 0.001f && math::abs ( center [ 1 ] ) < 0.001f && center [ 2 ] > 0.0f && center [ 2 ] < 1.0f && lit [ 2 ] < center [ 2 ], L"the sun's shadow view centers the model and puts points toward the sun nearer" );
 
 	}
 

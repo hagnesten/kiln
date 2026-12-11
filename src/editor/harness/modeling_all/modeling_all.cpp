@@ -290,9 +290,9 @@ bool harness::model_modeling_all_mode ( plugin::host& owner ) {
 
 		apply_edit_to_mesh ( holed, edit, after );
 
-		bool centred = edit.positions.count ( ) == 3 && math::abs ( edit.positions [ 0 ] ) < 1e-4f && math::abs ( edit.positions [ 1 ] ) < 1e-4f && math::abs ( edit.positions [ 2 ] - plane.positions [ 2 ] ) < 1e-4f;
+		bool centered = edit.positions.count ( ) == 3 && math::abs ( edit.positions [ 0 ] ) < 1e-4f && math::abs ( edit.positions [ 1 ] ) < 1e-4f && math::abs ( edit.positions [ 2 ] - plane.positions [ 2 ] ) < 1e-4f;
 
-		check ( holed.triangles.count ( ) == plane.triangles.count ( ) - 24 && filled == 1 && centred && after.triangles.count ( ) == plane.triangles.count ( ) && open_edges ( after ) == open_edges ( plane ), L"grid filling the square hole in the plane does not give back a 4 by 4 grid with one new vertex at the centre" );
+		check ( holed.triangles.count ( ) == plane.triangles.count ( ) - 24 && filled == 1 && centered && after.triangles.count ( ) == plane.triangles.count ( ) && open_edges ( after ) == open_edges ( plane ), L"grid filling the square hole in the plane does not give back a 4 by 4 grid with one new vertex at the center" );
 
 		assets::build_part ball_part;
 		assets::topology_mesh sphere;

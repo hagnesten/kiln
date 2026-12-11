@@ -784,12 +784,12 @@ bool models::studio_self_test ( base::writer& report ) {
 	plane.triangle_materials.push ( 0 );
 	plane.triangle_materials.push ( 0 );
 
-	render::trace_material& grey = plane.materials.emplace ( );
+	render::trace_material& gray = plane.materials.emplace ( );
 
 	for ( int32_t k = 0; k < 3; k++ )
-		grey.color [ k ] = 0.5f;
+		gray.color [ k ] = 0.5f;
 
-	grey.roughness = 1.0f;
+	gray.roughness = 1.0f;
 	render::build_trace_bvh ( plane );
 
 	const float origin [ 3 ] = { 0.0f, 0.0f, 0.0f };
@@ -824,7 +824,7 @@ bool models::studio_self_test ( base::writer& report ) {
 
 	if ( measured < diffuse * 0.97f || measured > diffuse * 1.25f ) {
 
-		report.add ( L"a grey plane under a unit light does not reflect albedo over pi" );
+		report.add ( L"a gray plane under a unit light does not reflect albedo over pi" );
 
 		return false;
 

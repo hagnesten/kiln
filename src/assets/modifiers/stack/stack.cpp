@@ -20,7 +20,7 @@ const assets::modifier_info assets::modifier_infos [ modifier_kind_count ] = {
 	{ L"remesh", L"Rebuilds the mesh as one even, closed voxel surface.", { L"resolution", L"smooth", nullptr, nullptr, nullptr, nullptr }, { 96.0f, 0.0f, 0, 0, 0, 0 }, nullptr },
 	{ L"shrinkwrap", L"Moves every vertex onto the nearest point of another object, plus an offset.", { L"offset", nullptr, nullptr, nullptr, nullptr, nullptr }, { 0.0f, 0, 0, 0, 0, 0 }, L"object to wrap onto" },
 	{ L"displace", L"Pushes vertices along their normals by a strength, shaped by noise when the scale is above 0.", { L"strength", L"scale", L"seed", nullptr, nullptr, nullptr }, { 1.0f, 0.2f, 0.0f, 0, 0, 0 }, nullptr },
-	{ L"smooth", L"Moves each vertex toward the average of its neighbours.", { L"factor", L"iterations", nullptr, nullptr, nullptr, nullptr }, { 0.5f, 5.0f, 0, 0, 0, 0 }, nullptr },
+	{ L"smooth", L"Moves each vertex toward the average of its neighbors.", { L"factor", L"iterations", nullptr, nullptr, nullptr, nullptr }, { 0.5f, 5.0f, 0, 0, 0, 0 }, nullptr },
 	{ L"weld", L"Merges vertices closer than the distance.", { L"distance", nullptr, nullptr, nullptr, nullptr, nullptr }, { 0.01f, 0, 0, 0, 0, 0 }, nullptr },
 	{ L"screw", L"Sweeps every edge around an axis (0 x, 1 y, 2 z) by the angle in steps, rising along the axis.", { L"angle", L"steps", L"axis", L"rise", nullptr, nullptr }, { 360.0f, 32.0f, 2.0f, 0.0f, 0, 0 }, nullptr },
 	{ L"skin", L"Wraps every edge in a round tube and every vertex in a joint.", { L"radius", nullptr, nullptr, nullptr, nullptr, nullptr }, { 0.5f, 0, 0, 0, 0, 0 }, nullptr },

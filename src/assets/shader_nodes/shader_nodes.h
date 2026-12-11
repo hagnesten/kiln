@@ -83,6 +83,6 @@ namespace assets {
 
 	float shader_fractal ( const float* p, float scale, float detail, float roughness );
 
-	float shader_grey ( const float* value );
+	float shader_gray ( const float* value );
 
 }

@@ -106,7 +106,7 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 	if ( base::same_text ( verb, L"kinds" ) ) {
 
-		note.add ( L"Strip kinds: image (one picture held for its length), sequence (numbered pictures, # marks the digits, like shot_####.png), color (a plain colour, good for fades and titles' backgrounds), sound (a .wav file, mixed into the .mp4's sound track with its opacity as volume and its fades). Blends: over, add, multiply." );
+		note.add ( L"Strip kinds: image (one picture held for its length), sequence (numbered pictures, # marks the digits, like shot_####.png), color (a plain color, good for fades and titles' backgrounds), sound (a .wav file, mixed into the .mp4's sound track with its opacity as volume and its fades). Blends: over, add, multiply." );
 
 		return true;
 

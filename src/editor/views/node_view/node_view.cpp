@@ -283,7 +283,7 @@ void models::editor::draw_node_view ( math::rect area ) {
 
 		c.text ( model_pbr [ static_cast < size_t > ( model_shader_material ) ].match.get ( ), render::font::UI_STRONG, math::vec2 ( sx, sy + 8.0f ), ink ( tone::INK ), render::align::LEFT, sw );
 		sy += 20.0f;
-		sy += c.paragraph ( L"Nodes feed the output's colour, roughness, metallic, emission and normal at every point the renderer hits. Start from an example:", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) ) + 8.0f;
+		sy += c.paragraph ( L"Nodes feed the output's color, roughness, metallic, emission and normal at every point the renderer hits. Start from an example:", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 		float px = sx;
 

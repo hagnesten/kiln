@@ -304,7 +304,7 @@ bool models::editor::render_task_frame ( render_task& task, base::writer& note )
 
 	if ( !task.traced ) {
 
-		note.add ( task.stop ? L"Render cancelled." : L"The render failed." );
+		note.add ( task.stop ? L"Render canceled." : L"The render failed." );
 
 		return false;
 
@@ -501,7 +501,7 @@ bool models::editor::model_render_queue ( const wchar_t* op, const wchar_t* path
 		}
 
 		model_render_now.stop = 1;
-		note.add ( L"Cancelling " ).add ( model_render_now.path.get ( ) );
+		note.add ( L"Canceling " ).add ( model_render_now.path.get ( ) );
 
 		return true;
 
@@ -516,7 +516,7 @@ bool models::editor::model_render_queue ( const wchar_t* op, const wchar_t* path
 		if ( model_render_now.active )
 			model_render_now.stop = 1;
 
-		note.add ( L"Cleared " ).number ( dropped ).add ( dropped == 1 ? L" waiting job" : L" waiting jobs" ).add ( model_render_now.active ? L" and cancelled the running one." : L"." );
+		note.add ( L"Cleared " ).number ( dropped ).add ( dropped == 1 ? L" waiting job" : L" waiting jobs" ).add ( model_render_now.active ? L" and canceled the running one." : L"." );
 
 		return true;
 

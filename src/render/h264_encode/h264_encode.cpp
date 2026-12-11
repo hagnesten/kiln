@@ -412,9 +412,9 @@ void render::h264_predict_inter ( const h264_encoder& encoder, int32_t mbx, int3
 
 }
 
-render::h264_neighbour render::h264_motion_neighbour ( const h264_encoder& encoder, int32_t mbx, int32_t mby ) {
+render::h264_neighbor render::h264_motion_neighbor ( const h264_encoder& encoder, int32_t mbx, int32_t mby ) {
 
-	h264_neighbour result;
+	h264_neighbor result;
 
 	if ( mbx < 0 || mby < 0 || mbx >= encoder.columns || mby >= encoder.rows )
 		return result;
@@ -436,12 +436,12 @@ render::h264_neighbour render::h264_motion_neighbour ( const h264_encoder& encod
 
 render::h264_motion render::h264_predict_motion ( const h264_encoder& encoder, int32_t mbx, int32_t mby ) {
 
-	h264_neighbour a = h264_motion_neighbour ( encoder, mbx - 1, mby );
-	h264_neighbour b = h264_motion_neighbour ( encoder, mbx, mby - 1 );
-	h264_neighbour c = h264_motion_neighbour ( encoder, mbx + 1, mby - 1 );
+	h264_neighbor a = h264_motion_neighbor ( encoder, mbx - 1, mby );
+	h264_neighbor b = h264_motion_neighbor ( encoder, mbx, mby - 1 );
+	h264_neighbor c = h264_motion_neighbor ( encoder, mbx + 1, mby - 1 );
 
 	if ( !c.available )
-		c = h264_motion_neighbour ( encoder, mbx - 1, mby - 1 );
+		c = h264_motion_neighbor ( encoder, mbx - 1, mby - 1 );
 
 	if ( !b.available && !c.available && a.available ) {
 
@@ -472,8 +472,8 @@ render::h264_motion render::h264_predict_motion ( const h264_encoder& encoder, i
 
 render::h264_motion render::h264_skip_motion ( const h264_encoder& encoder, int32_t mbx, int32_t mby ) {
 
-	h264_neighbour a = h264_motion_neighbour ( encoder, mbx - 1, mby );
-	h264_neighbour b = h264_motion_neighbour ( encoder, mbx, mby - 1 );
+	h264_neighbor a = h264_motion_neighbor ( encoder, mbx - 1, mby );
+	h264_neighbor b = h264_motion_neighbor ( encoder, mbx, mby - 1 );
 
 	if ( !a.available || !b.available )
 		return h264_motion ( );
@@ -577,13 +577,13 @@ render::h264_motion render::h264_search_motion ( const h264_encoder& encoder, in
 		for ( int32_t round = 0; round < 16; round++ ) {
 
 			const int32_t offsets [ 4 ] [ 2 ] = { { step, 0 }, { -step, 0 }, { 0, step }, { 0, -step } };
-			int32_t centre_x = best_x;
-			int32_t centre_y = best_y;
+			int32_t center_x = best_x;
+			int32_t center_y = best_y;
 
 			for ( const int32_t* offset : offsets ) {
 
-				int32_t dx = centre_x + offset [ 0 ];
-				int32_t dy = centre_y + offset [ 1 ];
+				int32_t dx = center_x + offset [ 0 ];
+				int32_t dy = center_y + offset [ 1 ];
 
 				if ( !inside ( dx, dy ) )
 					continue;
@@ -600,7 +600,7 @@ render::h264_motion render::h264_search_motion ( const h264_encoder& encoder, in
 
 			}
 
-			if ( centre_x == best_x && centre_y == best_y )
+			if ( center_x == best_x && center_y == best_y )
 				break;
 
 		}
@@ -608,13 +608,13 @@ render::h264_motion render::h264_search_motion ( const h264_encoder& encoder, in
 	}
 
 	const int32_t corners [ 4 ] [ 2 ] = { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
-	int32_t centre_x = best_x;
-	int32_t centre_y = best_y;
+	int32_t center_x = best_x;
+	int32_t center_y = best_y;
 
 	for ( const int32_t* corner : corners ) {
 
-		int32_t dx = centre_x + corner [ 0 ];
-		int32_t dy = centre_y + corner [ 1 ];
+		int32_t dx = center_x + corner [ 0 ];
+		int32_t dy = center_y + corner [ 1 ];
 
 		if ( !inside ( dx, dy ) )
 			continue;

@@ -232,13 +232,13 @@ void render::bake_dilate ( int32_t size, int32_t passes, base::list < uint8_t >&
 						if ( ( !dx && !dy ) || nx < 0 || ny < 0 || nx >= size || ny >= size )
 							continue;
 
-						size_t neighbour = static_cast < size_t > ( ny ) * static_cast < size_t > ( size ) + static_cast < size_t > ( nx );
+						size_t neighbor = static_cast < size_t > ( ny ) * static_cast < size_t > ( size ) + static_cast < size_t > ( nx );
 
-						if ( !covered [ neighbour ] )
+						if ( !covered [ neighbor ] )
 							continue;
 
 						for ( int32_t k = 0; k < 4; k++ )
-							sum [ k ] += rgba [ neighbour * 4 + static_cast < size_t > ( k ) ];
+							sum [ k ] += rgba [ neighbor * 4 + static_cast < size_t > ( k ) ];
 
 						count++;
 

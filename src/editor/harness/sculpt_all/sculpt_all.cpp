@@ -263,14 +263,14 @@ bool harness::model_sculpt_all_mode ( plugin::host& owner ) {
 			else if ( totals.vertices > 0 && brush == assets::sculpt_brush::crease && outward >= 0.0 )
 				failure = L"the crease brush did not cut inward";
 			else if ( totals.vertices > 0 && brush == assets::sculpt_brush::smooth && rough_after > 0.0 )
-				failure = L"the smooth brush moved a vertex away from its neighbours' average";
+				failure = L"the smooth brush moved a vertex away from its neighbors' average";
 			else if ( brush == assets::sculpt_brush::grab ) {
 
 				const float* p = before.positions.data ( ) + static_cast < size_t > ( corner ) * 3;
 				const float* q = after.positions.data ( ) + static_cast < size_t > ( corner ) * 3;
 
 				if ( math::abs ( q [ 0 ] - p [ 0 ] ) > 1e-4f || math::abs ( q [ 1 ] - p [ 1 ] ) > 1e-4f || math::abs ( q [ 2 ] - p [ 2 ] - settings.delta [ 2 ] ) > settings.delta [ 2 ] * 1e-3f + 1e-4f )
-					failure = L"the grab brush did not move its centre by the delta";
+					failure = L"the grab brush did not move its center by the delta";
 
 			}
 
@@ -320,7 +320,7 @@ bool harness::model_sculpt_all_mode ( plugin::host& owner ) {
 
 	base::writer line;
 
-	line.add ( L"models " ).number ( models ).add ( L" every 10th with a draw call " ).number ( tested ).add ( L" sculpted with all " ).number ( assets::sculpt_brush_count ).add ( L" brushes: vertices outside the brush untouched, welded seams closed, raising brushes outward, crease inward, smooth moving every vertex toward its neighbours, grab exact, an identical reload and every stroke undone exactly " ).number ( passed ).add ( L" strokes " ).number ( strokes ).add ( L" vertices moved " ).number ( moved ).add ( L" | calls moved by brush:" );
+	line.add ( L"models " ).number ( models ).add ( L" every 10th with a draw call " ).number ( tested ).add ( L" sculpted with all " ).number ( assets::sculpt_brush_count ).add ( L" brushes: vertices outside the brush untouched, welded seams closed, raising brushes outward, crease inward, smooth moving every vertex toward its neighbors, grab exact, an identical reload and every stroke undone exactly " ).number ( passed ).add ( L" strokes " ).number ( strokes ).add ( L" vertices moved " ).number ( moved ).add ( L" | calls moved by brush:" );
 
 	for ( int32_t b = 0; b < assets::sculpt_brush_count; b++ )
 		line.add ( L" " ).add ( assets::sculpt_brush_names [ b ] ).add ( L" " ).number ( brush_moved [ b ] );

@@ -8,7 +8,7 @@ namespace assets {
 
 	void add_blended_vertex ( topology_edit& out, int32_t source, const float* position, int32_t with, float weight, int32_t third, float third_weight );
 
-	void vertex_neighbours ( const topology_mesh& mesh, const base::list < int32_t >& canon, base::list < int32_t >& starts, base::list < int32_t >& links );
+	void vertex_neighbors ( const topology_mesh& mesh, const base::list < int32_t >& canon, base::list < int32_t >& starts, base::list < int32_t >& links );
 
 	int32_t poke_faces ( const topology_mesh& mesh, const base::list < uint8_t >& faces, topology_edit& out );
 

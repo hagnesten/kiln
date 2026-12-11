@@ -67,7 +67,7 @@ bool models::editor::vertex_paint_input ( math::rect view, uint64_t viewport_id 
 
 	model_vpaint_painting = false;
 	model_vpaint_has_last = false;
-	model_save_note = base::text ( base::writer ( ).add ( L"Painted vertex colours in " ).number ( model_vpaint_dabs ).add ( L" dabs" ).text ( ) );
+	model_save_note = base::text ( base::writer ( ).add ( L"Painted vertex colors in " ).number ( model_vpaint_dabs ).add ( L" dabs" ).text ( ) );
 	redraw ( 2 );
 
 	return true;
@@ -110,11 +110,11 @@ float models::editor::draw_vertex_paint_panel ( math::rect area, float y ) {
 	base::writer note;
 
 	c.text ( L"VERTEX PAINT", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
-	c.text ( base::writer ( ).number ( assets::count_tinted ( model_mesh ) ).add ( L" coloured" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
+	c.text ( base::writer ( ).number ( assets::count_tinted ( model_mesh ) ).add ( L" colored" ).text ( ), render::font::TINY, math::vec2 ( right, y + 6.0f ), ink ( tone::INK_FAINT ), render::align::RIGHT );
 	y += 16.0f;
-	y += c.paragraph ( L"Drag on the model to colour its vertices; the colour blends across each face. The ring shows the brush size. Alt+drag orbits.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
+	y += c.paragraph ( L"Drag on the model to color its vertices; the color blends across each face. The ring shows the brush size. Alt+drag orbits.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
-	const wchar_t* captions [ 3 ] = { L"colour", L"radius", L"strength" };
+	const wchar_t* captions [ 3 ] = { L"color", L"radius", L"strength" };
 	const wchar_t* hints [ 3 ] = { L"d23c1e", L"4", L"0.6" };
 	float third = math::floor ( ( right - left - 12.0f ) / 3.0f );
 	bool entered = false;
@@ -181,9 +181,9 @@ float models::editor::draw_vertex_paint_panel ( math::rect area, float y ) {
 	if ( button ( fill_id, math::rect ( left, y, half, 26.0f ), L"Fill", icons::COLOR, false ) )
 		model_vertex_colors ( L"fill", nullptr, 0.0, -1.0, nullptr, note );
 
-	tip ( fill_id, L"Colour the selected vertices, or every vertex when none is selected, by the strength", math::rect ( left, y, half, 26.0f ) );
+	tip ( fill_id, L"Color the selected vertices, or every vertex when none is selected, by the strength", math::rect ( left, y, half, 26.0f ) );
 
-	if ( button ( clear_id, math::rect ( left + half + 6.0f, y, half, 26.0f ), L"Clear colours", icons::REMOVE, false ) )
+	if ( button ( clear_id, math::rect ( left + half + 6.0f, y, half, 26.0f ), L"Clear colors", icons::REMOVE, false ) )
 		model_vertex_colors ( L"clear", nullptr, 0.0, -1.0, nullptr, note );
 
 	tip ( clear_id, L"Make every vertex white again", math::rect ( left + half + 6.0f, y, half, 26.0f ) );

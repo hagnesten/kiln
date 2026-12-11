@@ -266,7 +266,7 @@ bool assets::edge_loop ( const topology_mesh& mesh, const poly_quads& quads, int
 
 	auto step = [ & ] ( int32_t previous, int32_t current ) {
 
-		base::list < int32_t > neighbours;
+		base::list < int32_t > neighbors;
 		base::list < int32_t > excluded;
 
 		auto add_unique = [ ] ( base::list < int32_t >& list, int32_t value ) {
@@ -310,8 +310,8 @@ bool assets::edge_loop ( const topology_mesh& mesh, const poly_quads& quads, int
 			int32_t left = canon ( ring [ ( at + size - 1 ) % size ] );
 			int32_t right = canon ( ring [ ( at + 1 ) % size ] );
 
-			add_unique ( neighbours, left );
-			add_unique ( neighbours, right );
+			add_unique ( neighbors, left );
+			add_unique ( neighbors, right );
 
 			if ( left == previous )
 				add_unique ( excluded, right );
@@ -321,13 +321,13 @@ bool assets::edge_loop ( const topology_mesh& mesh, const poly_quads& quads, int
 
 		}
 
-		if ( neighbours.count ( ) != 4 )
+		if ( neighbors.count ( ) != 4 )
 			return -1;
 
 		int32_t found = -1;
 		int32_t options = 0;
 
-		for ( int32_t n : neighbours ) {
+		for ( int32_t n : neighbors ) {
 
 			bool skip = n == previous;
 

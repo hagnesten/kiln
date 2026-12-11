@@ -6,7 +6,7 @@ const plugin::scene_view models::shading_modes [ shading_count ] = { plugin::sce
 
 const wchar_t* const models::shading_labels [ shading_count ] = { L"Lit", L"Clay", L"Wire", L"Albedo", L"Normals", L"UV" };
 
-const wchar_t* const models::shading_tips [ shading_count ] = { L"Lit with the game's materials and shadows", L"Matte clay, for reading the shape while sculpting", L"Wireframe over the surface", L"Base colour only, no lighting", L"Surface normals as colour", L"UV layout as a checker" };
+const wchar_t* const models::shading_tips [ shading_count ] = { L"Lit with the game's materials and shadows", L"Matte clay, for reading the shape while sculpting", L"Wireframe over the surface", L"Base color only, no lighting", L"Surface normals as color", L"UV layout as a checker" };
 
 const uint32_t models::gizmo_colors [ 3 ] = { 0xE5574C, 0x7CBE5A, 0x4F8FE0 };
 

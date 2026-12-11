@@ -222,7 +222,7 @@ bool assets::build_quickhull ( const float* points, int32_t count, hull_result& 
 		for ( int32_t e = 0; e < 3; e++ )
 			for ( int32_t o = 0; o < 4; o++ )
 				if ( o != t && edge_slot ( o, triangles [ static_cast < size_t > ( t ) ].corners [ ( e + 1 ) % 3 ], triangles [ static_cast < size_t > ( t ) ].corners [ e ] ) >= 0 )
-					triangles [ static_cast < size_t > ( t ) ].neighbours [ e ] = o;
+					triangles [ static_cast < size_t > ( t ) ].neighbors [ e ] = o;
 
 	auto assign = [ & ] ( int32_t point, int32_t first ) {
 
@@ -301,7 +301,7 @@ bool assets::build_quickhull ( const float* points, int32_t count, hull_result& 
 			for ( int32_t e = 0; e < 3; e++ ) {
 
 				const hull_triangle& tri = triangles [ static_cast < size_t > ( t ) ];
-				int32_t n = tri.neighbours [ e ];
+				int32_t n = tri.neighbors [ e ];
 
 				if ( n >= 0 && mark [ static_cast < size_t > ( n ) ] == guard )
 					continue;
@@ -346,14 +346,14 @@ bool assets::build_quickhull ( const float* points, int32_t count, hull_result& 
 			int32_t outer = horizon [ static_cast < size_t > ( h + 2 ) ];
 			int32_t made = add_triangle ( u, v, apex );
 
-			triangles [ static_cast < size_t > ( made ) ].neighbours [ 0 ] = outer;
+			triangles [ static_cast < size_t > ( made ) ].neighbors [ 0 ] = outer;
 
 			if ( outer >= 0 ) {
 
 				int32_t slot = edge_slot ( outer, v, u );
 
 				if ( slot >= 0 )
-					triangles [ static_cast < size_t > ( outer ) ].neighbours [ slot ] = made;
+					triangles [ static_cast < size_t > ( outer ) ].neighbors [ slot ] = made;
 
 			}
 
@@ -369,10 +369,10 @@ bool assets::build_quickhull ( const float* points, int32_t count, hull_result& 
 				const hull_triangle& other = triangles [ static_cast < size_t > ( o ) ];
 
 				if ( other.corners [ 0 ] == tri.corners [ 1 ] )
-					tri.neighbours [ 1 ] = o;
+					tri.neighbors [ 1 ] = o;
 
 				if ( other.corners [ 1 ] == tri.corners [ 0 ] )
-					tri.neighbours [ 2 ] = o;
+					tri.neighbors [ 2 ] = o;
 
 			}
 

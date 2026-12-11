@@ -12,7 +12,7 @@ namespace assets {
 	struct hull_triangle {
 
 		int32_t corners [ 3 ] = { };
-		int32_t neighbours [ 3 ] = { -1, -1, -1 };
+		int32_t neighbors [ 3 ] = { -1, -1, -1 };
 		double normal [ 3 ] = { };
 		double offset = 0.0;
 		bool alive = true;

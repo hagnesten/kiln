@@ -36,7 +36,7 @@ float models::editor::draw_library_panel ( math::rect area, float y, int32_t obj
 	c.text ( from.text ( ), render::font::SMALL, math::vec2 ( left, y + 9.0f ), ink ( tone::INK_SOFT ) );
 	tip ( path_id, item.library.get ( ), path_box );
 	y += 24.0f;
-	c.paragraph ( L"The mesh, colour, modifiers and settings come from that file each time this project opens. Place and parent it here; make it local to edit the rest.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_FAINT ) );
+	c.paragraph ( L"The mesh, color, modifiers and settings come from that file each time this project opens. Place and parent it here; make it local to edit the rest.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_FAINT ) );
 	y += 50.0f;
 
 	uint64_t reload_id = make_id ( "model_library_reload" );

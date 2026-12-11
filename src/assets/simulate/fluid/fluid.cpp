@@ -147,7 +147,7 @@ bool assets::fluid_bake ( const sim_settings& settings, const mod_mesh& mesh, co
 	base::list < float > change;
 	base::list < int32_t > head;
 	base::list < int32_t > next;
-	base::list < int32_t > neighbours;
+	base::list < int32_t > neighbors;
 	base::list < int32_t > starts;
 
 	v.resize ( x.size ( ) );
@@ -206,7 +206,7 @@ bool assets::fluid_bake ( const sim_settings& settings, const mod_mesh& mesh, co
 
 			}
 
-			neighbours.clear ( );
+			neighbors.clear ( );
 
 			for ( int32_t i = 0; i < count; i++ ) {
 
@@ -215,7 +215,7 @@ bool assets::fluid_bake ( const sim_settings& settings, const mod_mesh& mesh, co
 				int32_t cy = cell ( at [ 1 ] );
 				int32_t cz = cell ( at [ 2 ] );
 
-				starts [ static_cast < size_t > ( i ) ] = neighbours.count ( );
+				starts [ static_cast < size_t > ( i ) ] = neighbors.count ( );
 
 				for ( int32_t a = -1; a <= 1; a++ )
 					for ( int32_t b = -1; b <= 1; b++ )
@@ -228,14 +228,14 @@ bool assets::fluid_bake ( const sim_settings& settings, const mod_mesh& mesh, co
 								const float* other = p.data ( ) + j * 3;
 								float d [ 3 ] = { at [ 0 ] - other [ 0 ], at [ 1 ] - other [ 1 ], at [ 2 ] - other [ 2 ] };
 
-								if ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] < h2 && neighbours.count ( ) - starts [ static_cast < size_t > ( i ) ] < 64 )
-									neighbours.push ( j );
+								if ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] < h2 && neighbors.count ( ) - starts [ static_cast < size_t > ( i ) ] < 64 )
+									neighbors.push ( j );
 
 							}
 
 			}
 
-			starts [ static_cast < size_t > ( count ) ] = neighbours.count ( );
+			starts [ static_cast < size_t > ( count ) ] = neighbors.count ( );
 
 			for ( int32_t pass = 0; pass < 3; pass++ ) {
 
@@ -248,7 +248,7 @@ bool assets::fluid_bake ( const sim_settings& settings, const mod_mesh& mesh, co
 
 					for ( int32_t n = starts [ static_cast < size_t > ( i ) ]; n < starts [ static_cast < size_t > ( i + 1 ) ]; n++ ) {
 
-						const float* other = p.data ( ) + neighbours [ static_cast < size_t > ( n ) ] * 3;
+						const float* other = p.data ( ) + neighbors [ static_cast < size_t > ( n ) ] * 3;
 						float d [ 3 ] = { at [ 0 ] - other [ 0 ], at [ 1 ] - other [ 1 ], at [ 2 ] - other [ 2 ] };
 						float r2 = d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ];
 						float r = math::sqrt ( r2 );
@@ -284,7 +284,7 @@ bool assets::fluid_bake ( const sim_settings& settings, const mod_mesh& mesh, co
 
 					for ( int32_t n = starts [ static_cast < size_t > ( i ) ]; n < starts [ static_cast < size_t > ( i + 1 ) ]; n++ ) {
 
-						int32_t j = neighbours [ static_cast < size_t > ( n ) ];
+						int32_t j = neighbors [ static_cast < size_t > ( n ) ];
 						const float* other = p.data ( ) + j * 3;
 						float d [ 3 ] = { at [ 0 ] - other [ 0 ], at [ 1 ] - other [ 1 ], at [ 2 ] - other [ 2 ] };
 						float r = math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
@@ -324,7 +324,7 @@ bool assets::fluid_bake ( const sim_settings& settings, const mod_mesh& mesh, co
 
 					for ( int32_t n = starts [ static_cast < size_t > ( i ) ]; n < starts [ static_cast < size_t > ( i + 1 ) ]; n++ ) {
 
-						int32_t j = neighbours [ static_cast < size_t > ( n ) ];
+						int32_t j = neighbors [ static_cast < size_t > ( n ) ];
 						const float* a = p.data ( ) + i * 3;
 						const float* b = p.data ( ) + j * 3;
 						float d [ 3 ] = { a [ 0 ] - b [ 0 ], a [ 1 ] - b [ 1 ], a [ 2 ] - b [ 2 ] };

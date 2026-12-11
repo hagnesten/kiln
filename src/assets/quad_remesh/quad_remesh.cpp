@@ -171,8 +171,8 @@ bool assets::quad_remesh ( const topology_mesh& mesh, const quad_settings& setti
 	base::list < float > positions = base_edit.positions;
 	base::list < float > normals;
 	base::list < float > frames;
-	base::list < int32_t > neighbour_start;
-	base::list < int32_t > neighbours;
+	base::list < int32_t > neighbor_start;
+	base::list < int32_t > neighbors;
 
 	auto surface_normal = [ & ] ( const float* p, float* n ) {
 
@@ -245,14 +245,14 @@ bool assets::quad_remesh ( const topology_mesh& mesh, const quad_settings& setti
 		for ( int32_t k = 0; k < 4; k++ )
 			degree [ static_cast < size_t > ( quads [ static_cast < size_t > ( q + k ) ] ) ] += 2;
 
-	neighbour_start.fill ( static_cast < size_t > ( count ) + 1, 0 );
+	neighbor_start.fill ( static_cast < size_t > ( count ) + 1, 0 );
 
 	for ( int32_t v = 0; v < count; v++ )
-		neighbour_start [ static_cast < size_t > ( v + 1 ) ] = neighbour_start [ static_cast < size_t > ( v ) ] + degree [ static_cast < size_t > ( v ) ];
+		neighbor_start [ static_cast < size_t > ( v + 1 ) ] = neighbor_start [ static_cast < size_t > ( v ) ] + degree [ static_cast < size_t > ( v ) ];
 
-	base::list < int32_t > fill_at = neighbour_start;
+	base::list < int32_t > fill_at = neighbor_start;
 
-	neighbours.fill ( static_cast < size_t > ( neighbour_start [ static_cast < size_t > ( count ) ] ), -1 );
+	neighbors.fill ( static_cast < size_t > ( neighbor_start [ static_cast < size_t > ( count ) ] ), -1 );
 
 	for ( int32_t q = 0; q + 3 < quads.count ( ); q += 4 )
 		for ( int32_t k = 0; k < 4; k++ ) {
@@ -261,8 +261,8 @@ bool assets::quad_remesh ( const topology_mesh& mesh, const quad_settings& setti
 			int32_t next = quads [ static_cast < size_t > ( q + ( k + 1 ) % 4 ) ];
 			int32_t previous = quads [ static_cast < size_t > ( q + ( k + 3 ) % 4 ) ];
 
-			neighbours [ static_cast < size_t > ( fill_at [ static_cast < size_t > ( v ) ]++ ) ] = next;
-			neighbours [ static_cast < size_t > ( fill_at [ static_cast < size_t > ( v ) ]++ ) ] = previous;
+			neighbors [ static_cast < size_t > ( fill_at [ static_cast < size_t > ( v ) ]++ ) ] = next;
+			neighbors [ static_cast < size_t > ( fill_at [ static_cast < size_t > ( v ) ]++ ) ] = previous;
 
 			const float* p = positions.data ( ) + static_cast < size_t > ( v ) * 3;
 			const float* r = positions.data ( ) + static_cast < size_t > ( next ) * 3;
@@ -290,9 +290,9 @@ bool assets::quad_remesh ( const topology_mesh& mesh, const quad_settings& setti
 			double xy = 0.0;
 			double yy = 0.0;
 
-			for ( int32_t i = neighbour_start [ static_cast < size_t > ( v ) ]; i < neighbour_start [ static_cast < size_t > ( v + 1 ) ]; i++ ) {
+			for ( int32_t i = neighbor_start [ static_cast < size_t > ( v ) ]; i < neighbor_start [ static_cast < size_t > ( v + 1 ) ]; i++ ) {
 
-				int32_t w = neighbours [ static_cast < size_t > ( i ) ];
+				int32_t w = neighbors [ static_cast < size_t > ( i ) ];
 				const float* r = positions.data ( ) + static_cast < size_t > ( w ) * 3;
 				const float* m = normals.data ( ) + static_cast < size_t > ( w ) * 3;
 				float e [ 3 ] = { r [ 0 ] - p [ 0 ], r [ 1 ] - p [ 1 ], r [ 2 ] - p [ 2 ] };
@@ -378,11 +378,11 @@ bool assets::quad_remesh ( const topology_mesh& mesh, const quad_settings& setti
 				float sx = curvature [ static_cast < size_t > ( v ) * 3 + 2 ] > 0.0f ? curvature [ static_cast < size_t > ( v ) * 3 ] / curvature [ static_cast < size_t > ( v ) * 3 + 2 ] * weight : 0.0f;
 				float sy = curvature [ static_cast < size_t > ( v ) * 3 + 2 ] > 0.0f ? curvature [ static_cast < size_t > ( v ) * 3 + 1 ] / curvature [ static_cast < size_t > ( v ) * 3 + 2 ] * weight : 0.0f;
 
-				for ( int32_t i = neighbour_start [ static_cast < size_t > ( v ) ]; i < neighbour_start [ static_cast < size_t > ( v + 1 ) ]; i++ ) {
+				for ( int32_t i = neighbor_start [ static_cast < size_t > ( v ) ]; i < neighbor_start [ static_cast < size_t > ( v + 1 ) ]; i++ ) {
 
 					float d [ 3 ];
 
-					direction_of ( angle_now, neighbours [ static_cast < size_t > ( i ) ], d );
+					direction_of ( angle_now, neighbors [ static_cast < size_t > ( i ) ], d );
 
 					float angle = math::atan2 ( d [ 0 ] * t2 [ 0 ] + d [ 1 ] * t2 [ 1 ] + d [ 2 ] * t2 [ 2 ], d [ 0 ] * t1 [ 0 ] + d [ 1 ] * t1 [ 1 ] + d [ 2 ] * t1 [ 2 ] );
 					float sine = 0.0f;
@@ -448,9 +448,9 @@ bool assets::quad_remesh ( const topology_mesh& mesh, const quad_settings& setti
 				float target [ 3 ] = { };
 				int32_t used = 0;
 
-				for ( int32_t i = neighbour_start [ static_cast < size_t > ( v ) ]; i < neighbour_start [ static_cast < size_t > ( v + 1 ) ]; i++ ) {
+				for ( int32_t i = neighbor_start [ static_cast < size_t > ( v ) ]; i < neighbor_start [ static_cast < size_t > ( v + 1 ) ]; i++ ) {
 
-					const float* r = positions.data ( ) + static_cast < size_t > ( neighbours [ static_cast < size_t > ( i ) ] ) * 3;
+					const float* r = positions.data ( ) + static_cast < size_t > ( neighbors [ static_cast < size_t > ( i ) ] ) * 3;
 					float e [ 3 ] = { r [ 0 ] - p [ 0 ], r [ 1 ] - p [ 1 ], r [ 2 ] - p [ 2 ] };
 					float a = e [ 0 ] * u [ 0 ] + e [ 1 ] * u [ 1 ] + e [ 2 ] * u [ 2 ];
 					float b = e [ 0 ] * side [ 0 ] + e [ 1 ] * side [ 1 ] + e [ 2 ] * side [ 2 ];
@@ -583,20 +583,20 @@ bool assets::quad_remesh ( const topology_mesh& mesh, const quad_settings& setti
 
 		float d1 [ 3 ];
 		float d2 [ 3 ];
-		float centre [ 3 ];
+		float center [ 3 ];
 		float n [ 3 ];
 
 		for ( int32_t k = 0; k < 3; k++ ) {
 
 			d1 [ k ] = at ( c [ 2 ] ) [ k ] - at ( c [ 0 ] ) [ k ];
 			d2 [ k ] = at ( c [ 3 ] ) [ k ] - at ( c [ 1 ] ) [ k ];
-			centre [ k ] = ( at ( c [ 0 ] ) [ k ] + at ( c [ 1 ] ) [ k ] + at ( c [ 2 ] ) [ k ] + at ( c [ 3 ] ) [ k ] ) * 0.25f;
+			center [ k ] = ( at ( c [ 0 ] ) [ k ] + at ( c [ 1 ] ) [ k ] + at ( c [ 2 ] ) [ k ] + at ( c [ 3 ] ) [ k ] ) * 0.25f;
 
 		}
 
 		float facing [ 3 ] = { d1 [ 1 ] * d2 [ 2 ] - d1 [ 2 ] * d2 [ 1 ], d1 [ 2 ] * d2 [ 0 ] - d1 [ 0 ] * d2 [ 2 ], d1 [ 0 ] * d2 [ 1 ] - d1 [ 1 ] * d2 [ 0 ] };
 
-		surface_normal ( centre, n );
+		surface_normal ( center, n );
 		report.flipped += facing [ 0 ] * n [ 0 ] + facing [ 1 ] * n [ 1 ] + facing [ 2 ] * n [ 2 ] < 0.0f ? 1 : 0;
 
 		const int32_t short_one [ 6 ] = { c [ 0 ], c [ 1 ], c [ 2 ], c [ 0 ], c [ 2 ], c [ 3 ] };

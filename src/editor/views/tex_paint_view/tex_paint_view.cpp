@@ -273,7 +273,7 @@ float models::editor::draw_tex_panel ( math::rect area, float y ) {
 
 	y += 30.0f;
 
-	const wchar_t* captions [ 5 ] = { L"colour", L"radius", L"strength", L"hardness", L"clone x y" };
+	const wchar_t* captions [ 5 ] = { L"color", L"radius", L"strength", L"hardness", L"clone x y" };
 	const wchar_t* hints [ 5 ] = { L"cc3319", L"1.5", L"0.6", L"0.4", L"64 0" };
 
 	if ( !model_tex_fields [ 1 ].length ) {
