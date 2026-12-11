@@ -1,0 +1,31 @@
+size 1920 1080
+theme dark
+modelnewempty plane 70
+frames 8
+tool model_scene_object op=add name=crate path=docs/models/captures/captures-in/simcube.obj position="0 0 4" scale=2 color="0.62 0.42 0.22" roughness=0.6
+tool model_project op=save path=docs/models/captures/captures-out/overrides/parts.kiln
+tool model_scene_node op=remove name=crate
+tool model_library op=link path=docs/models/captures/captures-out/overrides/parts.kiln names=crate
+tool model_library op=link path=docs/models/captures/captures-out/overrides/parts.kiln names=crate
+tool model_scene_object op=move name=crate position="-8 0 4"
+tool model_scene_object op=move name=crate_2 position="8 0 4"
+tool model_library_override name=crate_2 parts=color,modifiers
+tool model_scene_object op=move name=crate_2 position="8 0 4" color="0.20 0.48 0.80"
+tool model_scene_node op=pick name=crate_2
+frames 6
+move 1760 300
+wheel -4
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+move 940 250
+wheel -4
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

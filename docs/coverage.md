@@ -43,7 +43,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Bevel profiles along curves, text on a curve, per-letter fonts | Done: built-in or drawn profiles swept with capped ends, letters standing on a curve's path, a font per letter | Add menu, curve and text inspector sections, `model_curve_text`, `curvetext` |
 | Mesh cleanup: merge by distance, fill holes, degenerate dissolve, symmetrize | Done | Mesh menu, selection panel, `model_geometry` ops merge, fill, degenerate, symmetrize, snapsymmetry; [models](models/README.md#geometry) |
 | Collections | Done | Outliner, `model_scene_node` op collection |
-| View layers, library overrides | Missing | |
+| View layers, library overrides | Done: named layers of hidden collections that switch the viewport, renders and simulations; linked objects keep chosen parts as edited while the rest follows the file | View menu, File menu, inspector View layers and Overrides, `model_view_layer`, `model_library_override`, `viewlayer`, `override` |
 
 ## Materials
 
@@ -123,7 +123,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Real-time render mode (reflections, ambient occlusion, bloom, soft shadows, light probes) | Missing | The Lit view has PBR, HDRI and one soft shadow |
 | Denoiser written from scratch | Done | Edge-aware à-trous on lighting over albedo; render panel denoise |
 | Light linking, caustics, holdout and shadow catcher | Missing | |
-| Render layers and view layers | Missing | |
+| Render layers and view layers | Done: every view layer renders to its own file in one step | Render menu, inspector View layers, `model_render_layers`, `renderlayers` |
 | Line-art rendering | Missing | |
 | PNG, EXR, JPG | Done | Render panel output |
 | MP4 with audio | Done | Sequencer sound strips, `model_sequencer` |

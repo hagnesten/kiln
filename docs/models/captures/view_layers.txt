@@ -1,0 +1,35 @@
+size 1920 1080
+theme dark
+modelnewempty plane 70
+frames 8
+tool model_scene_object op=add name=house path=docs/models/captures/captures-in/simcube.obj position="-10 0 6" scale=3 color="0.78 0.42 0.25" roughness=0.5
+tool model_scene_object op=add name=shed path=docs/models/captures/captures-in/simcube.obj position="8 6 4" scale=2 color="0.25 0.48 0.78" roughness=0.5
+tool model_scene_object op=add name=tree path=docs/models/captures/captures-in/simcube.obj position="10 -10 8" scale=1.5 color="0.30 0.62 0.32" roughness=0.6
+tool model_scene_node op=collection name=house value=buildings
+tool model_scene_node op=collection name=shed value=buildings
+tool model_scene_node op=collection name=tree value=plants
+viewlayer add buildings_only plants
+viewlayer add plants_only buildings
+viewlayer use buildings_only
+tool model_scene_node op=pick name=house
+frames 6
+move 1760 400
+wheel -30
+frames 4
+wheel -30
+frames 4
+wheel -30
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+move 940 300
+wheel -30
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

@@ -339,6 +339,20 @@ The new mesh is its own scene object, `<reference>_retopo`, so it saves, undoes,
 
 ![A clean quad cage drawn around an egg-shaped metaball, with three waiting points of the next quad](../media/model-retopo.png)
 
+## View layers and render layers
+
+A view layer is a named set of collections to hide (`editor/tools/view_layers`). View > New view layer, the View layers section of an object's inspector, `viewlayer add <name> <collections>` and `model_view_layer` make one and switch to it; the chips in the inspector switch between layers, and `all` shows everything again. The button under them hides or shows the picked object's collection in the current layer. The viewport, renders, overlays and simulations skip every object, light, camera and empty whose collection the layer hides, and the outliner dims them. Layers and the one in use save with the project.
+
+Render layers renders every view layer in one step: Render > Render layers, the inspector's Render layers button, `renderlayers <file>` and `model_render_layers` use the render panel's settings and write one file per layer, with the layer's name before the extension (`shot.png` gives `shot_buildings_only.png` and `shot_plants_only.png`), then switch back to the layer that was in use.
+
+![Two view layers, buildings_only in use: the tree in the plants collection is hidden and dimmed in the outliner](../media/model-view-layers.png)
+
+## Library overrides
+
+A linked object (File > Link from a project) normally takes its mesh, color, modifiers and settings from its file every time the project opens. Overrides keep chosen parts as edited here: the Overrides chips in the linked object's inspector, File > Override color or modifiers, `override override <object> <parts>` and `model_library_override` mark color, materials, modifiers, simulation or shapes. Overridden parts are saved with this project and survive opening and Reload, while the mesh and every other part still follow the file; their panels, such as the modifier stack, show under the chips. Clearing an override reads that part from the file again.
+
+![Two links to the same crate, the right one with its color overridden to blue](../media/model-overrides.png)
+
 ## Grooming hair
 
 Hair grown with Simulate > Hair can be combed and cut (`assets/simulate/particles`, `editor/tools/hair_groom`). Simulate > Comb the picked hair, Cut the picked hair, the Grooming section of a hair object's inspector and `hair comb_brush|cut_brush <name>` turn on a brush in the viewport: its ring sits on the strand nearest the pointer, and dragging combs the strands under it the way the pointer moves, or cuts every strand it touches. Alt+drag still orbits. `hair comb <name> x y z dx dy dz [radius]`, `hair cut <name> x y z [radius]` and `model_hair` do the same at a point.
