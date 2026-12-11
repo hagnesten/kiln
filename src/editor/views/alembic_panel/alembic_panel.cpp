@@ -19,6 +19,8 @@ float models::editor::draw_alembic_panel ( math::rect area, float y ) {
 	c.text ( L"ALEMBIC", render::font::TINY, math::vec2 ( left, y + 6.0f ), ink ( tone::INK_FAINT ) );
 	y += 16.0f;
 	y += c.paragraph ( L"Alembic .abc files carry meshes, cameras and baked animation between apps as a point cache: every frame's vertex positions, exactly as they were simulated or animated.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
+	model_alembic_field.browse = plugin::browse_save;
+	model_alembic_field.browse_types = L"*.abc";
 	text_field ( make_id ( "model_alembic_path" ), model_alembic_field, math::rect ( left, y, right - left, 24.0f ), L"C:\\shots\\scene.abc", icons::FOLDER, render::font::SMALL );
 	y += 32.0f;
 

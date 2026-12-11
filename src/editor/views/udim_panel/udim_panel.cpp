@@ -30,6 +30,8 @@ float models::editor::draw_udim_panel ( math::rect area, float y ) {
 	y += 16.0f;
 	y += c.paragraph ( L"UVs past the first square land on further tiles: 1001 is the first, 1002 the one to the right, 1011 the one above it. Each tile gets its own image, painted together and saved as name.1001.png, name.1002.png and so on.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 6.0f;
 
+	model_udim_field.browse = plugin::browse_save;
+	model_udim_field.browse_types = L"*.png;*.jpg;*.tga";
 	text_field ( make_id ( "model_udim_pattern" ), model_udim_field, math::rect ( left, y, right - left, 24.0f ), L"C:\\art\\body.<UDIM>.png", icons::FOLDER, render::font::SMALL );
 	y += 32.0f;
 

@@ -55,6 +55,8 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 
 	float path_w = base::min ( 320.0f, area.right ( ) - x - 140.0f );
 
+	model_seq_fields [ 5 ].browse = plugin::browse_save;
+	model_seq_fields [ 5 ].browse_types = L"*.png;*.jpg;*.mp4";
 	text_field ( make_id ( "seq_path" ), model_seq_fields [ 5 ], math::rect ( x + 4.0f, row_y, path_w, sequencer_header - 12.0f ), L"Picture path, or render path .mp4", icons::FOLDER, render::font::SMALL );
 	x += path_w + 10.0f;
 

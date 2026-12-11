@@ -20,6 +20,9 @@ float models::editor::draw_sound_panel ( math::rect area, float y ) {
 		y += c.paragraph ( L"A .wav, .mp3 or game .vsnd_c that plays with the scene animation, scrubs with the ruler and goes into .mp4 renders.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
 
 		float load_w = 72.0f;
+		model_sound_fields [ 0 ].browse = plugin::browse_file;
+		model_sound_fields [ 0 ].browse_types = L"*.wav";
+
 		bool entered = text_field ( make_id ( "model_sound_path" ), model_sound_fields [ 0 ], math::rect ( left, y, right - left - load_w - 6.0f, sound_field_height ), L"sound file path", icons::VOLUME, render::font::SMALL );
 		uint64_t load_id = make_id ( "model_sound_load" );
 

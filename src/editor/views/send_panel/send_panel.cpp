@@ -49,7 +49,8 @@ float models::editor::draw_send_panel ( math::rect area, float y ) {
 	if ( source2 )
 		c.text ( L"addon", render::font::TINY, math::vec2 ( left + folder_w + 6.0f, y + 6.0f ), ink ( tone::INK_SOFT ) );
 
-	text_field ( make_id ( "model_send_folder" ), model_send_fields [ 0 ], math::rect ( left, y + 12.0f, folder_w, 24.0f ), source2 ? L"found from the open archive" : L"folder of the project", icons::FOLDER, render::font::SMALL );
+	model_send_fields [ 0 ].browse = plugin::browse_folder;
+	text_field ( make_id ( "model_send_folder" ), model_send_fields [ 0 ], math::rect ( left, y + 12.0f, folder_w, 24.0f ), source2 ? L"from the open archive" : L"folder of the project", icons::FOLDER, render::font::SMALL );
 
 	if ( source2 )
 		text_field ( make_id ( "model_send_addon" ), model_send_fields [ 1 ], math::rect ( left + folder_w + 6.0f, y + 12.0f, addon_w, 24.0f ), L"kiln", 0, render::font::SMALL );

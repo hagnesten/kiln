@@ -60,6 +60,9 @@ float models::editor::draw_attachment_effect ( float y, float left, float right 
 	y += row_h + 2.0f;
 	field.y = y;
 
+	model_effect_field.browse = plugin::browse_file;
+	model_effect_field.browse_types = L"*.vpcf_c;*.vpcf";
+
 	bool entered = text_field ( make_id ( "model_effect_path" ), model_effect_field, field, L"particles/....vpcf or a .vpcf_c file", icons::STAR, render::font::SMALL );
 
 	if ( icon_button ( make_id ( "model_effect_play" ), math::vec2 ( right - 40.0f, y + effect_field_height * 0.5f ), 22.0f, icons::PLAY, 11.0f, L"Play the effect with control point 0 on this attachment" ) || entered )

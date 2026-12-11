@@ -370,6 +370,8 @@ float models::editor::draw_tex_panel ( math::rect area, float y ) {
 	float stencil_w = right - left - 116.0f;
 	uint64_t stencil_id = make_id ( "model_tex_stencil_image" );
 
+	model_tex_stencil_field.browse = plugin::browse_file;
+	model_tex_stencil_field.browse_types = L"*.png;*.jpg;*.tga;*.bmp";
 	text_field ( make_id ( "model_tex_stencil_path" ), model_tex_stencil_field, math::rect ( left, y, stencil_w, 26.0f ), L"Stencil image .png", icons::FOLDER, render::font::SMALL );
 
 	if ( button ( stencil_id, math::rect ( left + stencil_w + 4.0f, y, 112.0f, 26.0f ), L"Stencil image", 0, false ) && model_tex_stencil_field.length )
