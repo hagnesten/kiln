@@ -13,7 +13,9 @@ const assets::node_kind_info assets::comp_kinds [ comp_kind_count ] = {
 	{ L"invert", L"Turns colors into their opposites", 1, true, { }, { }, { L"image" } },
 	{ L"mix", L"Joins two images: mode 0 mix, 1 add, 2 multiply, 3 screen", 2, true, { L"mode", L"factor" }, { 0.0f, 0.5f }, { L"first", L"second" } },
 	{ L"fog", L"Fades far surfaces into a color by depth", 1, true, { L"density", L"red", L"green", L"blue" }, { 0.01f, 0.7f, 0.75f, 0.8f }, { L"image" } },
-	{ L"output", L"What is saved as the render", 1, false, { }, { }, { L"image" } }
+	{ L"output", L"What is saved as the render", 1, false, { }, { }, { L"image" } },
+	{ L"lens", L"Bends the picture like a lens: distortion above 0 bulges it into a barrel, below 0 pinches it; dispersion splits red and blue at the edges", 1, true, { L"distortion", L"dispersion" }, { 0.1f, 0.0f }, { L"image" } },
+	{ L"key", L"Cuts out a color, such as a green screen: where the first image is within the tolerance of the key color the second shows through, fading over the softness", 2, true, { L"red", L"green", L"blue", L"tolerance", L"softness" }, { 0.0f, 1.0f, 0.0f, 0.3f, 0.1f }, { L"image", L"behind" } }
 };
 
 void assets::comp_default_graph ( node_graph& graph ) {
@@ -359,6 +361,75 @@ bool assets::comp_evaluate ( const node_graph& graph, const comp_input& input, b
 			case comp_kind::OUTPUT:
 				take ( 0, image );
 				break;
+
+			case comp_kind::LENS: {
+
+				base::list < float > source;
+
+				take ( 0, source );
+				image.resize ( pixels * 3 );
+
+				float half_w = static_cast < float > ( input.width ) * 0.5f;
+				float half_h = static_cast < float > ( input.height ) * 0.5f;
+				float reach = half_w * half_w + half_h * half_h;
+
+				for ( int32_t y = 0; y < input.height; y++ )
+					for ( int32_t x = 0; x < input.width; x++ ) {
+
+						float dx = static_cast < float > ( x ) + 0.5f - half_w;
+						float dy = static_cast < float > ( y ) + 0.5f - half_h;
+						float r2 = ( dx * dx + dy * dy ) / reach;
+
+						for ( int32_t k = 0; k < 3; k++ ) {
+
+							float bend = 1.0f + ( v [ 0 ] + v [ 1 ] * static_cast < float > ( 1 - k ) ) * r2;
+							float sx = base::clamp ( half_w + dx * bend - 0.5f, 0.0f, static_cast < float > ( input.width - 1 ) );
+							float sy = base::clamp ( half_h + dy * bend - 0.5f, 0.0f, static_cast < float > ( input.height - 1 ) );
+							int32_t x0 = static_cast < int32_t > ( sx );
+							int32_t y0 = static_cast < int32_t > ( sy );
+							int32_t x1 = base::min ( x0 + 1, input.width - 1 );
+							int32_t y1 = base::min ( y0 + 1, input.height - 1 );
+							float fx = sx - static_cast < float > ( x0 );
+							float fy = sy - static_cast < float > ( y0 );
+							float top = source [ static_cast < size_t > ( ( y0 * input.width + x0 ) * 3 + k ) ] * ( 1.0f - fx ) + source [ static_cast < size_t > ( ( y0 * input.width + x1 ) * 3 + k ) ] * fx;
+							float low = source [ static_cast < size_t > ( ( y1 * input.width + x0 ) * 3 + k ) ] * ( 1.0f - fx ) + source [ static_cast < size_t > ( ( y1 * input.width + x1 ) * 3 + k ) ] * fx;
+
+							image [ static_cast < size_t > ( ( y * input.width + x ) * 3 + k ) ] = top * ( 1.0f - fy ) + low * fy;
+
+						}
+
+					}
+
+				break;
+
+			}
+
+			case comp_kind::KEY: {
+
+				base::list < float > behind;
+
+				take ( 0, image );
+				take ( 1, behind );
+
+				float edge = base::max ( v [ 3 ], 0.0f );
+				float soft = base::max ( v [ 4 ], 1e-4f );
+
+				for ( size_t i = 0; i < pixels; i++ ) {
+
+					float* p = image.data ( ) + i * 3;
+					float d [ 3 ] = { p [ 0 ] - v [ 0 ], p [ 1 ] - v [ 1 ], p [ 2 ] - v [ 2 ] };
+					float away = math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
+					float t = base::clamp ( ( away - edge ) / soft, 0.0f, 1.0f );
+					float keep = t * t * ( 3.0f - 2.0f * t );
+
+					for ( size_t k = 0; k < 3; k++ )
+						p [ k ] = behind [ i * 3 + k ] + ( p [ k ] - behind [ i * 3 + k ] ) * keep;
+
+				}
+
+				break;
+
+			}
 
 		}
 

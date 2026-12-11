@@ -17,11 +17,13 @@ namespace assets {
 		INVERT,
 		MIX,
 		FOG,
-		OUTPUT
+		OUTPUT,
+		LENS,
+		KEY
 
 	};
 
-	constexpr int32_t comp_kind_count = 12;
+	constexpr int32_t comp_kind_count = 14;
 
 	extern const node_kind_info comp_kinds [ comp_kind_count ];
 
