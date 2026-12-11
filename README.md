@@ -1,4 +1,4 @@
-# Kiln
+﻿# Kiln
 
 Kiln is a 3D modeling studio: model, sculpt, rig, animate, bake and render meshes for stills, video and any game engine. It opens and saves FBX, glTF, OBJ, SMD, DMX, STL and PLY, renders with its own path tracer and writes MP4, and also reads and writes compiled Source 2 `.vmdl_c` models directly. It is written in C++ without the C runtime or third-party libraries and ships as a single executable.
 
@@ -162,11 +162,11 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 
 ![Vertex paint: a red band and a blue band painted onto the torus's vertices, blending across its faces](docs/media/kiln-vertex-paint.png)
 
-![Vertex paint in the light theme at 1100 pixels wide](docs/media/kiln-vertex-paint-light.png)
+![Vertex paint in the light theme](docs/media/kiln-vertex-paint-light.png)
 
 ![Paint layers: the blue band on the Rust layer at 60% opacity over the red wave on the bottom texture](docs/media/kiln-paint-layers.png)
 
-![Paint layers in the light theme at 1100 pixels wide](docs/media/kiln-paint-layers-light.png)
+![Paint layers in the light theme](docs/media/kiln-paint-layers-light.png)
 
 ![The model with a live array and wireframe, its stack in the inspector](docs/media/kiln-model-modifiers.png)
 
@@ -190,7 +190,7 @@ The same way, [colosseum.json](docs/models/showcase/colosseum.json) builds an am
 
 ![The same sunset .hdr in the viewport's Lit view: the sky behind the torus and its reflection on the glossy top](docs/media/kiln-hdri-viewport.png)
 
-![The HDRI viewport in the light theme at 1100 pixels wide](docs/media/kiln-hdri-viewport-light.png)
+![The HDRI viewport in the light theme](docs/media/kiln-hdri-viewport-light.png)
 
 ![The Lit view showing a gold metal material set from the Material panel](docs/media/kiln-viewport-pbr.png)
 
@@ -262,7 +262,7 @@ Each scene object has a live modifier stack. The object keeps its own triangles,
 | wireframe | Square struts along every edge |
 | triangulate | Kept for stacks from other tools; Kiln meshes are already triangles |
 | curve | Bends the object along a path through empties |
-| lattice | Free-form 2×2×2 cage whose corners follow eight empties |
+| lattice | Free-form 2Ã—2Ã—2 cage whose corners follow eight empties |
 | armature | Follows a bone of the model's skeleton as it is posed |
 
 A modifier that cannot run, such as a boolean with no target, is skipped, and the inspector says which one and why.
@@ -288,7 +288,7 @@ When the scene has animation, a dope sheet sits under the viewport. Click the ru
 
 ### Simulation
 
-Any scene object can be simulated. Pick it, choose a kind in the inspector's Simulation section or the Simulate menu, then Bake (Ctrl+Shift+B). Every simulation bakes together, so they bump into each other. Play (Ctrl+Shift+P) loops the result in the viewport, and video renders step through it one frame at a time. Gravity is 386 units/s² (inches), and the ground is the floor at height 0.
+Any scene object can be simulated. Pick it, choose a kind in the inspector's Simulation section or the Simulate menu, then Bake (Ctrl+Shift+B). Every simulation bakes together, so they bump into each other. Play (Ctrl+Shift+P) loops the result in the viewport, and video renders step through it one frame at a time. Gravity is 386 units/sÂ² (inches), and the ground is the floor at height 0.
 
 | Kind | What it does | Values |
 | --- | --- | --- |
