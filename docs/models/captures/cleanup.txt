@@ -1,0 +1,24 @@
+size 1920 1080
+theme dark
+modelnewempty sphere 48
+frames 10
+modelselect above 10
+tool model_transform_selection x=14 radius=24
+frames 6
+modelselect clear
+modelview wireframe
+frames 6
+shot before_dark_1920
+modelselect mesh 0
+tool model_geometry op=symmetrize amount=0
+frames 8
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

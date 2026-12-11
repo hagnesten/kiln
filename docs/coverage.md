@@ -41,7 +41,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Retopology: quad remeshing | Done | `model_quad_remesh`, shrinkwrap |
 | Retopology: snap-to-surface drawing | Missing | |
 | Bevel profiles along curves, text on a curve, per-letter fonts | Missing | |
-| Mesh cleanup: merge by distance, fill holes, degenerate dissolve, symmetrize | Missing | |
+| Mesh cleanup: merge by distance, fill holes, degenerate dissolve, symmetrize | Done | Mesh menu, selection panel, `model_geometry` ops merge, fill, degenerate, symmetrize, snapsymmetry; [models](models/README.md#geometry) |
 | Collections | Done | Outliner, `model_scene_node` op collection |
 | View layers, library overrides | Missing | |
 
