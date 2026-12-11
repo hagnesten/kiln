@@ -6700,6 +6700,20 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		objs = objs && base::same_text ( back_scene.library.get ( ), L"kiln_mtl_back.mtl" ) && back_scene.material_names.count ( ) == 2 && back_scene.colors.count ( ) == back_scene.positions.count ( );
 		verify ( objs, L"OBJ files with .mtl libraries import as one part per material with their color, roughness, glass and vertex colors, and export writes the .mtl beside the .obj and reads back" );
 
+		base::writer glb_path;
+		base::writer glb_note;
+		base::list < char > glb_bytes;
+		assets::gltf_scene glb_scene;
+		base::text glb_problem;
+
+		glb_path.add ( obj_temp ).add ( L"/kiln_glb_probe.glb" );
+
+		bool glbs = objs && model_new_clip ( 12, 30.0f, glb_note ) && model_export_file ( glb_path.text ( ), glb_note ) && files::read ( glb_path.text ( ), glb_bytes );
+
+		glbs = glbs && assets::read_glb ( reinterpret_cast < const uint8_t* > ( glb_bytes.data ( ) ), static_cast < uint64_t > ( glb_bytes.count ( ) ), glb_scene, glb_problem ) && glb_scene.materials.count ( ) == 2 && glb_scene.animations >= 1 && assets::find_obj_material ( glb_scene.materials, L"blue_glass.vmat" ) >= 0 && math::abs ( glb_scene.materials [ static_cast < size_t > ( base::max ( assets::find_obj_material ( glb_scene.materials, L"blue_glass.vmat" ), 0 ) ) ].diffuse [ 2 ] - 0.9f ) < 1e-3f && glb_scene.triangle_materials.count ( ) == glb_scene.indices.count ( ) / 3 && glb_scene.joint_inverse.count ( ) == glb_scene.skin_joints.count ( ) * 16;
+		glbs = glbs && model_import_new ( glb_path.text ( ), L"models/kiln/glb_probe.vmdl", nullptr, glb_note ) && base::contains_folded ( glb_note.text ( ), L"2 materials" ) && base::contains_folded ( glb_note.text ( ), L"as a clip" ) && model_game_active && !model_game_clip.parts.empty ( ) && model_game_clip.parts [ 0 ].frames >= 2;
+		verify ( glbs, base::writer ( ).add ( L"glTF files keep their materials as parts, their skin's bind positions and their first animation as a clip when imported as a new model: " ).add ( glb_note.text ( ) ).text ( ) );
+
 	}
 
 	notes.add ( L"models: " ).number ( passed ).add ( L" passed, " ).number ( failed ).add ( L" failed" );

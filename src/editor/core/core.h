@@ -513,6 +513,8 @@ namespace models {
 
 		void model_frame_pose ( int32_t frame, base::list < float >& world );
 
+		void model_frame_locals ( int32_t frame, base::list < assets::bone_pose >& pose );
+
 		int32_t model_onion_step = 0;
 
 		int32_t model_onion_count = 2;
@@ -1590,6 +1592,8 @@ namespace models {
 		bool model_new_empty ( const wchar_t* shape, float size, const wchar_t* path, const wchar_t* material, base::writer& note );
 
 		bool model_import_new ( const wchar_t* file, const wchar_t* path, const wchar_t* material, base::writer& note );
+
+		bool import_glb_clip ( const wchar_t* file, base::writer& note );
 
 		void draw_model_actions ( math::rect strip );
 

@@ -3,8 +3,11 @@
 #include "assets/mesh_import/mesh_import.h"
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
+#include "base/files/files.h"
+#include "assets/gltf_anim/gltf_anim.h"
+#include "assets/anim_import/anim_import.h"
 
-int32_t models::split_import_parts ( const assets::import_mesh& source, assets::build_model& built ) {
+int32_t models::split_import_parts ( const assets::import_mesh& source, assets::build_model& built, bool rigged ) {
 
 	if ( built.parts.count ( ) != 1 )
 		return 0;
@@ -12,6 +15,7 @@ int32_t models::split_import_parts ( const assets::import_mesh& source, assets::
 	assets::build_part whole = static_cast < assets::build_part&& > ( built.parts [ 0 ] );
 	int32_t count = whole.positions.count ( ) / 3;
 	int32_t groups = source.material_names.count ( ) + 1;
+	bool weighted = whole.joints.count ( ) == count * 4 && whole.weights.count ( ) == count * 4;
 
 	built.parts.clear ( );
 
@@ -47,6 +51,13 @@ int32_t models::split_import_parts ( const assets::import_mesh& source, assets::
 					for ( int32_t c = 0; c < 2; c++ )
 						made.uvs.push ( whole.uvs [ static_cast < size_t > ( from ) * 2 + static_cast < size_t > ( c ) ] );
 
+					for ( int32_t c = 0; weighted && c < 4; c++ ) {
+
+						made.joints.push ( whole.joints [ static_cast < size_t > ( from ) * 4 + static_cast < size_t > ( c ) ] );
+						made.weights.push ( whole.weights [ static_cast < size_t > ( from ) * 4 + static_cast < size_t > ( c ) ] );
+
+					}
+
 				}
 
 				made.triangles.push ( static_cast < uint32_t > ( remap [ from ] ) );
@@ -70,7 +81,8 @@ int32_t models::split_import_parts ( const assets::import_mesh& source, assets::
 
 	}
 
-	assets::bind_to_root ( built );
+	if ( !rigged || !weighted )
+		assets::bind_to_root ( built );
 
 	return built.parts.count ( );
 
@@ -216,6 +228,37 @@ bool models::editor::model_new_empty ( const wchar_t* shape, float size, const w
 
 }
 
+bool models::editor::import_glb_clip ( const wchar_t* file, base::writer& note ) {
+
+	base::list < char > bytes;
+	assets::key_motion motion;
+	base::text problem;
+	base::writer quiet;
+	float fps = 30.0f;
+
+	if ( !files::read ( file, bytes ) || !assets::read_glb_motion ( reinterpret_cast < const uint8_t* > ( bytes.data ( ) ), static_cast < uint64_t > ( bytes.count ( ) ), 0, 1.0f / fps, motion, problem ) || motion.frames < 2 )
+		return false;
+
+	if ( !model_new_native_clip ( motion.frames, fps, quiet ) || model_game_clip.parts.empty ( ) || !model_native_skeleton_set )
+		return false;
+
+	assets::nm_clip_data& part = model_game_clip.parts [ 0 ];
+	assets::nm_clip_data made;
+	int32_t block = assets::editable_doc_block ( model_game_doc, "DATA" );
+
+	if ( block < 0 || assets::motion_to_clip ( motion.names, motion.poses, motion.frames, model_native_skeleton, part, made ) <= 0 )
+		return false;
+
+	made.node = part.node;
+	part = static_cast < assets::nm_clip_data&& > ( made );
+	assets::store_nm_part ( model_game_doc.blocks [ static_cast < size_t > ( block ) ].tree, part );
+	model_game_doc.blocks [ static_cast < size_t > ( block ) ].changed = true;
+	model_anim_frame = -1;
+
+	return note.size ( ) >= 0;
+
+}
+
 bool models::editor::model_import_new ( const wchar_t* file, const wchar_t* path, const wchar_t* material, base::writer& note ) {
 
 	assets::import_mesh source;
@@ -253,8 +296,8 @@ bool models::editor::model_import_new ( const wchar_t* file, const wchar_t* path
 	int32_t triangles = part.triangles.count ( ) / 3;
 	int32_t split = 0;
 
-	if ( !rigged && ( !material || !material [ 0 ] ) && source.material_names.count ( ) > 0 && source.triangle_materials.count ( ) == triangles )
-		split = split_import_parts ( source, built );
+	if ( ( !material || !material [ 0 ] ) && source.material_names.count ( ) > 0 && source.triangle_materials.count ( ) == triangles )
+		split = split_import_parts ( source, built, rigged );
 
 	if ( !open_built_model ( *this, built, problem ) ) {
 
@@ -329,6 +372,9 @@ bool models::editor::model_import_new ( const wchar_t* file, const wchar_t* path
 	}
 
 	note.add ( L"Imported " ).add ( file ).add ( L" as a new model at " ).add ( built.path.get ( ) ).add ( L": " ).number ( count ).add ( L" vertices, " ).number ( triangles ).add ( L" triangles, " ).number ( built.bones.count ( ) ).add ( rigged ? L" bones from the file" : L" root bone" );
+
+	if ( rigged && base::ends_with_folded ( file, L".glb" ) && import_glb_clip ( file, note ) )
+		note.add ( L", its first animation as a clip" );
 
 	if ( split > 1 )
 		note.add ( L", " ).number ( split ).add ( L" materials" );
