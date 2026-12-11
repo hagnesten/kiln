@@ -41,6 +41,7 @@ namespace render {
 		float anisotropy = 0.0f;
 		float subsurface = 0.0f;
 		float subsurface_color [ 3 ] = { 1.0f, 0.4f, 0.3f };
+		float subsurface_radius = 0.0f;
 		int32_t shader = -1;
 		float volume_density = 0.0f;
 		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
@@ -204,6 +205,7 @@ namespace render {
 		float anisotropy = 0.0f;
 		float subsurface = 0.0f;
 		float subsurface_color [ 3 ] = { 1.0f, 0.4f, 0.3f };
+		float subsurface_radius = 0.0f;
 		float volume_density = 0.0f;
 		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
 		int32_t material = -1;

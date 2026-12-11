@@ -314,6 +314,7 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 			material.clearcoat_roughness = item.clearcoat_roughness;
 			material.anisotropy = item.anisotropy;
 			material.subsurface = item.subsurface;
+			material.subsurface_radius = item.subsurface_radius;
 
 			for ( int32_t k = 0; k < 3; k++ ) {
 
@@ -437,6 +438,7 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 				material.clearcoat_roughness = item.clearcoat_roughness;
 				material.anisotropy = item.anisotropy;
 				material.subsurface = item.subsurface;
+				material.subsurface_radius = item.subsurface_radius;
 
 				for ( int32_t k = 0; k < 3; k++ ) {
 

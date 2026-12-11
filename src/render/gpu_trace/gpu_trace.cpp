@@ -33,6 +33,8 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 			reason = L"materials with a volume inside";
 		else if ( material.holdout || material.catcher )
 			reason = L"holdouts and shadow catchers";
+		else if ( material.subsurface > 0.0f && material.subsurface_radius > 0.0f )
+			reason = L"subsurface scattering with a radius";
 
 	}
 

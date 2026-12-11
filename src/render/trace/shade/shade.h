@@ -50,6 +50,10 @@ namespace render {
 
 	bool fog_scatter ( const trace_scene& scene, const trace_settings& settings, const trace_ray& ray, float limit, base::random& random, float* throughput, float* radiance, trace_ray& next );
 
+	constexpr int32_t subsurface_steps = 256;
+
+	bool subsurface_walk ( const trace_scene& scene, const trace_settings& settings, base::random& random, trace_surface& surface, float* tint );
+
 	void trace_path ( const trace_scene& scene, const trace_settings& settings, trace_ray ray, base::random& random, trace_sample_out& out );
 
 }

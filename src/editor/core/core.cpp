@@ -5339,6 +5339,75 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		verify ( volumed, L"a medium inside a clear object scatters light and colors it by its volume color, while an empty clear object lets light through unchanged" );
 
+		float walk_half = 2.0f;
+		double walk_reach [ 2 ] = { };
+		double walk_tint [ 2 ] = { };
+		int32_t walk_out [ 2 ] = { };
+		bool walked = true;
+
+		volume_scene.materials [ 0 ].volume_density = 0.0f;
+		volume_scene.materials [ 0 ].transmission = 0.0f;
+		volume_scene.materials [ 0 ].subsurface = 1.0f;
+		volume_scene.materials [ 0 ].subsurface_color [ 0 ] = 0.9f;
+		volume_scene.materials [ 0 ].subsurface_color [ 1 ] = 0.3f;
+		volume_scene.materials [ 0 ].subsurface_color [ 2 ] = 0.3f;
+
+		for ( int32_t pass = 0; pass < 2; pass++ ) {
+
+			base::random walk_random;
+			render::trace_ray walk_ray;
+			render::trace_surface walk_entry;
+
+			volume_scene.materials [ 0 ].subsurface_radius = pass ? walk_half * 0.5f : walk_half * 0.02f;
+			walk_random.seed ( 91 );
+			walk_ray.origin [ 0 ] = -20.0f;
+			walk_ray.origin [ 1 ] = 0.3f;
+			walk_ray.origin [ 2 ] = 0.2f;
+			walk_ray.direction [ 0 ] = 1.0f;
+			render::prepare_ray ( walk_ray );
+			walked = walked && render::surface_at ( volume_scene, volume_settings, walk_ray, walk_entry ) && walk_entry.subsurface_radius > 0.0f;
+
+			for ( int32_t s = 0; s < 600 && walked; s++ ) {
+
+				render::trace_surface walk_exit = walk_entry;
+				float walk_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
+
+				if ( !render::subsurface_walk ( volume_scene, volume_settings, walk_random, walk_exit, walk_color ) )
+					continue;
+
+				float walk_far = base::max ( math::abs ( walk_exit.point [ 0 ] ), base::max ( math::abs ( walk_exit.point [ 1 ] ), math::abs ( walk_exit.point [ 2 ] ) ) );
+				float walk_facing = walk_exit.normal [ 0 ] * walk_exit.point [ 0 ] + walk_exit.normal [ 1 ] * walk_exit.point [ 1 ] + walk_exit.normal [ 2 ] * walk_exit.point [ 2 ];
+				float dx = walk_exit.point [ 0 ] - walk_entry.point [ 0 ];
+				float dy = walk_exit.point [ 1 ] - walk_entry.point [ 1 ];
+				float dz = walk_exit.point [ 2 ] - walk_entry.point [ 2 ];
+
+				walked = walked && math::abs ( walk_far - walk_half ) < walk_half * 0.01f && walk_facing > 0.0f && !walk_exit.inside && walk_exit.subsurface == 0.0f;
+				walked = walked && walk_color [ 0 ] <= 1.0f && walk_color [ 1 ] <= walk_color [ 0 ] + 1e-6f && walk_color [ 1 ] >= 0.0f;
+				walk_reach [ pass ] += math::sqrt ( dx * dx + dy * dy + dz * dz );
+				walk_tint [ pass ] += walk_color [ 1 ] / base::max ( walk_color [ 0 ], 1e-6f );
+				walk_out [ pass ]++;
+
+			}
+
+		}
+
+		base::writer walk_note;
+
+		walk_note.add ( L"subsurface walk left " ).number ( walk_out [ 0 ] ).add ( L" and " ).number ( walk_out [ 1 ] ).add ( L" of 600, reach " ).fixed ( walk_reach [ 0 ] / base::max ( walk_out [ 0 ], 1 ), 3 ).add ( L" and " ).fixed ( walk_reach [ 1 ] / base::max ( walk_out [ 1 ], 1 ), 3 ).add ( L" of half size " ).fixed ( walk_half, 2 ).add ( L", green to red " ).fixed ( walk_tint [ 0 ] / base::max ( walk_out [ 0 ], 1 ), 3 ).add ( walked ? L"" : L", a walk left wrongly" );
+		notes.add ( L"models note " ).add ( walk_note.text ( ) ).add ( L"\n" );
+		walked = walked && walk_out [ 0 ] > 480 && walk_out [ 1 ] > 300;
+		walked = walked && walk_reach [ 0 ] / base::max ( walk_out [ 0 ], 1 ) < walk_half * 0.2 && walk_reach [ 1 ] / base::max ( walk_out [ 1 ], 1 ) > walk_reach [ 0 ] / base::max ( walk_out [ 0 ], 1 ) * 4.0;
+		walked = walked && walk_tint [ 0 ] / base::max ( walk_out [ 0 ], 1 ) < 0.9;
+
+		render::trace_scene walk_gpu_scene;
+		render::trace_settings walk_gpu_settings;
+		render::trace_camera walk_gpu_camera;
+		const wchar_t* walk_why = nullptr;
+
+		walk_gpu_scene.materials.push ( volume_scene.materials [ 0 ] );
+		walked = walked && !render::gpu_trace_supports ( walk_gpu_scene, walk_gpu_settings, walk_gpu_camera, walk_why ) && walk_why;
+		verify ( walked, L"subsurface scattering with a radius walks light through the inside: it leaves through the object's own surface facing out, travels farther with a larger radius, takes on the subsurface color, and is sent to the processor instead of the graphics card" );
+
 		script ( L"generate", L"add name=curve_probe kind=curve" );
 
 		scene_ref curve_ref = scene_find ( L"curve_probe" );

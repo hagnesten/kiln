@@ -176,6 +176,7 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 		out.clearcoat_roughness = material.clearcoat_roughness;
 		out.anisotropy = material.anisotropy;
 		out.subsurface = material.subsurface;
+		out.subsurface_radius = material.subsurface_radius;
 
 		for ( int32_t k = 0; k < 3; k++ ) {
 
@@ -884,6 +885,117 @@ void render::camera_ray ( const trace_camera& camera, const trace_settings& sett
 
 }
 
+bool render::subsurface_walk ( const trace_scene& scene, const trace_settings& settings, base::random& random, trace_surface& surface, float* tint ) {
+
+	trace_settings inner = settings;
+
+	inner.ground = false;
+
+	float tangent [ 3 ];
+	float bitangent [ 3 ];
+	float inward [ 3 ] = { -surface.geometric [ 0 ], -surface.geometric [ 1 ], -surface.geometric [ 2 ] };
+
+	bsdf_frame ( inward, tangent, bitangent );
+
+	float sine = 0.0f;
+	float cosine = 1.0f;
+	float spread = math::sqrt ( random.unit ( ) );
+	float along = math::sqrt ( base::max ( 0.0f, 1.0f - spread * spread ) );
+
+	math::sin_cos ( 6.28318531f * random.unit ( ), sine, cosine );
+
+	trace_ray ray;
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		ray.origin [ k ] = surface.point [ k ] + inward [ k ] * trace_offset;
+		ray.direction [ k ] = tangent [ k ] * spread * cosine + bitangent [ k ] * spread * sine + inward [ k ] * along;
+
+	}
+
+	int32_t owner = surface.material;
+	float single [ 3 ];
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		float wanted = base::clamp ( surface.subsurface_color [ k ], 0.0f, 1.0f );
+		float s = 4.09712f + 4.20863f * wanted - math::sqrt ( 9.59217f + 41.6808f * wanted + 17.7126f * wanted * wanted );
+
+		single [ k ] = base::clamp ( 1.0f - s * s, 0.0f, 1.0f );
+
+	}
+
+	for ( int32_t step = 0; step < subsurface_steps; step++ ) {
+
+		prepare_ray ( ray );
+
+		trace_surface wall;
+
+		if ( !surface_at ( scene, inner, ray, wall ) || !wall.inside )
+			return false;
+
+		float dx = wall.point [ 0 ] - ray.origin [ 0 ];
+		float dy = wall.point [ 1 ] - ray.origin [ 1 ];
+		float dz = wall.point [ 2 ] - ray.origin [ 2 ];
+		float limit = math::sqrt ( dx * dx + dy * dy + dz * dz );
+		float travel = -math::log ( base::max ( 1.0f - random.unit ( ), 1e-7f ) ) * surface.subsurface_radius;
+
+		if ( travel >= limit ) {
+
+			float radius = surface.subsurface_radius;
+			float color [ 3 ] = { surface.subsurface_color [ 0 ], surface.subsurface_color [ 1 ], surface.subsurface_color [ 2 ] };
+			float strength = surface.subsurface;
+
+			if ( wall.material != owner )
+				return false;
+
+			surface = wall;
+			surface.inside = false;
+			surface.subsurface = 0.0f;
+			surface.subsurface_radius = radius;
+			surface.transmission = 0.0f;
+			surface.metallic = 0.0f;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				surface.normal [ k ] = -wall.normal [ k ];
+				surface.geometric [ k ] = -wall.geometric [ k ];
+				surface.subsurface_color [ k ] = color [ k ];
+				surface.albedo [ k ] = 1.0f;
+				surface.emission [ k ] = 0.0f;
+
+			}
+
+			surface.roughness = 1.0f;
+			surface.clearcoat = 0.0f;
+			surface.sheen = 0.0f;
+
+			return strength > 0.0f;
+
+		}
+
+		float z = 1.0f - 2.0f * random.unit ( );
+		float r = math::sqrt ( base::max ( 0.0f, 1.0f - z * z ) );
+
+		math::sin_cos ( 6.28318531f * random.unit ( ), sine, cosine );
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			ray.origin [ k ] += ray.direction [ k ] * travel;
+			tint [ k ] *= single [ k ];
+
+		}
+
+		ray.direction [ 0 ] = r * cosine;
+		ray.direction [ 1 ] = r * sine;
+		ray.direction [ 2 ] = z;
+
+	}
+
+	return false;
+
+}
+
 void render::trace_path ( const trace_scene& scene, const trace_settings& settings, trace_ray ray, base::random& random, trace_sample_out& out ) {
 
 	out = trace_sample_out ( );
@@ -1107,6 +1219,22 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 				out.alpha = settings.transparent || surface.holdout ? shadow : 1.0f;
 
 				return;
+
+			}
+
+		}
+
+		if ( surface.subsurface > 0.0f && surface.subsurface_radius > 0.0f && !surface.inside && !surface.floor && random.unit ( ) < surface.subsurface * ( 1.0f - surface.metallic ) ) {
+
+			float tint [ 3 ] = { 1.0f, 1.0f, 1.0f };
+
+			if ( !subsurface_walk ( scene, settings, random, surface, tint ) )
+				break;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				throughput [ k ] *= tint [ k ];
+				wo [ k ] = surface.normal [ k ];
 
 			}
 

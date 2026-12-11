@@ -1,0 +1,11 @@
+size 1920 1080
+theme dark
+modelnewempty sphere 14
+frames 8
+tool model_scene_light op=add name=back kind=disk position="-25 -45 22" target="0 0 7" power=6 size=6
+tool model_scene_light op=add name=fill kind=disk position="30 50 30" target="0 0 7" power=0.3 size=20
+tool model_material match=graygrid color="0.9 0.75 0.65" roughness=0.45 subsurface=1 subsurface_color="0.9 0.35 0.25"
+tool model_render path=docs/models/captures/captures-out/subsurface/wrap.png width=1920 height=1080 samples=128 lights=scene zoom=1.4 pitch=10
+tool model_material match=graygrid color="0.9 0.75 0.65" roughness=0.45 subsurface=1 subsurface_color="0.9 0.35 0.25" subsurface_radius=3
+tool model_render path=docs/models/captures/captures-out/subsurface/walk.png width=1920 height=1080 samples=128 lights=scene zoom=1.4 pitch=10
+shot dark_1920

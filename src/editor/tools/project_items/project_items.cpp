@@ -26,6 +26,7 @@ void models::read_project_material ( const assets::kv3_tree& tree, int32_t item,
 	made.anisotropy = static_cast < float > ( assets::tree_number ( tree, item, L"anisotropy", 0.0 ) );
 	made.subsurface = static_cast < float > ( assets::tree_number ( tree, item, L"subsurface", 0.0 ) );
 	read_project_vector ( tree, item, L"subsurface_color", made.subsurface_color, 3 );
+	made.subsurface_radius = static_cast < float > ( assets::tree_number ( tree, item, L"subsurface_radius", 0.0 ) );
 	made.volume_density = static_cast < float > ( assets::tree_number ( tree, item, L"volume_density", 0.0 ) );
 	read_project_vector ( tree, item, L"volume_color", made.volume_color, 3 );
 	read_project_graph ( tree, item, L"shader_nodes", L"shader_links", made.shader, assets::shader_kinds, assets::shader_kind_count );
