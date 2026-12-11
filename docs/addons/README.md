@@ -13,4 +13,4 @@ The file starts with a few header lines, then one command per line:
 
 Command lines are any `model_` tool with `key=value` arguments, or any script command from the console. Inside a line, `$count` is an input's value, `{cos(i*6.2832/count)*radius}` works out a number (inputs by bare name), and `repeat N command` runs a command N times with `$i` (or `i` in braces) counting from 0. Lines starting with `#` are skipped.
 
-[light-ring.addon](light-ring.addon) puts a ring of lights around the model, aimed at its centre.
+[light-ring.addon](light-ring.addon) puts a ring of lights around the model, aimed at its center.

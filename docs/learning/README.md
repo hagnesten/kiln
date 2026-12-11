@@ -2,7 +2,7 @@
 
 Everything in Kiln can be found from inside the app; nothing has to be remembered.
 
-**Find a command** (Ctrl+K, F3 or the search box in the title bar) searches every command in plain words. With nothing typed it suggests the commands that fit the current workspace, then recent and pinned ones. Each result explains itself in a sentence and opens a form with a labelled field for every input, so a command runs without typing any syntax. The pin keeps a command at the top.
+**Find a command** (Ctrl+K, F3 or the search box in the title bar) searches every command in plain words. With nothing typed it suggests the commands that fit the current workspace, then recent and pinned ones. Each result explains itself in a sentence and opens a form with a labeled field for every input, so a command runs without typing any syntax. The pin keeps a command at the top.
 
 ![The finder with nothing typed: suggestions for the Layout workspace, and the starter command's form](../media/kiln-finder-suggestions.png)
 

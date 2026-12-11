@@ -13,7 +13,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Tips, status hints, empty-view prompts | Done | Every control, status bar |
 | Searchable shortcuts tab with rebinding | Done | F1; click a shortcut and press keys |
 | Skippable first-run tour | Done | Help > Take the tour |
-| Recent commands and favourites (pins) | Done | Finder with nothing typed; pin icon on a command |
+| Recent commands and favorites (pins) | Done | Finder with nothing typed; pin icon on a command |
 
 ## Objects
 
@@ -57,7 +57,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Stencils | Done | Stencil brush mode, Stencil image in the paint panel |
 | Clone and smear | Done | Brush modes |
 | Paint layers | Done | Layers list in the paint panel, UV menu, `model_paint_layers` |
-| Vertex colours | Done | UV menu Vertex paint, inspector panel, `model_vertex_colors` |
+| Vertex colors | Done | UV menu Vertex paint, inspector panel, `model_vertex_colors` |
 | UV seams, pin, stitch, align, smart and box projections | Done | UV menu and pane, `model_uv`, `model_uv_edit` |
 | Baking | Done | `model_bake` |
 
