@@ -134,11 +134,13 @@ namespace models {
 		STRETCH_TO,
 		LIMIT_LOCATION,
 		CHILD_OF,
-		IK
+		IK,
+		LIMIT_ROTATION,
+		DAMPED_TRACK
 
 	};
 
-	constexpr int32_t bone_constraint_kind_count = 7;
+	constexpr int32_t bone_constraint_kind_count = 9;
 
 	struct bone_constraint {
 

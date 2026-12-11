@@ -8,16 +8,18 @@
 #include "base/writer/writer.h"
 #include "base/math/math.h"
 
-const wchar_t* const models::bone_constraint_names [ bone_constraint_kind_count ] = { L"copy_location", L"copy_rotation", L"track_to", L"stretch_to", L"limit_location", L"child_of", L"ik" };
+const wchar_t* const models::bone_constraint_names [ bone_constraint_kind_count ] = { L"copy_location", L"copy_rotation", L"track_to", L"stretch_to", L"limit_location", L"child_of", L"ik", L"limit_rotation", L"damped_track" };
 
 const wchar_t* const models::bone_constraint_about [ bone_constraint_kind_count ] = {
 	L"Moves the bone to the target",
 	L"Turns the bone to match the target's turn",
-	L"Aims the bone's length axis at the target",
+	L"Aims the bone's length axis at the target and keeps its side axis level, so it does not roll",
 	L"Aims at the target and stretches to reach it",
 	L"Keeps the bone inside a box: min x y z, max x y z",
 	L"Follows the target as if parented to it",
-	L"Bends the two bones above so this bone reaches the target, the knee or elbow toward the pole"
+	L"Bends the two bones above so this bone reaches the target, the knee or elbow toward the pole",
+	L"Keeps the bone within an angle of its parent's direction: values is the widest angle in degrees",
+	L"Aims the bone's length axis at the target by the shortest turn, keeping whatever roll that leaves"
 };
 
 int32_t models::find_bone_constraint_kind ( const wchar_t* name ) {
@@ -251,7 +253,31 @@ void models::editor::apply_bone_constraints ( base::list < float >& world ) {
 
 				}
 
+				case bone_constraint_kind::LIMIT_ROTATION: {
+
+					const float* held = parent >= 0 ? world.data ( ) + static_cast < size_t > ( parent ) * 16 : base_pose.data ( ) + static_cast < size_t > ( b ) * 16;
+					float along [ 3 ] = { here [ 0 ], here [ 1 ], here [ 2 ] };
+					float rest [ 3 ] = { held [ 0 ], held [ 1 ], held [ 2 ] };
+					float pivot [ 3 ] = { here [ 12 ], here [ 13 ], here [ 14 ] };
+					float la = math::sqrt ( along [ 0 ] * along [ 0 ] + along [ 1 ] * along [ 1 ] + along [ 2 ] * along [ 2 ] );
+					float lr = math::sqrt ( rest [ 0 ] * rest [ 0 ] + rest [ 1 ] * rest [ 1 ] + rest [ 2 ] * rest [ 2 ] );
+
+					if ( la < 1e-9f || lr < 1e-9f )
+						break;
+
+					float cosine = base::clamp ( ( along [ 0 ] * rest [ 0 ] + along [ 1 ] * rest [ 1 ] + along [ 2 ] * rest [ 2 ] ) / ( la * lr ), -1.0f, 1.0f );
+					float angle = math::atan2 ( math::sqrt ( base::max ( 1.0f - cosine * cosine, 0.0f ) ), cosine );
+					float widest = base::clamp ( constraint.values [ 0 ], 0.0f, 180.0f ) * 0.01745329252f;
+
+					if ( angle > widest && angle > 1e-6f )
+						turn_bone_frame ( here, pivot, along, rest, ( angle - widest ) / angle * amount );
+
+					break;
+
+				}
+
 				case bone_constraint_kind::TRACK_TO:
+				case bone_constraint_kind::DAMPED_TRACK:
 				case bone_constraint_kind::STRETCH_TO: {
 
 					if ( !aimed )
@@ -262,6 +288,27 @@ void models::editor::apply_bone_constraints ( base::list < float >& world ) {
 					float pivot [ 3 ] = { here [ 12 ], here [ 13 ], here [ 14 ] };
 
 					turn_bone_frame ( here, pivot, along, toward, amount );
+
+					if ( constraint.kind == bone_constraint_kind::TRACK_TO ) {
+
+						float aim [ 3 ] = { here [ 0 ], here [ 1 ], here [ 2 ] };
+						float aim_length = math::sqrt ( aim [ 0 ] * aim [ 0 ] + aim [ 1 ] * aim [ 1 ] + aim [ 2 ] * aim [ 2 ] );
+						float side [ 3 ] = { here [ 4 ], here [ 5 ], here [ 6 ] };
+						float level [ 3 ] = { 0.0f, 1.0f, 0.0f };
+
+						if ( aim_length > 1e-9f ) {
+
+							float lift = aim [ 1 ] / aim_length;
+
+							for ( int32_t k = 0; k < 3; k++ )
+								level [ k ] -= aim [ k ] / aim_length * lift;
+
+							if ( level [ 0 ] * level [ 0 ] + level [ 1 ] * level [ 1 ] + level [ 2 ] * level [ 2 ] > 1e-6f )
+								turn_bone_frame ( here, pivot, side, level, amount );
+
+						}
+
+					}
 
 					if ( constraint.kind == bone_constraint_kind::STRETCH_TO && constraint.values [ 0 ] > 1e-6f ) {
 
@@ -569,6 +616,9 @@ bool models::editor::model_bone_constraint ( const wchar_t* op, const wchar_t* b
 		if ( values && *values && item.kind == bone_constraint_kind::LIMIT_LOCATION )
 			parse_floats ( values, item.values, 6 );
 
+		if ( values && *values && item.kind == bone_constraint_kind::LIMIT_ROTATION )
+			parse_floats ( values, item.values, 1 );
+
 		note.add ( L"Changed constraint " ).number ( index );
 
 		return finish ( );
@@ -596,7 +646,7 @@ bool models::editor::model_bone_constraint ( const wchar_t* op, const wchar_t* b
 
 	if ( found < 0 ) {
 
-		note.add ( L"Kinds: copy_location, copy_rotation, track_to, stretch_to, limit_location, child_of, ik." );
+		note.add ( L"Kinds: copy_location, copy_rotation, track_to, damped_track, stretch_to, limit_location, limit_rotation, child_of, ik." );
 
 		return false;
 
@@ -624,7 +674,15 @@ bool models::editor::model_bone_constraint ( const wchar_t* op, const wchar_t* b
 	made.pole = base::text ( pole ? pole : L"" );
 	made.influence = static_cast < float > ( influence >= 0.0 ? base::clamp ( influence, 0.0, 1.0 ) : 1.0 );
 
-	bool needs_target = made.kind != bone_constraint_kind::LIMIT_LOCATION;
+	bool needs_target = made.kind != bone_constraint_kind::LIMIT_LOCATION && made.kind != bone_constraint_kind::LIMIT_ROTATION;
+
+	if ( made.kind == bone_constraint_kind::LIMIT_ROTATION && ( !values || parse_floats ( values, made.values, 1 ) < 1 ) ) {
+
+		note.add ( L"Give the widest angle from the parent's direction in degrees, such as 45." );
+
+		return false;
+
+	}
 
 	if ( needs_target && !constraint_target_world ( made.target.get ( ), rest, model_mesh.bones.count ( ), aim ) ) {
 

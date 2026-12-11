@@ -6980,6 +6980,21 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			const float* aimed_axis = rigged ? model_pose_world.data ( ) + static_cast < size_t > ( shoulder ) * 16 : nullptr;
 
 			rigged = rigged && aimed_axis && math::abs ( aimed_axis [ 1 ] - 1.0f ) < 1e-3f && model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
+			rigged = rigged && model_bone_constraint ( L"add", L"arm_up", L"damped_track", L"rig_goal", nullptr, 1.0, nullptr, -1, rig_note ) && math::abs ( model_pose_world [ static_cast < size_t > ( shoulder ) * 16 + 1 ] - 1.0f ) < 1e-3f;
+			rigged = rigged && !model_bone_constraint ( L"add", L"arm_up", L"limit_rotation", nullptr, nullptr, 1.0, nullptr, -1, rig_note ) && model_bone_constraint ( L"add", L"arm_up", L"limit_rotation", nullptr, nullptr, 1.0, L"0", -1, rig_note );
+
+			if ( rigged ) {
+
+				int32_t above = model_mesh.bones [ static_cast < size_t > ( shoulder ) ].parent;
+				const float* own = model_pose_world.data ( ) + static_cast < size_t > ( shoulder ) * 16;
+				const float* held = above >= 0 ? model_pose_world.data ( ) + static_cast < size_t > ( above ) * 16 : model_mesh.bones [ static_cast < size_t > ( shoulder ) ].world;
+				float both = math::sqrt ( ( own [ 0 ] * own [ 0 ] + own [ 1 ] * own [ 1 ] + own [ 2 ] * own [ 2 ] ) * ( held [ 0 ] * held [ 0 ] + held [ 1 ] * held [ 1 ] + held [ 2 ] * held [ 2 ] ) );
+
+				rigged = both > 1e-9f && ( own [ 0 ] * held [ 0 ] + own [ 1 ] * held [ 1 ] + own [ 2 ] * held [ 2 ] ) / both > 0.9999f;
+
+			}
+
+			rigged = rigged && model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
 			rigged = rigged && model_bone_constraint ( L"add", L"arm_hand", L"child_of", L"rig_goal", nullptr, 1.0, nullptr, -1, rig_note ) && model_scene_node ( L"place", L"rig_goal", L"5 0 30", rig_note );
 			update_bone_constraints ( );
 

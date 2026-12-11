@@ -46,11 +46,12 @@ float models::editor::draw_bone_constraints ( float y, float left, float right )
 	y += constraint_chip + 8.0f;
 
 	bool ik = model_constraint_kind_pick == static_cast < int32_t > ( bone_constraint_kind::IK );
-	bool boxed = model_constraint_kind_pick == static_cast < int32_t > ( bone_constraint_kind::LIMIT_LOCATION );
+	bool angled = model_constraint_kind_pick == static_cast < int32_t > ( bone_constraint_kind::LIMIT_ROTATION );
+	bool boxed = model_constraint_kind_pick == static_cast < int32_t > ( bone_constraint_kind::LIMIT_LOCATION ) || angled;
 	float half = math::floor ( ( right - left - 36.0f ) * 0.5f );
 	math::rect target_box ( left, y, ik ? half : right - left - 30.0f, 24.0f );
 
-	text_field ( make_id ( "model_constraint_target" ), model_constraint_target_field, target_box, boxed ? L"min x y z max x y z" : L"Target bone or scene item", icons::LINK, render::font::SMALL );
+	text_field ( make_id ( "model_constraint_target" ), model_constraint_target_field, target_box, angled ? L"Widest angle in degrees, like 45" : boxed ? L"min x y z max x y z" : L"Target bone or scene item", icons::LINK, render::font::SMALL );
 
 	if ( ik )
 		text_field ( make_id ( "model_constraint_pole" ), model_constraint_pole_field, math::rect ( target_box.right ( ) + 6.0f, y, half, 24.0f ), L"Pole (optional)", icons::LOCATION, render::font::SMALL );
