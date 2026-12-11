@@ -1454,6 +1454,57 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"tool" ) ) {
+
+		wchar_t name [ 64 ] = { };
+		const wchar_t* at = rest ? rest : L"";
+		int32_t n = 0;
+		base::list < base::text > keys;
+		base::list < base::text > found;
+		base::list < plugin::mcp_argument > arguments;
+		base::list < wchar_t > reply;
+		int32_t index = -1;
+
+		while ( *at == L' ' )
+			at++;
+
+		while ( *at && *at != L' ' && n < 63 )
+			name [ n++ ] = *at++;
+
+		shell::console_split_args ( at, keys, found );
+
+		for ( int32_t t = 0; t < model_mcp_count && index < 0; t++ ) {
+
+			const char* tool_name = model_mcp_tools [ t ].name;
+			int32_t c = 0;
+
+			while ( tool_name [ c ] && name [ c ] && static_cast < wchar_t > ( tool_name [ c ] ) == name [ c ] )
+				c++;
+
+			if ( !tool_name [ c ] && !name [ c ] )
+				index = t;
+
+		}
+
+		if ( index < 0 ) {
+
+			model_save_note = base::text ( base::writer ( ).add ( L"No tool named " ).add ( name ).add ( L"; the finder and docs/mcp list them" ).text ( ) );
+
+			return true;
+
+		}
+
+		for ( int32_t k = 0; k < keys.count ( ); k++ )
+			arguments.push ( plugin::mcp_argument { keys [ static_cast < size_t > ( k ) ].get ( ), found [ static_cast < size_t > ( k ) ].get ( ) } );
+
+		reply.fill ( static_cast < size_t > ( plugin::mcp_reply_room ), 0 );
+		mcp_call ( index, arguments.data ( ), arguments.count ( ), reply.data ( ), plugin::mcp_reply_room );
+		model_save_note = base::text ( reply.data ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"renderqueue" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -5131,6 +5182,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		bool scripting = !model_script ( L"# a comment\nscenenode list\nnot_a_command now", script_report ) && base::contains_folded ( script_report.data ( ), L"scenenode:" ) && base::contains_folded ( script_report.data ( ), L"not_a_command: unknown command" );
 
 		scripting = scripting && model_script ( L"scenenode list", script_report );
+		scripting = scripting && model_script ( L"tool model_environment op=state", script_report ) && base::contains_folded ( script_report.data ( ), L"environment" ) && model_script ( L"tool not_a_tool", script_report ) && base::contains_folded ( script_report.data ( ), L"No tool named" );
 		scripting = scripting && shell::console_split_args ( L"op=bevel amount=0.5 name=\"two words\"", console_keys, console_values ) && console_keys.count ( ) == 3 && base::same_text ( console_values [ 2 ].get ( ), L"two words" ) && !shell::console_split_args ( L"loose", console_keys, console_values );
 		shell::console_wrap_text ( L"alpha beta gamma delta\nsecond", 11, wrapped );
 		scripting = scripting && wrapped.count ( ) == 3 && base::same_text ( wrapped [ 0 ].get ( ), L"alpha beta" ) && wrapped [ 2 ].size ( ) == 6;
