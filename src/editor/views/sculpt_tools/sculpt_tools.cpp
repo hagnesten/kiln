@@ -170,7 +170,7 @@ void models::editor::draw_sculpt_tools ( math::rect area ) {
 		model_sculpt_options ( L"method", assets::sculpt_method_names [ method ], note );
 
 	const wchar_t* toggle_names [ 2 ] = { L"face set only", L"dyntopo" };
-	const wchar_t* toggle_tips [ 2 ] = { L"Brushes only change the face set under the pointer; paint sets with the Face set brush", L"After each stroke, split the edges it touched that are longer than the detail size" };
+	const wchar_t* toggle_tips [ 2 ] = { L"Brushes only change the face set under the pointer; paint sets with the Face set brush", L"After each stroke, split the edges it touched that are longer than the detail size and collapse the ones much shorter than it" };
 	int32_t toggled = chip_row ( L"LIMIT", "model_sculpt_toggle", toggle_names, toggle_tips, 2, -1 );
 
 	if ( toggled == 0 )

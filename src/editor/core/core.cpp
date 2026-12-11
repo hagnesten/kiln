@@ -12,6 +12,7 @@
 #include "shell/chooser/chooser.h"
 #include "assets/simulate/emit/emit.h"
 #include "assets/simulate/display/display.h"
+#include "editor/tools/sculpt_layers/sculpt_layers.h"
 #include "editor/tools/sequencer_ops/sequencer_ops.h"
 #include "render/shader_port/shader_port.h"
 #include "render/shader_words/shader_words.h"
@@ -5930,7 +5931,14 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			}
 
 		sculpting = sculpting && worst <= 0.4f;
-		verify ( sculpting, L"sculpt masks protect, symmetry repeats on two axes, ring alphas, anchored strokes, rotate, mask and face set brushes, boundary edges and dyntopo refine all work" );
+
+		base::list < uint8_t > every_corner;
+		assets::topology_edit shrunk;
+		assets::topology_edit untouched;
+
+		every_corner.fill ( static_cast < size_t > ( plane.vertex_count ), 1 );
+		sculpting = sculpting && assets::dissolve_degenerate ( plane, every_corner, 1000.0f, shrunk, refine_problem ) > 0 && assets::dissolve_degenerate ( plane, every_corner, 1e-6f, untouched, refine_problem ) == 0 && models::sculpt_collapse_share < 0.5f;
+		verify ( sculpting, L"sculpt masks protect, symmetry repeats on two axes, ring alphas, anchored strokes, rotate, mask and face set brushes, boundary edges, and dyntopo both splits long edges and collapses short ones" );
 
 		assets::topology_mesh sliver;
 		assets::topology_edit cleaned;

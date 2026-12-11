@@ -595,6 +595,11 @@ int32_t models::editor::model_sculpt_finish ( base::writer& note ) {
 		if ( model_geometry_op ( L"refine", model_sculpt_detail, 1.0f, refined ) > 0 )
 			note.add ( L"; dyntopo: " ).add ( refined.text ( ) );
 
+		base::writer collapsed;
+
+		if ( !model_selection.empty ( ) && model_geometry_op ( L"degenerate", model_sculpt_detail * sculpt_collapse_share, 1.0f, collapsed ) > 0 )
+			note.add ( L"; dyntopo: " ).add ( collapsed.text ( ) );
+
 		model_selection = kept;
 		model_sculpt_mask.clear ( );
 		model_sculpt_sets.clear ( );
