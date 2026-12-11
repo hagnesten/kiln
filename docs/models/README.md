@@ -379,18 +379,19 @@ The rig comes with controls in a rig_controls collection: ctl_body moves the who
 
 The path tracer also runs on the graphics card as a compute program (`render/shaders/trace.hlsli`, `render/gpu_trace`): Direct3D 11 on Windows, OpenGL 4.3 on Linux. The "graphics card" chip in the render settings, View > Path trace on the graphics card, `gputrace on` and `model_gpu_trace` switch it on for renders and for the Traced view; `gpu=true` on `model_render` asks for it for one render. It uses the same BVH, lights, surface model and sampling as the processor tracer and returns the same color, albedo, normal, depth and material buffers, so denoising, passes and line art work unchanged. Each sample is drawn in 256-pixel tiles so a long render never stalls the display driver.
 
-| Traced on the graphics card | Traced on the processor instead |
-| --- | --- |
-| Triangles, the ground and the sky gradient | Shader node materials |
-| Color textures, normal maps and cutout holes, sampled from one packed buffer with the same filtering as the processor | |
-| Area, point, spot, sun and disk lights with soft shadows | |
-| Media inside objects, nested, and smoke and fire volumes | |
-| Rough, metal, glass, clearcoat, sheen, anisotropy, the subsurface wrap and the subsurface walk | |
-| HDR environment pictures, packed with a shared exponent per pixel | |
-| Depth of field, scene fog, camera motion blur and caustics | |
-| Holdouts, shadow catchers, a transparent background and light linking | |
+| Traced on the graphics card |
+| --- |
+| Triangles, the ground and the sky gradient |
+| Color textures, normal maps and cutout holes, sampled from one packed buffer with the same filtering as the processor |
+| Shader node materials, run by the same node program as on the processor, with bump and picture nodes |
+| Area, point, spot, sun and disk lights with soft shadows |
+| Media inside objects, nested, and smoke and fire volumes |
+| Rough, metal, glass, clearcoat, sheen, anisotropy, the subsurface wrap and the subsurface walk |
+| HDR environment pictures, packed with a shared exponent per pixel |
+| Depth of field, scene fog, camera motion blur and caustics |
+| Holdouts, shadow catchers, a transparent background and light linking |
 
-When a scene needs something from the right-hand column the render still finishes, on the processor, and its note says which feature caused it. `gputrace` names the device in use.
+Everything the processor tracer does is covered. A render falls back to the processor only when the scene holds more texture than the card path takes (64 million texels) or no device can be opened, and its note says why. `gputrace` names the device in use.
 
 Both systems run the same shader source. On Linux Kiln compiles `trace.hlsli` into SPIR-V itself (`render/shader_tree` parses it, `render/shader_words` writes the SPIR-V) for Vulkan, and also rewrites it as GLSL (`render/shader_port`) for OpenGL, which is used when no Vulkan driver is there. Setting `KILN_GPU_BACKEND=opengl` before starting Kiln picks the OpenGL path even when Vulkan is present; the self-test passes both ways.
 
