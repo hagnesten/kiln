@@ -288,7 +288,9 @@ void models::editor::sim_apply_mesh ( int32_t object, assets::mod_mesh& mesh ) {
 
 	assets::mod_mesh extra;
 
-	if ( item.sim.kind == assets::sim_kind::PARTICLES || item.sim.kind == assets::sim_kind::FLUID )
+	if ( item.sim.kind == assets::sim_kind::FLUID && assets::fluid_surface ( cache, frame, extra ) )
+		model_fluid_meshed = true;
+	else if ( item.sim.kind == assets::sim_kind::PARTICLES || item.sim.kind == assets::sim_kind::FLUID )
 		assets::particle_shapes ( cache, frame, extra );
 	else if ( item.sim.kind == assets::sim_kind::SMOKE )
 		assets::smoke_shapes ( cache, frame, extra );

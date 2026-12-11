@@ -1,5 +1,105 @@
 #include "assets/simulate/display/display.h"
+#include "assets/surface_nets/surface_nets.h"
+#include "assets/modifiers/basic/basic.h"
 #include "base/math/math.h"
+#include "base/utility/utility.h"
+
+bool assets::fluid_surface ( const sim_cache& cache, int32_t frame, mod_mesh& out ) {
+
+	out = mod_mesh ( );
+
+	if ( cache.frames <= 0 || cache.grid [ 0 ] <= 0 )
+		return false;
+
+	frame = base::clamp ( frame, 0, cache.frames - 1 );
+
+	const float* read = cache.data.data ( ) + static_cast < size_t > ( frame ) * static_cast < size_t > ( cache.stride );
+	float low [ 3 ] = { 1e30f, 1e30f, 1e30f };
+	float high [ 3 ] = { -1e30f, -1e30f, -1e30f };
+	double sizes = 0.0;
+	int32_t alive = 0;
+
+	for ( int32_t i = 0; i < cache.grid [ 0 ]; i++ ) {
+
+		const float* p = read + i * 4;
+
+		if ( p [ 3 ] <= 0.0f )
+			continue;
+
+		sizes += p [ 3 ];
+		alive++;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			low [ k ] = base::min ( low [ k ], p [ k ] );
+			high [ k ] = base::max ( high [ k ], p [ k ] );
+
+		}
+
+	}
+
+	if ( !alive )
+		return false;
+
+	float size = static_cast < float > ( sizes / static_cast < double > ( alive ) );
+	float reach = size * 1.5f;
+	float extent = base::max ( high [ 0 ] - low [ 0 ], base::max ( high [ 1 ] - low [ 1 ], high [ 2 ] - low [ 2 ] ) ) + reach * 2.0f;
+	float cell = base::max ( size * 0.6f, extent / static_cast < float > ( fluid_surface_cells ) );
+	surface_grid grid;
+	base::list < float > field;
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		grid.low [ k ] = low [ k ] - reach;
+		grid.n [ k ] = base::max ( 2, static_cast < int32_t > ( math::ceil ( ( high [ k ] - low [ k ] + reach * 2.0f ) / cell ) ) );
+
+	}
+
+	grid.cell = cell;
+	field.fill ( static_cast < size_t > ( grid.n [ 0 ] + 1 ) * static_cast < size_t > ( grid.n [ 1 ] + 1 ) * static_cast < size_t > ( grid.n [ 2 ] + 1 ), 0.5f );
+
+	for ( int32_t i = 0; i < cache.grid [ 0 ]; i++ ) {
+
+		const float* p = read + i * 4;
+
+		if ( p [ 3 ] <= 0.0f )
+			continue;
+
+		int32_t from [ 3 ];
+		int32_t to [ 3 ];
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			from [ k ] = base::max ( 0, static_cast < int32_t > ( math::floor ( ( p [ k ] - reach - grid.low [ k ] ) / cell ) ) );
+			to [ k ] = base::min ( grid.n [ k ], static_cast < int32_t > ( math::ceil ( ( p [ k ] + reach - grid.low [ k ] ) / cell ) ) );
+
+		}
+
+		for ( int32_t z = from [ 2 ]; z <= to [ 2 ]; z++ )
+			for ( int32_t y = from [ 1 ]; y <= to [ 1 ]; y++ )
+				for ( int32_t x = from [ 0 ]; x <= to [ 0 ]; x++ ) {
+
+					float d [ 3 ] = { grid.low [ 0 ] + static_cast < float > ( x ) * cell - p [ 0 ], grid.low [ 1 ] + static_cast < float > ( y ) * cell - p [ 1 ], grid.low [ 2 ] + static_cast < float > ( z ) * cell - p [ 2 ] };
+					float closeness = 1.0f - ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] ) / ( reach * reach );
+
+					if ( closeness > 0.0f )
+						field [ surface_corner ( grid, x, y, z ) ] -= closeness * closeness * closeness;
+
+				}
+
+	}
+
+	grid.field = field.data ( );
+	surface_nets ( grid, out.positions, out.triangles );
+
+	if ( out.triangles.empty ( ) )
+		return false;
+
+	mesh_normals ( out );
+
+	return true;
+
+}
 
 void assets::append_octahedron ( mod_mesh& out, const float* center, float radius ) {
 

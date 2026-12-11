@@ -11,6 +11,7 @@
 #include "shell/finder/finder.h"
 #include "shell/chooser/chooser.h"
 #include "assets/simulate/emit/emit.h"
+#include "assets/simulate/display/display.h"
 #include "editor/tools/sequencer_ops/sequencer_ops.h"
 #include "render/shader_port/shader_port.h"
 #include "render/shader_words/shader_words.h"
@@ -10015,6 +10016,40 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		assets::sim_collide ( box_world, near_side, before, 0.5f, 0.0f );
 		assets::sim_collide ( box_world, outside, before, 0.5f, 0.0f );
 		verify ( math::abs ( near_top [ 2 ] - 20.5f ) < 1e-4f && math::abs ( near_top [ 0 ] - 3.0f ) < 1e-4f && math::abs ( near_side [ 0 ] - 10.5f ) < 1e-4f && math::abs ( near_side [ 2 ] - 12.0f ) < 1e-4f && math::abs ( outside [ 0 ] - 14.0f ) < 1e-4f, L"cloth, particles, hair and fluid rest on the flat faces of a box-shaped passive object instead of on a sphere around it" );
+		assets::sim_cache pool;
+		assets::mod_mesh pool_mesh;
+		assets::mod_mesh drop_mesh;
+
+		pool.frames = 1;
+		pool.stride = 8 * 4;
+		pool.grid [ 0 ] = 8;
+
+		for ( int32_t i = 0; i < 8; i++ ) {
+
+			pool.data.push ( static_cast < float > ( i % 4 ) );
+			pool.data.push ( static_cast < float > ( i / 4 ) );
+			pool.data.push ( 0.0f );
+			pool.data.push ( i == 7 ? 0.0f : 1.0f );
+
+		}
+
+		bool pooled = assets::fluid_surface ( pool, 0, pool_mesh ) && pool_mesh.triangles.count ( ) > 60 && pool_mesh.normals.count ( ) == pool_mesh.positions.count ( );
+		float pool_low [ 3 ] = { 1e30f, 1e30f, 1e30f };
+		float pool_high [ 3 ] = { -1e30f, -1e30f, -1e30f };
+
+		for ( int32_t v = 0; v + 2 < pool_mesh.positions.count ( ); v += 3 )
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				pool_low [ k ] = base::min ( pool_low [ k ], pool_mesh.positions [ static_cast < size_t > ( v + k ) ] );
+				pool_high [ k ] = base::max ( pool_high [ k ], pool_mesh.positions [ static_cast < size_t > ( v + k ) ] );
+
+			}
+
+		pooled = pooled && pool_low [ 0 ] < -0.3f && pool_low [ 0 ] > -1.5f && pool_high [ 0 ] > 3.3f && pool_high [ 0 ] < 4.5f && pool_high [ 1 ] > 1.3f && pool_high [ 2 ] < 1.5f && pool_low [ 2 ] > -1.5f;
+		pool.data [ 3 ] = pool.data [ 7 ] = pool.data [ 11 ] = pool.data [ 15 ] = pool.data [ 19 ] = pool.data [ 23 ] = pool.data [ 27 ] = 0.0f;
+		pooled = pooled && !assets::fluid_surface ( pool, 0, drop_mesh ) && drop_mesh.triangles.empty ( );
+		verify ( pooled, L"fluid drops are wrapped in one closed surface that reaches a little past the outermost drops, and no drops give no surface" );
+
 		assets::deform_state folded;
 		const float folded_rest [ 12 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 9.0f, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f };
 		const float folded_now [ 12 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.1f, 0.0f, 0.2f, 10.0f, 0.0f, 0.0f };

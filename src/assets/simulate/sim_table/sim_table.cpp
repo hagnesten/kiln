@@ -9,7 +9,7 @@ const assets::sim_info assets::sim_infos [ sim_kind_count ] = {
 	{ L"soft", L"Squashes and wobbles but springs back to its shape.", { L"stiffness", L"shape", L"pin", L"damping", L"iterations", L"thickness", L"friction" }, { 0.6f, 0.4f, 0.0f, 0.02f, 6.0f, 0.2f, 0.4f } },
 	{ L"particles", L"Emits points from the surface that fly, fall and bounce.", { L"count", L"start", L"end", L"lifetime", L"speed", L"spread", L"size", L"bounce" }, { 400.0f, 1.0f, 24.0f, 60.0f, 40.0f, 0.3f, 0.4f, 0.3f } },
 	{ L"hair", L"Grows strands from the surface that sway under gravity and forces.", { L"strands", L"length", L"segments", L"stiffness", L"thickness", L"damping", L"jitter" }, { 300.0f, 6.0f, 6.0f, 0.5f, 0.08f, 0.05f, 0.2f } },
-	{ L"fluid", L"Fills the object's volume with liquid that pours and splashes.", { L"spacing", L"stiffness", L"viscosity", L"size", L"container" }, { 1.0f, 0.4f, 0.05f, 0.9f, 3.0f } },
+	{ L"fluid", L"Fills the object's volume with liquid that pours and splashes, shown and rendered as one smooth surface around its drops.", { L"spacing", L"stiffness", L"viscosity", L"size", L"container" }, { 1.0f, 0.4f, 0.05f, 0.9f, 3.0f } },
 	{ L"smoke", L"Emits smoke and fire from the surface into a box of air.", { L"resolution", L"density", L"heat", L"buoyancy", L"dissipation", L"height", L"fire" }, { 32.0f, 1.0f, 1.0f, 60.0f, 0.02f, 40.0f, 0.5f } }
 };
 
