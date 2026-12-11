@@ -381,7 +381,7 @@ Camera tracking works out how a real camera moved through a filmed shot, so mode
 
 | Step | Command | What happens |
 | --- | --- | --- |
-| Load | `trackcamera load <first frame>` | Reads a numbered PNG sequence such as `plate.0001.png`, `plate.0002.png` and shows it in the viewport |
+| Load | `trackcamera load <file>` | Reads a video file, or a numbered picture sequence from its first frame, and shows it in the viewport |
 | Mask | `trackcamera mask <left top right bottom>` | Marks a box, from 0 to 1 across the picture, where features are never detected or kept: people, cars, anything that moves on its own |
 | Detect | `trackcamera detect [count]` | Finds strong corners on the first frame, spread across the picture |
 | Track | `trackcamera track [count]` | Follows each feature frame to frame, from a coarse picture to a fine one, checks every step by tracking back, and adds new features as old ones leave |
@@ -390,7 +390,15 @@ Camera tracking works out how a real camera moved through a filmed shot, so mode
 
 The solve needs the lens focal length (35 mm on a 36 mm sensor unless given) and a camera that travels sideways; a camera that only pans has no depth to measure and is refused with that reason. The scene is scaled so the points sit about 100 units from the first camera. `trackcamera view` switches between the footage and the scene, and `trackcamera frame <n>` picks the frame shown.
 
-Footage is a numbered PNG sequence. Video files are not read yet; export the shot to frames first.
+Kiln decodes the footage itself (`assets/video_read`, `assets/jpeg_read`, `render/h264_decode`):
+
+| Footage | Read |
+| --- | --- |
+| `.avi` with Motion-JPEG frames | Yes |
+| `.avi` with uncompressed 24- or 32-bit frames | Yes |
+| `.mp4`, `.mov`, `.m4v` with baseline H.264 (what Kiln's own renders use) | Yes |
+| Numbered PNG or JPEG sequence, such as `plate.0001.png` | Yes |
+| H.264 with CABAC or B-frames (most phone and camera files), HEVC, ProRes | No: refused with the reason; convert to Motion-JPEG AVI or a picture sequence first |
 
 ![A 16-frame shot tracked and solved: features on the cube corners, a mask in the corner, the keyed camera and its markers](../media/model-track-camera.png)
 

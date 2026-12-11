@@ -108,7 +108,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 
 | Item | State | Where |
 |---|---|---|
-| Camera tracking and solving from video, with masks | Partial | View > Camera tracking, `trackcamera`, `model_track_camera`: feature detection, tracking, masks, the camera solve and a keyed scene camera all work on numbered PNG sequences. Video files are not read yet: camera footage needs a full H.264 decoder, and Kiln's only reads its own encoder's streams |
+| Camera tracking and solving from video, with masks | Done | View > Camera tracking, `trackcamera`, `model_track_camera`: feature detection, tracking, masks, the camera solve and a keyed scene camera. Footage: AVI (Motion-JPEG or uncompressed), MP4/MOV with baseline H.264, and PNG or JPEG sequences, all decoded by Kiln. Limit: H.264 with CABAC or B-frames, which most phones and cameras record, is refused with a reason and has to be converted first |
 
 ## Rendering
 
