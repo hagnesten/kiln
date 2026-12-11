@@ -12,8 +12,6 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 		reason = L"smoke and fire volumes";
 	else if ( settings.sky_image && settings.sky_image->width > 0 )
 		reason = L"an HDR environment picture";
-	else if ( settings.caustics )
-		reason = L"caustics";
 
 	int64_t texel_total = 0;
 
@@ -258,6 +256,7 @@ void render::gpu_trace_frame ( const trace_scene& scene, const trace_settings& s
 	out.ground_radius = settings.ground_radius;
 	out.ground_roughness = settings.ground_roughness;
 	out.see_through = settings.transparent ? 1.0f : 0.0f;
+	out.caustics_on = settings.caustics ? 1.0f : 0.0f;
 	out.moving = camera.moving ? 1 : 0;
 	out.focus_fixed = camera.focus > 0.0f ? 1 : 0;
 

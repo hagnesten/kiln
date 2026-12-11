@@ -122,7 +122,7 @@ namespace render {
 		float aim_end [ 3 ] = { };
 		float see_through = 0.0f;
 		float world_up [ 3 ] = { 0.0f, 0.0f, 1.0f };
-		float spare_f = 0.0f;
+		float caustics_on = 0.0f;
 
 	};
 

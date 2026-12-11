@@ -151,7 +151,7 @@ cbuffer frame : register ( b0 ) {
 	float3 aim_end;
 	float see_through;
 	float3 world_up;
-	float spare_f;
+	float caustics_on;
 
 };
 
@@ -1045,6 +1045,102 @@ float3 direct_light ( surface_t surface, float3 wo, inout uint state ) {
 
 }
 
+bool light_hit ( light_t light, float3 origin, float3 direction, float limit, out float3 shine ) {
+
+	shine = float3 ( 0.0f, 0.0f, 0.0f );
+
+	if ( light.kind == 3 ) {
+
+		if ( light.radius <= 0.0f || limit < trace_far * 0.5f )
+			return false;
+
+		if ( dot ( normalize ( -light.direction ), direction ) < cos ( light.radius ) )
+			return false;
+
+		shine = light.radiance / max ( pi * light.radius * light.radius, 1e-6f );
+
+		return true;
+
+	}
+
+	if ( light.kind == 0 || light.kind == 4 ) {
+
+		float3 corner = light.position;
+		float3 facing = float3 ( 0.0f, 0.0f, 1.0f );
+
+		if ( light.kind == 0 ) {
+
+			float3 across = cross ( light.edge_u, light.edge_v );
+			float area = length ( across );
+
+			if ( area <= 0.0f )
+				return false;
+
+			facing = across / area;
+			corner = light.corner;
+
+		} else
+			facing = normalize ( light.direction );
+
+		float facing_ray = dot ( facing, direction );
+
+		if ( facing_ray >= -1e-6f )
+			return false;
+
+		float t = dot ( corner - origin, facing ) / facing_ray;
+
+		if ( t <= 1e-4f || t >= limit )
+			return false;
+
+		float3 local = origin + direction * t - corner;
+
+		if ( light.kind == 0 ) {
+
+			float a = dot ( local, light.edge_u ) / dot ( light.edge_u, light.edge_u );
+			float b = dot ( local, light.edge_v ) / dot ( light.edge_v, light.edge_v );
+
+			if ( a < 0.0f || a > 1.0f || b < 0.0f || b > 1.0f )
+				return false;
+
+		} else if ( dot ( local, local ) > light.radius * light.radius )
+			return false;
+
+		shine = light.radiance;
+
+		return true;
+
+	}
+
+	if ( light.radius <= 0.0f )
+		return false;
+
+	float3 offset = origin - light.position;
+	float half_b = dot ( offset, direction );
+	float disc = half_b * half_b - ( dot ( offset, offset ) - light.radius * light.radius );
+
+	if ( disc < 0.0f )
+		return false;
+
+	float along_ray = -half_b - sqrt ( disc );
+
+	if ( along_ray <= 1e-4f || along_ray >= limit )
+		return false;
+
+	if ( light.kind == 2 ) {
+
+		float3 outward = normalize ( origin + direction * along_ray - light.position );
+
+		if ( dot ( outward, normalize ( light.direction ) ) < cos ( light.cone * 0.5f ) )
+			return false;
+
+	}
+
+	shine = light.radiance / ( pi * light.radius * light.radius );
+
+	return true;
+
+}
+
 bool subsurface_walk ( surface_t entry, inout uint state, out surface_t left, out float3 tint ) {
 
 	tint = float3 ( 1.0f, 1.0f, 1.0f );
@@ -1269,6 +1365,8 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 	int media [ 8 ];
 	int media_count = 0;
 	float alpha = 1.0f;
+	bool seek_lights = false;
+	bool diffuse_seen = false;
 
 	media [ 0 ] = 0;
 
@@ -1277,6 +1375,37 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 
 		surface_t surface;
 		bool hit = surface_at ( origin, direction, true, surface );
+
+		if ( seek_lights ) {
+
+			float light_reach = trace_far;
+
+			if ( hit )
+				light_reach = length ( surface.position - origin );
+
+			[loop]
+			for ( int seen_light = 0; seen_light < light_count; seen_light++ ) {
+
+				float3 shine;
+
+				if ( light_hit ( lights [ seen_light ], origin, direction, light_reach, shine ) ) {
+
+					float3 focused = throughput * shine;
+					float focused_peak = max ( focused.x, max ( focused.y, focused.z ) );
+
+					if ( focused_peak > trace_firefly )
+						focused = focused * ( trace_firefly / focused_peak );
+
+					radiance += focused;
+
+				}
+
+			}
+
+			seek_lights = false;
+
+		}
+
 		float medium_density = 0.0f;
 		float3 medium_color = float3 ( 1.0f, 1.0f, 1.0f );
 
@@ -1469,6 +1598,11 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 		}
 
 		throughput *= weight;
+
+		bool mirror_like = surface.transmission > 0.05f || ( surface.roughness < 0.2f && surface.metallic > 0.5f );
+
+		seek_lights = caustics_on > 0.5f && diffuse_seen && mirror_like;
+		diffuse_seen = diffuse_seen || !mirror_like;
 
 		if ( bounce >= 2 ) {
 
