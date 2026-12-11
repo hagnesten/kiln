@@ -14,6 +14,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Searchable shortcuts tab with rebinding | Done | F1; click a shortcut and press keys |
 | Skippable first-run tour | Done | Help > Take the tour |
 | Recent commands and favorites (pins) | Done | Finder with nothing typed; pin icon on a command |
+| Collapsing and reopening side panes | Done: a divider button collapses a side, a rail of icons at the window edge reopens each pane, focus folds them all | View menu, Ctrl+[, Ctrl+], Ctrl+Alt+], Ctrl+\, `model_panes`, `panes`; [learning](learning/README.md) |
 
 ## Objects
 

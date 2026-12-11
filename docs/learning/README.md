@@ -20,4 +20,8 @@ Everything in Kiln can be found from inside the app; nothing has to be remembere
 
 ![The shortcuts tab](../media/kiln-shortcuts.png)
 
+**Collapsing panes.** The outliner, inspector and history can fold away completely, not just shrink. Hovering a divider between a side pane and the viewport shows a small arrow button in its middle; clicking it collapses that side. A collapsed pane leaves its icon on a slim rail at that edge of the window, and clicking the icon brings it back at its old size. View > Collapse or reopen the outliner (Ctrl+[), the inspector (Ctrl+]) or the history (Ctrl+Alt+]) do the same, Ctrl+\ folds every side pane for a clear view and brings them back, `panes <name>` toggles one from the console and `model_panes` from MCP. Each workspace keeps its own arrangement.
+
+![The outliner collapsed to its icon on the left rail, with the collapse button showing on the inspector's divider](../media/kiln-panes.png)
+
 Menus list every command per workspace with its shortcut, every control has a tip, the status bar says what the mouse does in the current view, and empty views say what to do next.
