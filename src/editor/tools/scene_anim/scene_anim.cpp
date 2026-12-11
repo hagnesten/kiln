@@ -189,7 +189,14 @@ void models::editor::scene_world_point ( scene_ref ref, float* out ) {
 
 bool models::editor::scene_animated ( ) const {
 
-	return !model_channels.empty ( ) || !model_constraints.empty ( );
+	if ( !model_channels.empty ( ) || !model_constraints.empty ( ) )
+		return true;
+
+	for ( const scene_object& object : model_objects )
+		if ( object.generator.kind == generator_kind::OCEAN )
+			return true;
+
+	return false;
 
 }
 

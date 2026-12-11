@@ -48,6 +48,7 @@ SOURCES = \
 	src/assets/fbx_scene/fbx_scene.cpp \
 	src/assets/generators/curve_mesh/curve_mesh.cpp \
 	src/assets/generators/meta_mesh/meta_mesh.cpp \
+	src/assets/generators/ocean_mesh/ocean_mesh.cpp \
 	src/assets/generators/outline_mesh/outline_mesh.cpp \
 	src/assets/geometry_nodes/geometry_nodes.cpp \
 	src/assets/gltf/gltf.cpp \
@@ -301,6 +302,7 @@ SOURCES = \
 	src/editor/tools/native_clip/native_clip.cpp \
 	src/editor/tools/new_model/new_model.cpp \
 	src/editor/tools/object_edit/object_edit.cpp \
+	src/editor/tools/ocean/ocean.cpp \
 	src/editor/tools/onion/onion.cpp \
 	src/editor/tools/paint/paint.cpp \
 	src/editor/tools/paint_brush_ops/paint_brush_ops.cpp \
@@ -491,6 +493,7 @@ HEADERS = \
 	src/assets/fbx_scene/fbx_scene.h \
 	src/assets/generators/curve_mesh/curve_mesh.h \
 	src/assets/generators/meta_mesh/meta_mesh.h \
+	src/assets/generators/ocean_mesh/ocean_mesh.h \
 	src/assets/generators/outline_mesh/outline_mesh.h \
 	src/assets/geometry_nodes/geometry_nodes.h \
 	src/assets/gltf/gltf.h \
@@ -757,6 +760,7 @@ HEADERS = \
 	src/editor/tools/native_clip/native_clip.h \
 	src/editor/tools/new_model/new_model.h \
 	src/editor/tools/object_edit/object_edit.h \
+	src/editor/tools/ocean/ocean.h \
 	src/editor/tools/onion/onion.h \
 	src/editor/tools/paint/paint.h \
 	src/editor/tools/paint_brush_ops/paint_brush_ops.h \

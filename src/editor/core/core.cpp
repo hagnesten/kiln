@@ -30,6 +30,7 @@
 #include "editor/tools/send_game/send_game.h"
 #include "editor/tools/scene_sound/scene_sound.h"
 #include "editor/tools/motion_paths/motion_paths.h"
+#include "editor/tools/ocean/ocean.h"
 #include "editor/shared/disk/disk.h"
 #include "assets/select_tools/select_tools.h"
 #include "assets/collada_io/collada_io.h"
@@ -1453,6 +1454,27 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		else
 			model_sculpt_options ( key, value, note );
 
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"ocean" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t parts [ 6 ] [ 32 ] = { };
+		double settings [ 6 ] = { -1e30, -1e30, -1e30, -1e30, -1e30, -1e30 };
+		base::writer note;
+
+		line.next ( op, 32 );
+
+		for ( int32_t k = 0; k < 6; k++ )
+			if ( line.next ( parts [ k ], 32 ) )
+				base::parse_real ( parts [ k ], settings [ k ] );
+
+		model_ocean ( op, nullptr, settings, settings [ 0 ] > -1e29 ? settings [ 0 ] : 0.0, settings [ 1 ] > -1e29 ? settings [ 1 ] : 0.0, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -7083,6 +7105,72 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_motion_paths ( L"ghosts", 0.0, 0.0, 0.0, motion_note );
 		model_scene_animate ( L"clear", nullptr, nullptr, nullptr, -1.0, motion_note );
 		model_scene_object ( L"remove", mover, motion_note );
+		base::list < float > fft_re;
+		base::list < float > fft_im;
+
+		fft_re.fill ( 16, 0.0f );
+		fft_im.fill ( 16, 0.0f );
+		fft_re [ 0 ] = 1.0f;
+		assets::ocean_fft ( fft_re.data ( ), fft_im.data ( ), 16, 1 );
+
+		bool oceans = true;
+
+		for ( int32_t k = 0; k < 16; k++ )
+			oceans = oceans && math::abs ( fft_re [ static_cast < size_t > ( k ) ] - 1.0f ) < 1e-5f && math::abs ( fft_im [ static_cast < size_t > ( k ) ] ) < 1e-5f;
+
+		fft_re.fill ( 16, 0.0f );
+		fft_im.fill ( 16, 0.0f );
+		fft_re [ 1 ] = 1.0f;
+		assets::ocean_fft ( fft_re.data ( ), fft_im.data ( ), 16, 1 );
+
+		for ( int32_t k = 0; k < 16; k++ )
+			oceans = oceans && math::abs ( fft_re [ static_cast < size_t > ( k ) ] - math::cos ( 2.0f * math::pi * static_cast < float > ( k ) / 16.0f ) ) < 1e-4f && math::abs ( fft_im [ static_cast < size_t > ( k ) ] - math::sin ( 2.0f * math::pi * static_cast < float > ( k ) / 16.0f ) ) < 1e-4f;
+
+		assets::ocean_settings calm;
+		base::list < float > wave_heights;
+		base::list < float > wave_x;
+		base::list < float > wave_y;
+		base::list < float > later_heights;
+
+		oceans = oceans && assets::ocean_field ( calm, wave_heights, wave_x, wave_y );
+
+		double square = 0.0;
+
+		for ( float h : wave_heights )
+			square += static_cast < double > ( h ) * h;
+
+		float rms = math::sqrt ( static_cast < float > ( square / static_cast < double > ( wave_heights.count ( ) ) ) );
+
+		calm.seconds = 1.0f;
+		oceans = oceans && rms > calm.height * 0.5f && rms < calm.height * 1.6f && assets::ocean_field ( calm, later_heights, wave_x, wave_y ) && math::abs ( later_heights [ 5 ] - wave_heights [ 5 ] ) > 1e-4f;
+
+		assets::mod_mesh sea_mesh;
+
+		oceans = oceans && assets::ocean_mesh ( calm, sea_mesh ) && sea_mesh.positions.count ( ) == 65 * 65 * 3 && sea_mesh.triangles.count ( ) == 64 * 64 * 6;
+		oceans = oceans && math::abs ( sea_mesh.positions [ 2 ] - sea_mesh.positions [ static_cast < size_t > ( 64 * 3 + 2 ) ] ) < 1e-4f && math::abs ( sea_mesh.positions [ 2 ] - sea_mesh.positions [ static_cast < size_t > ( 64 * 65 * 3 + 2 ) ] ) < 1e-4f;
+
+		base::writer ocean_note;
+		double ocean_values [ 6 ] = { 300.0, 32.0, -1e30, -1e30, 6.0, -1e30 };
+
+		oceans = oceans && model_ocean ( L"add", L"sea", ocean_values, 0.0, 0.0, ocean_note ) && scene_animated ( ) && model_ocean ( L"height", L"sea", nullptr, 10.0, -20.0, ocean_note ) && base::contains_folded ( ocean_note.text ( ), L"Water height" );
+
+		int32_t sea_index = scene_find ( L"sea" ).index;
+		uint64_t first_key = 1469598103934665603ull;
+		uint64_t second_key = 1469598103934665603ull;
+		assets::mod_mesh unused;
+
+		oceans = oceans && sea_index >= 0 && model_objects [ static_cast < size_t > ( sea_index ) ].generator.values [ 0 ] == 300.0f;
+		scene_evaluate ( 0.0f );
+		generator_mesh ( sea_index, unused, &first_key );
+		scene_evaluate ( 12.0f );
+		generator_mesh ( sea_index, unused, &second_key );
+		oceans = oceans && first_key != second_key && generator_mesh ( sea_index, unused, nullptr ) && unused.positions.count ( ) == 33 * 33 * 3;
+		scene_object sea_object;
+
+		sea_object.name = base::text ( L"sea" );
+		model_scene_object ( L"remove", sea_object, ocean_note );
+		verify ( oceans, base::writer ( ).add ( L"the ocean's FFT is exact on a delta and a single wave, its waves reach the asked height, move with time, tile without seams, and the ocean object rebuilds per frame: " ).add ( ocean_note.text ( ) ).text ( ) );
+
 		verify ( motions, base::writer ( ).add ( L"motion paths sample a keyed object across the range without moving the playhead, pencil frames hold until the next key, and ghosts draw objects and pencil frames around the current frame: " ).add ( motion_note.text ( ) ).text ( ) );
 
 		verify ( sounds, base::writer ( ).add ( L"a timeline sound loads, draws its waveform, mixes into renders silent before and after it, keeps its start and volume in the project, and refuses a missing file: " ).add ( tone_note.text ( ) ).text ( ) );

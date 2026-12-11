@@ -166,11 +166,12 @@ namespace models {
 		CURVE,
 		NURBS,
 		TEXT,
-		METABALL
+		METABALL,
+		OCEAN
 
 	};
 
-	constexpr int32_t generator_kind_count = 5;
+	constexpr int32_t generator_kind_count = 6;
 
 	constexpr int32_t generator_value_count = 6;
 

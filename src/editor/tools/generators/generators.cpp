@@ -4,6 +4,7 @@
 #include "assets/generators/curve_mesh/curve_mesh.h"
 #include "assets/generators/meta_mesh/meta_mesh.h"
 #include "assets/generators/outline_mesh/outline_mesh.h"
+#include "editor/tools/ocean/ocean.h"
 #include "render/software/software.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
@@ -14,7 +15,8 @@ const models::generator_info models::generator_infos [ generator_kind_count ] = 
 	{ L"curve", L"A smooth tube along control points: mode 0 passes through them, 1 follows a B-spline, 2 is a Bezier curve whose points each carry two tangent handles; radius 0 gives a flat ribbon of width 0", { L"radius", L"sides", L"resolution", L"closed", L"mode", L"taper" }, { 1.0f, 8.0f, 12.0f, 0.0f, 0.0f, 1.0f } },
 	{ L"nurbs", L"A smooth NURBS surface over a grid of control points, columns by rows; a fourth number per point is its weight", { L"columns", L"rows", L"resolution", L"degree" }, { 4.0f, 4.0f, 24.0f, 3.0f } },
 	{ L"text", L"Solid 3D lettering in the interface font", { L"size", L"depth", L"steps", L"spacing" }, { 10.0f, 2.0f, 4.0f, 0.0f } },
-	{ L"metaball", L"Blobs that melt into each other; each ball is x y z radius, and a negative radius carves", { L"threshold", L"cell" }, { 1.0f, 0.5f } }
+	{ L"metaball", L"Blobs that melt into each other; each ball is x y z radius, and a negative radius carves", { L"threshold", L"cell" }, { 1.0f, 0.5f } },
+	{ L"ocean", L"A tiling patch of deep-water waves from a wind spectrum, moving with the scene time; size is the patch width in units, grid the cells per side (16 to 256), wind in meters per second, choppiness sharpens the crests, height is the average wave height in units and seed picks another sea", { L"size", L"grid", L"wind", L"choppiness", L"height", L"seed" }, { 400.0f, 64.0f, 12.0f, 1.0f, 4.0f, 1.0f } }
 };
 
 int32_t models::find_generator_kind ( const wchar_t* name ) {
@@ -273,6 +275,14 @@ bool models::editor::generator_mesh ( int32_t object, assets::mod_mesh& out, uin
 		if ( generator.kind == generator_kind::TEXT )
 			hash_bytes ( *key, generator.source.get ( ), static_cast < size_t > ( generator.source.size ( ) ) * sizeof ( wchar_t ) );
 
+		if ( generator.kind == generator_kind::OCEAN ) {
+
+			float seconds = model_scene_time / base::max ( model_scene_fps, 1.0f );
+
+			hash_bytes ( *key, &seconds, sizeof ( seconds ) );
+
+		}
+
 		return true;
 
 	}
@@ -347,6 +357,16 @@ bool models::editor::build_generated ( const scene_generator& generator, const b
 		case generator_kind::METABALL:
 			return assets::metaball_mesh ( points, v [ 0 ], v [ 1 ], out );
 
+		case generator_kind::OCEAN: {
+
+			assets::ocean_settings sea;
+
+			ocean_settings_of ( generator, model_scene_time / base::max ( model_scene_fps, 1.0f ), sea );
+
+			return assets::ocean_mesh ( sea, out );
+
+		}
+
 		default:
 			return false;
 
@@ -403,7 +423,7 @@ bool models::editor::model_generate ( const wchar_t* op, const wchar_t* name, co
 
 		if ( found <= 0 || !name || !*name || ref.kind != scene_kind::NONE ) {
 
-			note.add ( found <= 0 ? L"Kinds: curve, nurbs, text, metaball." : L"Give a new, unused object name." );
+			note.add ( found <= 0 ? L"Kinds: curve, nurbs, text, metaball, ocean." : L"Give a new, unused object name." );
 
 			return false;
 

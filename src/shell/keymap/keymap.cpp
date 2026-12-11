@@ -124,6 +124,8 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"add_nurbs", "model_generate", L"op=add;kind=nurbs", L"Add a NURBS surface", { }, { } },
 	{ L"add_text", "model_generate", L"op=add;kind=text;source=Text", L"Add 3D text", { }, { } },
 	{ L"add_metaball", "model_generate", L"op=add;kind=metaball", L"Add metaballs", { }, { } },
+	{ L"add_ocean", "model_generate", L"op=add;kind=ocean", L"Add an ocean that moves with the scene", { }, { } },
+	{ L"ocean_state", "model_ocean", L"op=state", L"Ocean settings", { }, { } },
 	{ L"convert_mesh", "model_generate", L"op=convert;name=@picked", L"Convert the picked object to a mesh", { }, { } },
 	{ L"weights_heat", "model_weights", L"op=heat", L"Heat weights for the selected vertices", { }, { } },
 	{ L"constraint_list", "model_bone_constraints", L"op=list", L"List bone constraints", { }, { } },

@@ -1456,6 +1456,8 @@ namespace models {
 
 		float draw_motion_panel ( math::rect area, float y );
 
+		bool model_ocean ( const wchar_t* op, const wchar_t* name, const double* settings, double x, double y, base::writer& note );
+
 		bool model_pencil ( const wchar_t* op, const wchar_t* points, const wchar_t* layer, const wchar_t* color, double thickness, int32_t index, base::writer& note );
 
 		bool pencil_input ( math::rect view, uint64_t viewport_id );

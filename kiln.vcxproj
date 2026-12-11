@@ -57,6 +57,7 @@
     <ClCompile Include="src\assets\fbx_scene\fbx_scene.cpp" />
     <ClCompile Include="src\assets\generators\curve_mesh\curve_mesh.cpp" />
     <ClCompile Include="src\assets\generators\meta_mesh\meta_mesh.cpp" />
+    <ClCompile Include="src\assets\generators\ocean_mesh\ocean_mesh.cpp" />
     <ClCompile Include="src\assets\generators\outline_mesh\outline_mesh.cpp" />
     <ClCompile Include="src\assets\geometry_nodes\geometry_nodes.cpp" />
     <ClCompile Include="src\assets\gltf\gltf.cpp" />
@@ -310,6 +311,7 @@
     <ClCompile Include="src\editor\tools\native_clip\native_clip.cpp" />
     <ClCompile Include="src\editor\tools\new_model\new_model.cpp" />
     <ClCompile Include="src\editor\tools\object_edit\object_edit.cpp" />
+    <ClCompile Include="src\editor\tools\ocean\ocean.cpp" />
     <ClCompile Include="src\editor\tools\onion\onion.cpp" />
     <ClCompile Include="src\editor\tools\paint\paint.cpp" />
     <ClCompile Include="src\editor\tools\paint_brush_ops\paint_brush_ops.cpp" />
@@ -500,6 +502,7 @@
     <ClInclude Include="src\assets\fbx_scene\fbx_scene.h" />
     <ClInclude Include="src\assets\generators\curve_mesh\curve_mesh.h" />
     <ClInclude Include="src\assets\generators\meta_mesh\meta_mesh.h" />
+    <ClInclude Include="src\assets\generators\ocean_mesh\ocean_mesh.h" />
     <ClInclude Include="src\assets\generators\outline_mesh\outline_mesh.h" />
     <ClInclude Include="src\assets\geometry_nodes\geometry_nodes.h" />
     <ClInclude Include="src\assets\gltf\gltf.h" />
@@ -766,6 +769,7 @@
     <ClInclude Include="src\editor\tools\native_clip\native_clip.h" />
     <ClInclude Include="src\editor\tools\new_model\new_model.h" />
     <ClInclude Include="src\editor\tools\object_edit\object_edit.h" />
+    <ClInclude Include="src\editor\tools\ocean\ocean.h" />
     <ClInclude Include="src\editor\tools\onion\onion.h" />
     <ClInclude Include="src\editor\tools\paint\paint.h" />
     <ClInclude Include="src\editor\tools\paint_brush_ops\paint_brush_ops.h" />
