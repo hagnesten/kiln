@@ -263,9 +263,6 @@ bool models::editor::model_scene_watch ( const wchar_t* label ) {
 	model_scene_undo.push ( static_cast < scene_step&& > ( step ) );
 	model_scene_redo.clear ( );
 
-	if ( model_scene_undo.count ( ) > scene_step_limit )
-		model_scene_undo.remove_at ( 0 );
-
 	return true;
 
 }

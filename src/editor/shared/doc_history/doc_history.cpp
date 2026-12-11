@@ -37,18 +37,6 @@ void doc_history::history::commit ( assets::editable_doc& doc, doc_step&& step )
 		steps.pop ( );
 
 	steps.push ( static_cast < doc_step&& > ( step ) );
-
-	if ( steps.count ( ) > step_limit ) {
-
-		base::list < doc_step > kept;
-
-		for ( int32_t k = 1; k < steps.count ( ); k++ )
-			kept.push ( static_cast < doc_step&& > ( steps [ static_cast < size_t > ( k ) ] ) );
-
-		steps = static_cast < base::list < doc_step >&& > ( kept );
-
-	}
-
 	at = steps.count ( );
 
 	int32_t block = steps [ static_cast < size_t > ( at - 1 ) ].block;

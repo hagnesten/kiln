@@ -8,8 +8,6 @@
 
 namespace models {
 
-	constexpr int32_t scene_step_limit = 64;
-
 	struct scene_state {
 
 		base::list < scene_object > objects;

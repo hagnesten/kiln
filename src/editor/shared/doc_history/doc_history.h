@@ -7,8 +7,6 @@
 
 namespace doc_history {
 
-	constexpr int32_t step_limit = 200;
-
 	struct doc_raw {
 
 		int32_t block = -1;
