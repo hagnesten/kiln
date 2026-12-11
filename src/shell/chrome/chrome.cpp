@@ -233,8 +233,6 @@ void shell::app::draw_chrome ( ) {
 
 	const wchar_t* hint = hint_line.text ( );
 
-	canvas.text ( hint, render::font::SMALL, math::vec2 ( hint_x, bar.center ( ).y ), ink ( plugin::tone::INK_FAINT ) );
-
 	float log_x = hint_x + math::ceil ( canvas.measure ( hint, render::font::SMALL ) ) + 28.0f;
 	base::writer status;
 	const wchar_t* line_text = editor ? editor->model_status_line ( status ) : L"";
@@ -265,13 +263,31 @@ void shell::app::draw_chrome ( ) {
 
 	base::copy_first_line ( line_text, first_line, 512 );
 
-	if ( first_line [ 0 ] ) {
+	float line_w = first_line [ 0 ] ? math::ceil ( canvas.measure ( first_line, render::font::SMALL ) ) + 1.0f : 0.0f;
+	bool show_hint = true;
+	bool show_summary = true;
 
-		canvas.circle ( math::vec2 ( log_x - 10.0f, bar.center ( ).y ), 2.5f, ink ( plugin::tone::ACCENT ) );
-		canvas.text ( first_line, render::font::SMALL, math::vec2 ( log_x, bar.center ( ).y ), ink ( line_tone ), render::align::LEFT, bar.right ( ) - summary_w - 36.0f - log_x );
+	if ( line_w > bar.right ( ) - summary_w - 36.0f - log_x ) {
+
+		show_hint = false;
+		log_x = hint_x + 12.0f;
+
+		if ( line_w > bar.right ( ) - summary_w - 36.0f - log_x )
+			show_summary = false;
 
 	}
 
-	canvas.text ( summary.text ( ), render::font::SMALL, math::vec2 ( bar.right ( ) - 12.0f, bar.center ( ).y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
+	if ( show_hint )
+		canvas.text ( hint, render::font::SMALL, math::vec2 ( hint_x, bar.center ( ).y ), ink ( plugin::tone::INK_FAINT ) );
+
+	if ( first_line [ 0 ] ) {
+
+		canvas.circle ( math::vec2 ( log_x - 10.0f, bar.center ( ).y ), 2.5f, ink ( plugin::tone::ACCENT ) );
+		canvas.text ( first_line, render::font::SMALL, math::vec2 ( log_x, bar.center ( ).y ), ink ( line_tone ), render::align::LEFT, bar.right ( ) - ( show_summary ? summary_w + 36.0f : 12.0f ) - log_x );
+
+	}
+
+	if ( show_summary )
+		canvas.text ( summary.text ( ), render::font::SMALL, math::vec2 ( bar.right ( ) - 12.0f, bar.center ( ).y ), ink ( plugin::tone::INK_FAINT ), render::align::RIGHT );
 
 }
