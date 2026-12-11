@@ -322,6 +322,7 @@ SOURCES = \
 	src/editor/tools/scene_anim_ops/scene_anim_ops.cpp \
 	src/editor/tools/scene_cursor/scene_cursor.cpp \
 	src/editor/tools/scene_nodes/scene_nodes.cpp \
+	src/editor/tools/scene_sound/scene_sound.cpp \
 	src/editor/tools/scene_undo/scene_undo.cpp \
 	src/editor/tools/script_runner/script_runner.cpp \
 	src/editor/tools/sculpt/sculpt.cpp \
@@ -382,6 +383,7 @@ SOURCES = \
 	src/editor/views/sim_panel/sim_panel.cpp \
 	src/editor/views/skeleton/skeleton.cpp \
 	src/editor/views/slot_panel/slot_panel.cpp \
+	src/editor/views/sound_panel/sound_panel.cpp \
 	src/editor/views/tex_paint_view/tex_paint_view.cpp \
 	src/editor/views/timeline/timeline.cpp \
 	src/editor/views/transform_gizmo/transform_gizmo.cpp \
@@ -774,6 +776,7 @@ HEADERS = \
 	src/editor/tools/scene_anim_ops/scene_anim_ops.h \
 	src/editor/tools/scene_cursor/scene_cursor.h \
 	src/editor/tools/scene_nodes/scene_nodes.h \
+	src/editor/tools/scene_sound/scene_sound.h \
 	src/editor/tools/scene_undo/scene_undo.h \
 	src/editor/tools/script_runner/script_runner.h \
 	src/editor/tools/sculpt/sculpt.h \
@@ -834,6 +837,7 @@ HEADERS = \
 	src/editor/views/sim_panel/sim_panel.h \
 	src/editor/views/skeleton/skeleton.h \
 	src/editor/views/slot_panel/slot_panel.h \
+	src/editor/views/sound_panel/sound_panel.h \
 	src/editor/views/tex_paint_view/tex_paint_view.h \
 	src/editor/views/timeline/timeline.h \
 	src/editor/views/transform_gizmo/transform_gizmo.h \

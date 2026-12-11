@@ -1,6 +1,8 @@
 #include "editor/tools/render_queue/render_queue.h"
 #include "editor/tools/studio/studio.h"
 #include "editor/shared/disk/disk.h"
+#include "editor/tools/scene_sound/scene_sound.h"
+#include "assets/sequencer/sequencer.h"
 #include "assets/anim/anim.h"
 #include "render/png/png.h"
 #include "render/video/video.h"
@@ -401,6 +403,17 @@ bool models::editor::render_task_end ( render_task& task, base::writer& note ) {
 
 		base::list < uint8_t > file;
 		base::writer native;
+
+		if ( model_sound.loaded && !model_sound.muted && request.frames > 1 ) {
+
+			base::list < int16_t > mixed;
+
+			mix_scene_sound ( model_sound, static_cast < float > ( model_scene_start ), static_cast < float > ( studio_fps ), model_scene_fps, request.frames, static_cast < float > ( studio_fps ), assets::seq_audio_rate, mixed );
+
+			if ( !mixed.empty ( ) )
+				render::video_audio ( task.writer, mixed, assets::seq_audio_rate, 2 );
+
+		}
 
 		render::video_finish ( task.writer, file );
 		disk::native_path ( task.path.get ( ), native );

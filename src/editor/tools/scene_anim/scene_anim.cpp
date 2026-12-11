@@ -539,7 +539,7 @@ void models::editor::scene_evaluate ( float frame ) {
 
 void models::editor::advance_scene_animation ( ) {
 
-	if ( !model_scene_playing || !scene_animated ( ) ) {
+	if ( !model_scene_playing || ( !scene_animated ( ) && !model_sound.loaded ) ) {
 
 		model_scene_clock = 0.0;
 
@@ -557,5 +557,6 @@ void models::editor::advance_scene_animation ( ) {
 		next -= span;
 
 	scene_evaluate ( base::max ( next, static_cast < float > ( model_scene_start ) ) );
+	model_sound_sync ( );
 
 }

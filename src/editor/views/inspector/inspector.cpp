@@ -6,6 +6,7 @@
 #include "editor/views/scene_inspector/scene_inspector.h"
 #include "editor/views/here_panel/here_panel.h"
 #include "editor/views/send_panel/send_panel.h"
+#include "editor/views/sound_panel/sound_panel.h"
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 
@@ -173,7 +174,7 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 
 		c.text ( L"Pick an item in the outline to see its fields.", render::font::SMALL, math::vec2 ( left, y + row_h * 0.5f ), ink ( tone::INK_FAINT ), render::align::LEFT, right - left );
 
-		float end = draw_send_panel ( area, draw_render_settings ( area, y + row_h + 6.0f ) );
+		float end = draw_send_panel ( area, draw_sound_panel ( area, draw_render_settings ( area, y + row_h + 6.0f ) ) );
 		float most = base::max ( end + inspector_scroll.offset - area.bottom ( ) + 12.0f, 0.0f );
 
 		inspector_scroll.target = base::min ( inspector_scroll.target, most );

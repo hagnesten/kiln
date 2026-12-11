@@ -1,4 +1,5 @@
 #include "editor/views/scene_timeline/scene_timeline.h"
+#include "editor/tools/scene_sound/scene_sound.h"
 #include "base/writer/writer.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
@@ -69,8 +70,13 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 		if ( px < track.x )
 			continue;
 
+		base::writer ruler_label;
+
+		ruler_label.number ( f );
 		c.fill ( math::rect ( px, track.y + scene_timeline_ruler - 6.0f, 1.0f, 6.0f ), 0.0f, ink ( tone::LINE_STRONG ) );
-		c.text ( base::writer ( ).number ( f ).text ( ), render::font::TINY, math::vec2 ( px + 2.0f, track.y + 7.0f ), ink ( tone::INK_FAINT ) );
+
+		if ( px + 2.0f + c.measure ( ruler_label.text ( ), render::font::TINY ) <= track.right ( ) )
+			c.text ( ruler_label.text ( ), render::font::TINY, math::vec2 ( px + 2.0f, track.y + 7.0f ), ink ( tone::INK_FAINT ) );
 
 	}
 
@@ -85,6 +91,82 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 	float rows_top = track.y + scene_timeline_ruler + 4.0f;
 	int32_t row = 0;
+	bool pressing_track = press_event && over ( track ) && !model_timeline_dragging;
+
+	if ( model_sound.loaded ) {
+
+		float row_y = rows_top;
+		float seconds = static_cast < float > ( assets::sound_frames ( model_sound.pcm ) ) / static_cast < float > ( model_sound.pcm.rate );
+		float begin = frame_x ( model_sound.start );
+		float finish = frame_x ( model_sound.start + seconds * model_scene_fps );
+		math::rect band ( begin, row_y + 2.0f, base::max ( finish - begin, 2.0f ), scene_timeline_row * 2.0f - 4.0f );
+		math::rect row_box ( track.x, row_y, track.w, scene_timeline_row * 2.0f );
+		const wchar_t* short_name = model_sound.path.get ( );
+		base::writer label;
+
+		for ( const wchar_t* at = model_sound.path.get ( ); at && *at; at++ )
+			short_name = *at == L'/' || *at == L'\\' ? at + 1 : short_name;
+
+		label.add ( L"Sound " ).add ( short_name ? short_name : L"" ).add ( model_sound.muted ? L" (muted)" : L"" );
+		c.text ( label.text ( ), render::font::SMALL, math::vec2 ( names.x + 10.0f, row_y + scene_timeline_row ), model_sound.muted ? ink ( tone::INK_FAINT ) : ink ( tone::INK_SOFT ), render::align::LEFT, names.w - 14.0f );
+		c.fill ( band, 3.0f, ink ( tone::SUNKEN ) );
+
+		int32_t buckets = model_sound.peaks.count ( ) / 2;
+		float middle = band.center ( ).y;
+		float reach = band.h * 0.5f - 2.0f;
+
+		for ( float px = base::max ( band.x, track.x ); px < band.right ( ) && px < track.right ( ); px += 1.0f ) {
+
+			float from = ( px - begin ) / base::max ( finish - begin, 1.0f );
+			float to = ( px + 1.0f - begin ) / base::max ( finish - begin, 1.0f );
+			int32_t first = base::clamp ( static_cast < int32_t > ( from * static_cast < float > ( buckets ) ), 0, base::max ( buckets - 1, 0 ) );
+			int32_t last = base::clamp ( static_cast < int32_t > ( to * static_cast < float > ( buckets ) ), first, base::max ( buckets - 1, 0 ) );
+			float low = 0.0f;
+			float high = 0.0f;
+
+			for ( int32_t b = first; b <= last && buckets > 0; b++ ) {
+
+				low = base::min ( low, model_sound.peaks [ static_cast < size_t > ( b * 2 ) ] * model_sound.volume );
+				high = base::max ( high, model_sound.peaks [ static_cast < size_t > ( b * 2 + 1 ) ] * model_sound.volume );
+
+			}
+
+			c.fill ( math::rect ( px, middle - base::min ( high, 1.0f ) * reach, 1.0f, base::max ( ( base::min ( high, 1.0f ) - base::max ( low, -1.0f ) ) * reach, 1.0f ) ), 0.0f, model_sound.muted ? ink ( tone::INK_FAINT ) : ink ( tone::ACCENT ) );
+
+		}
+
+		uint64_t sound_id = make_id ( "scene_timeline_sound" );
+
+		tip ( sound_id, L"The timeline sound: it plays with the scene and when you scrub; drag it sideways to move where it starts", band );
+
+		if ( pressing_track && over ( row_box ) && mouse.x >= band.x && mouse.x <= band.right ( ) ) {
+
+			model_sound_dragging = true;
+			model_sound_drag_from = x_frame ( mouse.x ) - model_sound.start;
+			pressing_track = false;
+
+		}
+
+		if ( model_sound_dragging ) {
+
+			if ( mouse_down ) {
+
+				model_sound.start = math::round ( x_frame ( mouse.x ) - model_sound_drag_from );
+				redraw ( 2 );
+
+			} else {
+
+				model_sound_dragging = false;
+				model_sound_stop ( );
+				note.add ( L"The sound starts at frame " ).fixed ( model_sound.start, 0 );
+
+			}
+
+		}
+
+		row += 2;
+
+	}
 
 	for ( int32_t s = 0; s < model_strips.count ( ); s++, row++ ) {
 
@@ -110,7 +192,7 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 	}
 
-	bool pressing = press_event && over ( track ) && !model_timeline_dragging;
+	bool pressing = pressing_track && !model_sound_dragging;
 	int32_t hit_channel = -1;
 	int32_t hit_key = -1;
 	int32_t hit_handle = -1;
@@ -320,6 +402,9 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 		model_timeline_key = -1;
 		model_timeline_dragging = false;
 		scene_evaluate ( math::round ( base::clamp ( x_frame ( mouse.x ), static_cast < float > ( model_scene_start ), static_cast < float > ( model_scene_end ) ) ) );
+
+		if ( !model_scene_playing )
+			model_sound_play_from ( model_scene_time, sound_scrub_seconds );
 
 	}
 

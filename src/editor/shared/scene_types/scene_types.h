@@ -7,8 +7,21 @@
 #include "assets/simulate/sim_types/sim_types.h"
 #include "assets/anim_curve/anim_curve.h"
 #include "assets/node_graph/node_graph.h"
+#include "assets/audio/wave/wave.h"
 
 namespace models {
+
+	struct scene_sound {
+
+		base::text path;
+		float start = 0.0f;
+		float volume = 1.0f;
+		bool muted = false;
+		bool loaded = false;
+		assets::sound_pcm pcm;
+		base::list < float > peaks;
+
+	};
 
 	constexpr int32_t scene_item_limit = 64;
 

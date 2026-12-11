@@ -139,7 +139,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	}
 
-	if ( scene_animated ( ) && view.h > scene_timeline_height * 2.5f ) {
+	if ( ( scene_animated ( ) || model_sound.loaded ) && view.h > scene_timeline_height * 2.5f ) {
 
 		draw_scene_timeline ( math::rect ( view.x, view.bottom ( ) - scene_timeline_height, view.w, scene_timeline_height ) );
 		view.h -= scene_timeline_height;

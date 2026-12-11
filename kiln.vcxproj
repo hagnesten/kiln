@@ -331,6 +331,7 @@
     <ClCompile Include="src\editor\tools\scene_anim_ops\scene_anim_ops.cpp" />
     <ClCompile Include="src\editor\tools\scene_cursor\scene_cursor.cpp" />
     <ClCompile Include="src\editor\tools\scene_nodes\scene_nodes.cpp" />
+    <ClCompile Include="src\editor\tools\scene_sound\scene_sound.cpp" />
     <ClCompile Include="src\editor\tools\scene_undo\scene_undo.cpp" />
     <ClCompile Include="src\editor\tools\script_runner\script_runner.cpp" />
     <ClCompile Include="src\editor\tools\sculpt\sculpt.cpp" />
@@ -391,6 +392,7 @@
     <ClCompile Include="src\editor\views\sim_panel\sim_panel.cpp" />
     <ClCompile Include="src\editor\views\skeleton\skeleton.cpp" />
     <ClCompile Include="src\editor\views\slot_panel\slot_panel.cpp" />
+    <ClCompile Include="src\editor\views\sound_panel\sound_panel.cpp" />
     <ClCompile Include="src\editor\views\tex_paint_view\tex_paint_view.cpp" />
     <ClCompile Include="src\editor\views\timeline\timeline.cpp" />
     <ClCompile Include="src\editor\views\transform_gizmo\transform_gizmo.cpp" />
@@ -783,6 +785,7 @@
     <ClInclude Include="src\editor\tools\scene_anim_ops\scene_anim_ops.h" />
     <ClInclude Include="src\editor\tools\scene_cursor\scene_cursor.h" />
     <ClInclude Include="src\editor\tools\scene_nodes\scene_nodes.h" />
+    <ClInclude Include="src\editor\tools\scene_sound\scene_sound.h" />
     <ClInclude Include="src\editor\tools\scene_undo\scene_undo.h" />
     <ClInclude Include="src\editor\tools\script_runner\script_runner.h" />
     <ClInclude Include="src\editor\tools\sculpt\sculpt.h" />
@@ -843,6 +846,7 @@
     <ClInclude Include="src\editor\views\sim_panel\sim_panel.h" />
     <ClInclude Include="src\editor\views\skeleton\skeleton.h" />
     <ClInclude Include="src\editor\views\slot_panel\slot_panel.h" />
+    <ClInclude Include="src\editor\views\sound_panel\sound_panel.h" />
     <ClInclude Include="src\editor\views\tex_paint_view\tex_paint_view.h" />
     <ClInclude Include="src\editor\views\timeline\timeline.h" />
     <ClInclude Include="src\editor\views\transform_gizmo\transform_gizmo.h" />

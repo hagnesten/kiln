@@ -808,6 +808,17 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	}
 
+	if ( owner.model_sound.loaded ) {
+
+		int32_t sound = project_add ( out, root, assets::kv3_kind::OBJECT, L"timeline_sound" );
+
+		project_text ( out, sound, L"path", owner.model_sound.path.get ( ) );
+		project_number ( out, sound, L"start", owner.model_sound.start );
+		project_number ( out, sound, L"volume", owner.model_sound.volume );
+		project_number ( out, sound, L"muted", owner.model_sound.muted ? 1.0 : 0.0 );
+
+	}
+
 	if ( owner.model_history_saved )
 		owner.model_write_history ( out, root );
 
@@ -1076,6 +1087,19 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 		}
 
 	}
+
+	int32_t sound = assets::tree_child ( tree, tree.root, L"timeline_sound" );
+	base::writer sound_note;
+
+	model_timeline_sound ( L"clear", nullptr, -1e30, 1.0, sound_note );
+
+	if ( sound >= 0 && model_timeline_sound ( L"load", assets::tree_string ( tree, sound, L"path" ), assets::tree_number ( tree, sound, L"start", 0.0 ), 1.0, sound_note ) ) {
+
+		model_sound.volume = static_cast < float > ( assets::tree_number ( tree, sound, L"volume", 1.0 ) );
+		model_sound.muted = assets::tree_number ( tree, sound, L"muted", 0.0 ) != 0.0;
+
+	} else if ( sound >= 0 )
+		note.add ( L"The timeline sound is missing: " ).add ( sound_note.text ( ) ).add ( L" " );
 
 	int32_t history_steps = model_history_saved ? model_read_history ( tree ) : 0;
 

@@ -221,6 +221,7 @@ bool models::editor::model_scene_animate ( const wchar_t* op, const wchar_t* nam
 
 		model_scene_playing = base::same_text ( verb, L"play" );
 		model_scene_clock = 0.0;
+		model_sound_stop ( );
 		note.add ( model_scene_playing ? L"Playing the scene animation" : L"Stopped" );
 
 		return true;

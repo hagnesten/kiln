@@ -28,6 +28,7 @@
 #include "assets/mesh_tools/mesh_tools.h"
 #include "editor/tools/here/here.h"
 #include "editor/tools/send_game/send_game.h"
+#include "editor/tools/scene_sound/scene_sound.h"
 #include "editor/shared/disk/disk.h"
 #include "assets/select_tools/select_tools.h"
 #include "assets/collada_io/collada_io.h"
@@ -1451,6 +1452,29 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		else
 			model_sculpt_options ( key, value, note );
 
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"timelinesound" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t first [ 512 ] = { };
+		wchar_t second [ 32 ] = { };
+		double number = -1e30;
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( first, 512 );
+		line.next ( second, 32 );
+
+		bool loading = base::same_text ( op, L"load" );
+
+		base::parse_real ( loading ? second : first, number );
+		model_timeline_sound ( op, loading ? first : nullptr, number, base::same_text ( op, L"volume" ) ? number : 1.0, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -6935,6 +6959,59 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		histories = histories && model_undo_history ( L"state", history_state ) && base::contains_folded ( history_state.text ( ), L"saved with the project" );
 		verify ( histories, base::writer ( ).add ( L"undo history has no 64-step limit, saves with the project, and a reopened project undoes scene changes and model edits in order: " ).add ( history_note.text ( ) ).text ( ) );
+
+		assets::sound_pcm tone;
+		base::list < uint8_t > tone_bytes;
+		base::writer tone_path;
+		base::writer tone_note;
+		base::writer tone_project;
+
+		tone.rate = 22050;
+		tone.channels = 1;
+
+		for ( int32_t s = 0; s < 22050; s++ )
+			tone.samples.push ( static_cast < int16_t > ( math::sin ( static_cast < float > ( s ) * 0.0628f ) * 16000.0f ) );
+
+		assets::build_wav ( tone, tone_bytes );
+		tone_path.add ( obj_temp ).add ( L"/kiln_sound_probe.wav" );
+		tone_project.add ( obj_temp ).add ( L"/kiln_sound_probe.kiln" );
+
+		bool sounds = disk::write_bytes ( tone_path.text ( ), tone_bytes ) && model_timeline_sound ( L"load", tone_path.text ( ), 10.0, 1.0, tone_note );
+
+		sounds = sounds && model_sound.loaded && model_sound.pcm.channels == 2 && model_sound.pcm.rate == 22050 && assets::sound_frames ( model_sound.pcm ) == 22050 && model_sound.start == 10.0f && model_sound.peaks.count ( ) >= 400;
+		sounds = sounds && model_timeline_sound ( L"volume", nullptr, -1e30, 0.5, tone_note ) && model_sound.volume == 0.5f;
+
+		base::list < int16_t > tone_mix;
+
+		mix_scene_sound ( model_sound, 0.0f, 24.0f, 24.0f, 48, 24.0f, 48000, tone_mix );
+
+		int32_t loud_before = 0;
+		int32_t loud_during = 0;
+		int32_t loud_after = 0;
+
+		for ( int32_t s = 0; s * 2 < tone_mix.count ( ); s++ ) {
+
+			bool loud = math::abs ( static_cast < float > ( tone_mix [ static_cast < size_t > ( s * 2 ) ] ) ) > 1000.0f;
+			float seconds = static_cast < float > ( s ) / 48000.0f;
+
+			loud_before += loud && seconds < 0.4f ? 1 : 0;
+			loud_during += loud && seconds > 0.5f && seconds < 1.3f ? 1 : 0;
+			loud_after += loud && seconds > 1.45f ? 1 : 0;
+
+		}
+
+		sounds = sounds && tone_mix.count ( ) == 96000 * 2 && loud_before == 0 && loud_during > 10000 && loud_after == 0;
+		sounds = sounds && model_timeline_sound ( L"start", nullptr, 4.0, 1.0, tone_note ) && model_project_save ( tone_project.text ( ), tone_note ) && model_timeline_sound ( L"clear", nullptr, -1e30, 1.0, tone_note ) && !model_sound.loaded;
+		sounds = sounds && model_project_open ( tone_project.text ( ), tone_note ) && model_sound.loaded && model_sound.start == 4.0f && model_sound.volume == 0.5f && !model_timeline_sound ( L"load", L"nowhere.wav", 0.0, 1.0, tone_note );
+		model_timeline_sound ( L"clear", nullptr, -1e30, 1.0, tone_note );
+
+		platform::alsa_hw_params alsa;
+
+		platform::alsa_any ( alsa );
+		platform::alsa_mask ( alsa, 1, 2 );
+		platform::alsa_interval ( alsa, 3, 48000 );
+		sounds = sounds && sizeof ( alsa.raw ) == 608 && alsa.raw [ 36 ] == 4 && alsa.raw [ 37 ] == 0 && alsa.raw [ 4 ] == 0xFF && alsa.raw [ 296 ] == 0x80 && alsa.raw [ 297 ] == 0xBB && alsa.raw [ 300 ] == 0x80 && alsa.raw [ 304 ] == 4 && alsa.raw [ 512 ] == 0xFF;
+		verify ( sounds, base::writer ( ).add ( L"a timeline sound loads, draws its waveform, mixes into renders silent before and after it, keeps its start and volume in the project, and refuses a missing file: " ).add ( tone_note.text ( ) ).text ( ) );
 
 		verify ( sends, L"send to a game writes a CS2 addon (compiled model, ModelDoc source, missing materials named), a Godot .glb in meters, Unity and Unreal .fbx files in their project folders and a Roblox .fbx with its triangle count, and refuses the wrong kind of project" );
 

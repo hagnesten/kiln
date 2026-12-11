@@ -35,6 +35,7 @@
 #include "base/writer/writer.h"
 #include "base/long_writer/long_writer.h"
 #include "shell/keymap/keymap.h"
+#include "platform/audio/audio.h"
 
 namespace models {
 
@@ -1118,6 +1119,38 @@ namespace models {
 		int32_t model_send_target = 0;
 
 		bool model_history_saved = true;
+
+		scene_sound model_sound;
+
+		platform::audio_out model_sound_out;
+
+		base::list < int16_t > model_sound_buffer;
+
+		bool model_sound_live = false;
+
+		int32_t model_sound_revision = 0;
+
+		int32_t model_sound_scaled_revision = -1;
+
+		float model_sound_scaled_volume = -1.0f;
+
+		bool model_sound_dragging = false;
+
+		float model_sound_drag_from = 0.0f;
+
+		bool model_timeline_sound ( const wchar_t* op, const wchar_t* path, double start, double volume, base::writer& note );
+
+		void model_sound_stop ( );
+
+		bool model_sound_play_from ( float frame, double seconds_long );
+
+		void model_sound_sync ( );
+
+		plugin::field model_sound_fields [ 3 ];
+
+		float model_sound_synced [ 2 ] = { -1e30f, -1e30f };
+
+		float draw_sound_panel ( math::rect area, float y );
 
 		void model_write_history ( assets::kv3_tree& tree, int32_t root );
 

@@ -150,7 +150,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 		{ "model_vertex_colors", "Vertex colors on the open model: a color per vertex that blends across each face and tints the model in the Lit and Albedo views (Clay ignores it). on, off and toggle switch vertex paint in the viewport, where dragging on the model colors the vertices under the brush. set changes color (six hex digits or three numbers 0 to 1), radius and strength; fill colors the selected vertices, or all of them, by strength; paint dabs the brush at a point; clear makes every vertex white; state reports it. Colors follow the vertices through edits, are saved with the project and undo with Ctrl+Z.", "op:state (default), set, on, off, toggle, fill, paint or clear|color:Six hex digits like d23c1e, or r g b from 0 to 1|radius#:Brush radius in model units|strength#:0 to 1, how far each dab moves towards the color|at:x y z on the model for paint, Z up" },
 	{ "model_here", "What can I do here? Lists what makes sense for whatever is picked right now (nothing open, the model, selected vertices, sculpting, texture or vertex paint, grease pencil, a scene object, a bone, an attachment, a hitbox, a mesh, a material, physics or an animation): a one-line explanation, then each action with its shortcut and action id. show, hide and toggle open the panel at the top of the inspector, whose rows run the actions when clicked.", "op:list (default), show, hide or toggle|place:List another place instead of the current one: empty, model, selection, sculpt, paint, vertex_paint, pencil, scene_object, bone, attachment, hitbox, mesh, material, physics or animation" },
 	{ "model_send_to_game", "Send the open model straight into a game or engine in one step, in that target's format, units and folders. cs2: the compiled .vmdl_c (and an edited clip) into game/csgo_addons/<addon> of the CS2 install, reloaded and compared, the ModelDoc .vmdl source into content/csgo_addons/<addon>, and a list of materials the game does not have yet; the install is found from the open pak01_dir.vpk when no folder is given. godot: a .glb in meters under models/kiln of the project. unity: an .fbx under Assets/Kiln. unreal: an .fbx under Content/Kiln. roblox: an .fbx in the folder, checked against the 20,000-triangle mesh limit. The project folder is checked to be that kind of project first.", "game!:cs2, godot, unity, unreal or roblox|folder:CS2 install folder or project folder|addon:CS2 addon name, default kiln" },
-	{ "model_undo_history", "Undo history with no limit on its length, saved inside the .kiln project so a reopened project can still undo and redo every model edit and scene change it ever had (model steps keep their changed blocks; scene steps keep their states, paint patches, layers and new canvases, each distinct scene state stored once). state reports the counts and the memory they take; keep (or on) and off choose whether projects carry the history; forget drops every step without changing the model or the scene.", "op:state (default), keep, on, off or forget" }
+	{ "model_timeline_sound", "A sound on the scene timeline, drawn as a waveform under the ruler. It plays in step with the scene animation (resyncing whenever playback drifts or loops), a short piece plays when you click the ruler to scrub, and .mp4 renders of the scene carry it as their audio track. load reads a .wav, .mp3 or a game .vsnd_c and places it at frame start; start moves it to another frame (dragging the waveform does the same); volume sets its loudness (0 to 4); mute, unmute and clear; state reports its length and where it sits. Saved with the project.", "op:state (default), load, start, volume, mute, unmute or clear|path:Sound file for load|start#:Frame where the sound begins|volume#:Loudness, 1 is as recorded" },
+	{ "model_undo_history","Undo history with no limit on its length, saved inside the .kiln project so a reopened project can still undo and redo every model edit and scene change it ever had (model steps keep their changed blocks; scene steps keep their states, paint patches, layers and new canvases, each distinct scene state stored once). state reports the counts and the memory they take; keep (or on) and off choose whether projects carry the history; forget drops every step without changing the model or the scene.", "op:state (default), keep, on, off or forget" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2279,6 +2280,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 		}
 
 		case 133: {
+
+			base::writer note;
+
+			ok = model_timeline_sound ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"path" ), mcp_args::mcp_number ( args, count, L"start", -1e30 ), mcp_args::mcp_number ( args, count, L"volume", 1.0 ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 134: {
 
 			base::writer note;
 
