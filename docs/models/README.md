@@ -347,6 +347,16 @@ UV > Give every UDIM tile its own image (`udim new [size]`) makes a blank image 
 
 ![A box with every face on its own UDIM tile, 1001 to 1006, and the UV pane's tile grid](../media/model-udim.png)
 
+## Alembic
+
+Kiln reads and writes Alembic `.abc` files in the Ogawa layout with its own code (`assets/ogawa` for the container, `assets/abc_io` for objects, properties and samples, `editor/tools/alembic_ops`). The Alembic section at the end of the inspector has the path field and the Export, Import and Preview buttons; `alembic export <file> [frames]`, `alembic import <file>`, File > Alembic and `model_alembic` do the same, and File > Export with a `.abc` path exports too.
+
+Export writes the open model, every shown scene object as a polygon mesh in world space with UVs and normals, and the scene cameras, y up. When the scene has keys or a baked simulation, every frame is sampled: vertex positions go into the file as a point cache and camera moves as transform samples, at the scene's frame rate. Import adds the file's polygon and subdivision meshes and its cameras to the scene. Transforms (matrix, translate, rotate and scale operations, inherited down the hierarchy) are applied, faces are triangulated, and indexed or per-vertex UVs and normals are read. A mesh whose points or transforms change over time comes in with a point cache that plays with the simulation frame (Simulate > Play, `model_simulate` op frame) and saves with the project. `modelimportnew` also takes a `.abc` to start a new model from its meshes.
+
+Files in Alembic's old HDF5 layout are not read; save them again as Ogawa. The format has been checked by round trip inside Kiln, not yet against files written by another app.
+
+![A cloth simulation exported to Alembic and imported back as a point cache, at frame 47 of 48](../media/model-alembic.png)
+
 ## One-click auto-rig
 
 Rig > Auto-rig the model in one click, the Rig it button in the Auto-rig section of the Rig workspace's inspector, `autorig auto` and `model_auto_rig` place a whole skeleton inside a mesh that has none (`assets/auto_rig`, `editor/tools/auto_rig_ops`). Kiln reads the mesh's shape: a model taller than it is long is a two-legged body, a long one is a four-legged animal, and Human and Animal force either. For a human it slices the mesh along its height to find the crotch, the shoulders and the hands at the ends of the arms, then places pelvis, three spine bones, neck, head, clavicles, upper and lower arms, hands, thighs, calves, feet and toes. For an animal it finds the head end and the four feet and places a spine, neck, head, two tail bones and three bones per leg. Every vertex gets heat weights from the new bones.

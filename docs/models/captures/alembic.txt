@@ -1,0 +1,43 @@
+size 1920 1080
+theme dark
+modelnewempty plane 70
+frames 8
+tool model_scene_object op=add name=banner path=docs/models/captures/captures-in/cloth.obj color="0.62 0.12 0.14" roughness=0.8
+tool model_simulate op=set name=banner kind=cloth values="1 0.3 0 0.02 12 0.2 0.3 0"
+cloth pin banner -20 -20 22 2.5
+cloth pin banner 20 -20 22 2.5
+cloth pin banner -20 20 22 2.5
+cloth pin banner 20 20 22 2.5
+tool model_simulate op=bake number=48
+alembic export docs/models/captures/captures-out/alembic/banner.abc
+tool model_simulate op=clear
+tool model_scene_node op=remove name=banner
+frames 4
+alembic import docs/models/captures/captures-out/alembic/banner.abc
+tool model_scene_node op=remove name=model
+tool model_simulate op=frame number=47
+frames 8
+move 1760 300
+wheel -15
+frames 3
+wheel -15
+frames 3
+wheel -15
+frames 3
+wheel -15
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+move 940 300
+wheel -15
+frames 3
+wheel -15
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100
