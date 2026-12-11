@@ -280,10 +280,29 @@ void shell::app::draw_chrome ( ) {
 	if ( show_hint )
 		canvas.text ( hint, render::font::SMALL, math::vec2 ( hint_x, bar.center ( ).y ), ink ( plugin::tone::INK_FAINT ) );
 
-	if ( first_line [ 0 ] ) {
+	float line_room = bar.right ( ) - ( show_summary ? summary_w + 36.0f : 12.0f ) - log_x;
+	bool wrapped = first_line [ 0 ] && line_w > line_room;
+	float extra = 0.0f;
+
+	if ( wrapped )
+		extra = base::max ( canvas.paragraph ( first_line, render::font::SMALL, math::vec2 ( log_x, bar.y ), line_room, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ) ) - 14.0f, 0.0f );
+
+	if ( extra != status_extra ) {
+
+		status_extra = extra;
+		pending = base::max ( pending, 2 );
+
+	}
+
+	if ( wrapped && bar.h > theme::status_height ) {
+
+		canvas.circle ( math::vec2 ( log_x - 10.0f, bar.y + 12.0f ), 2.5f, ink ( plugin::tone::ACCENT ) );
+		canvas.paragraph ( first_line, render::font::SMALL, math::vec2 ( log_x, bar.y + 5.0f ), line_room, ink ( line_tone ) );
+
+	} else if ( first_line [ 0 ] ) {
 
 		canvas.circle ( math::vec2 ( log_x - 10.0f, bar.center ( ).y ), 2.5f, ink ( plugin::tone::ACCENT ) );
-		canvas.text ( first_line, render::font::SMALL, math::vec2 ( log_x, bar.center ( ).y ), ink ( line_tone ), render::align::LEFT, bar.right ( ) - ( show_summary ? summary_w + 36.0f : 12.0f ) - log_x );
+		canvas.text ( first_line, render::font::SMALL, math::vec2 ( log_x, bar.center ( ).y ), ink ( line_tone ), render::align::LEFT, line_room );
 
 	}
 

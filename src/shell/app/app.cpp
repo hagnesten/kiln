@@ -93,7 +93,7 @@ void shell::app::frame ( double seconds ) {
 	handle_keys ( );
 
 	title_area = math::rect ( 0.0f, 0.0f, w, theme::header_height );
-	status_area = math::rect ( 0.0f, h - theme::status_height, w, theme::status_height );
+	status_area = math::rect ( 0.0f, h - theme::status_height - status_extra, w, theme::status_height + status_extra );
 	menu_area = math::rect ( 0.0f, title_area.bottom ( ), w, menu_bar_height );
 	work_area = math::rect ( 0.0f, menu_area.bottom ( ), w, status_area.y - menu_area.bottom ( ) );
 

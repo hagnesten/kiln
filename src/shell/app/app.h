@@ -430,6 +430,7 @@ namespace shell {
 		services::local_archive archive;
 		math::rect title_area;
 		math::rect status_area;
+		float status_extra = 0.0f;
 		math::rect work_area;
 		mutable plugin::input live;
 		finder_state finder;
