@@ -375,6 +375,23 @@ The rig comes with controls in a rig_controls collection: ctl_body moves the who
 
 ![A blocky dog auto-rigged with a spine, tail, neck and four IK legs](../media/model-auto-rig-animal.png)
 
+## Path tracing on the graphics card
+
+On Windows the path tracer also runs on the graphics card as a Direct3D 11 compute program (`render/shaders/trace.hlsli`, `render/gpu_trace`). The "graphics card" chip in the render settings, View > Path trace on the graphics card, `gputrace on` and `model_gpu_trace` switch it on for renders and for the Traced view; `gpu=true` on `model_render` asks for it for one render. It uses the same BVH, lights, surface model and sampling as the processor tracer and returns the same color, albedo, normal, depth and material buffers, so denoising, passes and line art work unchanged. Each sample is drawn in 256-pixel tiles so a long render never stalls the display driver.
+
+| Traced on the graphics card | Traced on the processor instead |
+| --- | --- |
+| Triangles, the ground and the sky gradient | Textured or cutout materials, shader node materials |
+| Area, point, spot, sun and disk lights with soft shadows | Smoke and fire volumes, volume materials, fog |
+| Rough, metal, glass, clearcoat, sheen, anisotropy and the subsurface wrap | An HDR environment picture, a transparent background |
+| Depth of field | Caustics, light linking, holdouts and shadow catchers, motion blur |
+
+When a scene needs something from the right-hand column the render still finishes, on the processor, and its note says which feature caused it. `gputrace` names the device in use.
+
+On Linux tracing stays on the processor: Kiln there is one static program with no C library, which cannot load the system's Vulkan driver.
+
+![The test scene path traced on the graphics card at 1920x1080 with 64 samples](../media/model-gpu-trace.png)
+
 ## Camera tracking
 
 Camera tracking works out how a real camera moved through a filmed shot, so models can be rendered as if they were there (`assets/track_features`, `assets/track_solve`, `editor/tools/tracking_ops`). The Camera tracking section at the end of the inspector, View > Camera tracking, `trackcamera` and `model_track_camera` run the steps:
