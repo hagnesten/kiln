@@ -405,6 +405,8 @@ The `Makefile` builds a static x86-64 ELF with clang and lld, with no C runtime 
 make -j16 CONFIG=release
 ```
 
+`ARCH=arm64` builds the same program for 64-bit ARM Linux with clang's cross target; no sysroot is needed for `kiln` itself because it links nothing. All 137 self-tests pass on that build under QEMU's user-mode emulation. It has not been run on ARM hardware, and its `kiln-gpu` helper needs an ARM64 `libc.so.6` to link against (`LIBC=`).
+
 The binary is written to `build/linux/release/kiln`; `CONFIG=debug` (the default) adds the test modes. On Linux Kiln opens its own window by talking the X11 protocol over the display socket, with the same undecorated frame as on Windows. Moving, resizing, maximizing and minimizing go through the window manager. The interface and the 3D viewport are drawn by the software renderer (`render/software`, `render/software_scene`), which shades the viewport like the Direct3D path: all view modes, textured materials and overlay lines, without shadows. Fonts come from the system font folders. Pass a model or mesh path on the command line, and `--archive <pak01_dir.vpk>` for a game archive, or use File > Open, which opens Kiln's own file chooser.
 
 The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries, so it cannot reach a graphics driver; `kiln-gpu` is a small helper that can, and Kiln starts it when a render or the Traced view is set to use the graphics card. It path traces with OpenGL 4.3 compute through EGL and needs no window. Keep the two files together; without the helper, renders use the processor.

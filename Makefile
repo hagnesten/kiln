@@ -1039,6 +1039,15 @@ HEADERS = \
 
 OBJECTS = $(SOURCES:%.cpp=$(OUT)/obj/%.o)
 
+ARCH ?= x86_64
+
+ifeq ($(ARCH),arm64)
+CXXFLAGS += --target=aarch64-linux-gnu -mno-outline-atomics
+EMULATION ?= aarch64linux
+LOADER ?= /lib/ld-linux-aarch64.so.1
+LIBC ?= /usr/aarch64-linux-gnu/lib/libc.so.6
+endif
+
 EMULATION ?= elf_x86_64
 LOADER ?= /lib64/ld-linux-x86-64.so.2
 LIBC ?= /usr/lib/x86_64-linux-gnu/libc.so.6

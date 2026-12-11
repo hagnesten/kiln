@@ -569,7 +569,7 @@ bool platform::list_folder ( const wchar_t* path, base::list < folder_entry >& o
 	if ( !path_bytes ( path, bytes, sizeof ( bytes ) ) )
 		return false;
 
-	long handle = call ( OPENAT, HERE, reinterpret_cast < long > ( bytes ), READ_ONLY | 0x10000 | CLOSE_ON_EXEC );
+	long handle = call ( OPENAT, HERE, reinterpret_cast < long > ( bytes ), READ_ONLY | ONLY_FOLDER | CLOSE_ON_EXEC );
 
 	if ( failed ( handle ) )
 		return false;

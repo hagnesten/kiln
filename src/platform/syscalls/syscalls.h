@@ -139,6 +139,16 @@ namespace platform::kernel {
 
 #endif
 
+#if defined ( __aarch64__ )
+
+	constexpr long ONLY_FOLDER = 0x4000;
+
+#else
+
+	constexpr long ONLY_FOLDER = 0x10000;
+
+#endif
+
 	constexpr long HERE = -100;
 	constexpr long READ_ONLY = 0;
 	constexpr long WRITE_ONLY = 1;
