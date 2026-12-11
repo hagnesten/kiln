@@ -33,6 +33,8 @@
 #include "editor/shared/asset_entry/asset_entry.h"
 #include "assets/node_graph/node_graph.h"
 #include "base/writer/writer.h"
+#include "base/long_writer/long_writer.h"
+#include "shell/keymap/keymap.h"
 
 namespace models {
 
@@ -1094,6 +1096,18 @@ namespace models {
 		int32_t vertex_paint_dab ( const float* center );
 
 		bool model_vertex_colors ( const wchar_t* op, const wchar_t* color, double radius, double strength, const wchar_t* at, base::writer& note );
+
+		bool model_here_open = false;
+
+		int32_t model_here_request = -1;
+
+		const shell::key_chord* model_key_bindings = nullptr;
+
+		int32_t model_here_place ( );
+
+		bool model_here ( const wchar_t* op, const wchar_t* place_name, base::long_writer& note );
+
+		float draw_here_panel ( math::rect area, float y );
 
 		bool vertex_paint_input ( math::rect view, uint64_t viewport_id );
 

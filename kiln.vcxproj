@@ -290,6 +290,7 @@
     <ClCompile Include="src\editor\tools\graph\graph.cpp" />
     <ClCompile Include="src\editor\tools\graph_edit\graph_edit.cpp" />
     <ClCompile Include="src\editor\tools\graph_ops\graph_ops.cpp" />
+    <ClCompile Include="src\editor\tools\here\here.cpp" />
     <ClCompile Include="src\editor\tools\hitbox\hitbox.cpp" />
     <ClCompile Include="src\editor\tools\hulls\hulls.cpp" />
     <ClCompile Include="src\editor\tools\ik\ik.cpp" />
@@ -363,6 +364,7 @@
     <ClCompile Include="src\editor\views\gizmo\gizmo.cpp" />
     <ClCompile Include="src\editor\views\graph\graph.cpp" />
     <ClCompile Include="src\editor\views\grid\grid.cpp" />
+    <ClCompile Include="src\editor\views\here_panel\here_panel.cpp" />
     <ClCompile Include="src\editor\views\inspector\inspector.cpp" />
     <ClCompile Include="src\editor\views\library_panel\library_panel.cpp" />
     <ClCompile Include="src\editor\views\model_modifier_panel\model_modifier_panel.cpp" />
@@ -737,6 +739,7 @@
     <ClInclude Include="src\editor\tools\graph\graph.h" />
     <ClInclude Include="src\editor\tools\graph_edit\graph_edit.h" />
     <ClInclude Include="src\editor\tools\graph_ops\graph_ops.h" />
+    <ClInclude Include="src\editor\tools\here\here.h" />
     <ClInclude Include="src\editor\tools\hitbox\hitbox.h" />
     <ClInclude Include="src\editor\tools\hulls\hulls.h" />
     <ClInclude Include="src\editor\tools\ik\ik.h" />
@@ -810,6 +813,7 @@
     <ClInclude Include="src\editor\views\gizmo\gizmo.h" />
     <ClInclude Include="src\editor\views\graph\graph.h" />
     <ClInclude Include="src\editor\views\grid\grid.h" />
+    <ClInclude Include="src\editor\views\here_panel\here_panel.h" />
     <ClInclude Include="src\editor\views\inspector\inspector.h" />
     <ClInclude Include="src\editor\views\library_panel\library_panel.h" />
     <ClInclude Include="src\editor\views\model_modifier_panel\model_modifier_panel.h" />

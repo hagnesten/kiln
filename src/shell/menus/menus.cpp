@@ -21,7 +21,7 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"Physics", L"@model_hull,@model_physics_mesh,@model_transform_physics,-,@model_joints,@model_joint,ragdoll" },
 	{ L"Render", L"render,turntable,@model_render,environment_load,environment_clear,@model_environment,-,compositor,compositor_reset,@model_compositor,-,sequencer,sequencer_list,@model_sequencer,-,render_queue_list,render_cancel,@model_render_queue,-,scene_camera,scene_light,material,-,shader_nodes,shader_materials,@model_shader" },
 	{ L"Ship", L"checks,@model_verify,-,save_vmdl,export_vpk,export_file,@model_export_gltf,@model_export_vmdl" },
-	{ L"Help", L"finder,shortcuts,console,tour,-,addon_list,addon_reload,@model_addons" },
+	{ L"Help", L"here,@model_here,finder,shortcuts,console,tour,-,addon_list,addon_reload,@model_addons" },
 	{ L"Object", L"duplicate_item,instance_item,hide_item,-,separate,join_object,-,look_through,scene_list,convert_mesh,library_local,-,cursor_to_selection,cursor_to_origin,selection_to_cursor,pivot_cursor,@model_cursor,-,object_edit,object_edit_done,object_edit_cancel,-,slot_add,slot_assign,slot_list,@model_material_slots,-,crease_sharp,bevel_weight_sharp,clear_edge_weights,@model_edge_weights,-,key_location,key_rotation,key_scale,@model_scene_animate" },
 	{ L"Simulate", L"sim_rigid,sim_passive,sim_cloth,sim_soft,sim_particles,sim_hair,sim_fluid,sim_smoke,sim_none,-,field_wind,field_vortex,field_attract,field_turbulence,-,sim_bake,sim_play,sim_stop,sim_clear,sim_list,@model_simulate" }
 };

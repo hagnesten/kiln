@@ -26,6 +26,7 @@
 #include "render/trace/volume/volume.h"
 #include "editor/tools/geometry/geometry.h"
 #include "assets/mesh_tools/mesh_tools.h"
+#include "editor/tools/here/here.h"
 #include "assets/select_tools/select_tools.h"
 #include "assets/collada_io/collada_io.h"
 #include "assets/anim_curve/anim_curve.h"
@@ -1448,6 +1449,22 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		else
 			model_sculpt_options ( key, value, note );
 
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"here" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t place [ 32 ] = { };
+		base::long_writer note;
+
+		line.next ( op, 32 );
+		line.next ( place, 32 );
+		model_here ( op, place, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -5235,7 +5252,29 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		for ( int32_t t = 0; cleanup && t < mirrored_strip.triangles.count ( ); t++ )
 			cleanup = mirrored_strip.triangles [ static_cast < size_t > ( t ) ] != 0 && mirrored_strip.triangles [ static_cast < size_t > ( t ) ] != 3;
 
-		verify ( cleanup, L"mesh cleanup: degenerate dissolve collapses a tiny edge and drops its sliver, symmetrize rebuilds the minus half as a welded mirror and snap to symmetry moves each side onto its partner" );
+		bool here_ok = true;
+
+		for ( int32_t place = 0; place < here_place_count; place++ ) {
+
+			base::list < int32_t > here_list;
+			int32_t listed = 1;
+
+			for ( const wchar_t* at = here_entries [ place ].actions; *at; at++ )
+				listed += *at == L',' ? 1 : 0;
+
+			here_ok = here_ok && here_actions ( place, here_list ) == listed && listed <= here_action_limit && here_place_named ( here_entries [ place ].name ) == place;
+
+		}
+
+		base::long_writer here_note;
+		bool here_was = model_here_open;
+
+		here_ok = here_ok && model_here ( L"list", L"selection", here_note ) && base::contains_folded ( here_note.text ( ), L"Extrude" ) && base::contains_folded ( here_note.text ( ), L"[symmetrize]" );
+		here_ok = here_ok && model_here ( L"toggle", nullptr, here_note ) && model_here_open != here_was && model_here ( L"toggle", nullptr, here_note ) && model_here_open == here_was;
+		here_ok = here_ok && !model_here ( L"list", L"nowhere", here_note ) && model_here_place ( ) >= 0 && model_here_place ( ) < here_place_count;
+		verify ( here_ok, L"what can I do here: every place lists actions that all exist, the selection lists its edits with ids, the panel toggles and a wrong place is refused" );
+
+		verify ( cleanup, L"mesh cleanup:degenerate dissolve collapses a tiny edge and drops its sliver, symmetrize rebuilds the minus half as a welded mirror and snap to symmetry moves each side onto its partner" );
 
 		base::list < wchar_t > script_report;
 		base::list < base::text > console_keys;

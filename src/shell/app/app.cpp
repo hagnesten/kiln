@@ -106,6 +106,9 @@ void shell::app::frame ( double seconds ) {
 
 		models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
 
+		if ( editor )
+			editor->model_key_bindings = bindings_ready ? &bindings [ 0 ] [ 0 ] : nullptr;
+
 		if ( console.open )
 			draw_console ( work_area );
 		else if ( shortcuts_open )
@@ -116,6 +119,15 @@ void shell::app::frame ( double seconds ) {
 			draw_start ( work_area );
 		else if ( tool )
 			tool->draw ( work_area );
+
+		if ( editor && editor->model_here_request >= 0 ) {
+
+			int32_t action = editor->model_here_request;
+
+			editor->model_here_request = -1;
+			run_action ( action );
+
+		}
 
 		draw_chrome ( );
 		draw_menu_bar ( menu_area );

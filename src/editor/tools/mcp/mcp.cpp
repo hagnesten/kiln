@@ -147,7 +147,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_mesh_modifiers", "A live modifier stack on the open model itself: mirror, array, solidify, bevel, subdivision, decimate, remesh, displace, smooth, weld, screw, skin, wireframe and triangulate run on every level of detail every time it is shown or rendered, and the vertices they make follow the skeleton, without changing the mesh you edit. add appends one (kind, values in its field order), set changes values of index, enable and disable turn it on and off, remove drops it, clear empties the stack, kinds and list explain them. Picking a mesh in the outline shows the same stack in the inspector. Saved with the project; scene objects keep their own stacks in model_modifier.", "op:list (default), kinds, add, set, enable, disable, remove or clear|kind:Modifier kind for add|index#:Modifier number from list|values:Numbers in the modifier's field order" },
 	{ "model_environment", "The render environment: an equirectangular Radiance .hdr image of a real place that lights the model from every direction and shows behind it, in place of the studio sky. load reads path; set changes strength (brightness), turn (degrees around the up axis), shown (on to see it behind the model, off to light only) and studio (on to keep the three studio lights as well); clear goes back to the studio; state reports it. The render panel has the same path, Load and Clear. Saved with the project.", "op:state (default), load, set or clear|path:A .hdr file for load|strength#:Brightness, default 1|turn#:Degrees around the up axis|shown:on or off|studio:on or off" },
 		{ "model_paint_layers", "Paint layers on the texture being painted (turn texture painting on first with model_paint_brush). Each layer holds its own color and coverage; the brush paints the picked layer, and the visible layers blend over the bottom texture by coverage times opacity into the texture you see and save. add stacks a new empty layer on top and picks it; pick chooses which layer the brush paints (-1 for the bottom); opacity sets index's opacity from value 0 to 1; show and hide toggle a layer; remove drops it; merge flattens every layer into the texture. The texture paint panel has the same list. Layers live until merged; saving the project saves the composited texture.", "op:list (default), add, pick, opacity, show, hide, remove or merge|name:Name for add|index#:Layer number from list, default the picked one; -1 for the bottom with pick|value#:Opacity 0 to 1" },
-		{ "model_vertex_colors", "Vertex colors on the open model: a color per vertex that blends across each face and tints the model in the Lit and Albedo views (Clay ignores it). on, off and toggle switch vertex paint in the viewport, where dragging on the model colors the vertices under the brush. set changes color (six hex digits or three numbers 0 to 1), radius and strength; fill colors the selected vertices, or all of them, by strength; paint dabs the brush at a point; clear makes every vertex white; state reports it. Colors follow the vertices through edits, are saved with the project and undo with Ctrl+Z.", "op:state (default), set, on, off, toggle, fill, paint or clear|color:Six hex digits like d23c1e, or r g b from 0 to 1|radius#:Brush radius in model units|strength#:0 to 1, how far each dab moves towards the color|at:x y z on the model for paint, Z up" }
+		{ "model_vertex_colors", "Vertex colors on the open model: a color per vertex that blends across each face and tints the model in the Lit and Albedo views (Clay ignores it). on, off and toggle switch vertex paint in the viewport, where dragging on the model colors the vertices under the brush. set changes color (six hex digits or three numbers 0 to 1), radius and strength; fill colors the selected vertices, or all of them, by strength; paint dabs the brush at a point; clear makes every vertex white; state reports it. Colors follow the vertices through edits, are saved with the project and undo with Ctrl+Z.", "op:state (default), set, on, off, toggle, fill, paint or clear|color:Six hex digits like d23c1e, or r g b from 0 to 1|radius#:Brush radius in model units|strength#:0 to 1, how far each dab moves towards the color|at:x y z on the model for paint, Z up" },
+	{ "model_here", "What can I do here? Lists what makes sense for whatever is picked right now (nothing open, the model, selected vertices, sculpting, texture or vertex paint, grease pencil, a scene object, a bone, an attachment, a hitbox, a mesh, a material, physics or an animation): a one-line explanation, then each action with its shortcut and action id. show, hide and toggle open the panel at the top of the inspector, whose rows run the actions when clicked.", "op:list (default), show, hide or toggle|place:List another place instead of the current one: empty, model, selection, sculpt, paint, vertex_paint, pencil, scene_object, bone, attachment, hitbox, mesh, material, physics or animation" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2265,6 +2266,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 			base::writer note;
 
 			ok = model_paint_layers ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"name" ), static_cast < int32_t > ( mcp_args::mcp_number ( args, count, L"index", -1.0 ) ), mcp_args::mcp_number ( args, count, L"value", 1.0 ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 131: {
+
+			base::long_writer note;
+
+			ok = model_here ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"place" ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

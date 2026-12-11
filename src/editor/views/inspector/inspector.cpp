@@ -4,6 +4,7 @@
 #include "editor/views/selection/selection.h"
 #include "editor/views/sculpt_tools/sculpt_tools.h"
 #include "editor/views/scene_inspector/scene_inspector.h"
+#include "editor/views/here_panel/here_panel.h"
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 
@@ -132,6 +133,8 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 	c.push_clip ( area );
 
 	float y = draw_render_queue ( area, area.y + 10.0f - inspector_scroll.offset );
+
+	y = draw_here_panel ( area, y - 4.0f );
 
 	if ( model_pencil_on )
 		y = draw_pencil_panel ( area, y );
