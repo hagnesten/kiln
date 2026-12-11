@@ -23,7 +23,7 @@ Kiln is a general-purpose modeler: for renders and video, for any game engine, a
 | Files | Linking lights, cameras and whole collections from another project (objects link today); asset tags |
 | Grease pencil | Drawing onto surfaces (strokes go on a sheet through the 3D cursor); fills are one flat color with no gradient or texture |
 | Compositing | Compositing a sequence of saved frames; spill removal after a color key |
-| Video | Compressed audio (AAC), video files as strips, text strips, wipes and transforms on strips |
+| Video | Compressed audio (AAC), wipes and transforms on strips, fonts for text strips (titles use one built-in capital-letter face), the sound track of a video strip (only its pictures are used) |
 | Camera tracking | H.264 footage with CABAC or B-frames (baseline H.264, Motion-JPEG, uncompressed AVI and picture sequences are read) |
 | Scripting | Conditions and functions in scripts and add-ons (values, maths and loops are in) |
 | Physics meshes | Matching the game's exact orthographic coverage (it is estimated on a 9x9 grid) |

@@ -13,7 +13,9 @@ sequencer add kind=color channel=2 start=24 length=10 values=e07b39
 sequencer set index=2 values="1 0 4 2 0"
 sequencer add kind=sound path=docs/models/captures/captures-in/beat.wav channel=4 start=4 length=30
 sequencer set index=3 values="1 6 6 0 0"
-sequencer frame start=27
+sequencer add kind=text path="KILN TURNTABLE" channel=5 start=10 length=22 values=ffffff
+sequencer set index=4 values="1 4 4 0 82"
+sequencer frame start=20
 sequencer show
 move 1000 400
 frames 12
