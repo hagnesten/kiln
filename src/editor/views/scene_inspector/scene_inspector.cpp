@@ -235,7 +235,7 @@ float models::editor::draw_scene_inspector ( math::rect area, float y ) {
 	c.icon ( scene_glyph ( ref.kind ), math::vec2 ( left + 6.0f, y + row_h * 0.5f ), 11.0f, ink ( tone::INK_SOFT ) );
 	c.text ( scene_name_of ( ref ), render::font::UI_STRONG, math::vec2 ( left + 20.0f, y + row_h * 0.5f ), ink ( tone::INK ), render::align::LEFT, right - left - 20.0f );
 	y += row_h;
-	c.text ( ref.kind == scene_kind::OBJECT ? L"Mesh object. Enter in a field applies it." : ref.kind == scene_kind::CAMERA ? L"Camera. Renders can look through it." : ref.kind == scene_kind::LIGHT ? L"Area light, used by renders with scene lights." : L"Empty: a point other items can follow.", render::font::SMALL, math::vec2 ( left, y + row_h * 0.5f ), ink ( tone::INK_FAINT ), render::align::LEFT, right - left );
+	c.text ( ref.kind == scene_kind::OBJECT ? L"Mesh object. Enter in a field applies it." : ref.kind == scene_kind::CAMERA ? L"Camera. Renders can look through it." : ref.kind == scene_kind::LIGHT ? light_kind_label ( ref.index ) :L"Empty: a point other items can follow.", render::font::SMALL, math::vec2 ( left, y + row_h * 0.5f ), ink ( tone::INK_FAINT ), render::align::LEFT, right - left );
 	y += row_h + 4.0f;
 
 	const wchar_t* labels [ scene_field_count ] = { L"name", L"parent", L"collection", ref.kind == scene_kind::CAMERA ? L"eye" : L"position", L"turn", L"scale", L"target", L"color", ref.kind == scene_kind::LIGHT ? L"power" : ref.kind == scene_kind::CAMERA ? L"field" : L"roughness", L"size" };
@@ -349,10 +349,13 @@ float models::editor::draw_scene_inspector ( math::rect area, float y ) {
 
 		}
 
+		y = draw_holdout_panel ( area, y, model_scene_pick.index );
 		y = draw_view_layer_panel ( area, y, model_scene_pick.index );
 
 	} else if ( model_scene_pick.kind == scene_kind::EMPTY && model_scene_pick.index >= 0 && model_scene_pick.index < model_empties.count ( ) )
 		y = draw_sim_panel ( area, y, model_scene_pick );
+	else if ( model_scene_pick.kind == scene_kind::LIGHT && model_scene_pick.index >= 0 && model_scene_pick.index < model_lights.count ( ) )
+		y = draw_light_link_panel ( area, y, model_scene_pick.index );
 
 	return y;
 

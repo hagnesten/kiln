@@ -700,6 +700,50 @@ bool models::editor::model_camera_at ( const studio_request& request, int32_t fr
 
 }
 
+void models::editor::light_link_targets ( const scene_light& light, render::trace_light& made ) {
+
+	made.linked.clear ( );
+	made.exclude = light.exclude;
+
+	if ( light.linked.empty ( ) )
+		return;
+
+	for ( const wchar_t* at = light.linked.get ( ); *at; ) {
+
+		wchar_t piece [ 128 ] = { };
+		int32_t n = 0;
+
+		while ( *at == L',' || *at == L' ' || *at == L'|' )
+			at++;
+
+		while ( *at && *at != L',' && *at != L'|' && n < 127 )
+			piece [ n++ ] = *at++;
+
+		while ( n > 0 && piece [ n - 1 ] == L' ' )
+			piece [ --n ] = 0;
+
+		if ( !n )
+			continue;
+
+		if ( base::same_text ( piece, L"model" ) )
+			made.linked.push ( -1 );
+		else if ( base::same_text ( piece, L"floor" ) )
+			made.linked.push ( -2 );
+		else {
+
+			scene_ref found = scene_find ( piece );
+
+			if ( found.kind == scene_kind::OBJECT )
+				made.linked.push ( found.index );
+			else
+				made.linked.push ( -1000 );
+
+		}
+
+	}
+
+}
+
 void models::editor::model_scene_lights ( const studio_request& request, render::trace_scene& scene ) {
 
 	if ( request.lights <= 0 || model_lights.empty ( ) )
@@ -724,13 +768,20 @@ void models::editor::model_scene_lights ( const studio_request& request, render:
 
 		if ( light.kind <= 0 ) {
 
+			int32_t before = scene.lights.count ( );
+
 			studio_light ( scene, target, position, light.size, light.size, light.color, light.power );
+
+			for ( int32_t i = before; i < scene.lights.count ( ); i++ )
+				light_link_targets ( light, scene.lights [ static_cast < size_t > ( i ) ] );
 
 			continue;
 
 		}
 
 		render::trace_light& made = scene.lights.emplace ( );
+
+		light_link_targets ( light, made );
 		float gap [ 3 ] = { target [ 0 ] - position [ 0 ], target [ 1 ] - position [ 1 ], target [ 2 ] - position [ 2 ] };
 		float distance_squared = gap [ 0 ] * gap [ 0 ] + gap [ 1 ] * gap [ 1 ] + gap [ 2 ] * gap [ 2 ];
 		float length = math::sqrt ( distance_squared );

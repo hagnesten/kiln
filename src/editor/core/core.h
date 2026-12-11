@@ -102,6 +102,8 @@ namespace models {
 		float fog_color [ 3 ] = { 0.8f, 0.8f, 0.85f };
 		float fog_height = 1e30f;
 		bool passes = false;
+		bool caustics = false;
+		bool transparent = false;
 		int32_t quality = 92;
 		bool queue = false;
 
@@ -977,6 +979,26 @@ namespace models {
 		bool model_line_art_op ( const wchar_t* op, const wchar_t* kinds, const wchar_t* values, const wchar_t* color, base::writer& note );
 
 		float draw_line_art_panel ( math::rect area, float y );
+
+		plugin::field model_light_link_field;
+
+		int32_t model_light_link_for = -1;
+
+		bool model_last_alpha_cut = false;
+
+		void light_link_targets ( const scene_light& light, render::trace_light& made );
+
+		const wchar_t* light_kind_label ( int32_t light ) const;
+
+		bool model_light_link ( const wchar_t* op, const wchar_t* light, const wchar_t* objects, base::writer& note );
+
+		bool model_holdout ( const wchar_t* op, const wchar_t* name, base::writer& note );
+
+		bool model_light_paths ( const wchar_t* op, const wchar_t* value, base::writer& note );
+
+		float draw_light_link_panel ( math::rect area, float y, int32_t light );
+
+		float draw_holdout_panel ( math::rect area, float y, int32_t object );
 
 		bool model_enter_workspace ( int32_t index );
 

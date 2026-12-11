@@ -263,14 +263,21 @@ float models::editor::draw_render_settings ( math::rect area, float y ) {
 	y += render_chip + 8.0f;
 	x = left;
 
-	const wchar_t* toggle_names [ 3 ] = { L"denoise", L"passes", L"animate" };
-	const wchar_t* toggle_tips [ 3 ] = { L"Smooth the remaining noise after tracing", L"Also write depth, normal and albedo images", L"Play the open clip across the frames" };
-	bool* toggles [ 3 ] = { &request.denoise, &request.passes, &request.animate };
+	const wchar_t* toggle_names [ 5 ] = { L"denoise", L"passes", L"animate", L"caustics", L"transparent" };
+	const wchar_t* toggle_tips [ 5 ] = { L"Smooth the remaining noise after tracing", L"Also write depth, normal and albedo images", L"Play the open clip across the frames", L"Let light focus through glass and off mirrors onto other surfaces", L"Leave the background see-through in PNG renders; the floor keeps only its shadows" };
+	bool* toggles [ 5 ] = { &request.denoise, &request.passes, &request.animate, &request.caustics, &request.transparent };
 
-	for ( int32_t k = 0; k < 3; k++ ) {
+	for ( int32_t k = 0; k < 5; k++ ) {
 
 		float chip_w = math::ceil ( chip_width ( toggle_names [ k ] ) );
 		uint64_t id = make_id ( "model_render_toggle", k );
+
+		if ( x + chip_w > right && x > left ) {
+
+			x = left;
+			y += render_chip + 4.0f;
+
+		}
 
 		c.outline ( math::rect ( x, y, chip_w, render_chip ), metric::radius, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
 

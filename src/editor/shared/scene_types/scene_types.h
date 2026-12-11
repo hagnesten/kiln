@@ -173,6 +173,8 @@ namespace models {
 		float cone = 45.0f;
 		float blend = 0.2f;
 		scene_links links;
+		base::text linked;
+		bool exclude = false;
 
 	};
 
@@ -254,6 +256,8 @@ namespace models {
 		base::text library;
 		base::text library_name;
 		int32_t overrides = 0;
+		bool holdout = false;
+		bool catcher = false;
 		base::list < float > edge_marks;
 		base::list < object_slot > slots;
 		base::list < int32_t > face_slots;

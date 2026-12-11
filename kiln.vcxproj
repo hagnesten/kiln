@@ -309,6 +309,7 @@
     <ClCompile Include="src\editor\tools\joints\joints.cpp" />
     <ClCompile Include="src\editor\tools\keying\keying.cpp" />
     <ClCompile Include="src\editor\tools\library\library.cpp" />
+    <ClCompile Include="src\editor\tools\light_paths_ops\light_paths_ops.cpp" />
     <ClCompile Include="src\editor\tools\line_art_ops\line_art_ops.cpp" />
     <ClCompile Include="src\editor\tools\material_slots\material_slots.cpp" />
     <ClCompile Include="src\editor\tools\mcp\mcp.cpp" />
@@ -391,6 +392,7 @@
     <ClCompile Include="src\editor\views\here_panel\here_panel.cpp" />
     <ClCompile Include="src\editor\views\inspector\inspector.cpp" />
     <ClCompile Include="src\editor\views\library_panel\library_panel.cpp" />
+    <ClCompile Include="src\editor\views\light_paths_panel\light_paths_panel.cpp" />
     <ClCompile Include="src\editor\views\line_art_panel\line_art_panel.cpp" />
     <ClCompile Include="src\editor\views\model_modifier_panel\model_modifier_panel.cpp" />
     <ClCompile Include="src\editor\views\modifier_panel\modifier_panel.cpp" />
@@ -458,6 +460,7 @@
     <ClCompile Include="src\render\trace\bake\bake.cpp" />
     <ClCompile Include="src\render\trace\bvh\bvh.cpp" />
     <ClCompile Include="src\render\trace\film\film.cpp" />
+    <ClCompile Include="src\render\trace\light_paths\light_paths.cpp" />
     <ClCompile Include="src\render\trace\nearest\nearest.cpp" />
     <ClCompile Include="src\render\trace\scene\scene.cpp" />
     <ClCompile Include="src\render\trace\shade\shade.cpp" />
@@ -790,6 +793,7 @@
     <ClInclude Include="src\editor\tools\joints\joints.h" />
     <ClInclude Include="src\editor\tools\keying\keying.h" />
     <ClInclude Include="src\editor\tools\library\library.h" />
+    <ClInclude Include="src\editor\tools\light_paths_ops\light_paths_ops.h" />
     <ClInclude Include="src\editor\tools\line_art_ops\line_art_ops.h" />
     <ClInclude Include="src\editor\tools\material_slots\material_slots.h" />
     <ClInclude Include="src\editor\tools\mcp\mcp.h" />
@@ -872,6 +876,7 @@
     <ClInclude Include="src\editor\views\here_panel\here_panel.h" />
     <ClInclude Include="src\editor\views\inspector\inspector.h" />
     <ClInclude Include="src\editor\views\library_panel\library_panel.h" />
+    <ClInclude Include="src\editor\views\light_paths_panel\light_paths_panel.h" />
     <ClInclude Include="src\editor\views\line_art_panel\line_art_panel.h" />
     <ClInclude Include="src\editor\views\model_modifier_panel\model_modifier_panel.h" />
     <ClInclude Include="src\editor\views\modifier_panel\modifier_panel.h" />
@@ -942,6 +947,7 @@
     <ClInclude Include="src\render\trace\bake\bake.h" />
     <ClInclude Include="src\render\trace\bvh\bvh.h" />
     <ClInclude Include="src\render\trace\film\film.h" />
+    <ClInclude Include="src\render\trace\light_paths\light_paths.h" />
     <ClInclude Include="src\render\trace\nearest\nearest.h" />
     <ClInclude Include="src\render\trace\scene\scene.h" />
     <ClInclude Include="src\render\trace\shade\shade.h" />

@@ -300,6 +300,7 @@ SOURCES = \
 	src/editor/tools/joints/joints.cpp \
 	src/editor/tools/keying/keying.cpp \
 	src/editor/tools/library/library.cpp \
+	src/editor/tools/light_paths_ops/light_paths_ops.cpp \
 	src/editor/tools/line_art_ops/line_art_ops.cpp \
 	src/editor/tools/material_slots/material_slots.cpp \
 	src/editor/tools/mcp/mcp.cpp \
@@ -382,6 +383,7 @@ SOURCES = \
 	src/editor/views/here_panel/here_panel.cpp \
 	src/editor/views/inspector/inspector.cpp \
 	src/editor/views/library_panel/library_panel.cpp \
+	src/editor/views/light_paths_panel/light_paths_panel.cpp \
 	src/editor/views/line_art_panel/line_art_panel.cpp \
 	src/editor/views/model_modifier_panel/model_modifier_panel.cpp \
 	src/editor/views/modifier_panel/modifier_panel.cpp \
@@ -449,6 +451,7 @@ SOURCES = \
 	src/render/trace/bake/bake.cpp \
 	src/render/trace/bvh/bvh.cpp \
 	src/render/trace/film/film.cpp \
+	src/render/trace/light_paths/light_paths.cpp \
 	src/render/trace/nearest/nearest.cpp \
 	src/render/trace/scene/scene.cpp \
 	src/render/trace/shade/shade.cpp \
@@ -781,6 +784,7 @@ HEADERS = \
 	src/editor/tools/joints/joints.h \
 	src/editor/tools/keying/keying.h \
 	src/editor/tools/library/library.h \
+	src/editor/tools/light_paths_ops/light_paths_ops.h \
 	src/editor/tools/line_art_ops/line_art_ops.h \
 	src/editor/tools/material_slots/material_slots.h \
 	src/editor/tools/mcp/mcp.h \
@@ -863,6 +867,7 @@ HEADERS = \
 	src/editor/views/here_panel/here_panel.h \
 	src/editor/views/inspector/inspector.h \
 	src/editor/views/library_panel/library_panel.h \
+	src/editor/views/light_paths_panel/light_paths_panel.h \
 	src/editor/views/line_art_panel/line_art_panel.h \
 	src/editor/views/model_modifier_panel/model_modifier_panel.h \
 	src/editor/views/modifier_panel/modifier_panel.h \
@@ -933,6 +938,7 @@ HEADERS = \
 	src/render/trace/bake/bake.h \
 	src/render/trace/bvh/bvh.h \
 	src/render/trace/film/film.h \
+	src/render/trace/light_paths/light_paths.h \
 	src/render/trace/nearest/nearest.h \
 	src/render/trace/scene/scene.h \
 	src/render/trace/shade/shade.h \

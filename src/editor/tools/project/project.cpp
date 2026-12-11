@@ -274,6 +274,14 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 		project_number ( out, item, L"kind", static_cast < double > ( light.kind ) );
 		project_number ( out, item, L"cone", light.cone );
 		project_number ( out, item, L"blend", light.blend );
+
+		if ( !light.linked.empty ( ) ) {
+
+			project_text ( out, item, L"linked", light.linked.get ( ) );
+			project_number ( out, item, L"exclude", light.exclude ? 1.0 : 0.0 );
+
+		}
+
 		project_links ( out, item, light.links );
 
 	}

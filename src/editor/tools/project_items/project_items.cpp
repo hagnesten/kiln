@@ -57,6 +57,11 @@ void models::read_project_light ( const assets::kv3_tree& tree, int32_t item, sc
 	made.kind = static_cast < int32_t > ( assets::tree_number ( tree, item, L"kind", 0.0 ) );
 	made.cone = static_cast < float > ( assets::tree_number ( tree, item, L"cone", 45.0 ) );
 	made.blend = static_cast < float > ( assets::tree_number ( tree, item, L"blend", 0.2 ) );
+
+	const wchar_t* linked = assets::tree_string ( tree, item, L"linked" );
+
+	made.linked = base::text ( linked ? linked : L"" );
+	made.exclude = assets::tree_number ( tree, item, L"exclude", 0.0 ) != 0.0;
 	read_project_links ( tree, item, made.links );
 
 }
@@ -77,6 +82,8 @@ void models::read_project_object ( const assets::kv3_tree& tree, int32_t item, s
 	read_project_vector ( tree, item, L"color", made.color, 3 );
 	made.roughness = static_cast < float > ( assets::tree_number ( tree, item, L"roughness", 0.6 ) );
 	made.overrides = static_cast < int32_t > ( assets::tree_number ( tree, item, L"overrides", 0.0 ) );
+	made.holdout = assets::tree_number ( tree, item, L"holdout", 0.0 ) != 0.0;
+	made.catcher = assets::tree_number ( tree, item, L"catcher", 0.0 ) != 0.0;
 	read_project_floats ( tree, item, L"positions", made.positions );
 	read_project_floats ( tree, item, L"normals", made.normals );
 	read_project_floats ( tree, item, L"uvs", made.uvs );
@@ -219,6 +226,9 @@ void models::write_project_object ( assets::kv3_tree& out, int32_t objects, cons
 	project_vector ( out, item, L"turn", object.turn, 3 );
 	project_number ( out, item, L"scale", object.scale );
 	project_links ( out, item, object.links );
+
+	if ( object.holdout || object.catcher )
+		project_number ( out, item, object.holdout ? L"holdout" : L"catcher", 1.0 );
 
 	if ( linked ) {
 

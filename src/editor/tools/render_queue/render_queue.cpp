@@ -217,6 +217,8 @@ void models::editor::render_task_prepare ( render_task& task ) {
 	task.settings.region.high [ 0 ] = request.region [ 2 ];
 	task.settings.region.high [ 1 ] = request.region [ 3 ];
 	task.settings.adaptive = request.adaptive;
+	task.settings.caustics = request.caustics;
+	task.settings.transparent = request.transparent;
 	task.settings.fog_density = request.fog_density;
 	task.settings.fog_height = request.fog_height;
 
@@ -313,7 +315,41 @@ bool models::editor::render_task_frame ( render_task& task, base::writer& note )
 	}
 
 	composite_buffers ( task.buffers );
+
+	size_t film_pixels = static_cast < size_t > ( task.buffers.width ) * static_cast < size_t > ( task.buffers.height );
+	bool cut = false;
+	bool keeps_alpha = task.still && !task.exr && !task.jpeg && !task.video;
+
+	for ( size_t i = 0; i < film_pixels && i < static_cast < size_t > ( task.buffers.alpha.count ( ) ) && !cut; i++ )
+		cut = task.buffers.alpha [ i ] < 0.999f;
+
+	if ( cut && !keeps_alpha )
+		for ( size_t i = 0; i < film_pixels; i++ )
+			for ( int32_t k = 0; k < 3; k++ )
+				task.buffers.color [ i * 3 + static_cast < size_t > ( k ) ] += task.settings.background [ k ] * ( 1.0f - task.buffers.alpha [ i ] );
+
+	if ( cut && keeps_alpha )
+		for ( size_t i = 0; i < film_pixels; i++ ) {
+
+			float alpha = base::clamp ( task.buffers.alpha [ i ], 0.0f, 1.0f );
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				float& value = task.buffers.color [ i * 3 + static_cast < size_t > ( k ) ];
+
+				value = alpha > 0.02f ? value / alpha : 0.0f;
+
+			}
+
+		}
+
 	render::tonemap_trace ( task.buffers, task.settings.exposure, task.pixels );
+
+	if ( cut && keeps_alpha && task.pixels.count ( ) == static_cast < int32_t > ( film_pixels * 4 ) )
+		for ( size_t i = 0; i < film_pixels; i++ )
+			task.pixels [ i * 4 + 3 ] = static_cast < uint8_t > ( base::clamp ( task.buffers.alpha [ i ], 0.0f, 1.0f ) * 255.0f + 0.5f );
+
+	model_last_alpha_cut = cut;
 
 	if ( model_line_art_on ) {
 

@@ -190,6 +190,7 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 		h.words ( item.library );
 		h.words ( item.library_name );
 		h.bytes ( &item.overrides, sizeof ( item.overrides ) );
+		h.whole ( ( item.holdout ? 1 : 0 ) + ( item.catcher ? 2 : 0 ) );
 		h.floats ( item.edge_marks.data ( ), item.edge_marks.count ( ) );
 		h.whole ( item.slots.count ( ) );
 
@@ -223,6 +224,8 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 		h.whole ( item.kind );
 		h.number ( item.cone );
 		h.number ( item.blend );
+		h.words ( item.linked );
+		h.whole ( item.exclude ? 1 : 0 );
 		links ( item.links );
 
 	}

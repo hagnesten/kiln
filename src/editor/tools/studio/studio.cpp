@@ -393,9 +393,12 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 
 	model_object_material_base = scene.materials.count ( );
 	model_object_material_first.clear ( );
+	scene.material_owner.clear ( );
+	scene.material_owner.fill ( static_cast < size_t > ( scene.materials.count ( ) ), -1 );
 
-	for ( const scene_object& object : model_objects ) {
+	for ( int32_t index = 0; index < model_objects.count ( ); index++ ) {
 
+		const scene_object& object = model_objects [ static_cast < size_t > ( index ) ];
 		const scene_object& owner = *scene_geometry ( object );
 
 		model_object_material_first.push ( scene.materials.count ( ) );
@@ -406,6 +409,9 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 			base::writer tag;
 			const object_slot* slot = s > 0 ? &owner.slots [ static_cast < size_t > ( s - 1 ) ] : nullptr;
 
+			scene.material_owner.push ( index );
+			material.holdout = object.holdout;
+			material.catcher = object.catcher;
 			material.roughness = slot ? slot->roughness : object.roughness;
 			material.metallic = slot ? slot->metallic : 0.0f;
 
@@ -937,7 +943,7 @@ bool models::studio_self_test ( base::writer& report ) {
 
 }
 
-const wchar_t* const models::studio_option_keys [ 11 ] = { L"aperture", L"focus_distance", L"shutter", L"region", L"adaptive", L"fog", L"fog_color", L"fog_height", L"passes", L"quality", L"queue" };
+const wchar_t* const models::studio_option_keys [ 13 ] = { L"aperture", L"focus_distance", L"shutter", L"region", L"adaptive", L"fog", L"fog_color", L"fog_height", L"passes", L"quality", L"queue", L"caustics", L"transparent" };
 
 bool models::studio_option ( studio_request& request, const wchar_t* key, const wchar_t* value ) {
 
@@ -964,12 +970,16 @@ bool models::studio_option ( studio_request& request, const wchar_t* key, const 
 
 	}
 
-	if ( base::same_text ( key, L"passes" ) || base::same_text ( key, L"queue" ) ) {
+	if ( base::same_text ( key, L"passes" ) || base::same_text ( key, L"queue" ) || base::same_text ( key, L"caustics" ) || base::same_text ( key, L"transparent" ) ) {
 
 		bool on = base::same_text ( value, L"true" ) || base::same_text ( value, L"1" );
 
 		if ( base::same_text ( key, L"passes" ) )
 			request.passes = on;
+		else if ( base::same_text ( key, L"caustics" ) )
+			request.caustics = on;
+		else if ( base::same_text ( key, L"transparent" ) )
+			request.transparent = on;
 		else
 			request.queue = on;
 

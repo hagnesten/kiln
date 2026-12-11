@@ -38,6 +38,8 @@
 #include "editor/tools/curve_text/curve_text.h"
 #include "editor/tools/retopology/retopology.h"
 #include "editor/tools/view_layers/view_layers.h"
+#include "render/trace/light_paths/light_paths.h"
+#include "render/trace/shade/shade.h"
 #include "assets/simulate/deform/deform.h"
 #include "assets/simulate/sim_table/sim_table.h"
 #include "editor/shared/disk/disk.h"
@@ -1483,6 +1485,29 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		line.next ( value, 520 );
 		line.next ( letters, 260 );
 		model_curve_text ( op, name, value, letters, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"lightlink" ) || base::same_text ( word, L"holdout" ) || base::same_text ( word, L"lightpaths" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t first [ 128 ] = { };
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( first, 128 );
+
+		if ( base::same_text ( word, L"lightlink" ) )
+			model_light_link ( op, first, line.cursor, note );
+		else if ( base::same_text ( word, L"holdout" ) )
+			model_holdout ( op, first, note );
+		else
+			model_light_paths ( op, first, note );
+
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -8007,6 +8032,180 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_line_art_on = art_on_before;
 		model_line_art_for = -1;
 		verify ( arts, base::writer ( ).add ( L"line art finds silhouettes, creases and material borders in the render buffers, thickens them into smooth ink, fades to paper, and draws over a real render: " ).add ( art_note.text ( ) ).text ( ) );
+
+		base::writer path_note;
+		render::trace_scene path_scene;
+		render::trace_settings path_settings;
+
+		auto quad = [ & ] ( float z, float size, bool up, int32_t material ) {
+
+			uint32_t first = static_cast < uint32_t > ( path_scene.positions.count ( ) / 3 );
+			float corners [ 12 ] = { -size, -size, z, size, -size, z, size, size, z, -size, size, z };
+
+			for ( float value : corners )
+				path_scene.positions.push ( value );
+
+			uint32_t order [ 6 ] = { 0, 1, 2, 0, 2, 3 };
+
+			if ( !up ) {
+
+				order [ 1 ] = 2;
+				order [ 2 ] = 1;
+				order [ 4 ] = 3;
+				order [ 5 ] = 2;
+
+			}
+
+			for ( uint32_t k : order )
+				path_scene.indices.push ( first + k );
+
+			path_scene.triangle_materials.push ( material );
+			path_scene.triangle_materials.push ( material );
+
+		};
+
+		path_scene.materials.emplace ( );
+		path_scene.materials.emplace ( );
+		path_scene.materials [ 1 ].metallic = 1.0f;
+		path_scene.materials [ 1 ].roughness = 0.02f;
+		path_scene.materials [ 1 ].color [ 0 ] = path_scene.materials [ 1 ].color [ 1 ] = path_scene.materials [ 1 ].color [ 2 ] = 1.0f;
+		path_scene.material_owner.push ( 3 );
+		path_scene.material_owner.push ( 4 );
+		quad ( 0.0f, 50.0f, true, 0 );
+		quad ( 20.0f, 50.0f, false, 1 );
+		render::build_trace_bvh ( path_scene );
+
+		render::trace_light& path_light = path_scene.lights.emplace ( );
+
+		path_light.kind = render::light_kind::AREA;
+		path_light.corner [ 0 ] = -5.0f;
+		path_light.corner [ 1 ] = -5.0f;
+		path_light.corner [ 2 ] = 10.0f;
+		path_light.edge_u [ 0 ] = 10.0f;
+		path_light.edge_v [ 1 ] = 10.0f;
+		path_light.radiance [ 0 ] = path_light.radiance [ 1 ] = path_light.radiance [ 2 ] = 5.0f;
+
+		render::trace_ray up_ray;
+		render::trace_ray down_ray;
+		float shine [ 3 ];
+
+		up_ray.origin [ 2 ] = 1.0f;
+		up_ray.direction [ 2 ] = 1.0f;
+		down_ray.origin [ 2 ] = 15.0f;
+		down_ray.direction [ 2 ] = -1.0f;
+		render::prepare_ray ( up_ray );
+		render::prepare_ray ( down_ray );
+
+		bool paths = !render::light_hit ( path_light, up_ray, 1e30f, shine ) && render::light_hit ( path_light, down_ray, 1e30f, shine ) && shine [ 0 ] == 5.0f && !render::light_hit ( path_light, down_ray, 2.0f, shine );
+
+		path_settings.ground = false;
+		path_settings.bounces = 4;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			path_settings.sky_top [ k ] = 0.0f;
+			path_settings.sky_horizon [ k ] = 0.0f;
+			path_settings.background [ k ] = 0.0f;
+
+		}
+
+		auto floor_light = [ & ] ( bool caustics ) {
+
+			base::random random;
+			double sum = 0.0;
+
+			random.seed ( 7 );
+			path_settings.caustics = caustics;
+
+			for ( int32_t s = 0; s < 4000; s++ ) {
+
+				render::trace_ray ray;
+				render::trace_sample_out sample;
+
+				ray.origin [ 2 ] = 1.0f;
+				ray.direction [ 2 ] = -1.0f;
+				render::prepare_ray ( ray );
+				render::trace_path ( path_scene, path_settings, ray, random, sample );
+				sum += sample.radiance [ 0 ];
+
+			}
+
+			return sum / 4000.0;
+
+		};
+
+		double dark = floor_light ( false );
+		double focused = floor_light ( true );
+
+		paths = paths && focused > 0.05 && focused > dark * 5.0;
+
+		render::trace_surface floor_point;
+
+		floor_point.point [ 2 ] = 0.0f;
+		floor_point.normal [ 2 ] = 1.0f;
+		floor_point.geometric [ 2 ] = 1.0f;
+		floor_point.material = 0;
+		path_light.direction [ 2 ] = -1.0f;
+		path_light.edge_v [ 1 ] = -10.0f;
+		path_light.corner [ 1 ] = 5.0f;
+		path_light.corner [ 2 ] = 30.0f;
+
+		base::random catch_random;
+
+		catch_random.seed ( 3 );
+		paths = paths && render::catcher_shadow ( path_scene, floor_point, catch_random ) > 0.99f;
+		path_light.linked.push ( 4 );
+		paths = paths && !render::light_reaches ( path_scene, path_light, 0 ) && render::light_reaches ( path_scene, path_light, 1 );
+		path_light.exclude = true;
+		paths = paths && render::light_reaches ( path_scene, path_light, 0 ) && !render::light_reaches ( path_scene, path_light, 1 );
+
+		int32_t path_objects = model_objects.count ( );
+		int32_t path_lights = model_lights.count ( );
+		studio_request path_request = model_render_settings;
+		scene_light path_lamp;
+		wchar_t path_temp [ 400 ] = { };
+		base::writer path_file;
+
+		path_lamp.name = base::text ( L"path_lamp" );
+		path_lamp.position [ 2 ] = 30.0f;
+		paths = paths && model_generate ( L"add", L"path_ball", L"metaball", nullptr, nullptr, L"0 0 6 5", path_note ) && model_scene_light ( L"add", path_lamp, path_note );
+		paths = paths && model_light_link ( L"only", L"path_lamp", L"path_ball, floor", path_note ) && model_lights.back ( ).linked.size ( ) > 0 && !model_lights.back ( ).exclude && !model_light_link ( L"only", L"path_lamp", L"nobody", path_note );
+		paths = paths && model_light_link ( L"except", L"path_lamp", L"model", path_note ) && model_lights.back ( ).exclude && model_light_link ( L"clear", L"path_lamp", nullptr, path_note ) && model_lights.back ( ).linked.empty ( );
+		paths = paths && model_holdout ( L"catcher", L"path_ball", path_note ) && model_objects.back ( ).catcher && model_holdout ( L"holdout", L"path_ball", path_note ) && model_objects.back ( ).holdout && !model_objects.back ( ).catcher;
+		paths = paths && model_light_paths ( L"caustics", L"on", path_note ) && model_render_settings.caustics && model_light_paths ( L"caustics", nullptr, path_note ) && !model_render_settings.caustics && model_light_paths ( L"state", nullptr, path_note ) && base::contains_folded ( path_note.text ( ), L"1 holdouts" );
+
+		platform::environment ( L"TEMP", path_temp, 380 );
+
+		if ( !path_temp [ 0 ] )
+			platform::environment ( L"TMPDIR", path_temp, 380 );
+
+		path_file.add ( path_temp [ 0 ] ? path_temp : L"/tmp" ).add ( L"/kiln_holdout.png" );
+		path_request.width = 40;
+		path_request.height = 30;
+		path_request.samples = 2;
+		path_request.frames = 1;
+		path_request.passes = false;
+		path_request.queue = false;
+		path_request.transparent = false;
+		model_last_alpha_cut = false;
+		paths = paths && model_render ( path_file.text ( ), path_request, path_note ) && model_last_alpha_cut;
+		model_holdout ( L"normal", L"path_ball", path_note );
+		path_request.transparent = true;
+		model_last_alpha_cut = false;
+		paths = paths && model_render ( path_file.text ( ), path_request, path_note ) && model_last_alpha_cut;
+		platform::remove_file ( path_file.text ( ) );
+
+		while ( model_objects.count ( ) > path_objects )
+			model_objects.pop ( );
+
+		while ( model_lights.count ( ) > path_lights )
+			model_lights.pop ( );
+
+		model_render_settings.caustics = false;
+		model_render_settings.transparent = false;
+		model_object_caches.clear ( );
+		model_scene_revision++;
+		verify ( paths, base::writer ( ).add ( L"light linking limits which objects a light reaches, caustics carry light off a mirror onto a floor no light reaches directly, shadow catchers measure the shadow, holdouts and transparent renders cut alpha: " ).add ( path_note.text ( ) ).text ( ) );
 
 		base::writer pane_note;
 
