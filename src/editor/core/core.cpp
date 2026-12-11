@@ -4748,6 +4748,13 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		composited = composited && build ( assets::comp_kind::VIGNETTE, full_vignette, 2 ) && pixel ( 0, 0 ) < pixel ( 7, 7 ) * 0.5f;
 		composited = composited && build ( assets::comp_kind::FOG, thick_fog, 4 ) && math::abs ( pixel ( 0, 0 ) - ( 0.25f + 0.75f * ( 1.0f - math::exp ( -1.0f ) ) ) ) < 1e-3f;
 
+		const float gray_key [ 5 ] = { 0.25f, 0.25f, 0.25f, 0.1f, 0.05f };
+		const float no_bend [ 2 ] = { 0.0f, 0.0f };
+		const float barrel [ 2 ] = { 0.8f, 0.0f };
+
+		composited = composited && build ( assets::comp_kind::KEY, gray_key, 5 ) && pixel ( 0, 0 ) == 0.0f && pixel ( 8, 8 ) == 8.0f;
+		composited = composited && build ( assets::comp_kind::LENS, no_bend, 2 ) && pixel ( 8, 8 ) == 8.0f && pixel ( 3, 3 ) == 0.25f;
+		composited = composited && build ( assets::comp_kind::LENS, barrel, 2 ) && pixel ( 8, 8 ) > 2.0f && pixel ( 8, 8 ) < 8.0f && pixel ( 0, 0 ) == 0.25f;
 		composited = composited && build ( assets::comp_kind::MIX, multiply, 2 );
 
 		int32_t albedo_node = assets::graph_add ( comp, assets::comp_kinds, assets::comp_kind_count, static_cast < int32_t > ( assets::comp_kind::ALBEDO ), 0.0f, 200.0f );
@@ -5518,6 +5525,30 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_pbr.pop ( );
 
 		model_shader_material = -1;
+
+		assets::node_graph image_graph;
+		assets::shader_program image_program;
+		assets::shader_point image_point;
+		assets::shader_result image_result;
+		const uint8_t texels [ 16 ] = { 0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255, 255, 255, 255, 255 };
+
+		assets::shader_default_graph ( image_graph );
+
+		int32_t image_node = assets::graph_add ( image_graph, assets::shader_kinds, assets::shader_kind_count, static_cast < int32_t > ( assets::shader_kind::IMAGE ), 200.0f, 40.0f );
+		bool pictured = assets::graph_connect ( image_graph, assets::shader_kinds, image_node, 0, 0 ) && assets::shader_compile ( image_graph, image_program );
+
+		image_point.uv [ 0 ] = 0.25f;
+		image_point.uv [ 1 ] = 0.75f;
+		pictured = pictured && assets::shader_run ( image_program, image_point, image_result ) && image_result.has [ 0 ] && image_result.color [ 0 ] > 0.99f && image_result.color [ 1 ] < 0.01f && image_result.color [ 2 ] > 0.99f;
+		assets::shader_picture_from ( texels, 2, 2, image_program.picture );
+		pictured = pictured && assets::shader_run ( image_program, image_point, image_result ) && image_result.color [ 0 ] > 0.99f && image_result.color [ 1 ] < 0.01f && image_result.color [ 2 ] < 0.01f;
+		image_point.uv [ 0 ] = 0.75f;
+		image_point.uv [ 1 ] = 0.25f;
+		pictured = pictured && assets::shader_run ( image_program, image_point, image_result ) && image_result.color [ 0 ] > 0.99f && image_result.color [ 1 ] > 0.99f && image_result.color [ 2 ] > 0.99f;
+		image_point.uv [ 0 ] = 1.25f;
+		image_point.uv [ 1 ] = 1.75f;
+		pictured = pictured && assets::shader_run ( image_program, image_point, image_result ) && image_result.color [ 0 ] > 0.99f && image_result.color [ 1 ] < 0.01f;
+		verify ( pictured, L"the image node reads the material's picture by UV, repeats it past the edge and shows magenta when no picture is set" );
 		verify ( shaded, L"shader nodes compile in order and drive color and roughness per point, checker squares alternate, noise stays between 0 and 1 with real variation, links refuse loops, the rim preset glows only at grazing angles, mapping offsets and scales vectors, bump tilts the normal down a slope and leaves it on a flat height, and the editor makes, edits and clears a material's shader" );
 
 		verify ( heated, L"heat weights give each bone its own end of a limb, blend smoothly through the joint, rise steadily along it and sum to one" );
