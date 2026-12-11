@@ -1026,6 +1026,28 @@ namespace models {
 
 		float draw_live_panel ( math::rect area, float y );
 
+		base::list < udim_set > model_udims;
+
+		const udim_set* udim_for ( const wchar_t* material ) const;
+
+		void udim_display_remap ( );
+
+		const assets::model_part* udim_part ( const wchar_t* material ) const;
+
+		int32_t udim_tiles_of ( const wchar_t* material, base::list < int32_t >& tiles ) const;
+
+		int32_t udim_canvas ( const wchar_t* material ) const;
+
+		bool udim_prepare ( const wchar_t* material, int32_t tile, base::writer& note );
+
+		void udim_tile_cell ( const udim_set& set, int32_t number, int32_t& x, int32_t& y ) const;
+
+		bool model_udim ( const wchar_t* op, const wchar_t* material, const wchar_t* pattern, double value, base::writer& note );
+
+		float draw_udim_panel ( math::rect area, float y );
+
+		plugin::field model_udim_field;
+
 		bool model_light_link ( const wchar_t* op, const wchar_t* light, const wchar_t* objects, base::writer& note );
 
 		bool model_holdout ( const wchar_t* op, const wchar_t* name, base::writer& note );

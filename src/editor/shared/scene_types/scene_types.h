@@ -77,6 +77,15 @@ namespace models {
 
 	};
 
+	struct udim_set {
+
+		base::text material;
+		int32_t grid = 1;
+		int32_t tile = 512;
+		base::text pattern;
+
+	};
+
 	struct scene_view_layer {
 
 		base::text name;

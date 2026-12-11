@@ -3,6 +3,7 @@
 #include "editor/shared/disk/disk.h"
 #include "render/trace/bvh/bvh.h"
 #include "render/png/png.h"
+#include "assets/udim/udim.h"
 #include "base/strings/strings.h"
 #include "base/math/math.h"
 #include "base/utility/utility.h"
@@ -142,6 +143,11 @@ int32_t models::editor::model_ensure_canvas ( const assets::model_part& part, in
 		assets::paint_surface surface;
 
 		paint_surface_from ( model_mesh, *target, surface );
+
+		const udim_set* tiled = udim_for ( target->material.get ( ) );
+
+		if ( tiled )
+			assets::udim_remap ( surface.uvs.data ( ), 2, surface.uvs.count ( ) / 2, surface.triangles.data ( ), surface.triangles.count ( ), tiled->grid );
 
 		assets::paint_canvas made;
 

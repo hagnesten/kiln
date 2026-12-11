@@ -40,6 +40,7 @@
 #include "editor/tools/view_layers/view_layers.h"
 #include "render/trace/light_paths/light_paths.h"
 #include "editor/tools/live_trace/live_trace.h"
+#include "editor/tools/udim_ops/udim_ops.h"
 #include "render/trace/shade/shade.h"
 #include "assets/simulate/deform/deform.h"
 #include "assets/simulate/sim_table/sim_table.h"
@@ -1486,6 +1487,38 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		line.next ( value, 520 );
 		line.next ( letters, 260 );
 		model_curve_text ( op, name, value, letters, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"udim" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t part [ 400 ] = { };
+		wchar_t material [ 128 ] = { };
+		wchar_t pattern [ 400 ] = { };
+		double value = 0.0;
+		base::writer note;
+
+		line.next ( op, 32 );
+
+		while ( line.next ( part, 400 ) ) {
+
+			double parsed = 0.0;
+
+			if ( base::parse_real ( part, parsed ) )
+				value = parsed;
+			else if ( base::contains_folded ( part, L"<UDIM>" ) || base::contains_folded ( part, L"1001" ) || base::contains_folded ( part, L".png" ) )
+				base::copy_text ( part, pattern, 400 );
+			else
+				base::copy_text ( part, material, 128 );
+
+		}
+
+		model_udim ( op, material [ 0 ] ? material : nullptr, pattern [ 0 ] ? pattern : nullptr, value, note );
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -8227,6 +8260,83 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_object_caches.clear ( );
 		model_scene_revision++;
 		verify ( paths, base::writer ( ).add ( L"light linking limits which objects a light reaches, caustics carry light off a mirror onto a floor no light reaches directly, shadow catchers measure the shadow, holdouts and transparent renders cut alpha: " ).add ( path_note.text ( ) ).text ( ) );
+
+		base::writer udim_note;
+		base::writer udim_path;
+		base::list < int32_t > udim_tiles;
+		float udim_uvs [ 12 ] = { 0.2f, 0.2f, 0.8f, 0.2f, 0.5f, 0.8f, 1.2f, 0.2f, 1.8f, 0.2f, 1.5f, 0.8f };
+		uint32_t udim_triangles [ 6 ] = { 0, 1, 2, 3, 4, 5 };
+		int32_t udim_column = 0;
+		int32_t udim_row = 0;
+
+		bool udims = assets::udim_number ( 1, 1 ) == 1012 && assets::udim_cell ( 1023, udim_column, udim_row ) && udim_column == 2 && udim_row == 2 && !assets::udim_cell ( 999, udim_column, udim_row );
+
+		udims = udims && assets::udim_path ( L"C:/art/body.<UDIM>.png", 1002, udim_path ) && base::same_text ( udim_path.text ( ), L"C:/art/body.1002.png" ) && assets::udim_path ( L"skin.1001.png", 1013, udim_path ) && base::same_text ( udim_path.text ( ), L"skin.1013.png" ) && !assets::udim_path ( L"skin.png", 1002, udim_path );
+		udims = udims && assets::udim_tiles_used ( udim_uvs, 2, 6, udim_triangles, 6, udim_tiles ) == 2 && udim_tiles [ 0 ] == 1001 && udim_tiles [ 1 ] == 1002 && assets::udim_grid_for ( udim_tiles ) == 2;
+		assets::udim_remap ( udim_uvs, 2, 6, udim_triangles, 6, 2 );
+		udims = udims && math::abs ( udim_uvs [ 6 ] - 0.6f ) < 1e-5f && math::abs ( udim_uvs [ 8 ] - 0.9f ) < 1e-5f && math::abs ( udim_uvs [ 0 ] - 0.1f ) < 1e-5f;
+
+		if ( udims && model_new_empty ( L"plane", 20.0f, L"models/kiln/udim_probe.vmdl", nullptr, udim_note ) ) {
+
+			wchar_t udim_temp [ 400 ] = { };
+			base::writer udim_pattern;
+			base::writer udim_first_file;
+			base::list < uint8_t > udim_bytes;
+
+			platform::environment ( L"TEMP", udim_temp, 380 );
+
+			if ( !udim_temp [ 0 ] )
+				platform::environment ( L"TMPDIR", udim_temp, 380 );
+
+			udim_pattern.add ( udim_temp [ 0 ] ? udim_temp : L"/tmp" ).add ( L"/kiln_udim.<UDIM>.png" );
+			model_selection.clear ( );
+
+			for ( int32_t v = 0; v < model_mesh.vertices.count ( ); v++ )
+				model_selection.push ( v );
+
+			udims = udims && model_udim ( L"move", nullptr, nullptr, 1012.0, udim_note ) && model_udim ( L"tiles", nullptr, nullptr, 0.0, udim_note ) && base::contains_folded ( udim_note.text ( ), L"1012" );
+			udims = udims && model_udim ( L"new", nullptr, nullptr, 32.0, udim_note ) && model_udims.count ( ) == 1 && model_udims [ 0 ].grid == 2 && model_udims [ 0 ].tile == 32;
+
+			bool remapped = !model_display.vertices.empty ( );
+			int32_t udim_checked = 0;
+
+			for ( const assets::model_part& part : model_display.parts ) {
+
+				if ( !udims || !udim_for ( part.material.get ( ) ) )
+					continue;
+
+				for ( uint32_t i = 0; i < part.index_count; i++ ) {
+
+					const assets::model_vertex& vertex = model_display.vertices [ static_cast < size_t > ( model_display.indices [ static_cast < size_t > ( part.first_index + i ) ] ) ];
+
+					remapped = remapped && vertex.uv [ 0 ] >= 0.5f - 1e-4f && vertex.uv [ 0 ] <= 1.0f + 1e-4f && vertex.uv [ 1 ] >= 0.5f - 1e-4f;
+					udim_checked++;
+
+				}
+
+			}
+
+			remapped = remapped && udim_checked > 0;
+			udims = udims && remapped && model_udim ( L"save", nullptr, udim_pattern.text ( ), 0.0, udim_note );
+			assets::udim_path ( udim_pattern.text ( ), 1012, udim_first_file );
+			udims = udims && disk::read_bytes_from_disk ( udim_first_file.text ( ), udim_bytes ) && udim_bytes.count ( ) > 8;
+
+			int32_t udim_index = udim_canvas ( udim_part ( nullptr )->material.get ( ) );
+			size_t udim_probe = ( static_cast < size_t > ( 40 ) * 64 + 40 ) * 3;
+			float udim_kept = udims && udim_index >= 0 ? model_canvases [ static_cast < size_t > ( udim_index ) ].color [ udim_probe ] : 0.0f;
+
+			if ( udims && udim_index >= 0 )
+				model_canvases [ static_cast < size_t > ( udim_index ) ].color [ udim_probe ] = 0.99f;
+
+			udims = udims && model_udim ( L"load", nullptr, udim_pattern.text ( ), 32.0, udim_note ) && math::abs ( model_canvases [ static_cast < size_t > ( udim_canvas ( udim_part ( nullptr )->material.get ( ) ) ) ].color [ udim_probe ] - udim_kept ) < 0.02f;
+			udims = udims && !model_udim ( L"save", nullptr, L"no_token.png", 0.0, udim_note ) && model_udim ( L"clear", nullptr, nullptr, 0.0, udim_note ) && model_udims.empty ( );
+			platform::remove_file ( udim_first_file.text ( ) );
+			model_selection.clear ( );
+
+		} else
+			udims = false;
+
+		verify ( udims, base::writer ( ).add ( L"UDIM tiles number and place UV tiles, find the tiles a mesh reaches, pack them into one painted grid the viewport shows, and save and load one image per tile: " ).add ( udim_note.text ( ) ).text ( ) );
 
 		base::writer live_note;
 		math::rect live_view ( 0.0f, 0.0f, 320.0f, 200.0f );

@@ -162,6 +162,7 @@
     <ClCompile Include="src\assets\text_out\text_out.cpp" />
     <ClCompile Include="src\assets\texture\texture.cpp" />
     <ClCompile Include="src\assets\thumbnail\thumbnail.cpp" />
+    <ClCompile Include="src\assets\udim\udim.cpp" />
     <ClCompile Include="src\assets\unity\unity.cpp" />
     <ClCompile Include="src\assets\usd_io\usd_io.cpp" />
     <ClCompile Include="src\assets\uv_angle\uv_angle.cpp" />
@@ -367,6 +368,7 @@
     <ClCompile Include="src\editor\tools\thumbs\thumbs.cpp" />
     <ClCompile Include="src\editor\tools\transform\transform.cpp" />
     <ClCompile Include="src\editor\tools\turntable\turntable.cpp" />
+    <ClCompile Include="src\editor\tools\udim_ops\udim_ops.cpp" />
     <ClCompile Include="src\editor\tools\uv\uv.cpp" />
     <ClCompile Include="src\editor\tools\uv_edit\uv_edit.cpp" />
     <ClCompile Include="src\editor\tools\vertex_paint\vertex_paint.cpp" />
@@ -425,6 +427,7 @@
     <ClCompile Include="src\editor\views\tex_paint_view\tex_paint_view.cpp" />
     <ClCompile Include="src\editor\views\timeline\timeline.cpp" />
     <ClCompile Include="src\editor\views\transform_gizmo\transform_gizmo.cpp" />
+    <ClCompile Include="src\editor\views\udim_panel\udim_panel.cpp" />
     <ClCompile Include="src\editor\views\vertex_paint_view\vertex_paint_view.cpp" />
     <ClCompile Include="src\editor\views\view_layer_panel\view_layer_panel.cpp" />
     <ClCompile Include="src\editor\views\view_set\view_set.cpp" />
@@ -637,6 +640,7 @@
     <ClInclude Include="src\assets\text_out\text_out.h" />
     <ClInclude Include="src\assets\texture\texture.h" />
     <ClInclude Include="src\assets\thumbnail\thumbnail.h" />
+    <ClInclude Include="src\assets\udim\udim.h" />
     <ClInclude Include="src\assets\unity\unity.h" />
     <ClInclude Include="src\assets\usd_io\usd_io.h" />
     <ClInclude Include="src\assets\uv_angle\uv_angle.h" />
@@ -853,6 +857,7 @@
     <ClInclude Include="src\editor\tools\thumbs\thumbs.h" />
     <ClInclude Include="src\editor\tools\transform\transform.h" />
     <ClInclude Include="src\editor\tools\turntable\turntable.h" />
+    <ClInclude Include="src\editor\tools\udim_ops\udim_ops.h" />
     <ClInclude Include="src\editor\tools\uv\uv.h" />
     <ClInclude Include="src\editor\tools\uv_edit\uv_edit.h" />
     <ClInclude Include="src\editor\tools\vertex_paint\vertex_paint.h" />
@@ -911,6 +916,7 @@
     <ClInclude Include="src\editor\views\tex_paint_view\tex_paint_view.h" />
     <ClInclude Include="src\editor\views\timeline\timeline.h" />
     <ClInclude Include="src\editor\views\transform_gizmo\transform_gizmo.h" />
+    <ClInclude Include="src\editor\views\udim_panel\udim_panel.h" />
     <ClInclude Include="src\editor\views\vertex_paint_view\vertex_paint_view.h" />
     <ClInclude Include="src\editor\views\view_layer_panel\view_layer_panel.h" />
     <ClInclude Include="src\editor\views\view_set\view_set.h" />

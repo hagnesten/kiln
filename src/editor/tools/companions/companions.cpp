@@ -513,6 +513,8 @@ void models::editor::model_refresh_display ( ) {
 	if ( !model_modifiers.empty ( ) )
 		apply_model_modifiers ( model_modifiers, model_display, model_mesh.parts.count ( ), model_modifier_problem );
 
+	udim_display_remap ( );
+
 	for ( int32_t o = 0; o < model_objects.count ( ); o++ ) {
 
 		const scene_object& object = model_objects [ static_cast < size_t > ( o ) ];

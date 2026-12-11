@@ -159,6 +159,9 @@ void models::editor::draw_model_inspector ( math::rect area ) {
 	if ( model_tex_on )
 		y = draw_tex_panel ( area, y );
 
+	if ( model_tex_on || model_uv_mesh >= 0 )
+		y = draw_udim_panel ( area, y );
+
 	if ( model_vpaint_on )
 		y = draw_vertex_paint_panel ( area, y );
 

@@ -1,5 +1,7 @@
 #include "editor/tools/uv/uv.h"
 #include "assets/mesh_edit/mesh_edit.h"
+#include "assets/udim/udim.h"
+#include "base/writer/writer.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 
@@ -438,7 +440,30 @@ void models::editor::draw_model_uvs ( math::rect area ) {
 	c.fill ( square, 0.0f, ink ( tone::BASE ) );
 	c.outline ( square, 0.0f, ink ( tone::BASE ), 1.0f, ink ( tone::LINE ) );
 
-	bool painting = draw_uv_canvas ( square );
+	float span = 1.0f;
+
+	for ( float value : model_uv_points )
+		span = base::max ( span, math::ceil ( value - 1e-4f ) );
+
+	span = base::min ( span, static_cast < float > ( assets::udim_grid_limit ) );
+
+	bool atlas = false;
+
+	for ( const udim_set& set : model_udims )
+		atlas = atlas || static_cast < float > ( set.grid ) == span;
+
+	bool painting = draw_uv_canvas ( span > 1.0f && !atlas ? math::rect ( square.x, square.y, square.w / span, square.h / span ) : square );
+
+	if ( span > 1.0f )
+		for ( int32_t row = 0; row < static_cast < int32_t > ( span ); row++ )
+			for ( int32_t column = 0; column < static_cast < int32_t > ( span ); column++ ) {
+
+				math::rect cell ( square.x + square.w * static_cast < float > ( column ) / span, square.y + square.h * static_cast < float > ( row ) / span, square.w / span, square.h / span );
+
+				c.outline ( cell, 0.0f, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE_STRONG ) );
+				c.text ( base::writer ( ).number ( assets::udim_number ( column, row ) ).text ( ), render::font::TINY, math::vec2 ( cell.x + 6.0f, cell.y + 10.0f ), ink ( tone::INK_FAINT ) );
+
+			}
 
 	if ( model_uv_points.empty ( ) )
 		return;
@@ -465,8 +490,8 @@ void models::editor::draw_model_uvs ( math::rect area ) {
 			if ( a * 2 + 1 >= static_cast < uint32_t > ( model_uv_points.count ( ) ) || b * 2 + 1 >= static_cast < uint32_t > ( model_uv_points.count ( ) ) )
 				continue;
 
-			math::vec2 from ( square.x + square.w * model_uv_points [ a * 2 ], square.y + square.h * model_uv_points [ a * 2 + 1 ] );
-			math::vec2 to ( square.x + square.w * model_uv_points [ b * 2 ], square.y + square.h * model_uv_points [ b * 2 + 1 ] );
+			math::vec2 from ( square.x + square.w * model_uv_points [ a * 2 ] / span, square.y + square.h * model_uv_points [ a * 2 + 1 ] / span );
+			math::vec2 to ( square.x + square.w * model_uv_points [ b * 2 ] / span, square.y + square.h * model_uv_points [ b * 2 + 1 ] / span );
 			float length = math::sqrt ( ( to.x - from.x ) * ( to.x - from.x ) + ( to.y - from.y ) * ( to.y - from.y ) );
 			int32_t steps = base::clamp ( static_cast < int32_t > ( length / 2.5f ), 1, 64 );
 
@@ -510,7 +535,7 @@ void models::editor::draw_model_uvs ( math::rect area ) {
 		if ( local < 0 || local * 2 + 1 >= model_uv_points.count ( ) )
 			continue;
 
-		math::vec2 at ( square.x + square.w * model_uv_points [ static_cast < size_t > ( local ) * 2 ] + shift_x, square.y + square.h * model_uv_points [ static_cast < size_t > ( local ) * 2 + 1 ] + shift_y );
+		math::vec2 at ( square.x + square.w * model_uv_points [ static_cast < size_t > ( local ) * 2 ] / span + shift_x, square.y + square.h * model_uv_points [ static_cast < size_t > ( local ) * 2 + 1 ] / span + shift_y );
 
 		c.fill ( math::rect ( at.x - 1.5f, at.y - 1.5f, 3.0f, 3.0f ), 0.0f, ink ( tone::ACCENT ) );
 
@@ -526,7 +551,7 @@ void models::editor::draw_model_uvs ( math::rect area ) {
 
 			base::writer note;
 
-			model_move_uvs ( shift_x / square.w, shift_y / square.h, 1.0f, 0.0f, note );
+			model_move_uvs ( shift_x / square.w * span, shift_y / square.h * span, 1.0f, 0.0f, note );
 			model_save_note = base::text ( note.text ( ) );
 
 		}

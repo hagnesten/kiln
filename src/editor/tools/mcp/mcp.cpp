@@ -169,7 +169,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_light_link", "Light linking: choose which objects a scene light reaches in renders. only lights just the listed objects, except lights everything but them, clear lights everything again, state reports it. Objects are scene object names separated by commas; model is the open model and floor the studio floor. Unlinked objects get no direct light from it, so a rim light can touch only the hero.", "op:state (default), only, except or clear|light:Scene light, default the picked one|objects:Object names separated by commas, plus model or floor" },
 	{ "model_holdout", "Holdouts and shadow catchers for compositing. holdout makes an object cut a see-through hole in renders (it still hides what is behind it); catcher makes it show only the shadows falling on it, over the background, or as see-through shadows in transparent PNGs; normal undoes either; state reports it.", "op:state (default), holdout, catcher or normal|name:Scene object, default the picked one" },
 	{ "model_light_paths", "Caustics and a transparent background for the render settings. caustics lets light focus through glass and bounce off mirror-like metal onto other surfaces (paths from a diffuse surface through glass or mirrors that reach a light); transparent leaves the background see-through in PNG renders and turns the studio floor into a shadow catcher. Without value each op flips the setting; value on or off sets it. state also counts linked lights, holdouts and shadow catchers.", "op:state (default), caustics or transparent|value:on or off; empty flips it" },
-	{ "model_live_trace", "Live viewport path tracing: the Traced view runs Kiln's path tracer on the viewport camera with the render settings, lights, materials and scene, one sample per frame, and starts over the moment the view moves or anything changes, so the final look refines while you edit. on, off and toggle switch it (the other shading modes switch it off); samples sets where it stops refining (1 to 1024, default 256); scale sets the share of viewport pixels traced (0.1 to 1, default 0.4); state reports progress.", "op:state (default), on, off, toggle, samples or scale|value#:Sample limit or resolution scale" }
+	{ "model_live_trace", "Live viewport path tracing: the Traced view runs Kiln's path tracer on the viewport camera with the render settings, lights, materials and scene, one sample per frame, and starts over the moment the view moves or anything changes, so the final look refines while you edit. on, off and toggle switch it (the other shading modes switch it off); samples sets where it stops refining (1 to 1024, default 256); scale sets the share of viewport pixels traced (0.1 to 1, default 0.4); state reports progress.", "op:state (default), on, off, toggle, samples or scale|value#:Sample limit or resolution scale" },
+	{ "model_udim", "UDIM tiled textures: UVs past the first unit square land on further tiles (1001 is the first, 1002 to its right, 1011 above it), each with its own image. tiles lists the tiles a material's UVs reach; new gives every reached tile a blank image (value is the tile size in texels, default 512) and paints them together; load reads one PNG per tile from a pattern holding <UDIM> or 1001 (missing tiles stay blank); save writes each tile back the same way; move sends the selected vertices' UVs into the tile given as value; spread gives every UV island its own tile, 1001, 1002 and on; clear goes back to plain UVs. The viewport, painting and renders all use the tiles, and the sets save with the project.", "op:state (default), tiles, new, load, save, move, spread or clear|material:Material name, default the first draw call's|pattern:File pattern with <UDIM> or 1001, like C:\\art\\body.<UDIM>.png|value#:Tile size for new and load, tile number for move" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2377,6 +2378,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 			base::writer note;
 
 			ok = model_holdout ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"name" ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 153: {
+
+			base::writer note;
+
+			ok = model_udim ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"material" ), mcp_args::mcp_text ( args, count, L"pattern" ), mcp_args::mcp_number ( args, count, L"value", 0.0 ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

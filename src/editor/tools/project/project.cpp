@@ -863,6 +863,23 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	}
 
+	if ( !owner.model_udims.empty ( ) ) {
+
+		int32_t sets = project_add ( out, root, assets::kv3_kind::ARRAY, L"udim_sets" );
+
+		for ( const udim_set& set : owner.model_udims ) {
+
+			int32_t entry = project_add ( out, sets, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, entry, L"material", set.material.get ( ) );
+			project_number ( out, entry, L"grid", static_cast < double > ( set.grid ) );
+			project_number ( out, entry, L"tile", static_cast < double > ( set.tile ) );
+			project_text ( out, entry, L"pattern", set.pattern.get ( ) ? set.pattern.get ( ) : L"" );
+
+		}
+
+	}
+
 	if ( owner.model_line_art_on ) {
 
 		const render::line_art_settings& art = owner.model_line_art;
@@ -1170,6 +1187,24 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 
 	} else if ( sound >= 0 )
 		note.add ( L"The timeline sound is missing: " ).add ( sound_note.text ( ) ).add ( L" " );
+
+	model_udims.clear ( );
+
+	for ( int32_t u = 0; u < project_list_count ( tree, L"udim_sets" ); u++ ) {
+
+		int32_t entry = project_list_item ( tree, L"udim_sets", u );
+		const wchar_t* material = assets::tree_string ( tree, entry, L"material" );
+		const wchar_t* pattern = assets::tree_string ( tree, entry, L"pattern" );
+		udim_set& set = model_udims.emplace ( );
+
+		set.material = base::text ( material ? material : L"" );
+		set.grid = static_cast < int32_t > ( assets::tree_number ( tree, entry, L"grid", 1.0 ) );
+		set.tile = static_cast < int32_t > ( assets::tree_number ( tree, entry, L"tile", 512.0 ) );
+		set.pattern = base::text ( pattern ? pattern : L"" );
+
+	}
+
+	model_display_scene = -1;
 
 	float art [ 10 ] = { -1.0f };
 
