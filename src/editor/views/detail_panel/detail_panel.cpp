@@ -23,7 +23,7 @@ float models::editor::draw_detail_panel ( float y, float left, float right ) {
 	int32_t mesh = model_mesh_number ( outline_pick );
 	int32_t levels = model_levels.count ( );
 
-	y = section ( left, right, y, L"MULTIRES", levels ? base::writer ( ).number ( levels - 1 ).add ( L" levels, on " ).number ( model_level ).text ( ) : L"no levels" );
+	y = section ( left, right, y, L"MULTIRES", levels ? base::writer ( ).number ( levels - 1 ).add ( levels == 2 ? L" level, on " : L" levels, on " ).number ( model_level ).text ( ) : L"no levels" );
 
 	float x = left;
 

@@ -1,0 +1,51 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+click 110 102
+move 930 900
+frames 10
+click 1663 400
+move 930 900
+frames 10
+shot added
+click 1640 398
+move 930 900
+frames 10
+shot base
+click 1862 430
+move 930 900
+frames 10
+shot cleared
+click 1700 520
+frames 2
+type docs/models/captures/captures-in/simcube.obj
+click 1700 552
+frames 2
+type docs/models/captures/captures-out/bake_press
+click 1700 584
+frames 2
+type 128 4
+click 1862 584
+move 930 900
+frames 20
+shot baked
+click 1862 460
+move 930 900
+frames 20
+shot remeshed
+click 110 142
+move 930 900
+frames 10
+click 1683 260
+frames 2
+key home
+key delete
+key delete
+key delete
+key delete
+type 0.9
+key enter
+move 930 900
+frames 10
+shot typed
