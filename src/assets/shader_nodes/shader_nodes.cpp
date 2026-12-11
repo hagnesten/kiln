@@ -18,7 +18,7 @@ const assets::node_kind_info assets::shader_kinds [ shader_kind_count ] = {
 	{ L"mapping", L"Moves and stretches a vector before textures read it: offset x y z, then scale x y z", 1, true, { L"offset x", L"offset y", L"offset z", L"scale x", L"scale y", L"scale z" }, { 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f }, { L"vector" } },
 	{ L"bump", L"Fakes small dents and ridges from a height: plug a texture into height and this into the output's normal", 1, true, { L"strength", L"distance" }, { 1.0f, 0.1f }, { L"height" } },
 	{ L"output", L"The material: color, roughness, metallic, emission and normal; an open input keeps the material's own value", 5, false, { L"glow" }, { 1.0f }, { L"color", L"roughness", L"metallic", L"emission", L"normal" } },
-	{ L"image", L"The material's picture file wrapped onto the surface by its UVs, or by a linked vector, repeated scale times; set the file with the image op", 1, true, { L"scale" }, { 1.0f }, { L"vector" } }
+	{ L"image", L"The material's picture file wrapped onto the surface by its UVs, or by a linked vector, repeated scale times; pick the .png or .jpg file below", 1, true, { L"scale" }, { 1.0f }, { L"vector" } }
 };
 
 void assets::shader_picture_from ( const uint8_t* bgra, int32_t width, int32_t height, shader_picture& out ) {

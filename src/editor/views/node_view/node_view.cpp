@@ -2,6 +2,7 @@
 #include "editor/views/skeleton/skeleton.h"
 #include "editor/tools/shader_ops/shader_ops.h"
 #include "editor/tools/geometry_ops/geometry_ops.h"
+#include "assets/shader_nodes/shader_nodes.h"
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 #include "base/math/math.h"
@@ -345,6 +346,31 @@ void models::editor::draw_node_view ( math::rect area ) {
 					item.values [ f ] = static_cast < float > ( parsed );
 
 				redraw ( 2 );
+
+			}
+
+			sy += 30.0f;
+
+		}
+
+		if ( model_node_target == 1 && item.kind == static_cast < int32_t > ( assets::shader_kind::IMAGE ) && model_shader_material >= 0 && model_shader_material < model_pbr.count ( ) ) {
+
+			const wchar_t* held = model_pbr [ static_cast < size_t > ( model_shader_material ) ].picture.get ( );
+			const wchar_t* leaf = held;
+
+			for ( const wchar_t* at = held; *at; at++ )
+				if ( *at == L'/' || *at == L'\\' )
+					leaf = at + 1;
+
+			c.text ( L"picture", render::font::SMALL, math::vec2 ( sx, sy + 8.0f ), ink ( tone::INK_SOFT ) );
+			sy += 18.0f;
+			model_shader_picture.browse = plugin::browse_file;
+			model_shader_picture.browse_types = L"*.png;*.jpg;*.jpeg";
+
+			if ( text_field ( make_id ( "node_picture" ), model_shader_picture, math::rect ( sx, sy, sw, 24.0f ), *leaf ? leaf : L"A .png or .jpg file", icons::FOLDER, render::font::SMALL ) && model_shader_picture.length ) {
+
+				model_shader_op ( L"image", nullptr, nullptr, -1, -1, 0, model_shader_picture.text, 0.0, 0.0, note );
+				set_field_text ( model_shader_picture, L"" );
 
 			}
 

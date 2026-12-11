@@ -619,6 +619,7 @@ namespace models {
 
 		base::text model_addon_folder;
 
+		plugin::field model_shader_picture;
 		bool model_addons_loaded = false;
 		int32_t model_addon_revision = 0;
 
