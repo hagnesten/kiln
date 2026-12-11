@@ -1564,6 +1564,26 @@ namespace models {
 
 		float draw_retopo_panel ( math::rect area, float y, int32_t object );
 
+		base::list < scene_view_layer > model_view_layers;
+
+		int32_t model_view_layer_on = -1;
+
+		bool scene_shown ( const scene_links& links );
+
+		void scene_collections ( base::list < base::text >& out );
+
+		int32_t view_layer_find ( const wchar_t* name );
+
+		void view_layer_changed ( );
+
+		bool model_view_layer ( const wchar_t* op, const wchar_t* name, const wchar_t* collections, base::writer& note );
+
+		bool model_render_layers ( const wchar_t* path, const wchar_t* layers, base::writer& note );
+
+		float draw_view_layer_panel ( math::rect area, float y, int32_t object );
+
+		bool model_library_override ( const wchar_t* op, const wchar_t* name, const wchar_t* parts, base::writer& note );
+
 		bool model_dynamic_paint (const wchar_t* brushes, const wchar_t* color, double radius, double strength, int32_t first, int32_t last, base::writer& note );
 
 		plugin::field model_dynamic_paint_field;

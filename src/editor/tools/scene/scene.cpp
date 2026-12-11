@@ -542,7 +542,7 @@ void models::editor::model_trace_objects ( render::trace_scene& scene ) {
 
 	for ( int32_t o = 0; o < model_objects.count ( ) && model_object_material_base >= 0; o++ ) {
 
-		if ( model_objects [ static_cast < size_t > ( o ) ].links.hidden )
+		if ( !scene_shown ( model_objects [ static_cast < size_t > ( o ) ].links ) )
 			continue;
 
 		assets::mod_mesh plain;
@@ -715,7 +715,7 @@ void models::editor::model_scene_lights ( const studio_request& request, render:
 		float position [ 3 ];
 		float target [ 3 ];
 
-		if ( light.links.hidden )
+		if ( !scene_shown ( light.links ) )
 			continue;
 
 		scene_world ( scene_ref { scene_kind::LIGHT, l }, world );

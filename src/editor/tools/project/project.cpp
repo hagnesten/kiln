@@ -14,6 +14,7 @@
 #include "assets/modifiers/stack/stack.h"
 #include "assets/simulate/sim_table/sim_table.h"
 #include "editor/tools/scene_anim/scene_anim.h"
+#include "editor/tools/view_layers/view_layers.h"
 #include "base/strings/strings.h"
 
 int32_t models::project_add ( assets::kv3_tree& tree, int32_t parent, assets::kv3_kind kind, const wchar_t* key ) {
@@ -819,6 +820,23 @@ bool models::build_project_tree ( editor& owner, assets::kv3_tree& out, base::te
 
 	}
 
+	if ( !owner.model_view_layers.empty ( ) ) {
+
+		int32_t layers = project_add ( out, root, assets::kv3_kind::ARRAY, L"view_layers" );
+
+		for ( const scene_view_layer& layer : owner.model_view_layers ) {
+
+			int32_t entry = project_add ( out, layers, assets::kv3_kind::OBJECT, nullptr );
+
+			project_text ( out, entry, L"name", layer.name.get ( ) );
+			project_text ( out, entry, L"excluded", layer.excluded.get ( ) ? layer.excluded.get ( ) : L"" );
+
+		}
+
+		project_number ( out, root, L"view_layer", static_cast < double > ( owner.model_view_layer_on ) );
+
+	}
+
 	if ( owner.model_history_saved )
 		owner.model_write_history ( out, root );
 
@@ -1100,6 +1118,25 @@ bool models::editor::model_project_open ( const wchar_t* path, base::writer& not
 
 	} else if ( sound >= 0 )
 		note.add ( L"The timeline sound is missing: " ).add ( sound_note.text ( ) ).add ( L" " );
+
+	model_view_layers.clear ( );
+
+	for ( int32_t l = 0; l < project_list_count ( tree, L"view_layers" ) && l < view_layer_limit; l++ ) {
+
+		int32_t entry = project_list_item ( tree, L"view_layers", l );
+		const wchar_t* layer_name = assets::tree_string ( tree, entry, L"name" );
+		const wchar_t* excluded = assets::tree_string ( tree, entry, L"excluded" );
+		scene_view_layer& layer = model_view_layers.emplace ( );
+
+		layer.name = base::text ( layer_name ? layer_name : L"layer" );
+		layer.excluded = base::text ( excluded ? excluded : L"" );
+
+	}
+
+	model_view_layer_on = static_cast < int32_t > ( assets::tree_number ( tree, tree.root, L"view_layer", -1.0 ) );
+
+	if ( model_view_layer_on >= model_view_layers.count ( ) )
+		model_view_layer_on = -1;
 
 	int32_t history_steps = model_history_saved ? model_read_history ( tree ) : 0;
 

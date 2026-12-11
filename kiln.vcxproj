@@ -365,6 +365,7 @@
     <ClCompile Include="src\editor\tools\uv\uv.cpp" />
     <ClCompile Include="src\editor\tools\uv_edit\uv_edit.cpp" />
     <ClCompile Include="src\editor\tools\vertex_paint\vertex_paint.cpp" />
+    <ClCompile Include="src\editor\tools\view_layers\view_layers.cpp" />
     <ClCompile Include="src\editor\tools\vmdl_out\vmdl_out.cpp" />
     <ClCompile Include="src\editor\tools\vpk_out\vpk_out.cpp" />
     <ClCompile Include="src\editor\tools\weights\weights.cpp" />
@@ -416,6 +417,7 @@
     <ClCompile Include="src\editor\views\timeline\timeline.cpp" />
     <ClCompile Include="src\editor\views\transform_gizmo\transform_gizmo.cpp" />
     <ClCompile Include="src\editor\views\vertex_paint_view\vertex_paint_view.cpp" />
+    <ClCompile Include="src\editor\views\view_layer_panel\view_layer_panel.cpp" />
     <ClCompile Include="src\editor\views\view_set\view_set.cpp" />
     <ClCompile Include="src\editor\views\viewport\viewport.cpp" />
     <ClCompile Include="src\loader\images\images.cpp" />
@@ -838,6 +840,7 @@
     <ClInclude Include="src\editor\tools\uv\uv.h" />
     <ClInclude Include="src\editor\tools\uv_edit\uv_edit.h" />
     <ClInclude Include="src\editor\tools\vertex_paint\vertex_paint.h" />
+    <ClInclude Include="src\editor\tools\view_layers\view_layers.h" />
     <ClInclude Include="src\editor\tools\vmdl_out\vmdl_out.h" />
     <ClInclude Include="src\editor\tools\vpk_out\vpk_out.h" />
     <ClInclude Include="src\editor\tools\weights\weights.h" />
@@ -889,6 +892,7 @@
     <ClInclude Include="src\editor\views\timeline\timeline.h" />
     <ClInclude Include="src\editor\views\transform_gizmo\transform_gizmo.h" />
     <ClInclude Include="src\editor\views\vertex_paint_view\vertex_paint_view.h" />
+    <ClInclude Include="src\editor\views\view_layer_panel\view_layer_panel.h" />
     <ClInclude Include="src\editor\views\view_set\view_set.h" />
     <ClInclude Include="src\editor\views\viewport\viewport.h" />
     <ClInclude Include="src\loader\images\images.h" />

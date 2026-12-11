@@ -37,6 +37,7 @@
 #include "editor/tools/hair_groom/hair_groom.h"
 #include "editor/tools/curve_text/curve_text.h"
 #include "editor/tools/retopology/retopology.h"
+#include "editor/tools/view_layers/view_layers.h"
 #include "assets/simulate/deform/deform.h"
 #include "assets/simulate/sim_table/sim_table.h"
 #include "editor/shared/disk/disk.h"
@@ -1482,6 +1483,31 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 		line.next ( value, 520 );
 		line.next ( letters, 260 );
 		model_curve_text ( op, name, value, letters, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( word, L"viewlayer" ) || base::same_text ( word, L"renderlayers" ) || base::same_text ( word, L"override" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t first [ 260 ] = { };
+		wchar_t second [ 128 ] = { };
+		wchar_t third [ 260 ] = { };
+		base::writer note;
+
+		line.next ( first, 260 );
+		line.next ( second, 128 );
+		line.next ( third, 260 );
+
+		if ( base::same_text ( word, L"viewlayer" ) )
+			model_view_layer ( first, second, third, note );
+		else if ( base::same_text ( word, L"renderlayers" ) )
+			model_render_layers ( first, second, note );
+		else
+			model_library_override ( first, second, third, note );
+
 		model_save_note = base::text ( note.text ( ) );
 
 		return true;
@@ -4003,6 +4029,38 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_scene_node ( L"remove", L"goo_2", nullptr, library_note );
 
 		verify ( listed && appended && linked, L"another project lists its items, appends an object under a free name, links an object that keeps following the file through save and open, reloads it and makes it local" );
+
+		base::writer override_note;
+		bool overridden = round_trip && model_library ( L"link", project_a.text ( ), L"goo", override_note ) && scene_find ( L"goo_2" ).kind == scene_kind::OBJECT;
+		float library_red = overridden ? model_objects [ static_cast < size_t > ( scene_find ( L"goo_2" ).index ) ].color [ 0 ] : 0.0f;
+
+		overridden = overridden && model_library_override ( L"override", L"goo_2", L"color,modifiers", override_note ) && !model_library_override ( L"override", L"goo_2", L"wings", override_note );
+
+		if ( overridden ) {
+
+			scene_object& link = model_objects [ static_cast < size_t > ( scene_find ( L"goo_2" ).index ) ];
+
+			link.color [ 0 ] = library_red > 0.5f ? 0.1f : 0.9f;
+			overridden = link.overrides == 5;
+
+		}
+
+		overridden = overridden && model_view_layer ( L"add", L"solo", L"nothing_here", override_note ) && model_project_save ( project_b.text ( ), override_note ) && model_project_open ( project_b.text ( ), override_note ) && scene_find ( L"goo_2" ).kind == scene_kind::OBJECT && model_view_layers.count ( ) == 1 && model_view_layer_on == 0 && view_layer_excludes ( model_view_layers [ 0 ], L"nothing_here" );
+		overridden = overridden && model_library ( L"reload", nullptr, nullptr, override_note );
+
+		if ( overridden ) {
+
+			const scene_object& link = model_objects [ static_cast < size_t > ( scene_find ( L"goo_2" ).index ) ];
+
+			overridden = link.overrides == 5 && math::abs ( link.color [ 0 ] - ( library_red > 0.5f ? 0.1f : 0.9f ) ) < 1e-4f && link.generator.kind == generator_kind::METABALL && !link.library.empty ( );
+
+		}
+
+		overridden = overridden && model_library_override ( L"clear", L"goo_2", L"color", override_note ) && math::abs ( model_objects [ static_cast < size_t > ( scene_find ( L"goo_2" ).index ) ].color [ 0 ] - library_red ) < 1e-4f && model_objects [ static_cast < size_t > ( scene_find ( L"goo_2" ).index ) ].overrides == 4;
+		model_scene_node ( L"remove", L"goo_2", nullptr, override_note );
+		model_view_layers.clear ( );
+		model_view_layer_on = -1;
+		verify ( overridden, base::writer ( ).add ( L"a linked object keeps overridden color and modifiers through save, open and reload while the rest follows the file, clearing an override brings the file's value back, and view layers save with the project: " ).add ( override_note.text ( ) ).text ( ) );
 
 		base::list < uint8_t > box_shades;
 		bool drawn = assets::mesh_thumbnail ( model_objects [ 0 ].positions.data ( ), model_objects [ 0 ].positions.count ( ) / 3, model_objects [ 0 ].triangles.data ( ), model_objects [ 0 ].triangles.count ( ), assets::thumbnail_cells, box_shades );
@@ -7644,6 +7702,65 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_object_caches.clear ( );
 		model_scene_revision++;
 		verify ( retopos, base::writer ( ).add ( L"retopology faces land on the reference surface, share corners with the faces beside them, carry a quad strip on from click points, relax and snap: " ).add ( retopo_note.text ( ) ).text ( ) );
+
+		base::writer layer_note;
+		int32_t layer_before = model_objects.count ( );
+
+		bool layered = model_generate ( L"add", L"layer_front", L"metaball", nullptr, nullptr, L"0 0 0 3", layer_note ) && model_generate ( L"add", L"layer_back", L"metaball", nullptr, nullptr, L"10 0 0 3", layer_note );
+
+		if ( layered ) {
+
+			model_objects [ static_cast < size_t > ( scene_find ( L"layer_front" ).index ) ].links.collection = base::text ( L"front" );
+			model_objects [ static_cast < size_t > ( scene_find ( L"layer_back" ).index ) ].links.collection = base::text ( L"back" );
+
+		}
+
+		auto shown = [ & ] ( const wchar_t* name ) {
+
+			return scene_shown ( model_objects [ static_cast < size_t > ( scene_find ( name ).index ) ].links );
+
+		};
+
+		layered = layered && model_view_layer ( L"add", L"front_only", L"back", layer_note ) && model_view_layer_on == 0 && shown ( L"layer_front" ) && !shown ( L"layer_back" );
+		layered = layered && model_view_layer ( L"add", L"back_only", L"front", layer_note ) && model_view_layer_on == 1 && !shown ( L"layer_front" ) && shown ( L"layer_back" );
+		layered = layered && model_view_layer ( L"use", L"all", nullptr, layer_note ) && shown ( L"layer_front" ) && shown ( L"layer_back" ) && !model_view_layer ( L"add", L"front_only", nullptr, layer_note ) && !model_view_layer ( L"use", L"nobody", nullptr, layer_note );
+		layered = layered && model_view_layer ( L"include", L"back_only", L"front", layer_note ) && !view_layer_excludes ( model_view_layers [ 1 ], L"front" ) && model_view_layer ( L"exclude", L"back_only", L"front", layer_note ) && model_view_layer ( L"list", nullptr, nullptr, layer_note ) && base::contains_folded ( layer_note.text ( ), L"back_only: hides front" );
+
+		studio_request saved_settings = model_render_settings;
+		base::writer layer_path;
+		base::writer front_file;
+		base::writer back_file;
+		base::list < uint8_t > front_bytes;
+		base::list < uint8_t > back_bytes;
+
+		model_render_settings.width = 24;
+		model_render_settings.height = 16;
+		model_render_settings.samples = 2;
+		model_render_settings.frames = 1;
+		model_render_settings.passes = false;
+		wchar_t layer_temp [ 400 ] = { };
+
+		platform::environment ( L"TEMP", layer_temp, 380 );
+
+		if ( !layer_temp [ 0 ] )
+			platform::environment ( L"TMPDIR", layer_temp, 380 );
+
+		layer_path.add ( layer_temp [ 0 ] ? layer_temp : L"/tmp" ).add ( L"/kiln_layers.png" );
+		view_layer_file ( layer_path.text ( ), L"front_only", front_file );
+		view_layer_file ( layer_path.text ( ), L"back_only", back_file );
+		platform::remove_file ( front_file.text ( ) );
+		platform::remove_file ( back_file.text ( ) );
+		layered = layered && model_render_layers ( layer_path.text ( ), nullptr, layer_note ) && model_view_layer_on == -1 && disk::read_bytes_from_disk ( front_file.text ( ), front_bytes ) && disk::read_bytes_from_disk ( back_file.text ( ), back_bytes ) && front_bytes.count ( ) > 8 && back_bytes.count ( ) > 8;
+		model_render_settings = saved_settings;
+		layered = layered && model_view_layer ( L"remove", L"front_only", nullptr, layer_note ) && model_view_layers.count ( ) == 1;
+
+		while ( model_objects.count ( ) > layer_before )
+			model_objects.pop ( );
+
+		model_view_layers.clear ( );
+		model_view_layer_on = -1;
+		view_layer_changed ( );
+		verify ( layered, base::writer ( ).add ( L"view layers hide and show whole collections, switch, refuse duplicates and unknown names, and render each layer to its own file: " ).add ( layer_note.text ( ) ).text ( ) );
 
 		base::writer paint_note;
 		bool paints = model_new_empty ( L"plane", 40.0f, L"models/kiln/dynamic_paint_probe.vmdl", nullptr, paint_note ) && model_generate ( L"add", L"painter", L"metaball", nullptr, nullptr, L"0 0 0 3", paint_note );

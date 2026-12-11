@@ -23,7 +23,7 @@ void models::editor::build_scene_overlay ( ) {
 
 		const scene_camera& camera = model_cameras [ static_cast < size_t > ( i ) ];
 
-		if ( camera.links.hidden )
+		if ( !scene_shown ( camera.links ) )
 			continue;
 
 		scene_matrix world;
@@ -94,7 +94,7 @@ void models::editor::build_scene_overlay ( ) {
 
 		const scene_light& light = model_lights [ static_cast < size_t > ( i ) ];
 
-		if ( light.links.hidden )
+		if ( !scene_shown ( light.links ) )
 			continue;
 
 		scene_matrix world;
@@ -144,7 +144,7 @@ void models::editor::build_scene_overlay ( ) {
 
 	for ( int32_t i = 0; i < model_empties.count ( ); i++ ) {
 
-		if ( model_empties [ static_cast < size_t > ( i ) ].links.hidden )
+		if ( !scene_shown ( model_empties [ static_cast < size_t > ( i ) ].links ) )
 			continue;
 
 		scene_matrix world;

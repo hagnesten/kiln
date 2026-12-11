@@ -349,6 +349,8 @@ float models::editor::draw_scene_inspector ( math::rect area, float y ) {
 
 		}
 
+		y = draw_view_layer_panel ( area, y, model_scene_pick.index );
+
 	} else if ( model_scene_pick.kind == scene_kind::EMPTY && model_scene_pick.index >= 0 && model_scene_pick.index < model_empties.count ( ) )
 		y = draw_sim_panel ( area, y, model_scene_pick );
 

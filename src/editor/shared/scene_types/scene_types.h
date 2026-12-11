@@ -77,6 +77,13 @@ namespace models {
 
 	};
 
+	struct scene_view_layer {
+
+		base::text name;
+		base::text excluded;
+
+	};
+
 	struct scene_empty {
 
 		base::text name;
@@ -246,6 +253,7 @@ namespace models {
 		scene_generator generator;
 		base::text library;
 		base::text library_name;
+		int32_t overrides = 0;
 		base::list < float > edge_marks;
 		base::list < object_slot > slots;
 		base::list < int32_t > face_slots;

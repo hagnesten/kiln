@@ -259,7 +259,11 @@ void models::editor::draw_model_outliner ( math::rect area ) {
 
 			c.icon ( scene_glyph ( row.ref.kind ), math::vec2 ( indent + 6.0f, y + row_h * 0.5f ), 10.0f, ink ( tone::INK_FAINT ) );
 
-			float name_w = c.text ( scene_name_of ( row.ref ), render::font::SMALL, math::vec2 ( indent + 18.0f, y + row_h * 0.5f ), hidden ? ink ( tone::INK_FAINT ) : ink ( tone::INK ), render::align::LEFT, toggles - indent - 24.0f );
+			bool layered_out = links && !hidden && !scene_shown ( *links );
+			float name_w = c.text ( scene_name_of ( row.ref ), render::font::SMALL, math::vec2 ( indent + 18.0f, y + row_h * 0.5f ), hidden || layered_out ? ink ( tone::INK_FAINT ) : ink ( tone::INK ), render::align::LEFT, toggles - indent - 24.0f );
+
+			if ( visible && layered_out )
+				tip ( make_id ( "model_scene_layered", key ), L"Hidden by the current view layer, which hides its collection", math::rect ( indent, y, toggles - indent, row_h ) );
 
 			if ( links && !links->collection.empty ( ) )
 				c.text ( links->collection.get ( ), render::font::TINY, math::vec2 ( indent + 24.0f + name_w, y + row_h * 0.5f ), ink ( tone::INK_FAINT ), render::align::LEFT, base::max ( toggles - indent - 30.0f - name_w, 0.0f ) );

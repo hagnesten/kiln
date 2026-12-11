@@ -148,7 +148,7 @@ void models::editor::scene_sim_world ( assets::sim_world& out ) {
 
 		const scene_object& item = model_objects [ static_cast < size_t > ( o ) ];
 
-		if ( item.sim.kind != assets::sim_kind::PASSIVE || item.links.hidden )
+		if ( item.sim.kind != assets::sim_kind::PASSIVE || !scene_shown ( item.links ) )
 			continue;
 
 		assets::mod_mesh mesh;
@@ -355,7 +355,7 @@ bool models::editor::model_sim_bake ( int32_t frames, base::writer& note ) {
 
 		scene_object& item = model_objects [ static_cast < size_t > ( o ) ];
 
-		if ( item.sim.kind == assets::sim_kind::NONE || item.sim.kind == assets::sim_kind::PASSIVE || item.links.hidden )
+		if ( item.sim.kind == assets::sim_kind::NONE || item.sim.kind == assets::sim_kind::PASSIVE || !scene_shown ( item.links ) )
 			continue;
 
 		assets::mod_mesh mesh;

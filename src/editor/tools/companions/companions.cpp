@@ -519,7 +519,7 @@ void models::editor::model_refresh_display ( ) {
 		base::writer material;
 		scene_matrix world;
 
-		if ( object.links.hidden )
+		if ( !scene_shown ( object.links ) )
 			continue;
 
 		scene_world ( scene_ref { scene_kind::OBJECT, o }, world );
