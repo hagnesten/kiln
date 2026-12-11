@@ -5520,8 +5520,8 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		const wchar_t* walk_why = nullptr;
 
 		walk_gpu_scene.materials.push ( volume_scene.materials [ 0 ] );
-		walked = walked && !render::gpu_trace_supports ( walk_gpu_scene, walk_gpu_settings, walk_gpu_camera, walk_why ) && walk_why;
-		verify ( walked, L"subsurface scattering with a radius walks light through the inside: it leaves through the object's own surface facing out, travels farther with a larger radius, takes on the subsurface color, and is sent to the processor instead of the graphics card" );
+		walked = walked && render::gpu_trace_supports ( walk_gpu_scene, walk_gpu_settings, walk_gpu_camera, walk_why ) && !walk_why;
+		verify ( walked, L"subsurface scattering with a radius walks light through the inside: it leaves through the object's own surface facing out, travels farther with a larger radius, takes on the subsurface color, and the graphics card accepts it" );
 
 		script ( L"generate", L"add name=curve_probe kind=curve" );
 
@@ -9656,7 +9656,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		render::gpu_trace_pack ( gpu_scene, gpu_extras, gpu_surfaces, gpu_lamps, gpu_texels );
 		render::gpu_trace_frame ( gpu_scene, gpu_settings, gpu_camera, gpu_view );
-		gpus = gpus && gpu_texels.count ( ) == 1 && gpu_surfaces [ 0 ].texture_width == 0 && sizeof ( render::gpu_extra ) == 80 && sizeof ( render::gpu_material ) == 128 && sizeof ( render::gpu_light ) == 96 && sizeof ( render::gpu_frame ) == 256 && sizeof ( render::trace_node ) == 32 && gpu_extras.count ( ) == 24 && gpu_surfaces.count ( ) == 2 && gpu_lamps.count ( ) == 2 && gpu_lamps [ 1 ].kind == 1 && gpu_view.node_count == gpu_scene.nodes.count ( ) && gpu_view.light_count == 2 && math::abs ( gpu_view.aspect - 1.5f ) < 1e-5f;
+		gpus = gpus && gpu_texels.count ( ) == 1 && gpu_surfaces [ 0 ].texture_width == 0 && sizeof ( render::gpu_extra ) == 80 && sizeof ( render::gpu_material ) == 144 && sizeof ( render::gpu_light ) == 96 && sizeof ( render::gpu_frame ) == 256 && sizeof ( render::trace_node ) == 32 && gpu_extras.count ( ) == 24 && gpu_surfaces.count ( ) == 2 && gpu_lamps.count ( ) == 2 && gpu_lamps [ 1 ].kind == 1 && gpu_view.node_count == gpu_scene.nodes.count ( ) && gpu_view.light_count == 2 && math::abs ( gpu_view.aspect - 1.5f ) < 1e-5f;
 
 		bool gpu_ran = gpus && render::gpu_trace_image ( gpu_probe, gpu_scene, 9, gpu_settings, gpu_camera, gpu_by_card, gpu_why );
 
@@ -9716,6 +9716,48 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			gpu_settings.fog_density = 0.0f;
 			gpus = gpus && math::abs ( static_cast < float > ( misty [ 1 ] / base::max ( misty [ 0 ], 1e-6 ) - 1.0 ) ) < 0.04f && math::abs ( static_cast < float > ( misty [ 0 ] / base::max ( misty [ 2 ], 1e-6 ) - 1.0 ) ) > 0.08f;
 			gpu_note.add ( L"; fog: light ratio " ).fixed ( misty [ 1 ] / base::max ( misty [ 0 ], 1e-6 ), 4 ).add ( L", fog changes the light by " ).fixed ( misty [ 0 ] / base::max ( misty [ 2 ], 1e-6 ), 3 );
+
+		}
+
+		if ( gpu_ran && gpus ) {
+
+			render::trace_buffers waxy_processor;
+			render::trace_buffers waxy_card;
+			double waxy [ 3 ] = { };
+			int32_t pixels = 96 * 64;
+
+			for ( int32_t m = 0; m < 2; m++ ) {
+
+				gpu_scene.materials [ static_cast < size_t > ( m ) ].subsurface = 1.0f;
+				gpu_scene.materials [ static_cast < size_t > ( m ) ].subsurface_radius = 2.5f;
+				gpu_scene.materials [ static_cast < size_t > ( m ) ].subsurface_color [ 0 ] = 0.9f;
+				gpu_scene.materials [ static_cast < size_t > ( m ) ].subsurface_color [ 1 ] = 0.35f;
+				gpu_scene.materials [ static_cast < size_t > ( m ) ].subsurface_color [ 2 ] = 0.25f;
+
+			}
+
+			gpus = render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && render::trace_image ( gpu_scene, gpu_settings, gpu_camera, waxy_processor ) && render::gpu_trace_image ( gpu_probe, gpu_scene, 15, gpu_settings, gpu_camera, waxy_card, gpu_why ) && waxy_card.color.count ( ) == pixels * 3;
+
+			for ( int32_t i = 0; gpus && i < pixels; i++ ) {
+
+				if ( gpu_by_processor.ids [ static_cast < size_t > ( i ) ] < 0 )
+					continue;
+
+				waxy [ 0 ] += waxy_processor.color [ static_cast < size_t > ( i ) * 3 + 1 ];
+				waxy [ 1 ] += waxy_card.color [ static_cast < size_t > ( i ) * 3 + 1 ];
+				waxy [ 2 ] += gpu_by_processor.color [ static_cast < size_t > ( i ) * 3 + 1 ];
+
+			}
+
+			for ( int32_t m = 0; m < 2; m++ ) {
+
+				gpu_scene.materials [ static_cast < size_t > ( m ) ].subsurface = 0.0f;
+				gpu_scene.materials [ static_cast < size_t > ( m ) ].subsurface_radius = 0.0f;
+
+			}
+
+			gpus = gpus && math::abs ( static_cast < float > ( waxy [ 1 ] / base::max ( waxy [ 0 ], 1e-6 ) - 1.0 ) ) < 0.05f && math::abs ( static_cast < float > ( waxy [ 0 ] / base::max ( waxy [ 2 ], 1e-6 ) - 1.0 ) ) > 0.05f;
+			gpu_note.add ( L"; subsurface walk: green light ratio " ).fixed ( waxy [ 1 ] / base::max ( waxy [ 0 ], 1e-6 ), 4 ).add ( L", the walk changes it by " ).fixed ( waxy [ 0 ] / base::max ( waxy [ 2 ], 1e-6 ), 3 );
 
 		}
 
@@ -10026,7 +10068,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		compiles = compiles && loops == 1 && calls_made == 1 && sizes_seen == 1 && !render::words_compile ( "void run ( uint3 id : SV_DispatchThreadID ) { missing = 1; }", 60, compiled, compile_trouble ) && compile_trouble;
 		compiles = compiles && render::words_compile ( port_from, port_size, compiled, compile_trouble ) && compiled.count ( ) > 4000;
 		verify ( compiles, L"Kiln's shader compiler turns the tracing program into SPIR-V for Vulkan: a loop, a call with an out value and the thread counts come through, and an unknown name is refused" );
-		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses caustics and shader nodes with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain, in fog, with linked lights, on a transparent background with a holdout and a shadow catcher, with a moving camera, through a medium inside glass, and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
+		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses caustics and shader nodes with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain, in fog, with a subsurface walk, with linked lights, on a transparent background with a holdout and a shadow catcher, with a moving camera, through a medium inside glass, and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
 
 		base::writer track_note;
 		base::list < assets::track_path > track_paths;

@@ -30,8 +30,6 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 
 		if ( material.shader >= 0 )
 			reason = L"shader node materials";
-		else if ( material.subsurface > 0.0f && material.subsurface_radius > 0.0f )
-			reason = L"subsurface scattering with a radius";
 
 	}
 
@@ -178,6 +176,7 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 		}
 
 		made.volume_density = material.volume_density;
+		made.subsurface_radius = material.subsurface_radius;
 		made.texture_flags = ( material.holdout ? 4 : 0 ) + ( material.catcher ? 8 : 0 );
 
 		made.roughness = material.roughness;

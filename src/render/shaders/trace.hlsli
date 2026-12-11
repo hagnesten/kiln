@@ -62,6 +62,8 @@ struct material_t {
 	int normal_mode;
 	float3 volume_color;
 	float volume_density;
+	float subsurface_radius;
+	float3 spare_g;
 
 };
 
@@ -107,6 +109,7 @@ struct surface_t {
 	float volume_density;
 	bool holdout;
 	bool catcher;
+	float subsurface_radius;
 
 };
 
@@ -356,7 +359,7 @@ float texture_alpha ( int start, int wide, int tall, float u, float v ) {
 
 }
 
-bool surface_at ( float3 ray_start, float3 direction, out surface_t made ) {
+bool surface_at ( float3 ray_start, float3 direction, bool floors, out surface_t made ) {
 
 	float3 origin = ray_start;
 	float distance = trace_far;
@@ -375,7 +378,7 @@ bool surface_at ( float3 ray_start, float3 direction, out surface_t made ) {
 
 		float floor_before = trace_far;
 
-		if ( ground != 0 && direction.z < -1e-6f ) {
+		if ( floors && ground != 0 && direction.z < -1e-6f ) {
 
 			float floor_t = ( ground_height - origin.z ) / direction.z;
 
@@ -438,8 +441,9 @@ bool surface_at ( float3 ray_start, float3 direction, out surface_t made ) {
 	made.volume_density = 0.0f;
 	made.holdout = false;
 	made.catcher = false;
+	made.subsurface_radius = 0.0f;
 
-	if ( ground != 0 && direction.z < -1e-6f ) {
+	if ( floors && ground != 0 && direction.z < -1e-6f ) {
 
 		float t = ( ground_height - origin.z ) / direction.z;
 
@@ -581,6 +585,7 @@ bool surface_at ( float3 ray_start, float3 direction, out surface_t made ) {
 		made.subsurface_color = material.subsurface_color;
 		made.volume_color = material.volume_color;
 		made.volume_density = material.volume_density;
+		made.subsurface_radius = material.subsurface_radius;
 
 	} else
 		made.roughness = 0.6f;
@@ -1040,6 +1045,89 @@ float3 direct_light ( surface_t surface, float3 wo, inout uint state ) {
 
 }
 
+bool subsurface_walk ( surface_t entry, inout uint state, out surface_t left, out float3 tint ) {
+
+	tint = float3 ( 1.0f, 1.0f, 1.0f );
+	left = entry;
+
+	float3 inward = -entry.geometric;
+	float3 tangent;
+	float3 bitangent;
+
+	frame_of ( inward, tangent, bitangent );
+
+	float spread = sqrt ( random_unit ( state ) );
+	float along = sqrt ( max ( 0.0f, 1.0f - spread * spread ) );
+	float turn = 6.28318531f * random_unit ( state );
+	float3 origin = entry.position + inward * trace_offset;
+	float3 direction = tangent * ( spread * cos ( turn ) ) + bitangent * ( spread * sin ( turn ) ) + inward * along;
+	float3 wanted = saturate ( entry.subsurface_color );
+	float3 s = float3 ( 4.09712f, 4.09712f, 4.09712f ) + wanted * 4.20863f - sqrt ( float3 ( 9.59217f, 9.59217f, 9.59217f ) + wanted * 41.6808f + wanted * wanted * 17.7126f );
+	float3 single = saturate ( float3 ( 1.0f, 1.0f, 1.0f ) - s * s );
+	bool walking = true;
+	bool came_out = false;
+	int steps = 0;
+
+	[loop]
+	while ( walking && steps < 256 ) {
+
+		steps++;
+
+		surface_t wall;
+		bool hit = surface_at ( origin, direction, false, wall );
+
+		if ( !hit || !wall.inside ) {
+
+			walking = false;
+
+		} else {
+
+			float reach = length ( wall.position - origin );
+			float travel = -log ( max ( 1.0f - random_unit ( state ), 1e-7f ) ) * entry.subsurface_radius;
+
+			if ( travel >= reach ) {
+
+				walking = false;
+
+				if ( wall.material == entry.material ) {
+
+					left = wall;
+					left.inside = false;
+					left.subsurface = 0.0f;
+					left.transmission = 0.0f;
+					left.metallic = 0.0f;
+					left.normal = -wall.normal;
+					left.geometric = -wall.geometric;
+					left.subsurface_color = entry.subsurface_color;
+					left.albedo = float3 ( 1.0f, 1.0f, 1.0f );
+					left.emission = float3 ( 0.0f, 0.0f, 0.0f );
+					left.roughness = 1.0f;
+					left.clearcoat = 0.0f;
+					left.sheen = 0.0f;
+					came_out = true;
+
+				}
+
+			} else {
+
+				float turn_z = 1.0f - 2.0f * random_unit ( state );
+				float turn_r = sqrt ( max ( 0.0f, 1.0f - turn_z * turn_z ) );
+				float around = 6.28318531f * random_unit ( state );
+
+				origin = origin + direction * travel;
+				tint = tint * single;
+				direction = float3 ( turn_r * cos ( around ), turn_r * sin ( around ), turn_z );
+
+			}
+
+		}
+
+	}
+
+	return came_out;
+
+}
+
 float catcher_shadow ( surface_t surface, inout uint state ) {
 
 	float total = 0.0f;
@@ -1188,7 +1276,7 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 	for ( int bounce = 0; bounce <= bounces && !finished; bounce++ ) {
 
 		surface_t surface;
-		bool hit = surface_at ( origin, direction, surface );
+		bool hit = surface_at ( origin, direction, true, surface );
 		float medium_density = 0.0f;
 		float3 medium_color = float3 ( 1.0f, 1.0f, 1.0f );
 
@@ -1319,6 +1407,30 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 				finished = true;
 
 				continue;
+
+			}
+
+		}
+
+		if ( surface.subsurface > 0.0f && surface.subsurface_radius > 0.0f && !surface.inside && !surface.floor_hit ) {
+
+			if ( random_unit ( state ) < surface.subsurface * ( 1.0f - surface.metallic ) ) {
+
+				surface_t left;
+				float3 tint;
+				bool through = subsurface_walk ( surface, state, left, tint );
+
+				if ( !through ) {
+
+					finished = true;
+
+					continue;
+
+				}
+
+				surface = left;
+				throughput *= tint;
+				wo = surface.normal;
 
 			}
 
