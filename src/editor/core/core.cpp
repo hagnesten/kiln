@@ -9615,9 +9615,9 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		bool gpus = render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && !gpu_why && render::trace_image ( gpu_scene, gpu_settings, gpu_camera, gpu_by_processor );
 
-		gpu_settings.fog_density = 0.01f;
+		gpu_settings.caustics = true;
 		gpus = gpus && !render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && gpu_why;
-		gpu_settings.fog_density = 0.0f;
+		gpu_settings.caustics = false;
 		gpu_scene.materials [ 0 ].shader = 0;
 		gpus = gpus && !render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && gpu_why;
 		gpu_scene.materials [ 0 ].shader = -1;
@@ -9630,7 +9630,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		render::gpu_trace_pack ( gpu_scene, gpu_extras, gpu_surfaces, gpu_lamps, gpu_texels );
 		render::gpu_trace_frame ( gpu_scene, gpu_settings, gpu_camera, gpu_view );
-		gpus = gpus && gpu_texels.count ( ) == 1 && gpu_surfaces [ 0 ].texture_width == 0 && sizeof ( render::gpu_extra ) == 80 && sizeof ( render::gpu_material ) == 112 && sizeof ( render::gpu_light ) == 96 && sizeof ( render::gpu_frame ) == 176 && sizeof ( render::trace_node ) == 32 && gpu_extras.count ( ) == 24 && gpu_surfaces.count ( ) == 2 && gpu_lamps.count ( ) == 2 && gpu_lamps [ 1 ].kind == 1 && gpu_view.node_count == gpu_scene.nodes.count ( ) && gpu_view.light_count == 2 && math::abs ( gpu_view.aspect - 1.5f ) < 1e-5f;
+		gpus = gpus && gpu_texels.count ( ) == 1 && gpu_surfaces [ 0 ].texture_width == 0 && sizeof ( render::gpu_extra ) == 80 && sizeof ( render::gpu_material ) == 112 && sizeof ( render::gpu_light ) == 96 && sizeof ( render::gpu_frame ) == 192 && sizeof ( render::trace_node ) == 32 && gpu_extras.count ( ) == 24 && gpu_surfaces.count ( ) == 2 && gpu_lamps.count ( ) == 2 && gpu_lamps [ 1 ].kind == 1 && gpu_view.node_count == gpu_scene.nodes.count ( ) && gpu_view.light_count == 2 && math::abs ( gpu_view.aspect - 1.5f ) < 1e-5f;
 
 		bool gpu_ran = gpus && render::gpu_trace_image ( gpu_probe, gpu_scene, 9, gpu_settings, gpu_camera, gpu_by_card, gpu_why );
 
@@ -9665,6 +9665,33 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		} else
 			gpu_note.add ( L"no graphics card run: " ).add ( gpu_why ? gpu_why : L"the checks before it failed" );
+
+		if ( gpu_ran && gpus ) {
+
+			render::trace_buffers misty_processor;
+			render::trace_buffers misty_card;
+			double misty [ 3 ] = { };
+			int32_t pixels = 96 * 64;
+
+			gpu_settings.fog_density = 0.012f;
+			gpu_settings.fog_color [ 0 ] = 0.9f;
+			gpu_settings.fog_color [ 1 ] = 0.8f;
+			gpu_settings.fog_color [ 2 ] = 0.6f;
+			gpus = render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && render::trace_image ( gpu_scene, gpu_settings, gpu_camera, misty_processor ) && render::gpu_trace_image ( gpu_probe, gpu_scene, 9, gpu_settings, gpu_camera, misty_card, gpu_why ) && misty_card.color.count ( ) == pixels * 3;
+
+			for ( int32_t i = 0; gpus && i < pixels * 3; i++ ) {
+
+				misty [ 0 ] += misty_processor.color [ static_cast < size_t > ( i ) ];
+				misty [ 1 ] += misty_card.color [ static_cast < size_t > ( i ) ];
+				misty [ 2 ] += gpu_by_processor.color [ static_cast < size_t > ( i ) ];
+
+			}
+
+			gpu_settings.fog_density = 0.0f;
+			gpus = gpus && math::abs ( static_cast < float > ( misty [ 1 ] / base::max ( misty [ 0 ], 1e-6 ) - 1.0 ) ) < 0.04f && math::abs ( static_cast < float > ( misty [ 0 ] / base::max ( misty [ 2 ], 1e-6 ) - 1.0 ) ) > 0.08f;
+			gpu_note.add ( L"; fog: light ratio " ).fixed ( misty [ 1 ] / base::max ( misty [ 0 ], 1e-6 ), 4 ).add ( L", fog changes the light by " ).fixed ( misty [ 0 ] / base::max ( misty [ 2 ], 1e-6 ), 3 );
+
+		}
 
 		uint8_t gpu_checks [ 8 * 8 * 4 ];
 
@@ -9826,7 +9853,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		compiles = compiles && loops == 1 && calls_made == 1 && sizes_seen == 1 && !render::words_compile ( "void run ( uint3 id : SV_DispatchThreadID ) { missing = 1; }", 60, compiled, compile_trouble ) && compile_trouble;
 		compiles = compiles && render::words_compile ( port_from, port_size, compiled, compile_trouble ) && compiled.count ( ) > 4000;
 		verify ( compiles, L"Kiln's shader compiler turns the tracing program into SPIR-V for Vulkan: a loop, a call with an out value and the thread counts come through, and an unknown name is refused" );
-		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses fog and shader nodes with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
+		verify ( gpus && gpu_toggled,base::writer ( ).add ( L"the graphics card tracer packs the scene into the layouts its program expects, refuses caustics and shader nodes with a reason, and where a device exists renders two boxes under two lights within 4% of the processor tracer's light, with matching depth and materials, plain, in fog, and with a color texture, a normal map and cutout holes: " ).add ( gpu_note.text ( ) ).text ( ) );
 
 		base::writer track_note;
 		base::list < assets::track_path > track_paths;

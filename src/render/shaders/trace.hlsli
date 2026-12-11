@@ -132,7 +132,9 @@ cbuffer frame : register ( b0 ) {
 	float3 sky_horizon;
 	int tile_y;
 	float3 background;
-	float spare_d;
+	float fog_density;
+	float3 fog_color;
+	float fog_height;
 
 };
 
@@ -996,6 +998,35 @@ float3 direct_light ( surface_t surface, float3 wo, inout uint state ) {
 
 }
 
+float3 fog_light ( float3 from, inout uint state ) {
+
+	float3 total = float3 ( 0.0f, 0.0f, 0.0f );
+
+	[loop]
+	for ( int i = 0; i < light_count; i++ ) {
+
+		float3 wi;
+		float distance = 0.0f;
+		float3 incoming;
+
+		if ( !light_sample ( lights [ i ], from, state, wi, distance, incoming ) )
+			continue;
+
+		float seen = 0.0f;
+		float2 where;
+		int found_at = -1;
+
+		if ( trace_scene ( from, wi, distance - trace_offset * 2.0f, true, seen, where, found_at ) )
+			continue;
+
+		total += incoming * 0.0795774715f;
+
+	}
+
+	return total;
+
+}
+
 [numthreads ( 8, 8, 1 )]
 void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 
@@ -1044,6 +1075,37 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 
 		surface_t surface;
 		bool hit = surface_at ( origin, direction, surface );
+
+		if ( fog_density > 0.0f ) {
+
+			float reach = trace_far;
+
+			if ( hit )
+				reach = length ( surface.position - origin );
+
+			float travel = -log ( max ( 1.0f - random_unit ( state ), 1e-7f ) ) / fog_density;
+			float3 misted = origin + direction * travel;
+
+			if ( travel < reach && misted.z <= fog_height ) {
+
+				throughput *= fog_color;
+				radiance += throughput * fog_light ( misted, state );
+
+				float turn_z = random_unit ( state ) * 2.0f - 1.0f;
+				float turn_r = sqrt ( max ( 1.0f - turn_z * turn_z, 0.0f ) );
+				float turn = 6.28318531f * random_unit ( state );
+
+				if ( bounce == 0 )
+					first_albedo = fog_color;
+
+				origin = misted;
+				direction = float3 ( turn_r * cos ( turn ), turn_r * sin ( turn ), turn_z );
+
+				continue;
+
+			}
+
+		}
 
 		if ( !hit ) {
 

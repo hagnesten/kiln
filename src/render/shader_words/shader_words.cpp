@@ -815,12 +815,12 @@ render::word_value render::words_call ( shader_words& w, int32_t node ) {
 
 	}
 
-	const char* const one_names [ 7 ] = { "abs", "sqrt", "sin", "cos", "normalize", "saturate", "length" };
-	const uint32_t one_codes [ 7 ] = { 4, 31, 13, 14, 69, 43, 66 };
+	const char* const one_names [ 10 ] = { "abs", "sqrt", "sin", "cos", "normalize", "saturate", "length", "log", "exp", "floor" };
+	const uint32_t one_codes [ 10 ] = { 4, 31, 13, 14, 69, 43, 66, 28, 27, 8 };
 	const char* const many_names [ 6 ] = { "min", "max", "pow", "cross", "clamp", "smoothstep" };
 	const uint32_t many_codes [ 6 ] = { 37, 40, 26, 68, 43, 49 };
 
-	for ( int32_t i = 0; i < 7; i++ ) {
+	for ( int32_t i = 0; i < 10; i++ ) {
 
 		if ( !tree_same ( here.text, one_names [ i ] ) || count != 1 )
 			continue;

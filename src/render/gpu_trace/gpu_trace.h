@@ -108,7 +108,9 @@ namespace render {
 		float sky_horizon [ 3 ] = { };
 		int32_t tile_y = 0;
 		float background [ 3 ] = { };
-		float spare = 0.0f;
+		float fog_density = 0.0f;
+		float fog_color [ 3 ] = { };
+		float fog_height = 0.0f;
 
 	};
 

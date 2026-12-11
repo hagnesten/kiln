@@ -9,8 +9,6 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 
 	if ( !scene.volumes.empty ( ) )
 		reason = L"smoke and fire volumes";
-	else if ( settings.fog_density > 0.0f )
-		reason = L"fog";
 	else if ( settings.sky_image && settings.sky_image->width > 0 )
 		reason = L"an HDR environment picture";
 	else if ( settings.caustics )
@@ -255,6 +253,11 @@ void render::gpu_trace_frame ( const trace_scene& scene, const trace_settings& s
 	out.ground_center [ 1 ] = settings.ground_center [ 1 ];
 	out.ground_radius = settings.ground_radius;
 	out.ground_roughness = settings.ground_roughness;
+	out.fog_density = settings.fog_density;
+	out.fog_height = settings.fog_height;
+
+	for ( int32_t k = 0; k < 3; k++ )
+		out.fog_color [ k ] = settings.fog_color [ k ];
 
 	const float basis [ 4 ] [ 3 ] = { { eye.x, eye.y, eye.z }, { forward.x, forward.y, forward.z }, { right.x, right.y, right.z }, { up.x, up.y, up.z } };
 
@@ -902,7 +905,11 @@ bool render::gpu_trace_image ( gpu_tracer& tracer, const trace_scene& scene, uin
 
 		request.shader_bytes = shader.count ( );
 
-		if ( words_compile ( source, source_size, words, trouble ) )
+		wchar_t wanted [ 16 ] = { };
+
+		platform::environment ( L"KILN_GPU_BACKEND", wanted, 16 );
+
+		if ( !base::same_text ( wanted, L"opengl" ) && words_compile ( source, source_size, words, trouble ) )
 			request.words_bytes = words.count ( ) * 4;
 
 	}

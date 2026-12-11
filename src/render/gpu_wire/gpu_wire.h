@@ -10,7 +10,7 @@ namespace render {
 
 	constexpr int32_t gpu_wire_outputs = 4;
 
-	constexpr int32_t gpu_wire_frame = 176;
+	constexpr int32_t gpu_wire_frame = 192;
 
 	constexpr int32_t gpu_wire_sample_at = 124;
 
