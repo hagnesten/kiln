@@ -945,6 +945,8 @@ namespace models {
 
 		void model_layout_save ( );
 
+		bool model_panes_op ( const wchar_t* op, const wchar_t* name, base::writer& note );
+
 		bool model_enter_workspace ( int32_t index );
 
 		workspace_state model_workspaces [ workspace_slots ];

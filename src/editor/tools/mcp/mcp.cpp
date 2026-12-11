@@ -162,7 +162,8 @@ const plugin::mcp_tool_info models::model_mcp_tools [ model_mcp_count ] = {
 	{ "model_retopo", "Snap-to-surface retopology: draw a new, clean mesh on the surface of a detailed reference object. draw turns on viewport drawing on target (default the picked object) into object (default <target>_retopo): every click lands on the surface, four clicks make a quad and the strip carries on from its last edge, Shift+click the third point for a triangle, Ctrl+click starts a new strip, and clicks near an existing corner reuse it. face adds a triangle or quad from points (three or four x y z corners, snapped onto the surface and merged with corners within the merge distance, default 0.4% of the reference size). point and triangle add one point the way a click does. relax evens out the inner corners over value rounds (default 10) and keeps them on the surface; snap pulls every corner onto the surface, with value as the lift above it. back drops the last waiting point, clear_points drops all, off stops drawing, state reports quads, triangles, open borders and the largest gap.", "op:state (default), draw, off, face, point, triangle, back, clear_points, relax or snap|target:Reference object to draw on|object:Mesh being drawn, default <target>_retopo|points:x y z corners in scene units|value:Merge distance for draw, rounds for relax, lift for snap" },
 	{ "model_view_layer", "View layers: named sets of hidden collections. add makes a layer (collections it hides, separated by commas) and switches to it; use switches (all or empty shows everything); exclude and include hide or show collections in a layer (default the current one); remove deletes one; list reports every layer and what it hides. The viewport, renders, overlays and simulations only use objects whose collection the current layer shows. Saved with the project.", "op:list (default), add, use, exclude, include or remove|name:View layer name|collections:Collection names separated by commas" },
 	{ "model_render_layers", "Render layers: renders each view layer with the render panel's settings to its own file, the layer's name added before the extension (shot.png gives shot_front.png, shot_back.png), then switches back to the layer that was in use.", "path:Output file, default the render panel's output|layers:Only these view layers, separated by commas" },
-	{ "model_library_override", "Library overrides for linked objects: override keeps chosen parts of a linked object as edited in this project (color, materials, modifiers, simulation, shapes or all) while its mesh and every other part still follow the library file on each open and reload. clear drops overrides so those parts follow the file again.", "op:override (default) or clear|name:Linked object, default the picked one|parts:color, materials, modifiers, simulation, shapes or all, separated by commas" }
+	{ "model_library_override", "Library overrides for linked objects: override keeps chosen parts of a linked object as edited in this project (color, materials, modifiers, simulation, shapes or all) while its mesh and every other part still follow the library file on each open and reload. clear drops overrides so those parts follow the file again.", "op:override (default) or clear|name:Linked object, default the picked one|parts:color, materials, modifiers, simulation, shapes or all, separated by commas" },
+	{ "model_panes", "Collapse and reopen the side panes. toggle (default), show or hide one pane: outliner, inspector, history or timeline. A collapsed pane leaves its icon on a slim rail at that edge of the window; clicking the icon brings it back. Hovering a pane divider also shows a button that collapses that side. focus collapses every side pane, or brings them all back when none is showing; all shows them all; list reports which are shown.", "op:toggle (default), show, hide, focus, all or list|name:outliner, inspector, history or timeline" }
 };
 
 const wchar_t* const models::model_kind_names [ model_kind_count ] = { L"group", L"mesh", L"material", L"body", L"lod", L"bone", L"attachment", L"hitboxset", L"hitbox", L"physics", L"animation", L"sequence" };
@@ -2325,6 +2326,21 @@ bool models::editor::mcp_call ( int32_t index, const plugin::mcp_argument* args,
 			base::writer note;
 
 			ok = model_render_layers ( mcp_args::mcp_text ( args, count, L"path" ), mcp_args::mcp_text ( args, count, L"layers" ), note );
+
+			if ( !ok )
+				fail ( note.text ( ) );
+			else
+				text.add ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 146: {
+
+			base::writer note;
+
+			ok = model_panes_op ( mcp_args::mcp_text ( args, count, L"op" ), mcp_args::mcp_text ( args, count, L"name" ), note );
 
 			if ( !ok )
 				fail ( note.text ( ) );

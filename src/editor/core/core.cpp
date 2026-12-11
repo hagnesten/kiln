@@ -1489,6 +1489,29 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
+	if ( base::same_text ( word, L"panes" ) ) {
+
+		plugin::words line = { rest ? rest : L"" };
+		wchar_t op [ 32 ] = { };
+		wchar_t name [ 32 ] = { };
+		base::writer note;
+
+		line.next ( op, 32 );
+		line.next ( name, 32 );
+
+		bool named = false;
+		const wchar_t* pane_names [ 5 ] = { L"outliner", L"inspector", L"history", L"timeline", L"graph" };
+
+		for ( const wchar_t* known : pane_names )
+			named = named || base::same_text ( op, known );
+
+		model_panes_op ( named ? L"toggle" : op, named ? op : name, note );
+		model_save_note = base::text ( note.text ( ) );
+
+		return true;
+
+	}
+
 	if ( base::same_text ( word, L"viewlayer" ) || base::same_text ( word, L"renderlayers" ) || base::same_text ( word, L"override" ) ) {
 
 		plugin::words line = { rest ? rest : L"" };
@@ -7761,6 +7784,45 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		model_view_layer_on = -1;
 		view_layer_changed ( );
 		verify ( layered, base::writer ( ).add ( L"view layers hide and show whole collections, switch, refuse duplicates and unknown names, and render each layer to its own file: " ).add ( layer_note.text ( ) ).text ( ) );
+
+		base::writer pane_note;
+
+		model_layout_setup ( );
+
+		bool shown_before [ pane_count ] = { };
+		bool graph_before = model_graph_open;
+
+		for ( int32_t p = 0; p < pane_count; p++ )
+			shown_before [ p ] = model_dock.panes [ model_panes [ p ] ].shown;
+
+		auto pane_shown = [ & ] ( int32_t p ) {
+
+			return model_dock.panes [ model_panes [ p ] ].shown;
+
+		};
+
+		math::rect pane_body ( 0.0f, 0.0f, 1600.0f, 900.0f );
+		bool folds = model_panes_op ( L"all", nullptr, pane_note ) && pane_shown ( pane_outliner ) && pane_shown ( pane_inspector ) && pane_shown ( pane_history );
+
+		layout::arrange ( model_dock, pane_body );
+		folds = folds && model_dock.rails [ 0 ].w == 0.0f && model_dock.rails [ 1 ].w == 0.0f;
+		folds = folds && model_panes_op ( L"hide", L"outliner", pane_note ) && !pane_shown ( pane_outliner );
+		layout::arrange ( model_dock, pane_body );
+		folds = folds && model_dock.rails [ 0 ].w == layout::rail_size && model_dock.rails [ 1 ].w == 0.0f && layout::area ( model_dock, model_panes [ pane_outliner ] ).w == 0.0f && model_dock.center.x >= layout::rail_size;
+		folds = folds && model_panes_op ( L"toggle", L"outliner", pane_note ) && pane_shown ( pane_outliner );
+		folds = folds && layout::collapse_slot ( model_dock, model_dock.panes [ model_panes [ pane_inspector ] ].side, model_dock.panes [ model_panes [ pane_inspector ] ].slot ) && !pane_shown ( pane_inspector ) && !pane_shown ( pane_history ) && pane_shown ( pane_outliner );
+		layout::arrange ( model_dock, pane_body );
+		folds = folds && model_dock.rails [ 1 ].w == layout::rail_size && model_dock.center.right ( ) <= pane_body.right ( ) - layout::rail_size + 0.5f;
+		folds = folds && model_panes_op ( L"focus", nullptr, pane_note ) && !pane_shown ( pane_outliner ) && !pane_shown ( pane_inspector ) && model_panes_op ( L"focus", nullptr, pane_note ) && pane_shown ( pane_outliner ) && pane_shown ( pane_inspector ) && pane_shown ( pane_history );
+		folds = folds && model_panes_op ( L"toggle", L"timeline", pane_note ) && model_graph_open != graph_before && !model_panes_op ( L"toggle", L"sidebar", pane_note ) && model_panes_op ( L"list", nullptr, pane_note ) && base::contains_folded ( pane_note.text ( ), L"outliner shown" );
+
+		model_graph_open = graph_before;
+
+		for ( int32_t p = 0; p < pane_count; p++ )
+			model_dock.panes [ model_panes [ p ] ].shown = shown_before [ p ];
+
+		model_dock.changed = false;
+		verify ( folds, base::writer ( ).add ( L"side panes collapse to a rail of icons at the window edge, the divider button collapses a whole side, focus folds and restores them all, and the timeline toggles: " ).add ( pane_note.text ( ) ).text ( ) );
 
 		base::writer paint_note;
 		bool paints = model_new_empty ( L"plane", 40.0f, L"models/kiln/dynamic_paint_probe.vmdl", nullptr, paint_note ) && model_generate ( L"add", L"painter", L"metaball", nullptr, nullptr, L"0 0 0 3", paint_note );
