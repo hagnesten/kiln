@@ -1,0 +1,54 @@
+size 1920 1080
+theme dark
+wait 2
+click 1228 555
+wait 4
+tool model_material match=graygrid color="0.95 0.72 0.36" roughness=0.25 metallic=1
+environment load path=captures-in/sunset.hdr strength=1
+modelrender captures-out/renders/hdri.png width=1920 height=1080 samples=48
+environment clear
+tool model_material match=graygrid color="0.98 0.97 0.95" roughness=0.02 transmission=1 volume=0.8 volume_color="1 0.97 0.92"
+modelrender captures-out/renders/volume.png width=1920 height=1080 samples=64 theme=light
+tool model_material match=graygrid color="0.9 0.95 1" roughness=0.02 transmission=1 ior=1.5 volume=0
+modelrender captures-out/renders/glass.png width=1920 height=1080 samples=64
+tool model_material match=graygrid color="0.6 0.05 0.04" roughness=0.5 transmission=0 clearcoat=1 clearcoat_roughness=0.03
+modelrender captures-out/renders/clearcoat.png width=1920 height=1080 samples=48
+tool model_material match=graygrid color="0.9 0.75 0.65" roughness=0.45 clearcoat=0 subsurface=0.8 subsurface_color="0.9 0.3 0.2"
+modelrender captures-out/renders/subsurface.png width=1920 height=1080 samples=48
+tool model_material match=graygrid color="0.8 0.8 0.82" roughness=0.3 metallic=1 subsurface=0 anisotropy=0.8
+modelrender captures-out/renders/anisotropic.png width=1920 height=1080 samples=48
+tool model_material match=graygrid color="0.8 0.8 0.8" roughness=0.5 metallic=0 anisotropy=0
+shader preset kind=marble
+modelrender captures-out/renders/marble.png width=1920 height=1080 samples=48
+shader preset kind=rust
+modelrender captures-out/renders/rust.png width=1920 height=1080 samples=48
+shader preset kind=checker
+modelrender captures-out/renders/checker.png width=1920 height=1080 samples=48
+shader preset kind=rim
+modelrender captures-out/renders/rim.png width=1920 height=1080 samples=48
+tool model_material match=graygrid color="0.95 0.72 0.36" roughness=0.3 metallic=1
+shader preset kind=hammered
+modelrender captures-out/renders/hammered.png width=1920 height=1080 samples=48
+shader clear
+tool model_material match=graygrid color="1 0.5 0.15" roughness=0.4 metallic=0 emission="2 0.8 0.2"
+tool model_scene_light name=blue position="-60 -40 40" target="0 0 0" color="0.3 0.5 1" power=6 size=20
+tool model_scene_light name=warm position="50 -50 30" target="0 0 0" color="1 0.8 0.6" power=4 size=12 kind=spot
+generate add name=pillar kind=text source=K values="14 4 3 0"
+scenenode place pillar 34 0 0
+modelrender captures-out/renders/scene.png width=1920 height=1080 samples=64 lights=both
+tool model_material match=graygrid color="0.8 0.8 0.8" roughness=0.5 emission="0 0 0"
+tool model_scene_node op=remove name=pillar
+tool model_scene_light op=clear
+generate add name=word kind=text source=KILN values="10 3 2 0"
+scenenode place word -60 -30 6
+tool model_scene_animate op=key name=word property=x values="0 -60"
+tool model_scene_animate op=key name=word property=x values="30 60"
+modelrender captures-out/renders/blur width=1920 height=1080 samples=32 frames=2 shutter=1
+tool model_scene_animate op=clear
+tool model_scene_node op=remove name=word
+sceneobject add burner captures-in/simcube.obj 0 0 2 0 0 0 0.6 0.3 0.3 0.3 0.6
+simulate set burner smoke 40 1 1 80 0.01 50 0.8
+simulate bake 40
+simulate frame 39
+modelrender captures-out/renders/smoke.png width=1920 height=1080 samples=64 camera=front lights=both
+wait 2
