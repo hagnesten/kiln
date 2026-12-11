@@ -73,7 +73,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 
 | Item | State | Where |
 |---|---|---|
-| Dyntopo, masks, face sets | Done | Sculpt menu, `model_sculpt_options` |
+| Dyntopo (splits long edges and collapses short ones), masks, face sets | Done | Sculpt menu, `model_sculpt_options` |
 | 22 brushes incl. snake hook, thumb, rotate, elastic, pose, boundary, cloth, multiplane, fill, mask | Done | Sculpt workspace, `model_sculpt` |
 | Alphas, stroke methods, symmetry on every axis | Done | `model_sculpt_options` |
 
