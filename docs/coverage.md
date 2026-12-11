@@ -167,5 +167,5 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 |---|---|---|
 | Live viewport path tracing that refines while you edit | Missing | |
 | One-step export into CS2/Source 2 | Partial: saves .vmdl_c and packs a VPK; no single "send to game" step | File menu, `model_save`, `model_pack` |
-| A "what can I do here?" panel for whatever is picked | Missing | |
+| A "what can I do here?" panel for whatever is picked | Done | Top of the inspector, F2, Help menu, `model_here`, `here` in the console; 15 places, each with its explanation and runnable actions |
 | Unlimited undo saved with the project | Missing | History holds 64 scene steps and lives in memory |

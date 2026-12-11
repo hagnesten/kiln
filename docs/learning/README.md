@@ -10,6 +10,8 @@ Everything in Kiln can be found from inside the app; nothing has to be remembere
 
 ![The tour strip at its second step](../media/kiln-tour.png)
 
+**What can I do here?** (F2, top of the inspector) names what is picked and lists the actions that fit it, each with its shortcut; a click runs one.
+
 **Adjust Last Operation** appears after a command that changed the model: its inputs stay editable in the corner, and Apply undoes the command and runs it again with the new values.
 
 ![Adjust Subdivide after subdividing a box](../media/kiln-adjust-last.png)

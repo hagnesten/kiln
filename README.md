@@ -48,6 +48,10 @@ F1, or Help > Keyboard shortcuts, opens the shortcuts tab: every action with its
 
 After an operation that changes the model, such as Inset (I) or Bevel (Ctrl+B), the Adjust panel in the bottom left shows its settings. Change one and press Apply: the operation is undone and done again with the new values. The status bar says what you can do next: on the start page, how to begin; in Model with nothing picked, how to pick; with a selection, the keys for move, rotate, scale, extrude and delete, always with the keys as currently bound.
 
+**What can I do here?** sits at the top of the inspector. Its header names what is picked right now (the model, selected vertices, sculpting, texture or vertex paint, the grease pencil, a scene object, a bone, an attachment, a hitbox, a mesh, a material, physics or an animation). F2, a click on the header or Help > What can I do here? opens it: one line on what that thing is for, then the actions that fit it with their current shortcuts. Clicking a row runs it, the same as its menu item. `here list` in the console and the `model_here` tool give the same list as text, with each action's id.
+
+![What can I do here? open over a selection of vertices](docs/media/kiln-here.png)
+
 The first time Kiln starts, a nine-step tour runs along the bottom of the window. It covers looking around, picking, workspaces, menus, the finder, editing, sculpting, rendering and saving. Skip ends it, and Help > Take the tour shows it again. Pinned and recent finder commands are kept in `%APPDATA%\Kiln\finder.txt`.
 
 ![The Adjust panel after an inset](docs/media/kiln-adjust.png)
