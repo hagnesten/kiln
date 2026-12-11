@@ -23,18 +23,11 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 	for ( const trace_volume& volume : scene.volumes )
 		texel_total += static_cast < int64_t > ( base::max ( volume.size [ 0 ], 0 ) ) * base::max ( volume.size [ 1 ], 0 ) * base::max ( volume.size [ 2 ], 0 );
 
+	for ( const assets::shader_program& program : scene.shaders )
+		texel_total += static_cast < int64_t > ( base::max ( program.picture.width, 0 ) ) * static_cast < int64_t > ( base::max ( program.picture.height, 0 ) );
+
 	if ( !reason && texel_total > gpu_texel_limit )
 		reason = L"more texture than the graphics card path holds";
-
-	for ( const trace_material& material : scene.materials ) {
-
-		if ( reason )
-			break;
-
-		if ( material.shader >= 0 )
-			reason = L"shader node materials";
-
-	}
 
 	return reason == nullptr;
 
@@ -248,6 +241,61 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 
 	}
 
+	base::list < int32_t > program_at;
+
+	for ( const assets::shader_program& program : scene.shaders ) {
+
+		int32_t count = program.steps.count ( );
+
+		if ( program.output < 0 || program.output >= count || count > assets::shader_program_limit ) {
+
+			program_at.push ( -1 );
+
+			continue;
+
+		}
+
+		int32_t head = texels.count ( );
+		bool pictured = program.picture.width > 0 && program.picture.height > 0 && program.picture.colors.count ( ) >= program.picture.width * program.picture.height * 3;
+
+		program_at.push ( head );
+		texels.push ( 0u );
+		texels.push ( pictured ? static_cast < uint32_t > ( program.picture.width ) : 0u );
+		texels.push ( pictured ? static_cast < uint32_t > ( program.picture.height ) : 0u );
+
+		for ( const assets::shader_step& step : program.steps ) {
+
+			texels.push ( static_cast < uint32_t > ( step.kind ) );
+
+			for ( int32_t input : step.inputs )
+				texels.push ( static_cast < uint32_t > ( input ) );
+
+			for ( float value : step.values ) {
+
+				uint32_t bits = 0;
+
+				__builtin_memcpy ( &bits, &value, 4 );
+				texels.push ( bits );
+
+			}
+
+		}
+
+		texels [ static_cast < size_t > ( head ) ] = static_cast < uint32_t > ( texels.count ( ) );
+
+		for ( int32_t i = 0; pictured && i < program.picture.width * program.picture.height; i++ ) {
+
+			uint32_t word = 0xFF000000u;
+
+			for ( size_t k = 0; k < 3; k++ )
+				word |= static_cast < uint32_t > ( math::sqrt ( base::clamp ( program.picture.colors [ static_cast < size_t > ( i ) * 3 + k ], 0.0f, 1.0f ) ) * 255.0f + 0.5f ) << ( k * 8 );
+
+			texels.push ( word );
+
+		}
+
+	}
+
 	for ( const trace_texture& texture : scene.textures ) {
 
 		bool used = false;
@@ -339,6 +387,16 @@ void render::gpu_trace_pack ( const trace_scene& scene, base::list < gpu_extra >
 
 		made.volume_density = material.volume_density;
 		made.subsurface_radius = material.subsurface_radius;
+
+		if ( material.shader >= 0 && material.shader < program_at.count ( ) && program_at [ static_cast < size_t > ( material.shader ) ] >= 0 ) {
+
+			const assets::shader_program& program = scene.shaders [ static_cast < size_t > ( material.shader ) ];
+
+			made.shader_at = static_cast < float > ( program_at [ static_cast < size_t > ( material.shader ) ] );
+			made.shader_count = static_cast < float > ( program.steps.count ( ) );
+			made.shader_out = static_cast < float > ( program.output );
+
+		}
 		made.texture_flags = ( material.holdout ? 4 : 0 ) + ( material.catcher ? 8 : 0 );
 
 		made.roughness = material.roughness;

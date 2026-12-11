@@ -5,7 +5,7 @@ const char* const render::port_types [ port_type_count ] [ 2 ] = {
 	{ "float2", "vec2" }, { "float3", "vec3" }, { "float4", "vec4" }, { "int2", "ivec2" }, { "int3", "ivec3" }, { "int4", "ivec4" }, { "uint2", "uvec2" }, { "uint3", "uvec3" }, { "uint4", "uvec4" },
 	{ "bool2", "bvec2" }, { "bool3", "bvec3" }, { "bool4", "bvec4" }, { "lerp", "mix" }, { "frac", "fract" }, { "atan2", "atan" }, { "fmod", "mod" }, { "rsqrt", "inversesqrt" },
 	{ "input", "input_" }, { "output", "output_" }, { "sample", "sample_" }, { "filter", "filter_" }, { "common", "common_" }, { "active", "active_" }, { "partition", "partition_" }, { "packed", "packed_" },
-	{ "resource", "resource_" }, { "patch", "patch_" }, { "smooth", "smooth_" }, { "flat", "flat_" }, { "buffer", "buffer_" }, { "uniform", "uniform_" }, { "shared", "shared_" }, { "half", "half_" }, { "fixed", "fixed_" }
+	{ "resource", "resource_" }, { "patch", "patch_" }, { "smooth", "smooth_" }, { "flat", "flat_" }, { "buffer", "buffer_" }, { "uniform", "uniform_" }, { "shared", "shared_" }, { "half", "half_" }, { "fixed", "fixed_" }, { "asfloat", "uintBitsToFloat" }
 };
 
 const char* const render::port_prelude = "#version 430\nfloat saturate ( float v ) { return clamp ( v, 0.0, 1.0 ); } vec3 saturate ( vec3 v ) { return clamp ( v, vec3 ( 0.0 ), vec3 ( 1.0 ) ); } bvec3 isfinite ( vec3 v ) { return not ( bvec3 ( isnan ( v.x ) || isinf ( v.x ), isnan ( v.y ) || isinf ( v.y ), isnan ( v.z ) || isinf ( v.z ) ) ); }\n";

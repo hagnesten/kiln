@@ -19,7 +19,7 @@ namespace render {
 
 	constexpr int32_t port_shader_resource = 113;
 
-	constexpr int32_t port_type_count = 34;
+	constexpr int32_t port_type_count = 35;
 
 	extern const char* const port_types [ port_type_count ] [ 2 ];
 

@@ -82,7 +82,9 @@ struct material_t {
 	float3 volume_color;
 	float volume_density;
 	float subsurface_radius;
-	float3 spare_g;
+	float shader_at;
+	float shader_count;
+	float shader_out;
 
 };
 
@@ -387,6 +389,445 @@ float texture_alpha ( int start, int wide, int tall, float u, float v ) {
 
 }
 
+float program_value ( int at ) {
+
+	return asfloat ( texels [ at ].word );
+
+}
+
+uint node_hash ( int x, int y, int z, uint seed ) {
+
+	uint h = ( uint ( x ) * 2376512323u ) ^ ( uint ( y ) * 3625334849u ) ^ ( uint ( z ) * 3407524639u ) ^ ( seed * 668265261u );
+
+	h = h ^ ( h >> 15u );
+	h = h * 739982445u;
+	h = h ^ ( h >> 12u );
+	h = h * 695872825u;
+	h = h ^ ( h >> 15u );
+
+	return h;
+
+}
+
+float node_unit ( uint h ) {
+
+	return float ( h & 16777215u ) / 16777215.0f;
+
+}
+
+float node_noise ( float x, float y, float z ) {
+
+	int ix = whole_below ( x );
+	int iy = whole_below ( y );
+	int iz = whole_below ( z );
+	float tx = x - float ( ix );
+	float ty = y - float ( iy );
+	float tz = z - float ( iz );
+
+	tx = tx * tx * tx * ( tx * ( tx * 6.0f - 15.0f ) + 10.0f );
+	ty = ty * ty * ty * ( ty * ( ty * 6.0f - 15.0f ) + 10.0f );
+	tz = tz * tz * tz * ( tz * ( tz * 6.0f - 15.0f ) + 10.0f );
+
+	float c0 = node_unit ( node_hash ( ix, iy, iz, 7u ) );
+	float c1 = node_unit ( node_hash ( ix + 1, iy, iz, 7u ) );
+	float c2 = node_unit ( node_hash ( ix, iy + 1, iz, 7u ) );
+	float c3 = node_unit ( node_hash ( ix + 1, iy + 1, iz, 7u ) );
+	float c4 = node_unit ( node_hash ( ix, iy, iz + 1, 7u ) );
+	float c5 = node_unit ( node_hash ( ix + 1, iy, iz + 1, 7u ) );
+	float c6 = node_unit ( node_hash ( ix, iy + 1, iz + 1, 7u ) );
+	float c7 = node_unit ( node_hash ( ix + 1, iy + 1, iz + 1, 7u ) );
+	float low_a = c0 + ( c1 - c0 ) * tx;
+	float low_b = c2 + ( c3 - c2 ) * tx;
+	float high_a = c4 + ( c5 - c4 ) * tx;
+	float high_b = c6 + ( c7 - c6 ) * tx;
+	float low = low_a + ( low_b - low_a ) * ty;
+	float high = high_a + ( high_b - high_a ) * ty;
+
+	return low + ( high - low ) * tz;
+
+}
+
+float node_fractal ( float3 p, float scale, float detail, float roughness ) {
+
+	int octaves = max ( 1, min ( 8, int ( detail ) ) );
+	float sum = 0.0f;
+	float weight = 1.0f;
+	float total = 0.0f;
+	float frequency = scale;
+
+	[loop]
+	for ( int o = 0; o < octaves; o++ ) {
+
+		sum += node_noise ( p.x * frequency + float ( o ) * 17.3f, p.y * frequency, p.z * frequency ) * weight;
+		total += weight;
+		weight = weight * saturate ( roughness );
+		frequency = frequency * 2.0f;
+
+	}
+
+	if ( total > 0.0f )
+		return sum / total;
+
+	return 0.0f;
+
+}
+
+float node_gray ( float3 value ) {
+
+	return ( value.x + value.y + value.z ) / 3.0f;
+
+}
+
+float node_math ( int mode, float x, float y ) {
+
+	float made = 0.0f;
+
+	if ( mode == 0 )
+		made = x + y;
+	else if ( mode == 1 )
+		made = x - y;
+	else if ( mode == 2 )
+		made = x * y;
+	else if ( mode == 3 ) {
+
+		if ( y != 0.0f )
+			made = x / y;
+
+	} else if ( mode == 4 ) {
+
+		if ( x > 0.0f )
+			made = pow ( x, y );
+
+	} else if ( mode == 5 )
+		made = min ( x, y );
+	else if ( mode == 6 )
+		made = max ( x, y );
+	else if ( x > y )
+		made = 1.0f;
+
+	return made;
+
+}
+
+float3 node_picture ( int at, float u, float v ) {
+
+	int start = int ( texels [ at ].word );
+	int wide = int ( texels [ at + 1 ].word );
+	int tall = int ( texels [ at + 2 ].word );
+
+	if ( wide < 1 || tall < 1 )
+		return float3 ( 1.0f, 0.0f, 1.0f );
+
+	float x = ( u - float ( whole_below ( u ) ) ) * float ( wide ) - 0.5f;
+	float y = ( 1.0f - ( v - float ( whole_below ( v ) ) ) ) * float ( tall ) - 0.5f;
+	int fx = whole_below ( x );
+	int fy = whole_below ( y );
+	int x0 = ( fx % wide + wide ) % wide;
+	int y0 = ( fy % tall + tall ) % tall;
+	int x1 = ( x0 + 1 ) % wide;
+	int y1 = ( y0 + 1 ) % tall;
+	float tx = x - float ( fx );
+	float ty = y - float ( fy );
+	float3 top = texel_color ( start + y0 * wide + x0, 0 ) * ( 1.0f - tx ) + texel_color ( start + y0 * wide + x1, 0 ) * tx;
+	float3 low = texel_color ( start + y1 * wide + x0, 0 ) * ( 1.0f - tx ) + texel_color ( start + y1 * wide + x1, 0 ) * tx;
+
+	return top * ( 1.0f - ty ) + low * ty;
+
+}
+
+float3 node_cells ( float3 p, float scale, int mode ) {
+
+	float3 q = p * scale;
+	int cx = whole_below ( q.x );
+	int cy = whole_below ( q.y );
+	int cz = whole_below ( q.z );
+	float best = 1e30f;
+	uint owner = 0u;
+
+	[loop]
+	for ( int n = 0; n < 27; n++ ) {
+
+		int x = cx + n % 3 - 1;
+		int y = cy + ( n / 3 ) % 3 - 1;
+		int z = cz + n / 9 - 1;
+		uint h = node_hash ( x, y, z, 31u );
+		float dx = float ( x ) + node_unit ( h ) - q.x;
+		float dy = float ( y ) + node_unit ( h * 747796405u + 1u ) - q.y;
+		float dz = float ( z ) + node_unit ( h * 2891336453u + 3u ) - q.z;
+		float apart = dx * dx + dy * dy + dz * dz;
+
+		if ( apart < best ) {
+
+			best = apart;
+			owner = h;
+
+		}
+
+	}
+
+	if ( mode == 1 )
+		return float3 ( node_unit ( owner ), node_unit ( owner * 1103515245u + 12345u ), node_unit ( owner * 2654435761u + 7u ) );
+
+	float near_cell = min ( 1.0f, sqrt ( best ) );
+
+	return float3 ( near_cell, near_cell, near_cell );
+
+}
+
+void node_pass ( int at, int count, float3 position, float3 normal, float3 view, float2 uv, int want_a, int want_b, int want_c, int want_d, int want_e, out float3 got_a, out float3 got_b, out float3 got_c, out float3 got_d, out float3 got_e ) {
+
+	float3 held [ 64 ];
+	float3 scaled = position * 0.1f;
+
+	[loop]
+	for ( int i = 0; i < count; i++ ) {
+
+		int step_at = at + 3 + i * 12;
+		int kind = int ( texels [ step_at ].word );
+		int in0 = int ( texels [ step_at + 1 ].word );
+		int in1 = int ( texels [ step_at + 2 ].word );
+		int in2 = int ( texels [ step_at + 3 ].word );
+		float v0 = program_value ( step_at + 6 );
+		float v1 = program_value ( step_at + 7 );
+		float v2 = program_value ( step_at + 8 );
+		float v3 = program_value ( step_at + 9 );
+		float v4 = program_value ( step_at + 10 );
+		float v5 = program_value ( step_at + 11 );
+		bool has0 = in0 >= 0 && in0 < i;
+		bool has1 = in1 >= 0 && in1 < i;
+		bool has2 = in2 >= 0 && in2 < i;
+		float3 first = float3 ( 0.0f, 0.0f, 0.0f );
+		float3 second = float3 ( 0.0f, 0.0f, 0.0f );
+		float3 third = float3 ( 0.0f, 0.0f, 0.0f );
+		float3 around = scaled;
+		float3 result = float3 ( 0.0f, 0.0f, 0.0f );
+
+		if ( has0 ) {
+
+			first = held [ in0 ];
+			around = first;
+
+		}
+
+		if ( has1 )
+			second = held [ in1 ];
+
+		if ( has2 )
+			third = held [ in2 ];
+
+		if ( kind == 0 ) {
+
+			int mode = int ( v0 );
+
+			if ( mode == 1 )
+				result = float3 ( uv.x, uv.y, 0.0f ) * ( v1 * 10.0f );
+			else if ( mode == 2 )
+				result = normal * ( v1 * 10.0f );
+			else if ( mode == 0 )
+				result = position * v1;
+			else
+				result = position * ( v1 * 10.0f );
+
+		} else if ( kind == 1 ) {
+
+			result = float3 ( v0, v0, v0 );
+
+		} else if ( kind == 2 ) {
+
+			result = float3 ( v0, v1, v2 );
+
+		} else if ( kind == 3 ) {
+
+			int cells = whole_below ( around.x * v0 ) + whole_below ( around.y * v0 ) + whole_below ( around.z * v0 );
+
+			if ( cells % 2 != 0 ) {
+
+				result = float3 ( v2, v2, v2 );
+
+				if ( has2 )
+					result = third;
+
+			} else {
+
+				result = float3 ( v1, v1, v1 );
+
+				if ( has1 )
+					result = second;
+
+			}
+
+		} else if ( kind == 4 ) {
+
+			float cloud = node_fractal ( around, v0, v1, v2 );
+
+			result = float3 ( cloud, cloud, cloud );
+
+		} else if ( kind == 5 ) {
+
+			int axis = max ( 0, min ( 3, int ( v2 ) ) );
+			float along = around.x;
+
+			if ( axis == 1 )
+				along = around.y;
+			else if ( axis == 2 )
+				along = around.z;
+			else if ( axis == 3 )
+				along = length ( around );
+
+			if ( v1 != 0.0f )
+				along += v1 * ( node_fractal ( around, v0, 3.0f, 0.5f ) - 0.5f );
+
+			float band = 0.5f + 0.5f * sin ( along * v0 * 6.2831853f );
+
+			result = float3 ( band, band, band );
+
+		} else if ( kind == 6 ) {
+
+			int axis = max ( 0, min ( 2, int ( v0 ) ) );
+			float along = around.x;
+
+			if ( axis == 1 )
+				along = around.y;
+			else if ( axis == 2 )
+				along = around.z;
+
+			float span = v2 - v1;
+			float slope = 0.0f;
+
+			if ( span != 0.0f )
+				slope = saturate ( ( along - v1 ) / span );
+
+			result = float3 ( slope, slope, slope );
+
+		} else if ( kind == 7 ) {
+
+			result = node_cells ( around, v0, int ( v1 ) );
+
+		} else if ( kind == 8 ) {
+
+			float t = 0.5f;
+
+			if ( has0 )
+				t = node_gray ( first );
+
+			t = saturate ( t );
+			result = float3 ( v0, v1, v2 ) + ( float3 ( v3, v4, v5 ) - float3 ( v0, v1, v2 ) ) * t;
+
+		} else if ( kind == 9 ) {
+
+			float t = v0;
+
+			if ( has0 )
+				t = node_gray ( first );
+
+			t = saturate ( t );
+
+			int mode = int ( v1 );
+			float3 x = float3 ( 0.0f, 0.0f, 0.0f );
+			float3 y = float3 ( 1.0f, 1.0f, 1.0f );
+
+			if ( has1 )
+				x = second;
+
+			if ( has2 )
+				y = third;
+
+			float3 joined = y;
+
+			if ( mode == 1 )
+				joined = x + y;
+			else if ( mode == 2 )
+				joined = x * y;
+			else if ( mode == 3 )
+				joined = float3 ( 1.0f, 1.0f, 1.0f ) - ( float3 ( 1.0f, 1.0f, 1.0f ) - x ) * ( float3 ( 1.0f, 1.0f, 1.0f ) - y );
+
+			result = x + ( joined - x ) * t;
+
+		} else if ( kind == 10 ) {
+
+			int mode = int ( v0 );
+			float3 x = float3 ( v1, v1, v1 );
+			float3 y = float3 ( v2, v2, v2 );
+
+			if ( has0 )
+				x = first;
+
+			if ( has1 )
+				y = second;
+
+			result = float3 ( node_math ( mode, x.x, y.x ), node_math ( mode, x.y, y.y ), node_math ( mode, x.z, y.z ) );
+
+		} else if ( kind == 11 ) {
+
+			float edge = max ( 0.0f, 1.0f - abs ( dot ( normal, view ) ) );
+			float rim = 0.0f;
+
+			if ( edge > 0.0f )
+				rim = pow ( edge, max ( 0.05f, v0 ) );
+
+			result = float3 ( rim, rim, rim );
+
+		} else if ( kind == 12 ) {
+
+			result = ( around + float3 ( v0, v1, v2 ) ) * float3 ( v3, v4, v5 );
+
+		} else if ( kind == 13 ) {
+
+			float tall = 0.0f;
+
+			if ( has0 )
+				tall = node_gray ( first );
+
+			result = float3 ( tall, tall, tall );
+
+		} else if ( kind == 15 ) {
+
+			float scale = 1.0f;
+
+			if ( v0 != 0.0f )
+				scale = v0;
+
+			float pu = uv.x;
+			float pv = uv.y;
+
+			if ( has0 ) {
+
+				pu = first.x;
+				pv = first.y;
+
+			}
+
+			result = node_picture ( at, pu * scale, pv * scale );
+
+		}
+
+		held [ i ] = result;
+
+	}
+
+	got_a = float3 ( 0.0f, 0.0f, 0.0f );
+	got_b = float3 ( 0.0f, 0.0f, 0.0f );
+	got_c = float3 ( 0.0f, 0.0f, 0.0f );
+	got_d = float3 ( 0.0f, 0.0f, 0.0f );
+	got_e = float3 ( 0.0f, 0.0f, 0.0f );
+
+	if ( want_a >= 0 && want_a < count )
+		got_a = held [ want_a ];
+
+	if ( want_b >= 0 && want_b < count )
+		got_b = held [ want_b ];
+
+	if ( want_c >= 0 && want_c < count )
+		got_c = held [ want_c ];
+
+	if ( want_d >= 0 && want_d < count )
+		got_d = held [ want_d ];
+
+	if ( want_e >= 0 && want_e < count )
+		got_e = held [ want_e ];
+
+}
+
 bool surface_at ( float3 ray_start, float3 direction, bool floors, out surface_t made ) {
 
 	float3 origin = ray_start;
@@ -529,6 +970,7 @@ bool surface_at ( float3 ray_start, float3 direction, bool floors, out surface_t
 
 		made.albedo = material.color;
 
+		float3 paint = float3 ( 1.0f, 1.0f, 1.0f );
 		float share = 1.0f - where.x - where.y;
 		float u = extra.uv_a.x * share + extra.uv_b.x * where.x + extra.uv_c.x * where.y;
 		float v = extra.uv_a.y * share + extra.uv_b.y * where.x + extra.uv_c.y * where.y;
@@ -542,7 +984,9 @@ bool surface_at ( float3 ray_start, float3 direction, bool floors, out surface_t
 		made.catcher = ( material.texture_flags / 8 ) % 2 == 1;
 
 		if ( material.texture_width > 0 && material.texture_height > 0 )
-			made.albedo = material.color * texture_color ( material.texture_at, material.texture_width, material.texture_height, straight, u, v );
+			paint = texture_color ( material.texture_at, material.texture_width, material.texture_height, straight, u, v );
+
+		made.albedo = material.color * paint;
 
 		if ( material.normal_width > 0 && material.normal_height > 0 ) {
 
@@ -614,6 +1058,112 @@ bool surface_at ( float3 ray_start, float3 direction, bool floors, out surface_t
 		made.volume_color = material.volume_color;
 		made.volume_density = material.volume_density;
 		made.subsurface_radius = material.subsurface_radius;
+
+		int graph_steps = int ( material.shader_count );
+
+		if ( graph_steps > 0 ) {
+
+			int node_at = int ( material.shader_at );
+			int out_at = node_at + 3 + int ( material.shader_out ) * 12;
+			int want_color = int ( texels [ out_at + 1 ].word );
+			int want_rough = int ( texels [ out_at + 2 ].word );
+			int want_metal = int ( texels [ out_at + 3 ].word );
+			int want_glow = int ( texels [ out_at + 4 ].word );
+			int want_bump = int ( texels [ out_at + 5 ].word );
+			int want_height = -1;
+			float glow = program_value ( out_at + 6 );
+			float bump_strength = 0.0f;
+			float bump_distance = 0.1f;
+			int passes = 1;
+
+			if ( want_bump >= 0 && want_bump < graph_steps ) {
+
+				int bump_at = node_at + 3 + want_bump * 12;
+
+				if ( int ( texels [ bump_at ].word ) == 13 && int ( texels [ bump_at + 1 ].word ) >= 0 ) {
+
+					want_height = int ( texels [ bump_at + 1 ].word );
+					bump_strength = program_value ( bump_at + 6 );
+					bump_distance = max ( program_value ( bump_at + 7 ), 1e-4f );
+					passes = 3;
+
+				}
+
+			}
+
+			float3 bump_side = float3 ( 0.0f, 1.0f, 0.0f );
+
+			if ( abs ( made.normal.x ) < 0.9f )
+				bump_side = float3 ( 1.0f, 0.0f, 0.0f );
+
+			float3 bump_first = normalize ( cross ( made.normal, bump_side ) );
+			float3 bump_second = cross ( made.normal, bump_first );
+			float height_here = 0.0f;
+			float height_first = 0.0f;
+			float height_second = 0.0f;
+
+			[loop]
+			for ( int round = 0; round < passes; round++ ) {
+
+				float3 probe_at = made.position;
+
+				if ( round == 1 )
+					probe_at = made.position + bump_first * bump_distance;
+				else if ( round == 2 )
+					probe_at = made.position + bump_second * bump_distance;
+
+				float3 got_color;
+				float3 got_rough;
+				float3 got_metal;
+				float3 got_glow;
+				float3 got_height;
+
+				node_pass ( node_at, graph_steps, probe_at, made.normal, direction, float2 ( u, v ), want_color, want_rough, want_metal, want_glow, want_height, got_color, got_rough, got_metal, got_glow, got_height );
+
+				if ( round == 0 ) {
+
+					if ( want_color >= 0 )
+						made.albedo = max ( got_color, float3 ( 0.0f, 0.0f, 0.0f ) ) * paint;
+
+					if ( want_rough >= 0 )
+						made.roughness = saturate ( node_gray ( got_rough ) );
+
+					if ( want_metal >= 0 )
+						made.metallic = saturate ( node_gray ( got_metal ) );
+
+					if ( want_glow >= 0 )
+						made.emission = max ( got_glow * glow, float3 ( 0.0f, 0.0f, 0.0f ) );
+
+					height_here = node_gray ( got_height );
+
+				} else if ( round == 1 ) {
+
+					height_first = node_gray ( got_height );
+
+				} else {
+
+					height_second = node_gray ( got_height );
+
+				}
+
+			}
+
+			if ( passes == 3 ) {
+
+				float3 bent = made.normal - ( bump_first * ( ( height_first - height_here ) / bump_distance ) + bump_second * ( ( height_second - height_here ) / bump_distance ) ) * bump_strength;
+
+				if ( dot ( bent, bent ) > 1e-12f ) {
+
+					bent = normalize ( bent );
+
+					if ( dot ( bent, made.geometric ) > 0.05f )
+						made.normal = bent;
+
+				}
+
+			}
+
+		}
 
 	} else
 		made.roughness = 0.6f;

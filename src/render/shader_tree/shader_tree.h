@@ -9,7 +9,7 @@ namespace render {
 
 	constexpr int32_t tree_field_room = 64;
 
-	constexpr int32_t tree_param_room = 8;
+	constexpr int32_t tree_param_room = 20;
 
 	enum class tree_kind : int32_t {
 

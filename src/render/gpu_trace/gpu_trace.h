@@ -63,7 +63,9 @@ namespace render {
 		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
 		float volume_density = 0.0f;
 		float subsurface_radius = 0.0f;
-		float spare_g [ 3 ] = { };
+		float shader_at = 0.0f;
+		float shader_count = 0.0f;
+		float shader_out = 0.0f;
 
 	};
 

@@ -815,6 +815,17 @@ render::word_value render::words_call ( shader_words& w, int32_t node ) {
 
 	}
 
+	if ( tree_same ( here.text, "asfloat" ) && count == 1 ) {
+
+		const uint32_t operands [ 1 ] = { given [ 0 ].id };
+
+		made.type = float_type;
+		made.id = words_op ( w, 124, float_type, operands, 1 );
+
+		return made;
+
+	}
+
 	const char* const one_names [ 12 ] = { "abs", "sqrt", "sin", "cos", "normalize", "saturate", "length", "log", "exp", "floor", "acos", "asin" };
 	const uint32_t one_codes [ 12 ] = { 4, 31, 13, 14, 69, 43, 66, 28, 27, 8, 17, 16 };
 	const char* const many_names [ 7 ] = { "min", "max", "pow", "cross", "clamp", "smoothstep", "atan2" };
