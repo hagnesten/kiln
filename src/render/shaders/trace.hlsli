@@ -1,0 +1,948 @@
+struct node_t {
+
+	float3 low;
+	int start;
+	float3 high;
+	int count;
+
+};
+
+struct triangle_t {
+
+	float3 corner;
+	float3 edge_a;
+	float3 edge_b;
+
+};
+
+struct extra_t {
+
+	float3 normal_a;
+	int material;
+	float3 normal_b;
+	int original;
+	float3 normal_c;
+	float spare;
+
+};
+
+struct material_t {
+
+	float3 color;
+	float roughness;
+	float3 emission;
+	float metallic;
+	float sheen;
+	float transmission;
+	float ior;
+	float clearcoat;
+	float clearcoat_roughness;
+	float anisotropy;
+	float subsurface;
+	float spare_a;
+	float3 subsurface_color;
+	float spare_b;
+
+};
+
+struct light_t {
+
+	int kind;
+	float3 corner;
+	float3 edge_u;
+	float radius;
+	float3 edge_v;
+	float cone;
+	float3 radiance;
+	float blend;
+	float3 position;
+	float spare_a;
+	float3 direction;
+	float spare_b;
+
+};
+
+struct surface_t {
+
+	float3 position;
+	float3 normal;
+	float3 geometric;
+	float3 albedo;
+	float3 emission;
+	float roughness;
+	float metallic;
+	float sheen;
+	float fade;
+	bool floor_hit;
+	bool inside;
+	float transmission;
+	float ior;
+	float clearcoat;
+	float clearcoat_roughness;
+	float anisotropy;
+	float subsurface;
+	float3 subsurface_color;
+	int material;
+
+};
+
+cbuffer frame : register ( b0 ) {
+
+	float3 eye;
+	float half_field;
+	float3 forward;
+	float aspect;
+	float3 right;
+	float aperture;
+	float3 up;
+	float focus;
+	int width;
+	int height;
+	int bounces;
+	uint seed;
+	int light_count;
+	int node_count;
+	int ground;
+	float ground_height;
+	float2 ground_center;
+	float ground_radius;
+	float ground_roughness;
+	float3 ground_color;
+	int sample_index;
+	float3 sky_top;
+	int tile_x;
+	float3 sky_horizon;
+	int tile_y;
+	float3 background;
+	float spare_d;
+
+};
+
+StructuredBuffer < node_t > nodes : register ( t0 );
+StructuredBuffer < triangle_t > triangles : register ( t1 );
+StructuredBuffer < extra_t > extras : register ( t2 );
+StructuredBuffer < material_t > materials : register ( t3 );
+StructuredBuffer < light_t > lights : register ( t4 );
+RWStructuredBuffer < float4 > out_color : register ( u0 );
+RWStructuredBuffer < float4 > out_albedo : register ( u1 );
+RWStructuredBuffer < float4 > out_normal : register ( u2 );
+RWStructuredBuffer < float4 > out_facet : register ( u3 );
+
+static const float trace_far = 1e30f;
+static const float trace_offset = 0.01f;
+static const float trace_firefly = 24.0f;
+static const float pi = 3.14159265f;
+
+float random_unit ( inout uint state ) {
+
+	state = state * 747796405u + 2891336453u;
+
+	uint word = ( ( state >> ( ( state >> 28u ) + 4u ) ) ^ state ) * 277803737u;
+
+	word = ( word >> 22u ) ^ word;
+
+	return float ( word >> 8u ) * ( 1.0f / 16777216.0f );
+
+}
+
+float3 safe_inverse ( float3 direction ) {
+
+	float3 made;
+
+	made.x = abs ( direction.x ) > 1e-12f ? 1.0f / direction.x : ( direction.x < 0.0f ? -1e12f : 1e12f );
+	made.y = abs ( direction.y ) > 1e-12f ? 1.0f / direction.y : ( direction.y < 0.0f ? -1e12f : 1e12f );
+	made.z = abs ( direction.z ) > 1e-12f ? 1.0f / direction.z : ( direction.z < 0.0f ? -1e12f : 1e12f );
+
+	return made;
+
+}
+
+bool enter_node ( node_t node, float3 origin, float3 inverse, float closest, out float near_distance ) {
+
+	float3 a = ( node.low - origin ) * inverse;
+	float3 b = ( node.high - origin ) * inverse;
+	float3 low = min ( a, b );
+	float3 high = max ( a, b );
+	float t0 = max ( 0.0f, max ( low.x, max ( low.y, low.z ) ) );
+	float t1 = min ( closest, min ( high.x, min ( high.y, high.z ) ) );
+
+	near_distance = t0;
+
+	return t0 <= t1;
+
+}
+
+bool trace_scene ( float3 origin, float3 direction, float limit, bool any_hit, out float distance, out float2 where, out int found_at ) {
+
+	int stack [ 48 ];
+	int depth = 0;
+	float closest = limit;
+	bool found = false;
+	float3 inverse = safe_inverse ( direction );
+
+	distance = limit;
+	where = float2 ( 0.0f, 0.0f );
+	found_at = -1;
+
+	stack [ 0 ] = 0;
+	depth = node_count > 0 ? 1 : 0;
+
+	int steps = 0;
+
+	[loop]
+	while ( depth > 0 && steps < 8192 ) {
+
+		steps++;
+		depth--;
+
+		node_t node = nodes [ stack [ depth ] ];
+		float near_distance = 0.0f;
+		bool entered = enter_node ( node, origin, inverse, closest, near_distance );
+
+		if ( entered && node.count > 0 ) {
+
+			int last = node.start + node.count;
+
+			[loop]
+			for ( int i = node.start; i < last; i++ ) {
+
+				triangle_t item = triangles [ i ];
+				float3 p = cross ( direction, item.edge_b );
+				float det = dot ( item.edge_a, p );
+				float inv = abs ( det ) < 1e-14f ? 0.0f : 1.0f / det;
+				float3 s = origin - item.corner;
+				float u = dot ( s, p ) * inv;
+				float3 q = cross ( s, item.edge_a );
+				float v = dot ( direction, q ) * inv;
+				float t = dot ( item.edge_b, q ) * inv;
+
+				if ( inv != 0.0f && u >= 0.0f && u <= 1.0f && v >= 0.0f && u + v <= 1.0f && t > 1e-5f && t < closest ) {
+
+					closest = t;
+					distance = t;
+					where = float2 ( u, v );
+					found_at = i;
+					found = true;
+
+				}
+
+			}
+
+			if ( found && any_hit )
+				depth = 0;
+
+		} else if ( entered && depth + 2 <= 48 ) {
+
+			float near_left = 0.0f;
+			float near_right = 0.0f;
+			bool hit_left = enter_node ( nodes [ node.start ], origin, inverse, closest, near_left );
+			bool hit_right = enter_node ( nodes [ node.start + 1 ], origin, inverse, closest, near_right );
+			bool left_first = near_left <= near_right;
+
+			if ( hit_left && hit_right ) {
+
+				stack [ depth ] = left_first ? node.start + 1 : node.start;
+				stack [ depth + 1 ] = left_first ? node.start : node.start + 1;
+				depth += 2;
+
+			} else if ( hit_left || hit_right ) {
+
+				stack [ depth ] = hit_left ? node.start : node.start + 1;
+				depth += 1;
+
+			}
+
+		}
+
+	}
+
+	return found;
+
+}
+
+bool surface_at ( float3 origin, float3 direction, out surface_t made ) {
+
+	float distance = trace_far;
+	float2 where = float2 ( 0.0f, 0.0f );
+	int found_at = -1;
+	bool found = trace_scene ( origin, direction, trace_far, false, distance, where, found_at );
+	float floor_distance = trace_far;
+
+	made.position = float3 ( 0.0f, 0.0f, 0.0f );
+	made.normal = float3 ( 0.0f, 0.0f, 1.0f );
+	made.geometric = float3 ( 0.0f, 0.0f, 1.0f );
+	made.albedo = float3 ( 0.8f, 0.8f, 0.8f );
+	made.emission = float3 ( 0.0f, 0.0f, 0.0f );
+	made.roughness = 0.5f;
+	made.metallic = 0.0f;
+	made.sheen = 0.0f;
+	made.fade = 0.0f;
+	made.floor_hit = false;
+	made.inside = false;
+	made.transmission = 0.0f;
+	made.ior = 1.45f;
+	made.clearcoat = 0.0f;
+	made.clearcoat_roughness = 0.05f;
+	made.anisotropy = 0.0f;
+	made.subsurface = 0.0f;
+	made.subsurface_color = float3 ( 1.0f, 0.4f, 0.3f );
+	made.material = -1;
+
+	if ( ground != 0 && direction.z < -1e-6f ) {
+
+		float t = ( ground_height - origin.z ) / direction.z;
+
+		if ( t > 1e-4f )
+			floor_distance = t;
+
+	}
+
+	if ( !found && floor_distance == trace_far )
+		return false;
+
+	if ( !found || floor_distance < distance ) {
+
+		made.position = origin + direction * floor_distance;
+		made.albedo = ground_color;
+
+		float2 away = made.position.xy - ground_center;
+
+		made.position.z = ground_height;
+		made.roughness = ground_roughness;
+		made.floor_hit = true;
+		made.material = -2;
+		made.fade = smoothstep ( ground_radius * 0.2f, ground_radius, length ( away ) );
+
+		return made.fade < 0.999f;
+
+	}
+
+	triangle_t item = triangles [ found_at ];
+	extra_t extra = extras [ found_at ];
+	float3 geometric = normalize ( cross ( item.edge_a, item.edge_b ) );
+	float3 shading = extra.normal_a * ( 1.0f - where.x - where.y ) + extra.normal_b * where.x + extra.normal_c * where.y;
+	bool inside = dot ( geometric, direction ) > 0.0f;
+
+	if ( dot ( shading, shading ) > 1e-12f )
+		shading = normalize ( shading );
+
+	if ( inside )
+		geometric = -geometric;
+
+	if ( dot ( shading, shading ) < 0.5f )
+		shading = geometric;
+	else if ( dot ( shading, geometric ) < 0.0f )
+		shading = -shading;
+
+	made.material = extra.material;
+	made.position = origin + direction * distance;
+	made.normal = shading;
+	made.geometric = geometric;
+	made.inside = inside;
+
+	if ( extra.material >= 0 ) {
+
+		material_t material = materials [ extra.material ];
+
+		made.albedo = material.color;
+		made.emission = material.emission;
+		made.roughness = material.roughness;
+		made.metallic = material.metallic;
+		made.sheen = material.sheen;
+		made.transmission = material.transmission;
+		made.ior = material.ior;
+		made.clearcoat = material.clearcoat;
+		made.clearcoat_roughness = material.clearcoat_roughness;
+		made.anisotropy = material.anisotropy;
+		made.subsurface = material.subsurface;
+		made.subsurface_color = material.subsurface_color;
+
+	} else
+		made.roughness = 0.6f;
+
+	return true;
+
+}
+
+float3 environment ( float3 direction ) {
+
+	float t = saturate ( direction.z * 0.5f + 0.5f );
+
+	t = t * t;
+
+	return sky_horizon + ( sky_top - sky_horizon ) * t;
+
+}
+
+float luminance_of ( float3 c ) {
+
+	return c.x * 0.2126f + c.y * 0.7152f + c.z * 0.0722f;
+
+}
+
+void frame_of ( float3 n, out float3 tangent, out float3 bitangent ) {
+
+	float3 helper = abs ( n.z ) < 0.999f ? float3 ( 0.0f, 0.0f, 1.0f ) : float3 ( 1.0f, 0.0f, 0.0f );
+
+	tangent = normalize ( cross ( helper, n ) );
+	bitangent = cross ( n, tangent );
+
+}
+
+float ggx_d ( float3 h, float ax, float ay ) {
+
+	if ( h.z <= 0.0f )
+		return 0.0f;
+
+	float x = h.x / ax;
+	float y = h.y / ay;
+	float e = x * x + y * y + h.z * h.z;
+
+	return 1.0f / ( pi * ax * ay * e * e );
+
+}
+
+float ggx_lambda ( float3 w, float ax, float ay ) {
+
+	float z2 = w.z * w.z;
+
+	if ( z2 <= 1e-12f )
+		return 1e6f;
+
+	float tan2 = ( ax * ax * w.x * w.x + ay * ay * w.y * w.y ) / z2;
+
+	return ( -1.0f + sqrt ( 1.0f + tan2 ) ) * 0.5f;
+
+}
+
+float3 ggx_sample ( float3 wo, float ax, float ay, float u1, float u2 ) {
+
+	float3 vh = normalize ( float3 ( ax * wo.x, ay * wo.y, max ( wo.z, 1e-4f ) ) );
+	float length_squared = vh.x * vh.x + vh.y * vh.y;
+	float3 t1 = length_squared > 1e-12f ? float3 ( -vh.y, vh.x, 0.0f ) / sqrt ( length_squared ) : float3 ( 1.0f, 0.0f, 0.0f );
+	float3 t2 = cross ( vh, t1 );
+	float r = sqrt ( u1 );
+	float p1 = r * cos ( 6.2831853f * u2 );
+	float p2 = r * sin ( 6.2831853f * u2 );
+	float s = 0.5f * ( 1.0f + vh.z );
+
+	p2 = ( 1.0f - s ) * sqrt ( max ( 1.0f - p1 * p1, 0.0f ) ) + s * p2;
+
+	float3 nh = t1 * p1 + t2 * p2 + vh * sqrt ( max ( 1.0f - p1 * p1 - p2 * p2, 0.0f ) );
+
+	return normalize ( float3 ( ax * nh.x, ay * nh.y, max ( nh.z, 1e-6f ) ) );
+
+}
+
+void lobes_of ( surface_t surface, float cos_o, out float spec, out float coat ) {
+
+	float edge = pow ( max ( 1.0f - cos_o, 0.0f ), 5.0f );
+	float keep = 1.0f - surface.transmission * ( 1.0f - surface.metallic );
+	float3 f0 = 0.04f + ( surface.albedo - 0.04f ) * surface.metallic;
+
+	f0 = f0 + ( 1.0f - f0 ) * edge;
+
+	float3 diffuse = surface.albedo * ( 1.0f - surface.metallic ) * keep;
+	float spec_weight = max ( luminance_of ( f0 ), 0.05f );
+	float coat_weight = surface.clearcoat > 0.0f ? max ( surface.clearcoat * ( 0.04f + 0.96f * edge ), 0.05f ) : 0.0f;
+	float diffuse_weight = luminance_of ( diffuse );
+	float total = spec_weight + coat_weight + diffuse_weight;
+
+	spec = spec_weight / total;
+	coat = coat_weight / total;
+
+	if ( diffuse_weight > 0.0f && 1.0f - spec - coat < 0.1f ) {
+
+		float squeeze = 0.9f / max ( spec + coat, 1e-6f );
+
+		spec *= squeeze;
+		coat *= squeeze;
+
+	}
+
+}
+
+void evaluate_bsdf ( surface_t surface, float3 wo, float3 wi, out float3 value, out float pdf ) {
+
+	value = float3 ( 0.0f, 0.0f, 0.0f );
+	pdf = 0.0f;
+
+	float3 n = surface.normal;
+	float cos_i = dot ( n, wi );
+	float cos_o = max ( dot ( n, wo ), 1e-4f );
+
+	if ( cos_i <= 0.0f || dot ( surface.geometric, wi ) <= 0.0f )
+		return;
+
+	float3 t;
+	float3 b;
+
+	frame_of ( n, t, b );
+
+	float3 o_local = float3 ( dot ( wo, t ), dot ( wo, b ), cos_o );
+	float3 i_local = float3 ( dot ( wi, t ), dot ( wi, b ), cos_i );
+	float3 h = normalize ( o_local + i_local );
+	float alpha = max ( surface.roughness * surface.roughness, 0.002f );
+	float aniso = clamp ( surface.anisotropy, -0.95f, 0.95f );
+	float ax = max ( alpha * ( 1.0f + aniso ), 0.002f );
+	float ay = max ( alpha * ( 1.0f - aniso ), 0.002f );
+	float d = ggx_d ( h, ax, ay );
+	float lambda_o = ggx_lambda ( o_local, ax, ay );
+	float g = 1.0f / ( 1.0f + lambda_o + ggx_lambda ( i_local, ax, ay ) );
+	float g1 = 1.0f / ( 1.0f + lambda_o );
+	float cos_d = saturate ( dot ( h, i_local ) );
+	float schlick = pow ( 1.0f - cos_d, 5.0f );
+	float alpha_coat = max ( surface.clearcoat_roughness * surface.clearcoat_roughness, 0.002f );
+	float d_coat = surface.clearcoat > 0.0f ? ggx_d ( h, alpha_coat, alpha_coat ) : 0.0f;
+	float lambda_coat = ggx_lambda ( o_local, alpha_coat, alpha_coat );
+	float g_coat = 1.0f / ( 1.0f + lambda_coat + ggx_lambda ( i_local, alpha_coat, alpha_coat ) );
+	float g1_coat = 1.0f / ( 1.0f + lambda_coat );
+	float fresnel_coat = 0.04f + 0.96f * schlick;
+	float coat = surface.clearcoat * d_coat * g_coat * fresnel_coat / ( 4.0f * cos_o * cos_i );
+	float under = 1.0f - surface.clearcoat * fresnel_coat;
+	float keep = 1.0f - surface.transmission * ( 1.0f - surface.metallic );
+	float wrap = surface.subsurface * 0.5f;
+	float diffuse_cos = ( cos_i + wrap ) / ( 1.0f + wrap );
+	float luminance = max ( luminance_of ( surface.albedo ), 1e-4f );
+	float3 f0 = 0.04f + ( surface.albedo - 0.04f ) * surface.metallic;
+	float3 fresnel = f0 + ( 1.0f - f0 ) * schlick;
+	float3 base_color = surface.albedo + ( surface.subsurface_color * luminance - surface.albedo ) * surface.subsurface * 0.5f;
+	float3 diffuse = base_color * ( 1.0f - surface.metallic ) * keep;
+	float3 tint = 0.5f + 0.5f * surface.albedo / luminance;
+	float3 specular = d * g * fresnel / ( 4.0f * cos_o * cos_i );
+	float3 lambert = diffuse * ( 1.0f - fresnel ) / pi;
+	float3 sheen = surface.sheen * tint * schlick * ( 1.0f - surface.metallic ) * 0.25f;
+
+	value = ( ( specular * keep + sheen ) * cos_i + lambert * diffuse_cos ) * under + coat * cos_i;
+
+	float p_spec = 0.0f;
+	float p_coat = 0.0f;
+
+	lobes_of ( surface, cos_o, p_spec, p_coat );
+	pdf = p_spec * d * g1 / ( 4.0f * cos_o ) + p_coat * d_coat * g1_coat / ( 4.0f * cos_o ) + ( 1.0f - p_spec - p_coat ) * cos_i / pi;
+
+}
+
+bool sample_bsdf ( surface_t surface, float3 wo, inout uint state, out float3 wi, out float3 weight ) {
+
+	float3 n = surface.normal;
+	float3 tangent;
+	float3 bitangent;
+
+	frame_of ( n, tangent, bitangent );
+	wi = n;
+	weight = float3 ( 0.0f, 0.0f, 0.0f );
+
+	float cos_o = max ( dot ( n, wo ), 1e-4f );
+	float3 o_local = float3 ( dot ( wo, tangent ), dot ( wo, bitangent ), cos_o );
+	float alpha = max ( surface.roughness * surface.roughness, 0.002f );
+	float aniso = clamp ( surface.anisotropy, -0.95f, 0.95f );
+	float ax = max ( alpha * ( 1.0f + aniso ), 0.002f );
+	float ay = max ( alpha * ( 1.0f - aniso ), 0.002f );
+	float glass = surface.transmission * ( 1.0f - surface.metallic );
+
+	if ( glass > 0.0f && random_unit ( state ) < glass ) {
+
+		float u1 = random_unit ( state );
+		float u2 = random_unit ( state );
+		float3 m_local = ggx_sample ( o_local, ax, ay, u1, u2 );
+		float3 m = tangent * m_local.x + bitangent * m_local.y + n * m_local.z;
+		float cos_om = dot ( wo, m );
+
+		if ( cos_om <= 0.0f )
+			return false;
+
+		float eta = surface.inside ? surface.ior : 1.0f / max ( surface.ior, 1.0001f );
+		float f0 = ( surface.ior - 1.0f ) / ( surface.ior + 1.0f );
+		float k = 1.0f - eta * eta * ( 1.0f - cos_om * cos_om );
+		float cos_fresnel = eta > 1.0f && k > 0.0f ? sqrt ( k ) : cos_om;
+		float fresnel = k <= 0.0f ? 1.0f : f0 * f0 + ( 1.0f - f0 * f0 ) * pow ( max ( 1.0f - cos_fresnel, 0.0f ), 5.0f );
+
+		if ( random_unit ( state ) < fresnel ) {
+
+			wi = normalize ( m * ( 2.0f * cos_om ) - wo );
+			weight = float3 ( 1.0f, 1.0f, 1.0f );
+
+		} else {
+
+			wi = normalize ( wo * -eta + m * ( eta * cos_om - sqrt ( max ( k, 0.0f ) ) ) );
+			weight = surface.albedo;
+
+		}
+
+		return true;
+
+	}
+
+	float p_spec = 0.0f;
+	float p_coat = 0.0f;
+	float pick = random_unit ( state );
+	float u1 = random_unit ( state );
+	float u2 = random_unit ( state );
+
+	lobes_of ( surface, cos_o, p_spec, p_coat );
+
+	if ( pick < p_spec + p_coat ) {
+
+		float alpha_coat = max ( surface.clearcoat_roughness * surface.clearcoat_roughness, 0.002f );
+		float3 m_local = pick < p_spec ? ggx_sample ( o_local, ax, ay, u1, u2 ) : ggx_sample ( o_local, alpha_coat, alpha_coat, u1, u2 );
+		float3 m = tangent * m_local.x + bitangent * m_local.y + n * m_local.z;
+
+		wi = normalize ( m * ( 2.0f * dot ( wo, m ) ) - wo );
+
+	} else {
+
+		float r = sqrt ( u1 );
+
+		wi = normalize ( tangent * ( r * cos ( 6.2831853f * u2 ) ) + bitangent * ( r * sin ( 6.2831853f * u2 ) ) + n * sqrt ( max ( 1.0f - u1, 0.0f ) ) );
+
+	}
+
+	float3 value;
+	float pdf = 0.0f;
+
+	evaluate_bsdf ( surface, wo, wi, value, pdf );
+
+	if ( pdf <= 1e-8f )
+		return false;
+
+	weight = value / pdf / max ( 1.0f - glass, 1e-4f );
+
+	return true;
+
+}
+
+bool light_sample ( light_t light, float3 from, inout uint state, out float3 wi, out float distance, out float3 incoming ) {
+
+	float3 aim = light.direction;
+
+	wi = float3 ( 0.0f, 0.0f, 1.0f );
+	distance = trace_far;
+	incoming = float3 ( 0.0f, 0.0f, 0.0f );
+
+	if ( light.kind == 3 ) {
+
+		float3 toward = normalize ( -aim );
+
+		if ( light.radius > 0.0f ) {
+
+			float3 helper = abs ( toward.z ) < 0.9f ? float3 ( 0.0f, 0.0f, 1.0f ) : float3 ( 1.0f, 0.0f, 0.0f );
+			float3 side = normalize ( cross ( toward, helper ) );
+			float3 lift = cross ( side, toward );
+			float spread = light.radius * sqrt ( random_unit ( state ) );
+			float angle = 6.28318531f * random_unit ( state );
+
+			toward = normalize ( toward + side * ( cos ( angle ) * spread ) + lift * ( sin ( angle ) * spread ) );
+
+		}
+
+		wi = toward;
+		incoming = light.radiance;
+
+		return true;
+
+	}
+
+	float3 target;
+
+	if ( light.kind == 0 || light.kind == 4 ) {
+
+		float3 facing;
+		float area = 0.0f;
+
+		if ( light.kind == 0 ) {
+
+			float a = random_unit ( state );
+			float b = random_unit ( state );
+			float3 across = cross ( light.edge_u, light.edge_v );
+
+			area = length ( across );
+
+			if ( area <= 0.0f )
+				return false;
+
+			facing = across / area;
+			target = light.corner + light.edge_u * a + light.edge_v * b;
+
+		} else {
+
+			facing = normalize ( aim );
+
+			float3 helper = abs ( facing.z ) < 0.9f ? float3 ( 0.0f, 0.0f, 1.0f ) : float3 ( 1.0f, 0.0f, 0.0f );
+			float3 side = normalize ( cross ( facing, helper ) );
+			float3 lift = cross ( side, facing );
+			float r = light.radius * sqrt ( random_unit ( state ) );
+			float angle = 6.28318531f * random_unit ( state );
+
+			target = light.position + side * ( cos ( angle ) * r ) + lift * ( sin ( angle ) * r );
+			area = pi * light.radius * light.radius;
+
+			if ( area <= 0.0f )
+				return false;
+
+		}
+
+		float3 toward = target - from;
+		float distance_squared = dot ( toward, toward );
+
+		distance = sqrt ( distance_squared );
+
+		if ( distance < 1e-4f )
+			return false;
+
+		toward = toward / distance;
+
+		float cos_light = -dot ( facing, toward );
+
+		if ( cos_light <= 0.0f )
+			return false;
+
+		wi = toward;
+		incoming = light.radiance * ( cos_light * area / distance_squared );
+
+		return true;
+
+	}
+
+	float3 jitter = float3 ( 0.0f, 0.0f, 0.0f );
+
+	if ( light.radius > 0.0f ) {
+
+		[loop]
+		for ( int tries = 0; tries < 8; tries++ ) {
+
+			jitter.x = random_unit ( state ) * 2.0f - 1.0f;
+			jitter.y = random_unit ( state ) * 2.0f - 1.0f;
+			jitter.z = random_unit ( state ) * 2.0f - 1.0f;
+
+			if ( dot ( jitter, jitter ) <= 1.0f )
+				break;
+
+		}
+
+		jitter = jitter * light.radius;
+
+	}
+
+	target = light.position + jitter;
+
+	float3 toward = target - from;
+	float distance_squared = dot ( toward, toward );
+
+	distance = sqrt ( distance_squared );
+
+	if ( distance < 1e-4f )
+		return false;
+
+	toward = toward / distance;
+
+	float scale = 1.0f / distance_squared;
+
+	if ( light.kind == 2 ) {
+
+		float along = -dot ( toward, normalize ( aim ) );
+		float outer = cos ( light.cone * 0.5f );
+		float inner = cos ( light.cone * 0.5f * ( 1.0f - clamp ( light.blend, 0.0f, 1.0f ) ) );
+		float t = inner > outer ? clamp ( ( along - outer ) / ( inner - outer ), 0.0f, 1.0f ) : ( along >= outer ? 1.0f : 0.0f );
+
+		scale *= t * t * ( 3.0f - 2.0f * t );
+
+		if ( scale <= 0.0f )
+			return false;
+
+	}
+
+	wi = toward;
+	incoming = light.radiance * scale;
+
+	return true;
+
+}
+
+float3 direct_light ( surface_t surface, float3 wo, inout uint state ) {
+
+	float3 total = float3 ( 0.0f, 0.0f, 0.0f );
+
+	[loop]
+	for ( int i = 0; i < light_count; i++ ) {
+
+		float3 wi;
+		float distance = 0.0f;
+		float3 incoming;
+
+		if ( !light_sample ( lights [ i ], surface.position, state, wi, distance, incoming ) )
+			continue;
+
+		float3 value;
+		float pdf = 0.0f;
+
+		evaluate_bsdf ( surface, wo, wi, value, pdf );
+
+		if ( value.x + value.y + value.z <= 0.0f )
+			continue;
+
+		float seen = 0.0f;
+		float2 where;
+		int found_at = -1;
+
+		if ( trace_scene ( surface.position + surface.geometric * trace_offset, wi, distance - trace_offset * 2.0f, true, seen, where, found_at ) )
+			continue;
+
+		total += incoming * value;
+
+	}
+
+	return total;
+
+}
+
+[numthreads ( 8, 8, 1 )]
+void cs_trace ( uint3 id : SV_DispatchThreadID ) {
+
+	uint2 pixel = id.xy + uint2 ( uint ( tile_x ), uint ( tile_y ) );
+
+	if ( pixel.x >= uint ( width ) || pixel.y >= uint ( height ) )
+		return;
+
+	uint at = pixel.y * uint ( width ) + pixel.x;
+	uint state = ( at * 9781u + seed * 6271u ) ^ ( seed * 26699u + uint ( sample_index ) * 31847u );
+
+	state = state * 747796405u + 2891336453u;
+	random_unit ( state );
+
+	float jitter_x = ( float ( sample_index % 4 ) + random_unit ( state ) ) * 0.25f;
+	float jitter_y = ( float ( ( sample_index / 4 ) % 4 ) + random_unit ( state ) ) * 0.25f;
+	float px = ( 2.0f * ( float ( pixel.x ) + jitter_x ) / float ( width ) - 1.0f ) * half_field * aspect;
+	float py = ( 1.0f - 2.0f * ( float ( pixel.y ) + jitter_y ) / float ( height ) ) * half_field;
+	float3 direction = normalize ( forward + right * px + up * py );
+	float3 origin = eye;
+
+	if ( aperture > 0.0f ) {
+
+		float along = dot ( direction, forward );
+		float3 focal = eye + direction * ( focus / max ( along, 1e-4f ) );
+		float radius = aperture * sqrt ( random_unit ( state ) );
+		float angle = 6.28318531f * random_unit ( state );
+
+		origin = eye + right * ( cos ( angle ) * radius ) + up * ( sin ( angle ) * radius );
+		direction = normalize ( focal - origin );
+
+	}
+
+	float3 radiance = float3 ( 0.0f, 0.0f, 0.0f );
+	float3 throughput = float3 ( 1.0f, 1.0f, 1.0f );
+	float3 first_albedo = background;
+	float3 first_normal = float3 ( 0.0f, 0.0f, 0.0f );
+	float3 first_facet = float3 ( 0.0f, 0.0f, 0.0f );
+	float first_depth = 0.0f;
+	float first_material = -1.0f;
+	float fade = 0.0f;
+	bool finished = false;
+
+	[loop]
+	for ( int bounce = 0; bounce <= bounces && !finished; bounce++ ) {
+
+		surface_t surface;
+		bool hit = surface_at ( origin, direction, surface );
+
+		if ( !hit ) {
+
+			if ( bounce == 0 )
+				radiance = background;
+			else
+				radiance += throughput * environment ( direction );
+
+			finished = true;
+
+			continue;
+
+		}
+
+		float3 wo = -direction;
+
+		if ( bounce == 0 ) {
+
+			fade = surface.floor_hit ? surface.fade : 0.0f;
+			first_albedo = surface.albedo;
+			first_normal = surface.normal;
+			first_facet = surface.geometric;
+			first_depth = length ( surface.position - origin );
+			first_material = float ( surface.material );
+
+		}
+
+		float3 added = throughput * ( direct_light ( surface, wo, state ) + surface.emission );
+
+		if ( bounce > 0 ) {
+
+			float peak = max ( added.x, max ( added.y, added.z ) );
+
+			if ( peak > trace_firefly )
+				added *= trace_firefly / peak;
+
+		}
+
+		radiance += added;
+
+		if ( bounce == bounces ) {
+
+			finished = true;
+
+			continue;
+
+		}
+
+		float3 wi;
+		float3 weight;
+
+		if ( !sample_bsdf ( surface, wo, state, wi, weight ) ) {
+
+			finished = true;
+
+			continue;
+
+		}
+
+		throughput *= weight;
+
+		if ( bounce >= 2 ) {
+
+			float keep = clamp ( max ( throughput.x, max ( throughput.y, throughput.z ) ), 0.05f, 0.95f );
+
+			if ( random_unit ( state ) > keep ) {
+
+				finished = true;
+
+				continue;
+
+			}
+
+			throughput /= keep;
+
+		}
+
+		float side = dot ( wi, surface.geometric ) >= 0.0f ? 1.0f : -1.0f;
+
+		origin = surface.position + surface.geometric * trace_offset * side;
+		direction = wi;
+
+	}
+
+	if ( fade > 0.0f ) {
+
+		radiance = radiance * ( 1.0f - fade ) + background * fade;
+		first_albedo = first_albedo * ( 1.0f - fade ) + background * fade;
+
+	}
+
+	if ( !all ( isfinite ( radiance ) ) )
+		radiance = float3 ( 0.0f, 0.0f, 0.0f );
+
+	out_color [ at ] = out_color [ at ] + float4 ( radiance, 1.0f );
+	out_albedo [ at ] = out_albedo [ at ] + float4 ( first_albedo, first_depth );
+	out_normal [ at ] = out_normal [ at ] + float4 ( first_normal, 0.0f );
+
+	if ( sample_index == 0 )
+		out_facet [ at ] = float4 ( first_facet, first_material );
+
+}
