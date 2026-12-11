@@ -618,7 +618,27 @@ Send to a game (Ship menu, Ctrl+Shift+G, the Send to a game section at the end o
 
 Skeletons, skin weights, materials and the playing clip travel in the `.glb` and `.fbx` files as they do for File > Export.
 
+- **gmod** and **tf2** need the install folder holding `garrysmod` or `tf` and get a compiled Source 1 model there (see below).
+
 ![Send to a game in the inspector after sending a torus to Roblox](../media/model-send-to-game.png)
+
+### Source 1 models
+
+For Garry's Mod, Team Fortress 2 and the other Source 1 games, Kiln compiles the model itself, without studiomdl (`assets/studio_mdl`, `assets/vtf_io`, `editor/tools/source1_ops`). Besides the two send targets, File > Source 1, `source1 export <folder> [name]` and `model_source1` write into any content folder, and `source1 state` says what would be written.
+
+| File | Holds |
+| --- | --- |
+| `models/kiln/<name>.mdl` | The version 48 header, bones with their bind pose, a hitbox, an idle sequence, the material names and search folder, one body part and its meshes |
+| `models/kiln/<name>.vvd` | Positions, normals, UVs, tangents and up to three bone weights per vertex |
+| `models/kiln/<name>.dx90.vtx`, `.dx80.vtx`, `.sw.vtx` | The triangle lists and the bones each strip uses |
+| `materials/models/kiln/<name>/<material>.vmt` | A VertexLitGeneric material pointing at its texture |
+| `materials/models/kiln/<name>/<material>.vtf` | The material's painted texture, or flat gray when it has none |
+
+A model without a skeleton becomes a static prop with one bone. A skinned model keeps its bones; the four strongest weights are cut to the three Source 1 allows and normalized. Meshes are split at 65,535 vertices or 53 bones per strip, and models over 128 bones are refused. Kiln reads the three files back and compares the triangles before anything is written.
+
+The files have been checked by Kiln's own reader and against the format's structure sizes, not yet by loading them in the games.
+
+![A torus sent to Garry's Mod as a compiled Source 1 model](../media/model-source1.png)
 
 ## Turntables
 
