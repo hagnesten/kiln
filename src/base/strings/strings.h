@@ -249,6 +249,21 @@ namespace base {
 
 	}
 
+	inline void copy_first_line ( const wchar_t* source, wchar_t* out, int32_t room ) {
+
+		const wchar_t* at = source ? source : L"";
+		int32_t i = 0;
+
+		while ( *at == L'\n' || *at == L'\r' || *at == L' ' )
+			at++;
+
+		for ( ; at [ i ] && at [ i ] != L'\n' && at [ i ] != L'\r' && i < room - 1; i++ )
+			out [ i ] = at [ i ];
+
+		out [ i ] = 0;
+
+	}
+
 	inline bool same_text ( const char* a, const char* b ) {
 
 		while ( *a && *a == *b ) {

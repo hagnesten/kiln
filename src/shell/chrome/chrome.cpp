@@ -261,10 +261,14 @@ void shell::app::draw_chrome ( ) {
 
 	float summary_w = math::ceil ( canvas.measure ( summary.text ( ), render::font::SMALL ) );
 
-	if ( line_text && line_text [ 0 ] ) {
+	wchar_t first_line [ 512 ] = { };
+
+	base::copy_first_line ( line_text, first_line, 512 );
+
+	if ( first_line [ 0 ] ) {
 
 		canvas.circle ( math::vec2 ( log_x - 10.0f, bar.center ( ).y ), 2.5f, ink ( plugin::tone::ACCENT ) );
-		canvas.text ( line_text, render::font::SMALL, math::vec2 ( log_x, bar.center ( ).y ), ink ( line_tone ), render::align::LEFT, bar.right ( ) - summary_w - 36.0f - log_x );
+		canvas.text ( first_line, render::font::SMALL, math::vec2 ( log_x, bar.center ( ).y ), ink ( line_tone ), render::align::LEFT, bar.right ( ) - summary_w - 36.0f - log_x );
 
 	}
 
