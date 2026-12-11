@@ -1,10 +1,52 @@
 #include "editor/shared/layout/layout.h"
 #include "base/strings/strings.h"
 #include "base/utility/utility.h"
+#include "shell/style/icons/icons.h"
 
 bool layout::horizontal ( edge side ) {
 
 	return side == edge::LEFT || side == edge::RIGHT;
+
+}
+
+int32_t layout::rail_of ( const pane& item ) {
+
+	return item.side == edge::RIGHT ? 1 : 0;
+
+}
+
+bool layout::toggle ( dock& layout, int32_t index ) {
+
+	if ( index < 0 || index >= layout.count )
+		return false;
+
+	layout.panes [ index ].shown = !layout.panes [ index ].shown;
+	layout.changed = true;
+
+	return layout.panes [ index ].shown;
+
+}
+
+bool layout::collapse_slot ( dock& layout, edge side, int32_t slot ) {
+
+	bool any = false;
+
+	for ( int32_t i = 0; i < layout.count; i++ ) {
+
+		pane& item = layout.panes [ i ];
+
+		if ( item.shown && item.spec.collapsible && item.side == side && item.slot == slot ) {
+
+			item.shown = false;
+			any = true;
+
+		}
+
+	}
+
+	layout.changed = layout.changed || any;
+
+	return any;
 
 }
 
@@ -165,6 +207,30 @@ void layout::set_slot_thickness ( dock& layout, edge side, int32_t slot, float v
 void layout::arrange ( dock& layout, math::rect body ) {
 
 	normalize_slots ( layout );
+
+	bool railed [ 2 ] = { };
+
+	for ( int32_t i = 0; i < layout.count; i++ )
+		if ( layout.panes [ i ].spec.collapsible && !layout.panes [ i ].shown )
+			railed [ rail_of ( layout.panes [ i ] ) ] = true;
+
+	layout.rails [ 0 ] = math::rect ( );
+	layout.rails [ 1 ] = math::rect ( );
+
+	if ( railed [ 0 ] && body.w > rail_size * 4.0f ) {
+
+		layout.rails [ 0 ] = math::rect ( body.x, body.y, rail_size, body.h );
+		body = math::rect ( body.x + rail_size, body.y, body.w - rail_size, body.h );
+
+	}
+
+	if ( railed [ 1 ] && body.w > rail_size * 4.0f ) {
+
+		layout.rails [ 1 ] = math::rect ( body.right ( ) - rail_size, body.y, rail_size, body.h );
+		body = math::rect ( body.x, body.y, body.w - rail_size, body.h );
+
+	}
+
 	layout.body = body;
 
 	float thickness [ static_cast < int32_t > ( edge::COUNT ) ] [ pane_limit * 2 ] = { };
@@ -424,6 +490,42 @@ void layout::move_pane ( dock& layout, int32_t index, const drop& where ) {
 void layout::handles ( dock& layout, plugin::kit& kit ) {
 
 	const math::rect& body = layout.body;
+	plugin::painter& c = kit.paint ( );
+
+	layout.collapse_slot = -1;
+
+	for ( int32_t r = 0; r < 2; r++ ) {
+
+		const math::rect& rail = layout.rails [ r ];
+
+		if ( rail.w < 1.0f )
+			continue;
+
+		math::rect inner ( rail.x + area_gap, rail.y + area_gap, rail.w - area_gap * 2.0f, rail.h - area_gap * 2.0f );
+		float y = inner.y + 4.0f;
+
+		c.fill ( inner, area_round, kit.ink ( plugin::tone::BASE ) );
+
+		for ( int32_t i = 0; i < layout.count; i++ ) {
+
+			pane& item = layout.panes [ i ];
+
+			if ( !item.spec.collapsible || item.shown || rail_of ( item ) != r )
+				continue;
+
+			if ( kit.icon_button ( kit.make_id ( layout.name, 3000 + i ), math::vec2 ( inner.center ( ).x, y + rail_button * 0.5f ), rail_button, item.spec.icon, 13.0f, item.spec.title ) ) {
+
+				item.shown = true;
+				layout.changed = true;
+				kit.redraw ( 2 );
+
+			}
+
+			y += rail_button + 4.0f;
+
+		}
+
+	}
 
 	for ( int32_t side = 0; side < static_cast < int32_t > ( edge::COUNT ); side++ ) {
 
@@ -433,6 +535,7 @@ void layout::handles ( dock& layout, plugin::kit& kit ) {
 
 			math::rect slot;
 			bool any = false;
+			bool foldable = false;
 			float floor = 0.0f;
 
 			for ( int32_t i = 0; i < layout.count; i++ ) {
@@ -444,6 +547,7 @@ void layout::handles ( dock& layout, plugin::kit& kit ) {
 
 				slot = any ? math::rect ( base::min ( slot.x, item.area.x ), base::min ( slot.y, item.area.y ), base::max ( slot.right ( ), item.area.right ( ) ) - base::min ( slot.x, item.area.x ), base::max ( slot.bottom ( ), item.area.bottom ( ) ) - base::min ( slot.y, item.area.y ) ) : item.area;
 				floor = base::max ( floor, minimum_of ( item ) );
+				foldable = foldable || item.spec.collapsible;
 				any = true;
 
 			}
@@ -462,7 +566,45 @@ void layout::handles ( dock& layout, plugin::kit& kit ) {
 
 			}
 
-			if ( !kit.splitter ( kit.make_id ( layout.name, 1000 + side * 64 + s ), grip, horizontal ( current ) ) )
+			uint64_t split_id = kit.make_id ( layout.name, 1000 + side * 64 + s );
+
+			if ( foldable && layout.dragging < 0 && kit.active_id ( ) != split_id ) {
+
+				bool upright = horizontal ( current );
+				math::vec2 middle = grip.center ( );
+				math::rect box = upright ? math::rect ( middle.x - collapse_width * 0.5f, slot.y + slot.h * 0.5f - collapse_height * 0.5f, collapse_width, collapse_height ) : math::rect ( slot.x + slot.w * 0.5f - collapse_height * 0.5f, middle.y - collapse_width * 0.5f, collapse_height, collapse_width );
+				math::rect reach = upright ? math::rect ( middle.x - collapse_reach, slot.y, collapse_reach * 2.0f, slot.h ) : math::rect ( slot.x, middle.y - collapse_reach, slot.w, collapse_reach * 2.0f );
+				uint64_t fold_id = kit.make_id ( layout.name, 2500 + side * 64 + s );
+				plugin::widget& fold = kit.state ( fold_id );
+				bool near = reach.contains ( kit.mouse ) && !kit.mouse_down;
+
+				if ( near || box.contains ( kit.mouse ) ) {
+
+					layout.collapse_box = box;
+					layout.collapse_side = current;
+					layout.collapse_slot = s;
+
+				}
+
+				if ( box.contains ( kit.mouse ) ) {
+
+					if ( kit.interact ( fold_id, box, fold ) ) {
+
+						collapse_slot ( layout, current, s );
+						layout.collapse_slot = -1;
+						kit.redraw ( 2 );
+
+					}
+
+					kit.tip ( fold_id, L"Collapse this side; its icons stay at the window edge to bring it back", box );
+
+					continue;
+
+				}
+
+			}
+
+			if ( !kit.splitter ( split_id, grip, horizontal ( current ) ) )
 				continue;
 
 			float value = 0.0f;
@@ -601,6 +743,17 @@ void layout::overlay ( dock& layout, plugin::kit& kit ) {
 
 	if ( layout.center.w >= 1.0f && layout.center.h >= 1.0f )
 		frame_area ( kit, layout.center );
+
+	if ( layout.collapse_slot >= 0 && layout.dragging < 0 ) {
+
+		const math::rect& box = layout.collapse_box;
+		bool over = box.contains ( kit.mouse );
+		uint32_t glyph = layout.collapse_side == edge::LEFT ? icons::CHEVRON_LEFT : ( layout.collapse_side == edge::RIGHT ? icons::CHEVRON_RIGHT : ( layout.collapse_side == edge::TOP ? icons::CHEVRON_UP : icons::CHEVRON_DOWN ) );
+
+		c.outline ( box, plugin::metric::radius, kit.ink ( over ? plugin::tone::HOVER : plugin::tone::RAISED ), 1.0f, kit.ink ( over ? plugin::tone::ACCENT : plugin::tone::LINE_STRONG ) );
+		c.icon ( glyph, box.center ( ), 9.0f, kit.ink ( over ? plugin::tone::ACCENT : plugin::tone::INK_SOFT ) );
+
+	}
 
 	if ( layout.dragging < 0 || !layout.moving )
 		return;

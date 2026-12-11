@@ -31,6 +31,16 @@ namespace layout {
 
 	constexpr float area_round = 6.0f;
 
+	constexpr float rail_size = 30.0f;
+
+	constexpr float rail_button = 26.0f;
+
+	constexpr float collapse_width = 14.0f;
+
+	constexpr float collapse_height = 44.0f;
+
+	constexpr float collapse_reach = 18.0f;
+
 	struct pane_spec {
 
 		const char* key = "";
@@ -42,6 +52,8 @@ namespace layout {
 		float header = 30.0f;
 		float cross_size = 0.0f;
 		float cross_minimum = 0.0f;
+		uint32_t icon = 0;
+		bool collapsible = false;
 
 	};
 
@@ -81,6 +93,10 @@ namespace layout {
 		drop target;
 		bool loaded = false;
 		bool changed = false;
+		math::rect rails [ 2 ];
+		math::rect collapse_box;
+		edge collapse_side = edge::LEFT;
+		int32_t collapse_slot = -1;
 
 	};
 
@@ -119,6 +135,12 @@ namespace layout {
 	void read ( dock& layout, const char* text );
 
 	bool horizontal ( edge side );
+
+	int32_t rail_of ( const pane& item );
+
+	bool collapse_slot ( dock& layout, edge side, int32_t slot );
+
+	bool toggle ( dock& layout, int32_t index );
 
 	float minimum_of ( const pane& item );
 
