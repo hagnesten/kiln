@@ -113,6 +113,14 @@ namespace render {
 		float fog_density = 0.0f;
 		float fog_color [ 3 ] = { };
 		float fog_height = 0.0f;
+		float eye_end [ 3 ] = { };
+		int32_t moving = 0;
+		float aim_start [ 3 ] = { };
+		int32_t focus_fixed = 0;
+		float aim_end [ 3 ] = { };
+		float spare_e = 0.0f;
+		float world_up [ 3 ] = { 0.0f, 0.0f, 1.0f };
+		float spare_f = 0.0f;
 
 	};
 

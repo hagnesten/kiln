@@ -15,8 +15,6 @@ bool render::gpu_trace_supports ( const trace_scene& scene, const trace_settings
 		reason = L"caustics";
 	else if ( settings.transparent )
 		reason = L"a transparent background";
-	else if ( camera.moving )
-		reason = L"camera motion blur";
 
 	int64_t texel_total = 0;
 
@@ -254,6 +252,18 @@ void render::gpu_trace_frame ( const trace_scene& scene, const trace_settings& s
 	out.ground_center [ 1 ] = settings.ground_center [ 1 ];
 	out.ground_radius = settings.ground_radius;
 	out.ground_roughness = settings.ground_roughness;
+	out.moving = camera.moving ? 1 : 0;
+	out.focus_fixed = camera.focus > 0.0f ? 1 : 0;
+
+	for ( int32_t k = 0; k < 3; k++ ) {
+
+		out.eye_end [ k ] = camera.moving ? camera.eye_end [ k ] : camera.eye [ k ];
+		out.aim_start [ k ] = camera.target [ k ] - camera.eye [ k ];
+		out.aim_end [ k ] = camera.moving ? camera.target_end [ k ] - camera.eye_end [ k ] : out.aim_start [ k ];
+		out.world_up [ k ] = camera.up [ k ];
+
+	}
+
 	out.fog_density = settings.fog_density;
 	out.fog_height = settings.fog_height;
 

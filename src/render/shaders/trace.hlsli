@@ -139,6 +139,14 @@ cbuffer frame : register ( b0 ) {
 	float fog_density;
 	float3 fog_color;
 	float fog_height;
+	float3 eye_end;
+	int moving;
+	float3 aim_start;
+	int focus_fixed;
+	float3 aim_end;
+	float spare_e;
+	float3 world_up;
+	float spare_f;
 
 };
 
@@ -1053,17 +1061,38 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 	float jitter_y = ( float ( ( sample_index / 4 ) % 4 ) + random_unit ( state ) ) * 0.25f;
 	float px = ( 2.0f * ( float ( pixel.x ) + jitter_x ) / float ( width ) - 1.0f ) * half_field * aspect;
 	float py = ( 1.0f - 2.0f * ( float ( pixel.y ) + jitter_y ) / float ( height ) ) * half_field;
-	float3 direction = normalize ( forward + right * px + up * py );
-	float3 origin = eye;
+	float3 view_eye = eye;
+	float3 view_forward = forward;
+	float3 view_right = right;
+	float3 view_up = up;
+	float view_focus = focus;
+
+	if ( moving != 0 ) {
+
+		float moment = random_unit ( state );
+		float3 to_aim = aim_start + ( aim_end - aim_start ) * moment;
+
+		view_eye = eye + ( eye_end - eye ) * moment;
+		view_forward = normalize ( to_aim );
+		view_right = normalize ( cross ( view_forward, world_up ) );
+		view_up = cross ( view_right, view_forward );
+
+		if ( focus_fixed == 0 )
+			view_focus = length ( to_aim );
+
+	}
+
+	float3 direction = normalize ( view_forward + view_right * px + view_up * py );
+	float3 origin = view_eye;
 
 	if ( aperture > 0.0f ) {
 
-		float along = dot ( direction, forward );
-		float3 focal = eye + direction * ( focus / max ( along, 1e-4f ) );
+		float along = dot ( direction, view_forward );
+		float3 focal = view_eye + direction * ( view_focus / max ( along, 1e-4f ) );
 		float radius = aperture * sqrt ( random_unit ( state ) );
 		float angle = 6.28318531f * random_unit ( state );
 
-		origin = eye + right * ( cos ( angle ) * radius ) + up * ( sin ( angle ) * radius );
+		origin = view_eye + view_right * ( cos ( angle ) * radius ) + view_up * ( sin ( angle ) * radius );
 		direction = normalize ( focal - origin );
 
 	}
