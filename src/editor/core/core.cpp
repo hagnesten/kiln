@@ -7386,6 +7386,50 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		verify ( menus_fit, L"every menu has room for all of its entries, so none is cut off the end" );
 
+		base::writer unlisted;
+		int32_t unlisted_count = 0;
+
+		for ( int32_t k = 0; k < model_mcp_count; k++ ) {
+
+			bool listed = false;
+
+			for ( int32_t m = 0; m < shell::menu_count && !listed; m++ ) {
+
+				wchar_t entries [ shell::menu_item_room ] [ 64 ];
+				int32_t entry_count = shell::menu_items ( shell::app_menus [ m ].items, entries );
+
+				for ( int32_t e = 0; e < entry_count && !listed; e++ ) {
+
+					if ( entries [ e ] [ 0 ] == L'@' ) {
+
+						base::text wide;
+
+						shell::finder_wide ( model_mcp_tools [ k ].name, wide );
+						listed = base::same_text ( entries [ e ] + 1, wide.get ( ) );
+
+						continue;
+
+					}
+
+					int32_t action = shell::find_key_action ( entries [ e ] );
+
+					listed = action >= 0 && shell::key_actions [ action ].tool && base::same_text ( shell::key_actions [ action ].tool, model_mcp_tools [ k ].name );
+
+				}
+
+			}
+
+			if ( !listed ) {
+
+				unlisted.add ( unlisted_count ? L", " : L"" ).add ( model_mcp_tools [ k ].name );
+				unlisted_count++;
+
+			}
+
+		}
+
+		verify ( unlisted_count == 0, base::writer ( ).add ( L"every tool can be reached from a menu; missing: " ).add ( unlisted.text ( ) ).text ( ) );
+
 		base::text short_title;
 		wchar_t chosen [ shell::chooser_path_room ] = { };
 		platform::folder_entry folder_b;
