@@ -34,6 +34,7 @@ namespace render {
 		int32_t samples = 1;
 		int32_t tile = 256;
 		int32_t shader_bytes = 0;
+		int32_t words_bytes = 0;
 		int32_t scene_sent = 0;
 		int32_t buffer_bytes [ gpu_wire_buffers ] = { };
 		uint8_t frame [ gpu_wire_frame ] = { };

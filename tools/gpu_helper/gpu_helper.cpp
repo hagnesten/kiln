@@ -1,4 +1,5 @@
 #include "gpu_helper/gpu_helper.h"
+#include "vulkan_trace/vulkan_trace.h"
 #include "platform/syscalls/syscalls.h"
 
 gpu_helper::session gpu_helper::held;
@@ -321,8 +322,8 @@ bool gpu_helper::run ( const char* request_path, const char* reply_path ) {
 	const uint8_t* bytes = reinterpret_cast < const uint8_t* > ( mapped );
 	const render::gpu_wire_request& request = *reinterpret_cast < const render::gpu_wire_request* > ( bytes );
 	const uint8_t* cursor = bytes + sizeof ( render::gpu_wire_request );
-	long needed = static_cast < long > ( sizeof ( render::gpu_wire_request ) ) + request.shader_bytes;
-	bool fine = request.magic == render::gpu_wire_magic && request.width > 0 && request.height > 0 && request.tile >= group_edge && request.shader_bytes >= 0;
+	long needed = static_cast < long > ( sizeof ( render::gpu_wire_request ) ) + request.shader_bytes + request.words_bytes;
+	bool fine = request.magic == render::gpu_wire_magic && request.width > 0 && request.height > 0 && request.tile >= group_edge && request.shader_bytes >= 0 && request.words_bytes >= 0;
 
 	for ( int32_t i = 0; i < render::gpu_wire_buffers; i++ )
 		needed += request.scene_sent ? request.buffer_bytes [ i ] : 0;
@@ -334,6 +335,50 @@ bool gpu_helper::run ( const char* request_path, const char* reply_path ) {
 		call ( MUNMAP, mapped, size );
 
 		return false;
+
+	}
+
+	if ( request.words_bytes > 0 && !vulkan_trace::held.tried ) {
+
+		uint32_t* words = static_cast < uint32_t* > ( map_fresh ( request.words_bytes ) );
+		const uint8_t* from = cursor + request.shader_bytes;
+
+		for ( int32_t i = 0; words && i < request.words_bytes; i++ )
+			reinterpret_cast < uint8_t* > ( words ) [ i ] = from [ i ];
+
+		if ( words )
+			vulkan_trace::start ( words, request.words_bytes );
+
+	}
+
+	if ( vulkan_trace::held.ready ) {
+
+		long pixels = static_cast < long > ( request.width ) * request.height;
+		long plane = pixels * 16;
+		uint8_t* result = static_cast < uint8_t* > ( map_fresh ( plane * render::gpu_wire_outputs ) );
+		bool traced = result != nullptr;
+
+		copy_text ( reply.adapter, 128, vulkan_trace::held.adapter );
+		reply.software = vulkan_trace::held.software;
+
+		if ( traced && request.scene_sent )
+			traced = vulkan_trace::scene ( cursor + request.shader_bytes + request.words_bytes, request.buffer_bytes );
+
+		traced = traced && vulkan_trace::held.scene_held && vulkan_trace::trace ( request, result );
+		reply.ok = traced ? 1 : 0;
+		reply.pixels = static_cast < int32_t > ( pixels );
+
+		if ( !traced )
+			copy_text ( reply.problem, 2048, "the Vulkan driver could not trace the picture" );
+
+		answer ( reply_path, reply, traced ? result : nullptr, traced ? plane * render::gpu_wire_outputs : 0 );
+
+		if ( result )
+			call ( MUNMAP, reinterpret_cast < long > ( result ), plane * render::gpu_wire_outputs );
+
+		call ( MUNMAP, mapped, size );
+
+		return traced;
 
 	}
 
@@ -349,7 +394,8 @@ bool gpu_helper::run ( const char* request_path, const char* reply_path ) {
 
 	calls& gl = held.gl;
 
-	copy_text ( reply.adapter, 128, held.adapter );
+	copy_text ( reply.adapter, 128, "OpenGL, " );
+	copy_text ( reply.adapter + 8, 120, held.adapter );
 	reply.software = held.software;
 
 	if ( request.shader_bytes > 0 && !build ( reinterpret_cast < const char* > ( cursor ), request.shader_bytes, reply.problem, 2048 ) ) {
@@ -364,7 +410,7 @@ bool gpu_helper::run ( const char* request_path, const char* reply_path ) {
 
 	}
 
-	cursor += request.shader_bytes;
+	cursor += request.shader_bytes + request.words_bytes;
 
 	if ( request.scene_sent ) {
 
