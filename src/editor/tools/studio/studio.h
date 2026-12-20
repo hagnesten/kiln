@@ -13,6 +13,10 @@ namespace models {
 
 	constexpr int32_t studio_texture_limit = 2048;
 
+	constexpr int32_t studio_some_parts = 24;
+
+	constexpr int32_t studio_many_parts = 64;
+
 	constexpr int32_t studio_fps = 30;
 
 	struct studio_finish {

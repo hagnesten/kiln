@@ -2535,6 +2535,19 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 	if ( !all ( isfinite ( radiance ) ) )
 		radiance = float3 ( 0.0f, 0.0f, 0.0f );
 
+	if ( !all ( isfinite ( first_albedo ) ) || !isfinite ( first_depth ) ) {
+
+		first_albedo = background;
+		first_depth = 0.0f;
+
+	}
+
+	if ( !all ( isfinite ( first_normal ) ) )
+		first_normal = float3 ( 0.0f, 0.0f, 0.0f );
+
+	if ( !isfinite ( alpha ) )
+		alpha = 1.0f;
+
 	out_color [ at ] = out_color [ at ] + float4 ( radiance, alpha );
 	out_albedo [ at ] = out_albedo [ at ] + float4 ( first_albedo, first_depth );
 	out_normal [ at ] = out_normal [ at ] + float4 ( first_normal, 0.0f );

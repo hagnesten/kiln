@@ -192,8 +192,10 @@ bool models::editor::model_material_image ( const wchar_t* material, bool normal
 		return false;
 
 	int32_t mip = 0;
+	int32_t parts = model_display.parts.count ( );
+	int32_t side = parts > studio_many_parts ? studio_texture_limit / 4 : ( parts > studio_some_parts ? studio_texture_limit / 2 : studio_texture_limit );
 
-	while ( mip + 1 < layout.info.mips && assets::vtex_level_width ( layout, mip ) > studio_texture_limit )
+	while ( mip + 1 < layout.info.mips && assets::vtex_level_width ( layout, mip ) > side )
 		mip++;
 
 	if ( !assets::decode_vtex_image ( image_bytes.data ( ), static_cast < uint64_t > ( image_bytes.count ( ) ), layout, mip, 0, out, problem ) )
