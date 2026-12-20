@@ -240,6 +240,7 @@ bool shell::app::edit_keys ( plugin::field& value, uint32_t code ) {
 			return true;
 
 		case keys::ESCAPE:
+			value.cancelled = true;
 			focus_id = 0;
 			focused_field = nullptr;
 			return true;
@@ -326,7 +327,7 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 	if ( item.hover > 0.5f )
 		wanted_cursor = plugin::pointer::TEXT;
 
-	float pad = glyph ? 24.0f : 8.0f;
+	float pad = value.inset >= 0.0f ? value.inset : ( glyph ? 24.0f : 8.0f );
 	float inner = area.w - pad - 10.0f;
 	math::vec2 base_at ( area.x + pad, area.center ( ).y );
 	wchar_t prefix [ 256 ];
@@ -408,7 +409,7 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 			float a = width_to ( base::min ( value.caret, value.anchor ) );
 			float b = width_to ( base::max ( value.caret, value.anchor ) );
 
-			float select_h = base::min ( area.h - 8.0f, 19.0f );
+			float select_h = base::max ( base::min ( area.h - 6.0f, 19.0f ), base::min ( area.h - 2.0f, 14.0f ) );
 
 			canvas.fill ( math::rect ( base_at.x + a - value.scroll, math::round ( area.center ( ).y - select_h * 0.5f ), b - a, select_h ), 0.0f, ink ( plugin::tone::SELECT ) );
 
@@ -428,7 +429,7 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 		double since = clock - caret_time;
 		bool lit = since < 0.6 || since >= 30.0 || static_cast < int64_t > ( ( since - 0.6 ) / 0.53 ) % 2 == 1;
 
-		float caret_h = base::min ( area.h - 10.0f, 15.0f );
+		float caret_h = base::max ( base::min ( area.h - 6.0f, 15.0f ), base::min ( area.h - 2.0f, 12.0f ) );
 
 		if ( lit )
 			canvas.fill ( math::rect ( base_at.x + caret_x - value.scroll - 0.5f, math::round ( area.center ( ).y - caret_h * 0.5f ), 1.0f, caret_h ), 0.0f, ink ( plugin::tone::INK ) );

@@ -135,6 +135,8 @@ namespace plugin {
 		int32_t browse = 0;
 		const wchar_t* browse_types = nullptr;
 		bool picked = false;
+		float inset = -1.0f;
+		bool cancelled = false;
 
 	};
 
