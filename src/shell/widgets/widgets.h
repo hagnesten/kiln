@@ -16,11 +16,7 @@ namespace shell {
 
 	constexpr double caret_hold = 0.6;
 
-	constexpr float caret_pulse_speed = 5.9f;
-
-	constexpr float caret_floor = 0.08f;
-
-	constexpr float caret_glide_time = 0.028f;
+	constexpr double caret_blink = 0.53;
 
 	bool word_char ( wchar_t value );
 

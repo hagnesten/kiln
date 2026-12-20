@@ -88,7 +88,6 @@ void shell::app::focus ( uint64_t id, plugin::field& value, bool select ) {
 	caret_time = clock;
 	value.caret = value.length;
 	value.anchor = select ? 0 : value.length;
-	value.glide = -1.0f;
 	pending = base::max ( pending, 2 );
 
 }
@@ -466,7 +465,7 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 			float a = width_to ( base::min ( value.caret, value.anchor ) );
 			float b = width_to ( base::max ( value.caret, value.anchor ) );
 
-			float select_h = base::max ( base::min ( area.h - 6.0f, 19.0f ), base::min ( area.h - 2.0f, 14.0f ) );
+			float select_h = base::min ( math::round ( gpu ? gpu->cap_height ( role ) : 9.0f ) + 6.0f, area.h - 2.0f );
 
 			canvas.fill ( math::rect ( base_at.x + a - value.scroll, math::round ( area.center ( ).y - select_h * 0.5f ), b - a, select_h ), 0.0f, ink ( plugin::tone::SELECT ) );
 
@@ -484,28 +483,18 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 
 		float caret_x = value.caret > 0 ? width_to ( value.caret ) : 0.0f;
 		double since = clock - caret_time;
-		float glow = since < caret_hold || since >= 30.0 ? 1.0f : 0.5f + 0.5f * math::cos ( static_cast < float > ( since - caret_hold ) * caret_pulse_speed );
+		bool lit = since < caret_hold || since >= 30.0 || static_cast < int64_t > ( ( since - caret_hold ) / caret_blink ) % 2 == 1;
 		float target = base_at.x + caret_x - value.scroll;
-		float step = static_cast < float > ( clock - value.glide_clock );
-
-		if ( value.glide < 0.0f || step > 0.25f || step < 0.0f )
-			value.glide = target;
-		else
-			value.glide += ( target - value.glide ) * ( 1.0f - math::exp ( -step / caret_glide_time ) );
-
-		if ( math::abs ( target - value.glide ) < 0.3f )
-			value.glide = target;
-
-		value.glide_clock = clock;
-
-		float caret_h = base::max ( base::min ( area.h - 6.0f, 15.0f ), base::min ( area.h - 2.0f, 12.0f ) );
+		float cap = gpu ? gpu->cap_height ( role ) : 9.0f;
+		float caret_h = base::min ( math::round ( cap ) + 2.0f, area.h - 2.0f );
 
 		if ( static_cast < int32_t > ( caret_h ) % 2 == 0 )
 			caret_h += 1.0f;
 
-		canvas.fill ( math::rect ( math::round ( value.glide - 0.5f ), math::round ( area.center ( ).y - caret_h * 0.5f ), 1.0f, caret_h ), 0.0f, ink ( plugin::tone::INK ).fade ( caret_floor + ( 1.0f - caret_floor ) * glow ) );
+		if ( lit )
+			canvas.fill ( math::rect ( math::round ( target - 0.5f ), math::round ( area.center ( ).y - caret_h * 0.5f ), 1.0f, caret_h ), 0.0f, ink ( plugin::tone::INK ) );
 
-		if ( since < 30.0 || value.glide != target )
+		if ( since < 30.0 )
 			pending = base::max ( pending, 1 );
 
 	}
