@@ -1,0 +1,28 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+tool model_mesh_modifiers op=add kind=array values="3 36 0 0"
+tool model_mesh_modifiers op=add kind=subdivision values="1"
+modelpick mesh:scene_lod0
+move 1000 800
+wheel -4
+frames 12
+shot stack_dark_1920
+theme light
+frames 4
+shot stack_light_1920
+size 1100 700
+frames 6
+shot stack_light_1100
+theme dark
+frames 4
+shot stack_dark_1100
+size 1920 1080
+frames 6
+tool model_mesh_modifiers op=apply
+frames 12
+shot applied_dark_1920
+theme light
+frames 4
+shot applied_light_1920

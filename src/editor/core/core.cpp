@@ -6790,6 +6790,25 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			modified = modified && model_mesh_modifiers ( L"clear", nullptr, -1, nullptr, modifier_note ) && shown_triangles ( ) == 12;
 			verify ( modified, L"the model's own live modifiers change what is shown and rendered without touching the edited mesh, turn off, refuse kinds that need another object, and clear back to the plain mesh" );
 
+			auto own_triangles = [ & ] ( ) {
+
+				int32_t total = 0;
+
+				for ( const assets::model_part& part : model_mesh.parts )
+					if ( part.lod_mask & 1u )
+						total += static_cast < int32_t > ( part.index_count / 3 );
+
+				return total;
+
+			};
+
+			int32_t apply_steps = model_steps.at;
+			bool applied = !model_mesh_modifiers ( L"apply", nullptr, -1, nullptr, modifier_note ) && model_mesh_modifiers ( L"add", L"subdivision", -1, L"1", modifier_note ) && model_mesh_modifiers ( L"add", L"solidify", -1, L"0.5", modifier_note ) && model_mesh_modifiers ( L"disable", nullptr, 1, nullptr, modifier_note );
+
+			applied = applied && model_mesh_modifiers ( L"apply", nullptr, -1, nullptr, modifier_note ) && own_triangles ( ) == 48 && model_steps.at == apply_steps + 1 && model_modifiers.count ( ) == 1 && !model_modifiers [ 0 ].enabled && shown_triangles ( ) == 48;
+			applied = applied && model_undo ( ) && own_triangles ( ) == 12 && model_mesh_modifiers ( L"clear", nullptr, -1, nullptr, modifier_note ) && shown_triangles ( ) == 12;
+			verify ( applied, L"the model's live modifiers apply into its own mesh as one undo step, leaving the ones that are off on the stack" );
+
 			assets::model_mesh lod_mesh;
 			base::list < assets::modifier_spec > lod_stack;
 			base::text lod_problem;

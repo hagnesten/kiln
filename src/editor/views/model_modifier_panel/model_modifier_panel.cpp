@@ -54,6 +54,15 @@ float models::editor::draw_model_modifier_panel ( float y, float left, float rig
 
 		y += 32.0f;
 
+		uint64_t apply_id = make_id ( "model_mod_apply" );
+		math::rect apply_box ( left, y, right - left, 28.0f );
+
+		if ( button ( apply_id, apply_box, L"Apply into the model", icons::CHECK, false ) )
+			model_mesh_modifiers ( L"apply", nullptr, -1, nullptr, note );
+
+		tip ( apply_id, L"Write what the modifiers that are on make into the model's own mesh, as one undo step, and take them off the stack", apply_box );
+		y += 38.0f;
+
 	}
 
 	float x = left;

@@ -2,10 +2,6 @@
 
 Kiln is a general-purpose modeler: for renders and video, for any game engine, and for Source 2, which is one output format among others. What works today is in the [README](../README.md), [docs/models](models/README.md) and the [coverage table](coverage.md). This page lists what is still open inside features that are otherwise in.
 
-## Next
-
-1. **Modifiers on the model.** Applying the live stack into the model file.
-
 ## Open items by area
 
 | Area | Still open |

@@ -268,6 +268,9 @@ bool models::editor::model_mesh_modifiers ( const wchar_t* op, const wchar_t* ki
 
 	}
 
+	if ( base::same_text ( verb, L"apply" ) )
+		return model_modifiers_apply ( note );
+
 	if ( index < 0 || index >= model_modifiers.count ( ) ) {
 
 		note.add ( L"Give a modifier number from list." );
@@ -305,7 +308,7 @@ bool models::editor::model_mesh_modifiers ( const wchar_t* op, const wchar_t* ki
 
 	}
 
-	note.add ( L"Model modifier ops: kinds, list, add, set, enable, disable, remove, clear." );
+	note.add ( L"Model modifier ops: kinds, list, add, set, enable, disable, remove, apply, clear." );
 
 	return false;
 

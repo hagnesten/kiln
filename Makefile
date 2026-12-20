@@ -323,6 +323,7 @@ SOURCES = \
 	src/editor/tools/mcp/mcp.cpp \
 	src/editor/tools/mesh/mesh.cpp \
 	src/editor/tools/model_modifiers/model_modifiers.cpp \
+	src/editor/tools/modifier_apply/modifier_apply.cpp \
 	src/editor/tools/modifiers/modifiers.cpp \
 	src/editor/tools/motion/motion.cpp \
 	src/editor/tools/motion_paths/motion_paths.cpp \
@@ -878,6 +879,7 @@ HEADERS = \
 	src/editor/tools/mcp/mcp.h \
 	src/editor/tools/mesh/mesh.h \
 	src/editor/tools/model_modifiers/model_modifiers.h \
+	src/editor/tools/modifier_apply/modifier_apply.h \
 	src/editor/tools/modifiers/modifiers.h \
 	src/editor/tools/motion/motion.h \
 	src/editor/tools/motion_paths/motion_paths.h \

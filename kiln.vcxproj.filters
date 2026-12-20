@@ -994,6 +994,9 @@
     <Filter Include="src\editor\tools\model_modifiers">
       <UniqueIdentifier>{708A5AA3-76BE-4308-B710-8CF1C90AF5B2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\editor\tools\modifier_apply">
+      <UniqueIdentifier>{BFEFBB32-C3C2-4D5E-A8A6-70FD231E20C1}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\editor\tools\modifiers">
       <UniqueIdentifier>{55314980-A1B5-4D45-8CAF-6E250F6731D0}</UniqueIdentifier>
     </Filter>
@@ -2676,6 +2679,9 @@
     <ClCompile Include="src\editor\tools\model_modifiers\model_modifiers.cpp">
       <Filter>src\editor\tools\model_modifiers</Filter>
     </ClCompile>
+    <ClCompile Include="src\editor\tools\modifier_apply\modifier_apply.cpp">
+      <Filter>src\editor\tools\modifier_apply</Filter>
+    </ClCompile>
     <ClCompile Include="src\editor\tools\modifiers\modifiers.cpp">
       <Filter>src\editor\tools\modifiers</Filter>
     </ClCompile>
@@ -4334,6 +4340,9 @@
     </ClInclude>
     <ClInclude Include="src\editor\tools\model_modifiers\model_modifiers.h">
       <Filter>src\editor\tools\model_modifiers</Filter>
+    </ClInclude>
+    <ClInclude Include="src\editor\tools\modifier_apply\modifier_apply.h">
+      <Filter>src\editor\tools\modifier_apply</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\tools\modifiers\modifiers.h">
       <Filter>src\editor\tools\modifiers</Filter>

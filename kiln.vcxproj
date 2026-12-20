@@ -332,6 +332,7 @@
     <ClCompile Include="src\editor\tools\mcp\mcp.cpp" />
     <ClCompile Include="src\editor\tools\mesh\mesh.cpp" />
     <ClCompile Include="src\editor\tools\model_modifiers\model_modifiers.cpp" />
+    <ClCompile Include="src\editor\tools\modifier_apply\modifier_apply.cpp" />
     <ClCompile Include="src\editor\tools\modifiers\modifiers.cpp" />
     <ClCompile Include="src\editor\tools\motion\motion.cpp" />
     <ClCompile Include="src\editor\tools\motion_paths\motion_paths.cpp" />
@@ -887,6 +888,7 @@
     <ClInclude Include="src\editor\tools\mcp\mcp.h" />
     <ClInclude Include="src\editor\tools\mesh\mesh.h" />
     <ClInclude Include="src\editor\tools\model_modifiers\model_modifiers.h" />
+    <ClInclude Include="src\editor\tools\modifier_apply\modifier_apply.h" />
     <ClInclude Include="src\editor\tools\modifiers\modifiers.h" />
     <ClInclude Include="src\editor\tools\motion\motion.h" />
     <ClInclude Include="src\editor\tools\motion_paths\motion_paths.h" />

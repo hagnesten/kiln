@@ -1928,6 +1928,8 @@ namespace models {
 
 		bool model_mesh_modifiers ( const wchar_t* op, const wchar_t* kind, int32_t index, const wchar_t* values, base::writer& note );
 
+		bool model_modifiers_apply ( base::writer& note );
+
 		float draw_model_modifier_panel ( float y, float left, float right );
 
 		int32_t model_display_companions = -1;

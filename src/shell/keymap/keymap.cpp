@@ -246,6 +246,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"model_subsurf", "model_mesh_modifiers", L"op=add;kind=subdivision", L"Live subdivision on the model", { }, { } },
 	{ L"model_solidify", "model_mesh_modifiers", L"op=add;kind=solidify", L"Live solidify on the model", { }, { } },
 	{ L"model_modifiers_list", "model_mesh_modifiers", L"op=list", L"List the model's modifiers", { }, { } },
+	{ L"model_modifiers_apply", "model_mesh_modifiers", L"op=apply", L"Apply the model's modifiers into its mesh", { }, { } },
 	{ L"environment_load", "model_environment", L"op=load", L"Light renders with an .hdr environment", { }, { } },
 	{ L"environment_clear", "model_environment", L"op=clear", L"Back to the studio sky", { }, { } },
 	{ L"curve_bezier", "model_generate", L"op=bezier;name=@picked", L"Turn the picked curve into a Bezier curve with tangent handles", { }, { } },
