@@ -14,7 +14,7 @@
 #include "base/strings/strings.h"
 #include "base/math/math.h"
 
-const char* const shell::finder_suggestions [ 8 ] = {
+const char* const shell::finder_suggestions [ 9 ] = {
 	"model_starter,model_new_empty,model_import_new,model_project,model_scene_object,model_scene_light,model_scene_camera,model_material,model_render,model_overlay,model_view",
 	"model_select_mode,model_select,model_transform_selection,model_gizmo,model_geometry,model_subdivide,model_remesh,model_boolean,model_decimate,model_quad_remesh,model_shrinkwrap,model_uv,model_delete_faces",
 	"model_sculpt,model_multires,model_remesh,model_subdivide,model_bake,model_view",
@@ -22,7 +22,8 @@ const char* const shell::finder_suggestions [ 8 ] = {
 	"model_add_bone,model_rename_bone,model_reparent_bone,model_remove_bone,model_bind_pose,model_attachment,model_fit_hitbox,model_body,model_bones",
 	"model_new_clip,model_key,model_keys,model_curve,model_onion,model_blend_clip,model_retarget,model_root_motion,model_events,model_clip_save,model_ik,model_pose",
 	"model_hull,model_physics_mesh,model_transform_physics,model_joints,model_joint,model_ragdoll",
-	"model_checks,model_save,model_verify,model_export_file,model_export_gltf,model_export_vmdl,model_save_vpk,model_render,model_turntable,model_project"
+	"model_checks,model_save,model_verify,model_export_file,model_export_gltf,model_export_vmdl,model_save_vpk,model_render,model_turntable,model_project",
+	"particle_new,particle_open,particle_effect,particle_set,particle_add_module,particle_add_child,particle_preset,particle_simulate,particle_checks,particle_save,particle_verify"
 };
 
 const wchar_t* const shell::finder_acronyms [ finder_acronym_count ] [ 2 ] = {
@@ -258,6 +259,24 @@ void shell::app::build_finder ( ) {
 
 	}
 
+	for ( int32_t k = 0; effects && k < effects->mcp_tool_count ( ); k++ ) {
+
+		const plugin::mcp_tool_info* info = effects->mcp_tool ( k );
+
+		if ( !info )
+			continue;
+
+		finder_entry& made = finder.entries.emplace ( );
+
+		made.index = effects_index_base + k;
+		finder_wide ( info->name, made.name );
+		finder_title ( info->name, made.title );
+		finder_wide ( info->description, made.about );
+		finder_summary ( made.about.get ( ), made.summary );
+		finder_parse_inputs ( info->params, made.inputs );
+
+	}
+
 	models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
 
 	if ( editor && !editor->model_addons_loaded ) {
@@ -443,7 +462,7 @@ void shell::app::filter_finder ( ) {
 
 			}
 
-		const char* suggested = finder_suggestions [ base::clamp ( current_workspace, 0, 7 ) ];
+		const char* suggested = finder_suggestions [ base::clamp ( current_workspace, 0, 8 ) ];
 
 		while ( *suggested ) {
 

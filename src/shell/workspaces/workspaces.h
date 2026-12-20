@@ -14,6 +14,7 @@ namespace shell {
 		ANIMATE,
 		PHYSICS,
 		SHIP,
+		EFFECTS,
 		COUNT,
 
 	};

@@ -72,6 +72,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"ws_animate", "model_workspace", L"name=Animate", L"Animate workspace", { '6', true, false, false }, { } },
 	{ L"ws_physics", "model_workspace", L"name=Physics", L"Physics workspace", { '7', true, false, false }, { } },
 	{ L"ws_ship", "model_workspace", L"name=Ship", L"Ship workspace", { '8', true, false, false }, { } },
+	{ L"ws_effects", "model_workspace", L"name=Effects", L"Effects workspace", { '9', true, false, false }, { } },
 	{ L"scene_light", "model_scene_light", L"op=add", L"Add a light", { 'L', false, true, false }, { } },
 	{ L"scene_camera", "model_scene_camera", L"op=add", L"Add a camera", { 'C', false, true, false }, { } },
 	{ L"scene_object", "model_scene_object", L"op=add", L"Add a mesh object", { 'A', false, true, false }, { } },

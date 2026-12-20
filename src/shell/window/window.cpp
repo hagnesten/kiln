@@ -319,13 +319,13 @@ void shell::pick_file ( bool archive_only ) {
 		return;
 
 	COMDLG_FILTERSPEC archives [ 2 ] = { { L"Game archives", L"*_dir.vpk;*.vpk" }, { L"All files", L"*.*" } };
-	COMDLG_FILTERSPEC models [ 3 ] = { { L"Projects, models and meshes", L"*.kiln;*.vmdl_c;*.vmdl;*.glb;*.gltf;*.fbx;*.obj;*.smd;*.dmx;*.stl;*.ply;*.dae;*.usda;*.usd" }, { L"Game archives", L"*_dir.vpk;*.vpk" }, { L"All files", L"*.*" } };
+	COMDLG_FILTERSPEC models [ 4 ] = { { L"Projects, models and meshes", L"*.kiln;*.vmdl_c;*.vmdl;*.glb;*.gltf;*.fbx;*.obj;*.smd;*.dmx;*.stl;*.ply;*.dae;*.usda;*.usd" }, { L"Particle effects", L"*.vpcf;*.vpcf_c" }, { L"Game archives", L"*_dir.vpk;*.vpk" }, { L"All files", L"*.*" } };
 	IShellItem* picked = nullptr;
 
 	if ( archive_only )
 		dialog->SetFileTypes ( 2, archives );
 	else
-		dialog->SetFileTypes ( 3, models );
+		dialog->SetFileTypes ( 4, models );
 
 	dialog->SetTitle ( archive_only ? L"Open a game archive" : L"Open a model" );
 

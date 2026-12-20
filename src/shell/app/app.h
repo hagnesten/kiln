@@ -110,6 +110,10 @@ namespace shell {
 
 		void apply_workspace ( int32_t index );
 
+		bool effects_shown ( ) const;
+
+		plugin::tool* active_tool ( ) const;
+
 		void build_finder ( );
 
 		void filter_finder ( );
@@ -385,6 +389,7 @@ namespace shell {
 		render::gpu* gpu = nullptr;
 		render::canvas canvas;
 		plugin::tool* tool = nullptr;
+		plugin::tool* effects = nullptr;
 		void* window = nullptr;
 		int32_t width = 0;
 		int32_t height = 0;

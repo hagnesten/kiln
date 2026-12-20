@@ -10,7 +10,7 @@ namespace shell {
 
 	constexpr float menu_gap = 9.0f;
 
-	constexpr int32_t menu_count = 17;
+	constexpr int32_t menu_count = 18;
 
 	constexpr int32_t menu_item_room = 80;
 
@@ -23,7 +23,7 @@ namespace shell {
 
 	extern const app_menu app_menus [ menu_count ];
 
-	extern const wchar_t* const workspace_menus [ 8 ];
+	extern const wchar_t* const workspace_menus [ 9 ];
 
 	int32_t menu_items ( const wchar_t* items, wchar_t out [ menu_item_room ] [ 64 ] );
 

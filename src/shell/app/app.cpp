@@ -5,6 +5,7 @@
 #include "shell/kit/kit.h"
 #include "shell/menus/menus.h"
 #include "editor/core/core.h"
+#include "effects/core/core.h"
 #include "base/writer/writer.h"
 #include "platform/keys/keys.h"
 #include "base/clock/clock.h"
@@ -29,12 +30,24 @@ bool shell::app::setup ( render::gpu* device ) {
 
 	tool->attach ( *this );
 	archive.edits = static_cast < models::editor* > ( tool );
+	effects = particles::create ( plugin::api_version );
+
+	if ( effects )
+		effects->attach ( *this );
 
 	return true;
 
 }
 
 void shell::app::shutdown ( ) {
+
+	if ( effects ) {
+
+		effects->detach ( );
+		delete effects;
+		effects = nullptr;
+
+	}
 
 	if ( tool ) {
 
@@ -100,8 +113,10 @@ void shell::app::frame ( double seconds ) {
 	canvas.begin ( gpu, dpi, math::vec2 ( 0.0f, 0.0f ), static_cast < float > ( clock ) );
 	canvas.fill ( math::rect ( 0.0f, 0.0f, w, h ), 0.0f, ink ( plugin::tone::BASE ) );
 
-	if ( tool && tool->fullscreen ( ) )
-		tool->draw_fullscreen ( math::rect ( 0.0f, 0.0f, w, h ) );
+	plugin::tool* shown = active_tool ( );
+
+	if ( shown && shown->fullscreen ( ) )
+		shown->draw_fullscreen ( math::rect ( 0.0f, 0.0f, w, h ) );
 	else {
 
 		models::editor* editor = tool ? static_cast < models::editor* > ( tool ) : nullptr;
@@ -122,6 +137,8 @@ void shell::app::frame ( double seconds ) {
 			draw_shortcuts ( work_area );
 		else if ( assets_open )
 			draw_asset_browser ( work_area );
+		else if ( effects_shown ( ) )
+			effects->draw ( work_area );
 		else if ( editor && !editor->model_open && !editor->model_browsing )
 			draw_start ( work_area );
 		else if ( tool )
@@ -167,8 +184,8 @@ void shell::app::frame ( double seconds ) {
 		gpu->next_frame ( );
 		gpu->prepare ( width, height );
 
-		if ( tool && tool->wants_scene ( ) )
-			tool->render_scene ( );
+		if ( shown && shown->wants_scene ( ) )
+			shown->render_scene ( );
 
 		gpu->draw ( canvas, gpu->chrome, nullptr, true, ink ( plugin::tone::BASE ) );
 
@@ -375,7 +392,9 @@ bool shell::app::busy ( ) const {
 
 double shell::app::wake_after ( ) const {
 
-	return tool ? tool->wake ( clock ) : -1.0;
+	plugin::tool* shown = active_tool ( );
+
+	return shown ? shown->wake ( clock ) : -1.0;
 
 }
 
@@ -558,7 +577,7 @@ void shell::app::handle_keys ( ) {
 		if ( finder.open )
 			continue;
 
-		if ( tool && tool->key ( code ) )
+		if ( active_tool ( ) && active_tool ( )->key ( code ) )
 			continue;
 
 		if ( keymap_key ( code ) )
@@ -725,7 +744,22 @@ bool shell::app::text_command ( const wchar_t* word, const wchar_t* rest ) {
 
 	}
 
-	return tool && tool->script ( word, rest );
+	if ( tool && tool->script ( word, rest ) )
+		return true;
+
+	return effects && effects->script ( word, rest );
+
+}
+
+bool shell::app::effects_shown ( ) const {
+
+	return effects && current_workspace == static_cast < int32_t > ( workspace::EFFECTS );
+
+}
+
+plugin::tool* shell::app::active_tool ( ) const {
+
+	return effects_shown ( ) ? effects : tool;
 
 }
 
@@ -760,6 +794,14 @@ bool shell::app::open_path ( const wchar_t* path ) {
 
 	if ( tool && tool->claims ( path ) )
 		return tool->open ( path );
+
+	if ( effects && effects->claims ( path ) ) {
+
+		apply_workspace ( static_cast < int32_t > ( workspace::EFFECTS ) );
+
+		return effects->open ( path );
+
+	}
 
 	if ( base::ends_with_folded ( path, L".kiln" ) && tool ) {
 

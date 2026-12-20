@@ -23,10 +23,11 @@ const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"Ship", L"send_to_game,@model_send_to_game,-,checks,@model_verify,-,save_vmdl,export_vpk,export_file,@model_export_gltf,@model_export_vmdl,-,alembic_preview,@model_alembic,source1_preview,@model_source1" },
 	{ L"Help", L"here,@model_here,finder,shortcuts,console,tour,-,addon_list,addon_reload,@model_addons" },
 	{ L"Object", L"duplicate_item,instance_item,hide_item,@model_modifier,-,separate,join_object,-,look_through,scene_list,convert_mesh,library_local,-,cursor_to_selection,cursor_to_origin,selection_to_cursor,pivot_cursor,@model_cursor,-,object_edit,object_edit_done,object_edit_cancel,-,slot_add,slot_assign,slot_list,@model_material_slots,-,crease_sharp,bevel_weight_sharp,clear_edge_weights,@model_edge_weights,-,retopo_draw,retopo_relax,retopo_snap,retopo_off,@model_retopo,-,key_location,key_rotation,key_scale,@model_scene_animate" },
+	{ L"Effect", L"@particle_new,@particle_open,@particle_archive,@particle_list_systems,-,@particle_effect,@particle_module,@particle_text,@particle_classes,@particle_class,-,@particle_set,@particle_add_module,@particle_remove_module,@particle_move_module,@particle_preset,-,@particle_add_child,@particle_fork,@particle_control_point,-,@particle_simulate,@particle_checks,-,@particle_undo,@particle_redo,@particle_history,-,@particle_save,@particle_verify" },
 	{ L"Simulate", L"sim_rigid,sim_passive,sim_cloth,cloth_pin,cloth_unpin,cloth_sew,@model_cloth,sim_soft,sim_particles,sim_hair,hair_comb,hair_cut,hair_reset,@model_hair,sim_fluid,sim_smoke,sim_none,-,add_ocean,ocean_state,@model_ocean,-,fracture,@model_fracture,dynamic_paint,@model_dynamic_paint,-,field_wind,field_vortex,field_attract,field_turbulence,-,sim_bake,sim_play,sim_stop,sim_clear,sim_list,@model_simulate" }
 };
 
-const wchar_t* const shell::workspace_menus [ 8 ] = {
+const wchar_t* const shell::workspace_menus [ 9 ] = {
 	L"File,Edit,View,Add,Object,Simulate,Render,Help",
 	L"File,Edit,View,Add,Object,Select,Mesh,UV,Help",
 	L"File,Edit,View,Sculpt,Help",
@@ -34,7 +35,8 @@ const wchar_t* const shell::workspace_menus [ 8 ] = {
 	L"File,Edit,View,Rig,Help",
 	L"File,Edit,View,Animation,Help",
 	L"File,Edit,View,Physics,Simulate,Help",
-	L"File,Edit,View,Ship,Render,Help"
+	L"File,Edit,View,Ship,Render,Help",
+	L"File,View,Effect,Help"
 };
 
 int32_t shell::menu_items ( const wchar_t* items, wchar_t out [ menu_item_room ] [ 64 ] ) {
@@ -116,7 +118,7 @@ void shell::app::menu_activate ( const wchar_t* item ) {
 void shell::app::draw_menu_bar ( math::rect bar ) {
 
 	wchar_t titles [ menu_item_room ] [ 64 ];
-	int32_t count = menu_items ( workspace_menus [ base::clamp ( current_workspace, 0, 7 ) ], titles );
+	int32_t count = menu_items ( workspace_menus [ base::clamp ( current_workspace, 0, 8 ) ], titles );
 	float x = bar.x + 6.0f;
 
 	canvas.fill ( bar, 0.0f, ink ( plugin::tone::SUNKEN ) );

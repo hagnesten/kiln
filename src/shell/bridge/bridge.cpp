@@ -1,6 +1,7 @@
 #include "shell/bridge/bridge.h"
 #include "shell/app/app.h"
 #include "shell/theme/theme.h"
+#include "shell/workspaces/workspaces.h"
 #include "editor/shared/services/services.h"
 #include "platform/process/process.h"
 #include "base/strings/strings.h"
@@ -137,15 +138,18 @@ bool shell::app::binary_loaded ( ) const {
 
 }
 
-void shell::app::show ( plugin::tool& ) {
+void shell::app::show ( plugin::tool& owner ) {
+
+	if ( &owner == effects && !effects_shown ( ) )
+		apply_workspace ( static_cast < int32_t > ( workspace::EFFECTS ) );
 
 	pending = base::max ( pending, 2 );
 
 }
 
-bool shell::app::shown ( const plugin::tool& ) const {
+bool shell::app::shown ( const plugin::tool& owner ) const {
 
-	return true;
+	return &owner == effects ? effects_shown ( ) : !effects_shown ( );
 
 }
 
@@ -156,6 +160,9 @@ void* shell::app::service ( const wchar_t* name ) {
 
 	if ( base::same_text ( name, services::model_editor_name ) && tool )
 		return tool->service ( name );
+
+	if ( base::same_text ( name, services::particle_editor_name ) && effects )
+		return effects->service ( name );
 
 	return nullptr;
 

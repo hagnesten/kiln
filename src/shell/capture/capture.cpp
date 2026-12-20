@@ -114,11 +114,36 @@ bool shell::harness_mode ( ) {
 		runner->open_archive ( command_argument ( L"--archive" ) );
 
 	bool handled = runner->tool->harness ( );
+	const wchar_t* self_path = command_argument ( L"--self-test" );
+
+	if ( handled && self_path && runner->effects )
+		append_effects_tests ( *runner, self_path );
+	else if ( !handled && runner->effects )
+		handled = runner->effects->harness ( );
 
 	runner->shutdown ( );
 	delete runner;
 
 	return handled;
+
+}
+
+void shell::append_effects_tests ( app& runner, const wchar_t* path ) {
+
+	base::list < char > bytes;
+	base::list < wchar_t > report;
+
+	files::read ( path, bytes );
+	report.fill ( 65536, 0 );
+	runner.effects->self_test ( report.data ( ), report.count ( ) );
+
+	if ( !bytes.empty ( ) && bytes [ bytes.count ( ) - 1 ] != '\n' )
+		bytes.push ( '\n' );
+
+	for ( const wchar_t* at = report.data ( ); *at; at++ )
+		bytes.push ( *at < 128 ? static_cast < char > ( *at ) : '?' );
+
+	files::write ( path, bytes.data ( ), bytes.count ( ) );
 
 }
 

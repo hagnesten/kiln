@@ -18,6 +18,8 @@
 #include "render/shader_words/shader_words.h"
 #include "shell/keymap/keymap.h"
 #include "shell/menus/menus.h"
+#include "shell/workspaces/workspaces.h"
+#include "effects/tools/mcp/mcp.h"
 #include "shell/shortcuts/shortcuts.h"
 #include "shell/form/form.h"
 #include "shell/console/console.h"
@@ -8025,6 +8027,15 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 				}
 
+				for ( int32_t k = 0; !resolved && items [ i ] [ 0 ] == L'@' && k < particles::particle_mcp_count; k++ ) {
+
+					base::text wide;
+
+					shell::finder_wide ( particles::particle_mcp_tools [ k ].name, wide );
+					resolved = base::same_text ( wide.get ( ), items [ i ] + 1 );
+
+				}
+
 				if ( mapped && !resolved )
 					culprit.add ( L" (menu item " ).add ( items [ i ] ).add ( L")" );
 
@@ -8034,7 +8045,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		}
 
-		for ( int32_t ws = 0; mapped && ws < 8; ws++ ) {
+		for ( int32_t ws = 0; mapped && ws < shell::workspace_count; ws++ ) {
 
 			wchar_t titles [ shell::menu_item_room ] [ 64 ];
 			int32_t count = shell::menu_items ( shell::workspace_menus [ ws ], titles );

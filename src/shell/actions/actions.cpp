@@ -1,5 +1,7 @@
 #include "shell/actions/actions.h"
 #include "shell/app/app.h"
+#include "shell/workspaces/workspaces.h"
+#include "shell/finder/finder.h"
 #include "editor/core/core.h"
 #include "editor/tools/addons/addons.h"
 #include "base/strings/strings.h"
@@ -99,7 +101,14 @@ bool shell::app::call_tool ( int32_t entry, const plugin::mcp_argument* args, in
 	int32_t target = finder.entries [ static_cast < size_t > ( entry ) ].index;
 	bool ok = false;
 
-	if ( target >= models::addon_index_base ) {
+	if ( target >= effects_index_base ) {
+
+		ok = effects && effects->mcp_call ( target - effects_index_base, args, count, buffer.data ( ), buffer.count ( ) );
+
+		if ( ok )
+			apply_workspace ( static_cast < int32_t > ( workspace::EFFECTS ) );
+
+	} else if ( target >= models::addon_index_base ) {
 
 		base::writer note;
 

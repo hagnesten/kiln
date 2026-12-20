@@ -125,7 +125,7 @@ void shell::app::open_chooser ( int32_t purpose ) {
 
 	chooser.purpose = purpose;
 	chooser.kind = plugin::browse_file;
-	chooser.types = base::text ( purpose == chooser_for_archive ? L"*.vpk" : purpose == chooser_for_model ? L"*.kiln;*.vmdl_c;*.vmdl;*.glb;*.gltf;*.fbx;*.obj;*.smd;*.dmx;*.stl;*.ply;*.dae;*.usda;*.usd;*.usdc;*.usdz;*.abc;*.vpk" : L"" );
+	chooser.types = base::text ( purpose == chooser_for_archive ? L"*.vpk" : purpose == chooser_for_model ? L"*.kiln;*.vmdl_c;*.vmdl;*.glb;*.gltf;*.fbx;*.obj;*.smd;*.dmx;*.stl;*.ply;*.dae;*.usda;*.usd;*.usdc;*.usdz;*.abc;*.vpcf;*.vpcf_c;*.vpk" : L"" );
 	chooser.every = false;
 	chooser.note = base::text ( );
 	set_field_text ( chooser.name, L"" );

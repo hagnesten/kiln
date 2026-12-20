@@ -91,9 +91,20 @@ void shell::write_schema ( const char* params, json::writer& out ) {
 
 bool shell::mcp_call ( app& owner, const char* name, const json::value* args, base::list < wchar_t >& out ) {
 
-	plugin::tool* tool = owner.tool;
+	plugin::tool* const tools [ 2 ] = { owner.tool, owner.effects };
 
-	for ( int32_t k = 0; tool && k < tool->mcp_tool_count ( ); k++ ) {
+	for ( int32_t t = 0, k = 0; t < 2; k++ ) {
+
+		plugin::tool* tool = tools [ t ];
+
+		if ( !tool || k >= tool->mcp_tool_count ( ) ) {
+
+			t++;
+			k = -1;
+
+			continue;
+
+		}
 
 		const plugin::mcp_tool_info* info = tool->mcp_tool ( k );
 
@@ -145,14 +156,20 @@ bool shell::mcp_call ( app& owner, const char* name, const json::value* args, ba
 		buffer [ 0 ] = 0;
 
 		bool ok = tool->mcp_call ( k, passed.data ( ), passed.count ( ), buffer.data ( ), buffer.count ( ) );
-		models::editor* editor = static_cast < models::editor* > ( tool );
 
-		if ( editor->model_workspace_request >= 0 ) {
+		if ( tool == owner.tool ) {
 
-			owner.apply_workspace ( editor->model_workspace_request );
-			editor->model_workspace_request = -1;
+			models::editor* editor = static_cast < models::editor* > ( tool );
+
+			if ( editor->model_workspace_request >= 0 ) {
+
+				owner.apply_workspace ( editor->model_workspace_request );
+				editor->model_workspace_request = -1;
+
+			}
 
 		}
+
 		out.clear ( );
 
 		for ( int32_t c = 0; c < buffer.count ( ) && buffer [ static_cast < size_t > ( c ) ]; c++ )
@@ -204,16 +221,22 @@ void shell::mcp_message ( app& owner, const json::value& message, json::writer& 
 
 		reply.key ( "result" ).open_object ( ).key ( "tools" ).open_array ( );
 
-		for ( int32_t k = 0; owner.tool && k < owner.tool->mcp_tool_count ( ); k++ ) {
+		plugin::tool* const tools [ 2 ] = { owner.tool, owner.effects };
 
-			const plugin::mcp_tool_info* info = owner.tool->mcp_tool ( k );
+		for ( plugin::tool* each : tools ) {
 
-			if ( !info )
-				continue;
+			for ( int32_t k = 0; each && k < each->mcp_tool_count ( ); k++ ) {
 
-			reply.open_object ( ).key ( "name" ).string ( info->name ).key ( "description" ).string ( info->description ).key ( "inputSchema" );
-			write_schema ( info->params, reply );
-			reply.close_object ( );
+				const plugin::mcp_tool_info* info = each->mcp_tool ( k );
+
+				if ( !info )
+					continue;
+
+				reply.open_object ( ).key ( "name" ).string ( info->name ).key ( "description" ).string ( info->description ).key ( "inputSchema" );
+				write_schema ( info->params, reply );
+				reply.close_object ( );
+
+			}
 
 		}
 
