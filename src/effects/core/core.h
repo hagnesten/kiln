@@ -514,6 +514,7 @@ namespace particles {
 		plugin::scroller editor_tree_scroll;
 		plugin::scroller editor_inspector_scroll;
 		math::vec2 editor_grab;
+		bool editor_drag_moved = false;
 		double editor_drag_start = 0.0;
 		base::text editor_note;
 		bool editor_edited = false;

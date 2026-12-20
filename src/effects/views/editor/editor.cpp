@@ -25,6 +25,7 @@ void particles::editor::editor_begin_typing ( uint64_t id, double value ) {
 	editor_typing = id;
 	editor_type_start = clock;
 	editor_click_id = 0;
+	editor_type_field.cancelled = false;
 	set_field_text ( editor_type_field, shown.text ( ) );
 	focus ( make_id ( "editor_type_field" ), editor_type_field, true );
 
@@ -44,7 +45,15 @@ bool particles::editor::editor_number ( uint64_t id, math::rect area, double& va
 
 	}
 
+	widget& item = state ( id );
+	bool clicked = editor_typing != id && interact ( id, area, item );
+
+	if ( clicked && editor_click_id == id && !editor_drag_moved )
+		editor_begin_typing ( id, value );
+
 	if ( editor_typing == id ) {
+
+		editor_type_field.inset = area.w < 44.0f ? 3.0f : 6.0f;
 
 		bool submitted = text_field ( type_id, editor_type_field, area, L"", 0, render::font::MONO );
 
@@ -81,24 +90,36 @@ bool particles::editor::editor_number ( uint64_t id, math::rect area, double& va
 
 		}
 
-		if ( !focused ( editor_type_field ) && clock - editor_type_start > 0.25 )
+		if ( !focused ( editor_type_field ) && clock - editor_type_start > 0.25 ) {
+
+			double typed = 0.0;
+
 			editor_typing = 0;
+
+			if ( !editor_type_field.cancelled && base::evaluate ( editor_type_field.text, typed ) && typed != value ) {
+
+				value = typed;
+
+				return true;
+
+			}
+
+		}
 
 		return false;
 
 	}
 
-	widget& item = state ( id );
 	bool changed = false;
 
-	interact ( id, area, item );
-
-	if ( item.hover > 0.5f || active_id ( ) == id )
-		cursor ( plugin::pointer::HAND );
+	if ( active_id ( ) == id && mouse_down && editor_drag_moved )
+		cursor ( plugin::pointer::SIZE_WE );
+	else if ( item.hover > 0.5f || active_id ( ) == id )
+		cursor ( plugin::pointer::TEXT );
 
 	if ( item.hover > 0.5f ) {
 
-		tip ( id, L"Drag or press Up and Down to change, Shift for fine and Ctrl for coarse steps, double-click to type a value or a sum like 2*60", area );
+		tip ( id, L"Click to type a value or a sum like 2*60, drag sideways or press Up and Down to change, Shift for fine and Ctrl for coarse steps", area );
 
 		if ( editor_number_hover == id && editor_number_nudge != 0.0 ) {
 
@@ -115,22 +136,17 @@ bool particles::editor::editor_number ( uint64_t id, math::rect area, double& va
 
 	if ( active_id ( ) == id && mouse_down ) {
 
-		if ( press_event && editor_click_id == id && clock - editor_click_time < 0.35 ) {
-
-			editor_begin_typing ( id, value );
-
-			return false;
-
-		}
-
 		if ( press_event ) {
 
 			editor_click_id = id;
 			editor_click_time = clock;
 			editor_grab = mouse;
 			editor_drag_start = value;
+			editor_drag_moved = false;
 
-		} else {
+		} else if ( editor_drag_moved || math::abs ( mouse.x - editor_grab.x ) > 3.0f ) {
+
+			editor_drag_moved = true;
 
 			double scale = key_shift ? 0.1 : ( key_control ? 10.0 : 1.0 );
 			double next = editor_drag_start + static_cast < double > ( mouse.x - editor_grab.x ) * step * scale;
