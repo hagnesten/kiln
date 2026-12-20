@@ -2,6 +2,7 @@
 #include "editor/views/skeleton/skeleton.h"
 #include "editor/tools/material_slots/material_slots.h"
 #include "editor/shared/disk/disk.h"
+#include "assets/video_sound/video_sound.h"
 #include "render/video/video.h"
 #include "render/png/png.h"
 #include "base/strings/strings.h"
@@ -130,9 +131,26 @@ const assets::wav_sound* models::seq_fetch_sound_file ( void* context, const wch
 
 	made.path = base::text ( path );
 	disk::native_path ( path, native );
-	made.loaded = disk::read_bytes_from_disk ( native.text ( ), bytes ) && assets::read_wav ( bytes.data ( ), static_cast < uint64_t > ( bytes.count ( ) ), made.sound );
+
+	bool video = base::ends_with_folded ( path, L".mp4" ) || base::ends_with_folded ( path, L".mov" ) || base::ends_with_folded ( path, L".m4v" ) || base::ends_with_folded ( path, L".avi" );
+	const wchar_t* problem = nullptr;
+
+	made.loaded = disk::read_bytes_from_disk ( native.text ( ), bytes ) && ( video ? assets::video_sound ( bytes.data ( ), static_cast < uint64_t > ( bytes.count ( ) ), made.sound, problem ) : assets::read_wav ( bytes.data ( ), static_cast < uint64_t > ( bytes.count ( ) ), made.sound ) );
 
 	return made.loaded ? &made.sound : nullptr;
+
+}
+
+const render::typeface* models::seq_fetch_font_file ( void* context, const wchar_t* path ) {
+
+	editor* owner = static_cast < editor* > ( context );
+
+	if ( !path || !*path )
+		return nullptr;
+
+	const render::typeface* face = owner->text_face ( 1, path );
+
+	return face && face != &owner->model_text_face ? face : nullptr;
 
 }
 
@@ -169,7 +187,7 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 	if ( base::same_text ( verb, L"kinds" ) ) {
 
-		note.add ( L"Strip kinds: image (one picture held for its length), sequence (numbered pictures, # marks the digits, like shot_####.png), color (a plain color, good for fades and titles' backgrounds), sound (a .wav file, mixed into the .mp4's sound track with its opacity as volume and its fades), text (a title in capital letters, the words given as path, in the strip's color, centered; set's fifth value is its height on the picture in percent from the top), video (the frames of an .avi or baseline .mp4 file, one per sequence frame; set's fifth value skips frames at the start). Blends: over, add, multiply." );
+		note.add ( L"Strip kinds: image (one picture held for its length), sequence (numbered pictures, # marks the digits, like shot_####.png), color (a plain color, good for fades and titles' backgrounds), sound (a .wav file, mixed into the .mp4's sound track with its opacity as volume and its fades), text (a title, the words given as path, in the strip's color, centered, in built-in capitals or a TrueType font set with font; set's fifth value is its height on the picture in percent from the top), video (the frames of an .avi or baseline .mp4 file, one per sequence frame, and its PCM sound track at the strip's volume; set's fifth value skips frames at the start). place turns any strip by its fifth value in degrees, crop cuts its edges. Blends: over, add, multiply." );
 
 		return true;
 
@@ -288,7 +306,7 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 		for ( int32_t f = 0; f < total; f++ ) {
 
-			assets::seq_frame ( project, f, seq_fetch_image, this, rgb );
+			assets::seq_frame ( project, f, seq_fetch_image, this, rgb, seq_fetch_font_file );
 			assets::seq_to_bgra ( rgb, bgra );
 
 			if ( video )
@@ -322,9 +340,12 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 			base::list < int16_t > samples;
 
-			assets::seq_mix_audio ( project, seq_fetch_sound_file, this, samples );
-			render::video_audio ( writer, samples, assets::seq_audio_rate, 2 );
-			heard = samples.count ( ) / 2;
+			if ( assets::seq_mix_audio ( project, seq_fetch_sound_file, this, samples ) ) {
+
+				render::video_audio ( writer, samples, assets::seq_audio_rate, 2 );
+				heard = samples.count ( ) / 2;
+
+			}
 
 		}
 
@@ -388,14 +409,78 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 	if ( base::same_text ( verb, L"place" ) ) {
 
-		float read [ 4 ] = { strip->place [ 0 ], strip->place [ 1 ], strip->scale, static_cast < float > ( strip->wipe ) };
+		float read [ 5 ] = { strip->place [ 0 ], strip->place [ 1 ], strip->scale, static_cast < float > ( strip->wipe ), strip->turn };
 
-		parse_floats ( values, read, 4 );
+		parse_floats ( values, read, 5 );
 		strip->place [ 0 ] = base::max ( -4.0f, base::min ( read [ 0 ], 4.0f ) );
 		strip->place [ 1 ] = base::max ( -4.0f, base::min ( read [ 1 ], 4.0f ) );
 		strip->scale = base::max ( 0.01f, base::min ( read [ 2 ], 16.0f ) );
 		strip->wipe = base::max ( 0, base::min ( static_cast < int32_t > ( read [ 3 ] ), 2 ) );
-		note.add ( L"Strip placed " ).fixed ( strip->place [ 0 ], 2 ).add ( L" across and " ).fixed ( strip->place [ 1 ], 2 ).add ( L" down from the center at " ).fixed ( strip->scale, 2 ).add ( L" times its size; its fades " ).add ( strip->wipe ? L"are a " : L"are a plain " ).add ( assets::strip_wipe_names [ strip->wipe ] );
+		strip->turn = base::max ( -3600.0f, base::min ( read [ 4 ], 3600.0f ) );
+		note.add ( L"Strip placed " ).fixed ( strip->place [ 0 ], 2 ).add ( L" across and " ).fixed ( strip->place [ 1 ], 2 ).add ( L" down from the center at " ).fixed ( strip->scale, 2 ).add ( L" times its size, turned " ).fixed ( strip->turn, 1 ).add ( L" degrees; its fades " ).add ( strip->wipe ? L"are a " : L"are a plain " ).add ( assets::strip_wipe_names [ strip->wipe ] );
+
+		return changed ( );
+
+	}
+
+	if ( base::same_text ( verb, L"crop" ) ) {
+
+		float read [ 4 ] = { strip->crop [ 0 ], strip->crop [ 1 ], strip->crop [ 2 ], strip->crop [ 3 ] };
+
+		parse_floats ( values, read, 4 );
+
+		for ( int32_t k = 0; k < 4; k++ )
+			strip->crop [ k ] = base::max ( 0.0f, base::min ( read [ k ], assets::seq_crop_most ) );
+
+		note.add ( L"Strip cropped " ).fixed ( strip->crop [ 0 ] * 100.0f, 0 ).add ( L"% left, " ).fixed ( strip->crop [ 1 ] * 100.0f, 0 ).add ( L"% top, " ).fixed ( strip->crop [ 2 ] * 100.0f, 0 ).add ( L"% right, " ).fixed ( strip->crop [ 3 ] * 100.0f, 0 ).add ( L"% bottom" );
+
+		return changed ( );
+
+	}
+
+	if ( base::same_text ( verb, L"font" ) ) {
+
+		if ( strip->kind != assets::strip_kind::TEXT ) {
+
+			note.add ( L"Fonts are for text strips." );
+
+			return false;
+
+		}
+
+		float read [ 1 ] = { strip->text_size };
+
+		parse_floats ( values, read, 1 );
+
+		if ( path && *path && !seq_fetch_font_file ( this, path ) ) {
+
+			note.add ( L"Could not read " ).add ( path ).add ( L" as a TrueType font." );
+
+			return false;
+
+		}
+
+		if ( path )
+			strip->font = base::text ( path );
+
+		strip->text_size = base::max ( 0.0f, base::min ( read [ 0 ], 100.0f ) );
+		note.add ( L"Text in " ).add ( strip->font.empty ( ) ? L"the built-in capitals" : strip->font.get ( ) ).add ( L" at " ).fixed ( strip->text_size > 0.0f ? strip->text_size : assets::seq_text_size_default, 1 ).add ( L"% of the picture's height" );
+
+		return changed ( );
+
+	}
+
+	if ( base::same_text ( verb, L"volume" ) ) {
+
+		float read [ 1 ] = { strip->volume };
+
+		parse_floats ( values, read, 1 );
+		strip->volume = base::max ( 0.0f, base::min ( read [ 0 ], 4.0f ) );
+		model_seq_sounds.clear ( );
+		note.add ( strip->kind == assets::strip_kind::VIDEO ? ( strip->volume > 0.0f ? L"The video's own sound plays at " : L"The video's own sound is off" ) : L"Volume is for video strips; sound strips use their opacity. Set to " );
+
+		if ( strip->volume > 0.0f || strip->kind != assets::strip_kind::VIDEO )
+			note.fixed ( strip->volume, 2 );
 
 		return changed ( );
 
@@ -434,7 +519,7 @@ bool models::editor::model_sequencer ( const wchar_t* op, const wchar_t* kind, c
 
 	}
 
-	note.add ( L"Sequencer ops: show, hide, toggle, kinds, list, size, add, set, place, move, mute, unmute, remove, clear, frame, render." );
+	note.add ( L"Sequencer ops: show, hide, toggle, kinds, list, size, add, set, place, crop, font, volume, move, mute, unmute, remove, clear, frame, render." );
 
 	return false;
 

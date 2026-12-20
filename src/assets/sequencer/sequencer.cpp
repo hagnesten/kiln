@@ -29,18 +29,101 @@ int32_t assets::seq_text_width ( const wchar_t* text ) {
 
 }
 
-void assets::seq_draw_text ( const seq_project& project, const seq_strip& strip, float weight, base::list < float >& rgb ) {
+void assets::seq_text_picture ( const seq_project& project, const seq_strip& strip, const render::typeface* face, seq_picture& out ) {
 
 	const wchar_t* text = strip.path.get ( ) ? strip.path.get ( ) : L"";
+	uint8_t tint [ 3 ];
+
+	out = seq_picture ( );
+
+	for ( int32_t k = 0; k < 3; k++ )
+		tint [ k ] = static_cast < uint8_t > ( base::clamp ( math::round_int ( strip.color [ k ] * 255.0f ), 0, 255 ) );
+
+	auto paint = [ & ] ( int32_t x, int32_t y, float cover ) {
+
+		if ( x < 0 || y < 0 || x >= out.width || y >= out.height || cover <= 0.0f )
+			return;
+
+		uint8_t* p = out.bgra.data ( ) + ( static_cast < size_t > ( y ) * static_cast < size_t > ( out.width ) + static_cast < size_t > ( x ) ) * 4;
+		uint8_t alpha = static_cast < uint8_t > ( base::clamp ( math::round_int ( cover * 255.0f ), 0, 255 ) );
+
+		p [ 0 ] = tint [ 2 ];
+		p [ 1 ] = tint [ 1 ];
+		p [ 2 ] = tint [ 0 ];
+		p [ 3 ] = base::max ( p [ 3 ], alpha );
+
+	};
+
+	if ( face && face->loaded ( ) && *text ) {
+
+		float size = ( strip.text_size > 0.0f ? strip.text_size : seq_text_size_default ) * 0.01f * static_cast < float > ( project.height );
+		float tall = base::max ( face->ascent - face->descent, 1.0f );
+		float scale = size / tall;
+		float pen = 0.0f;
+		uint16_t previous = 0;
+		int32_t letters = base::text_length ( text );
+
+		for ( int32_t i = 0; i < letters; i++ ) {
+
+			uint16_t glyph = face->glyph_index ( static_cast < uint32_t > ( text [ i ] ) );
+
+			if ( previous )
+				pen += face->kerning ( previous, glyph ) * scale;
+
+			pen += face->advance ( glyph ) * scale;
+			previous = glyph;
+
+		}
+
+		int32_t pad = 2;
+		int32_t baseline = pad + static_cast < int32_t > ( math::ceil ( face->ascent * scale ) );
+
+		out.width = base::min ( static_cast < int32_t > ( math::ceil ( pen ) ) + pad * 2, seq_text_side_limit );
+		out.height = base::min ( baseline + static_cast < int32_t > ( math::ceil ( -face->descent * scale ) ) + pad, seq_text_side_limit );
+		out.bgra.fill ( static_cast < size_t > ( out.width ) * static_cast < size_t > ( out.height ) * 4, 0 );
+		pen = static_cast < float > ( pad );
+		previous = 0;
+
+		for ( int32_t i = 0; i < letters; i++ ) {
+
+			uint16_t glyph = face->glyph_index ( static_cast < uint32_t > ( text [ i ] ) );
+			render::outline shape;
+			render::glyph_bitmap bitmap;
+
+			if ( previous )
+				pen += face->kerning ( previous, glyph ) * scale;
+
+			float whole = math::floor ( pen );
+
+			if ( face->glyph_outline ( glyph, shape ) ) {
+
+				render::rasterize ( shape, scale, pen - whole, bitmap );
+
+				for ( int32_t y = 0; y < bitmap.height; y++ )
+					for ( int32_t x = 0; x < bitmap.width; x++ )
+						paint ( static_cast < int32_t > ( whole ) + bitmap.left + x, baseline + bitmap.top + y, static_cast < float > ( bitmap.alpha [ static_cast < size_t > ( y * bitmap.width + x ) ] ) / 255.0f );
+
+			}
+
+			pen += face->advance ( glyph ) * scale;
+			previous = glyph;
+
+		}
+
+		return;
+
+	}
+
 	int32_t cells = seq_text_width ( text );
 
 	if ( cells <= 0 || project.width < 8 || project.height < 8 )
 		return;
 
-	int32_t scale = base::max ( 1, base::min ( project.height / 90, ( project.width - project.width / 10 ) / cells ) );
-	int32_t left = ( project.width - cells * scale ) / 2;
-	int32_t center = project.height * ( strip.offset > 0 ? base::min ( strip.offset, 100 ) : 50 ) / 100;
-	int32_t top = base::clamp ( center - 7 * scale / 2, 0, base::max ( project.height - 7 * scale, 0 ) );
+	int32_t scale = strip.text_size > 0.0f ? base::max ( 1, math::round_int ( strip.text_size * 0.01f * static_cast < float > ( project.height ) / 7.0f ) ) : base::max ( 1, base::min ( project.height / 90, ( project.width - project.width / 10 ) / cells ) );
+
+	out.width = base::min ( cells * scale, seq_text_side_limit );
+	out.height = base::min ( 7 * scale, seq_text_side_limit );
+	out.bgra.fill ( static_cast < size_t > ( out.width ) * static_cast < size_t > ( out.height ) * 4, 0 );
 
 	for ( int32_t i = 0; text [ i ]; i++ ) {
 
@@ -57,18 +140,9 @@ void assets::seq_draw_text ( const seq_project& project, const seq_strip& strip,
 				if ( !( seq_glyphs [ glyph ] [ row ] & ( 0x10 >> column ) ) )
 					continue;
 
-				for ( int32_t y = top + row * scale; y < top + ( row + 1 ) * scale && y < project.height; y++ )
-					for ( int32_t x = left + ( i * 6 + column ) * scale; x < left + ( i * 6 + column + 1 ) * scale; x++ ) {
-
-						if ( x < 0 || x >= project.width || y < 0 )
-							continue;
-
-						float* target = rgb.data ( ) + ( static_cast < size_t > ( y ) * static_cast < size_t > ( project.width ) + static_cast < size_t > ( x ) ) * 3;
-
-						for ( int32_t k = 0; k < 3; k++ )
-							target [ k ] += ( strip.color [ k ] - target [ k ] ) * weight;
-
-					}
+				for ( int32_t y = row * scale; y < ( row + 1 ) * scale; y++ )
+					for ( int32_t x = ( i * 6 + column ) * scale; x < ( i * 6 + column + 1 ) * scale; x++ )
+						paint ( x, y, 1.0f );
 
 			}
 
@@ -164,7 +238,7 @@ void assets::seq_frame_path ( const wchar_t* pattern, int32_t number, base::text
 
 }
 
-void assets::seq_frame ( const seq_project& project, int32_t frame, seq_fetch fetch, void* context, base::list < float >& rgb ) {
+void assets::seq_frame ( const seq_project& project, int32_t frame, seq_fetch fetch, void* context, base::list < float >& rgb, seq_fetch_font fonts ) {
 
 	size_t pixels = static_cast < size_t > ( project.width ) * static_cast < size_t > ( project.height );
 
@@ -183,17 +257,23 @@ void assets::seq_frame ( const seq_project& project, int32_t frame, seq_fetch fe
 				continue;
 
 			seq_image image;
+			seq_picture lettering;
 			bool sampled = false;
+			bool text = strip.kind == strip_kind::TEXT;
 
-			if ( strip.kind == strip_kind::TEXT ) {
+			if ( text ) {
 
-				seq_draw_text ( project, strip, weight, rgb );
+				seq_text_picture ( project, strip, fonts && !strip.font.empty ( ) ? fonts ( context, strip.font.get ( ) ) : nullptr, lettering );
 
-				continue;
+				if ( lettering.width <= 0 || lettering.height <= 0 )
+					continue;
 
-			}
+				image.width = lettering.width;
+				image.height = lettering.height;
+				image.bgra = lettering.bgra.data ( );
+				sampled = true;
 
-			if ( strip.kind != strip_kind::COLOR && fetch ) {
+			} else if ( strip.kind != strip_kind::COLOR && fetch ) {
 
 				base::text path;
 
@@ -212,27 +292,46 @@ void assets::seq_frame ( const seq_project& project, int32_t frame, seq_fetch fe
 			}
 
 			float size = base::clamp ( strip.scale, 0.01f, 16.0f );
-			float fit = ( sampled ? base::min ( static_cast < float > ( project.width ) / static_cast < float > ( image.width ), static_cast < float > ( project.height ) / static_cast < float > ( image.height ) ) : 1.0f ) * size;
+			float fit = ( sampled && !text ? base::min ( static_cast < float > ( project.width ) / static_cast < float > ( image.width ), static_cast < float > ( project.height ) / static_cast < float > ( image.height ) ) : 1.0f ) * size;
 			float shown_w = sampled ? static_cast < float > ( image.width ) * fit : static_cast < float > ( project.width ) * size;
 			float shown_h = sampled ? static_cast < float > ( image.height ) * fit : static_cast < float > ( project.height ) * size;
 			float left = ( static_cast < float > ( project.width ) - shown_w ) * 0.5f + strip.place [ 0 ] * static_cast < float > ( project.width );
 			float top = ( static_cast < float > ( project.height ) - shown_h ) * 0.5f + strip.place [ 1 ] * static_cast < float > ( project.height );
+
+			if ( text ) {
+
+				float center = static_cast < float > ( project.height ) * static_cast < float > ( strip.offset > 0 ? base::min ( strip.offset, 100 ) : 50 ) * 0.01f;
+
+				left = math::floor ( ( static_cast < float > ( project.width ) - shown_w ) * 0.5f ) + strip.place [ 0 ] * static_cast < float > ( project.width );
+				top = base::clamp ( math::floor ( center - shown_h * 0.5f + 0.5f ), 0.0f, base::max ( static_cast < float > ( project.height ) - shown_h, 0.0f ) ) + strip.place [ 1 ] * static_cast < float > ( project.height );
+
+			}
+
 			float reveal = strip.wipe ? seq_strip_reveal ( strip, frame ) : 1.0f;
+			float middle_x = left + shown_w * 0.5f;
+			float middle_y = top + shown_h * 0.5f;
+			float sine = 0.0f;
+			float cosine = 1.0f;
+			float crop [ 4 ];
 
-			for ( int32_t y = 0; y < project.height; y++ ) {
+			for ( int32_t k = 0; k < 4; k++ )
+				crop [ k ] = base::clamp ( strip.crop [ k ], 0.0f, seq_crop_most );
 
-				float sy = ( static_cast < float > ( y ) + 0.5f - top ) / ( sampled ? fit : 1.0f );
+			math::sin_cos ( math::radians ( strip.turn ), sine, cosine );
 
-				if ( sampled && ( sy < 0.0f || sy >= static_cast < float > ( image.height ) ) )
-					continue;
+			float reach_x = math::abs ( cosine ) * shown_w * 0.5f + math::abs ( sine ) * shown_h * 0.5f;
+			float reach_y = math::abs ( sine ) * shown_w * 0.5f + math::abs ( cosine ) * shown_h * 0.5f;
+			int32_t first_y = base::max ( 0, static_cast < int32_t > ( math::floor ( middle_y - reach_y ) ) - 1 );
+			int32_t last_y = base::min ( project.height, static_cast < int32_t > ( math::ceil ( middle_y + reach_y ) ) + 1 );
+			int32_t first_x = base::max ( 0, static_cast < int32_t > ( math::floor ( middle_x - reach_x ) ) - 1 );
+			int32_t last_x = base::min ( project.width, static_cast < int32_t > ( math::ceil ( middle_x + reach_x ) ) + 1 );
 
-				if ( !sampled && ( static_cast < float > ( y ) + 0.5f < top || static_cast < float > ( y ) + 0.5f >= top + shown_h ) )
-					continue;
+			for ( int32_t y = first_y; y < last_y; y++ ) {
 
 				if ( strip.wipe == 2 && ( static_cast < float > ( y ) + 0.5f ) / static_cast < float > ( project.height ) > reveal )
 					continue;
 
-				for ( int32_t x = 0; x < project.width; x++ ) {
+				for ( int32_t x = first_x; x < last_x; x++ ) {
 
 					float source [ 3 ] = { strip.color [ 0 ], strip.color [ 1 ], strip.color [ 2 ] };
 					float alpha = weight;
@@ -240,17 +339,19 @@ void assets::seq_frame ( const seq_project& project, int32_t frame, seq_fetch fe
 					if ( strip.wipe == 1 && ( static_cast < float > ( x ) + 0.5f ) / static_cast < float > ( project.width ) > reveal )
 						continue;
 
-					if ( !sampled && ( static_cast < float > ( x ) + 0.5f < left || static_cast < float > ( x ) + 0.5f >= left + shown_w ) )
+					float dx = static_cast < float > ( x ) + 0.5f - middle_x;
+					float dy = static_cast < float > ( y ) + 0.5f - middle_y;
+					float across = ( dx * cosine - dy * sine + shown_w * 0.5f ) / shown_w;
+					float down = ( dx * sine + dy * cosine + shown_h * 0.5f ) / shown_h;
+
+					if ( across < crop [ 0 ] || across >= 1.0f - crop [ 2 ] || down < crop [ 1 ] || down >= 1.0f - crop [ 3 ] )
 						continue;
 
 					if ( sampled ) {
 
-						float sx = ( static_cast < float > ( x ) + 0.5f - left ) / fit;
-
-						if ( sx < 0.0f || sx >= static_cast < float > ( image.width ) )
-							continue;
-
-						const uint8_t* texel = image.bgra + ( static_cast < size_t > ( static_cast < int32_t > ( sy ) ) * static_cast < size_t > ( image.width ) + static_cast < size_t > ( static_cast < int32_t > ( sx ) ) ) * 4;
+						int32_t sx = base::min ( static_cast < int32_t > ( across * static_cast < float > ( image.width ) ), image.width - 1 );
+						int32_t sy = base::min ( static_cast < int32_t > ( down * static_cast < float > ( image.height ) ), image.height - 1 );
+						const uint8_t* texel = image.bgra + ( static_cast < size_t > ( sy ) * static_cast < size_t > ( image.width ) + static_cast < size_t > ( sx ) ) * 4;
 
 						source [ 0 ] = static_cast < float > ( texel [ 2 ] ) / 255.0f;
 						source [ 1 ] = static_cast < float > ( texel [ 1 ] ) / 255.0f;
@@ -282,30 +383,38 @@ void assets::seq_frame ( const seq_project& project, int32_t frame, seq_fetch fe
 bool assets::seq_has_sound ( const seq_project& project ) {
 
 	for ( const seq_strip& strip : project.strips )
-		if ( strip.kind == strip_kind::SOUND && !strip.muted )
+		if ( ( strip.kind == strip_kind::SOUND || ( strip.kind == strip_kind::VIDEO && strip.volume > 0.0f ) ) && !strip.muted )
 			return true;
 
 	return false;
 
 }
 
-void assets::seq_mix_audio ( const seq_project& project, seq_fetch_sound fetch, void* context, base::list < int16_t >& out ) {
+bool assets::seq_mix_audio ( const seq_project& project, seq_fetch_sound fetch, void* context, base::list < int16_t >& out ) {
 
 	int32_t frames = seq_length ( project );
 	int64_t total = static_cast < int64_t > ( frames ) * seq_audio_rate / base::max ( project.fps, 1 );
 	base::list < float > mix;
 
+	bool heard = false;
+
 	mix.fill ( static_cast < size_t > ( total ) * 2, 0.0f );
 
 	for ( const seq_strip& strip : project.strips ) {
 
-		if ( strip.kind != strip_kind::SOUND || strip.muted || !fetch )
+		bool from_video = strip.kind == strip_kind::VIDEO && strip.volume > 0.0f;
+
+		if ( ( strip.kind != strip_kind::SOUND && !from_video ) || strip.muted || !fetch )
 			continue;
 
 		const wav_sound* sound = fetch ( context, strip.path.get ( ) );
 
 		if ( !sound )
 			continue;
+
+		float level = from_video ? base::clamp ( strip.volume, 0.0f, 4.0f ) : 1.0f;
+
+		heard = true;
 
 		int64_t first = static_cast < int64_t > ( strip.start ) * seq_audio_rate / project.fps;
 		int64_t last = static_cast < int64_t > ( strip.start + strip.length ) * seq_audio_rate / project.fps;
@@ -318,7 +427,7 @@ void assets::seq_mix_audio ( const seq_project& project, seq_fetch_sound fetch, 
 			double seconds = static_cast < double > ( s - first ) / static_cast < double > ( seq_audio_rate ) + skip;
 
 			for ( int32_t c = 0; c < 2; c++ )
-				mix [ static_cast < size_t > ( s * 2 + c ) ] += wav_sample ( *sound, seconds, c ) * gain;
+				mix [ static_cast < size_t > ( s * 2 + c ) ] += wav_sample ( *sound, seconds, c ) * gain * level;
 
 		}
 
@@ -328,6 +437,8 @@ void assets::seq_mix_audio ( const seq_project& project, seq_fetch_sound fetch, 
 
 	for ( size_t i = 0; i < mix.size ( ); i++ )
 		out [ i ] = static_cast < int16_t > ( base::clamp ( math::round_int ( mix [ i ] * 32767.0f ), -32768, 32767 ) );
+
+	return heard;
 
 }
 

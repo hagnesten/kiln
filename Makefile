@@ -173,6 +173,7 @@ SOURCES = \
 	src/assets/vertex_compact/vertex_compact.cpp \
 	src/assets/vertex_tints/vertex_tints.cpp \
 	src/assets/video_read/video_read.cpp \
+	src/assets/video_sound/video_sound.cpp \
 	src/assets/vmat/vmat.cpp \
 	src/assets/vmdl/vmdl.cpp \
 	src/assets/vpk/vpk.cpp \
@@ -724,6 +725,7 @@ HEADERS = \
 	src/assets/vertex_compact/vertex_compact.h \
 	src/assets/vertex_tints/vertex_tints.h \
 	src/assets/video_read/video_read.h \
+	src/assets/video_sound/video_sound.h \
 	src/assets/vmat/vmat.h \
 	src/assets/vmdl/vmdl.h \
 	src/assets/vpk/vpk.h \

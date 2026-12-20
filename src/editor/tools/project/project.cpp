@@ -357,6 +357,11 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 			float placing [ 4 ] = { strip.place [ 0 ], strip.place [ 1 ], strip.scale, static_cast < float > ( strip.wipe ) };
 
 			project_vector ( out, entry, L"placing", placing, 4 );
+			project_vector ( out, entry, L"crop", strip.crop, 4 );
+			project_number ( out, entry, L"turn", strip.turn );
+			project_number ( out, entry, L"text_size", strip.text_size );
+			project_number ( out, entry, L"volume", strip.volume );
+			project_text ( out, entry, L"font", strip.font.get ( ) );
 
 		}
 
@@ -597,6 +602,14 @@ void models::read_scene_tree ( const assets::kv3_tree& tree, scene_state& out ) 
 			strip.place [ 1 ] = placing [ 1 ];
 			strip.scale = placing [ 2 ] > 0.0f ? placing [ 2 ] : 1.0f;
 			strip.wipe = base::clamp ( static_cast < int32_t > ( placing [ 3 ] ), 0, 2 );
+			read_project_vector ( tree, item, L"crop", strip.crop, 4 );
+			strip.turn = static_cast < float > ( assets::tree_number ( tree, item, L"turn", 0.0 ) );
+			strip.text_size = static_cast < float > ( assets::tree_number ( tree, item, L"text_size", 0.0 ) );
+			strip.volume = static_cast < float > ( assets::tree_number ( tree, item, L"volume", 1.0 ) );
+
+			const wchar_t* font = assets::tree_string ( tree, item, L"font" );
+
+			strip.font = base::text ( font ? font : L"" );
 
 		}
 

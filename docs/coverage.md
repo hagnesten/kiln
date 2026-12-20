@@ -137,6 +137,9 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Spill removal after a color key | Done: the spill node holds the key color's strongest channel to the average of the other two | Compositor, `model_compositor` |
 | Compositing a sequence of saved frames | Done: .png, .jpg and .exr frames (plain, RLE and zip), in frame-number order, with their albedo passes | Compositor side column, `model_compositor` `sequence` |
 | Video sequence editor | Done | Render menu, `model_sequencer` |
+| TrueType fonts for text strips | Done: Kiln's own TrueType reader and rasterizer, with kerning and soft edges | Sequencer side column, `model_sequencer` `font` |
+| Turning and cropping strips | Done: any strip turns about its middle and crops each edge | Sequencer side column, `model_sequencer` `place`, `crop` |
+| Sound track of video strips | Done for PCM tracks in .mp4, .mov and .avi files, mixed at the strip's volume; AAC tracks are not decoded | Sequencer side column, `model_sequencer` `volume` |
 
 ## Grease pencil
 

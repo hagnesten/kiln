@@ -1,5 +1,6 @@
 #include "editor/core/core.h"
 #include "editor/tools/compositor_ops/compositor_ops.h"
+#include "assets/video_sound/video_sound.h"
 #include "assets/exr_read/exr_read.h"
 #include "assets/exr/exr.h"
 #include "assets/writers/writers.h"
@@ -5518,6 +5519,199 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		assets::seq_frame ( placed_test, 1, nullptr, nullptr, placed_rgb );
 		sequenced = sequenced && placed_rgb [ 0 ] == 1.0f && placed_rgb [ static_cast < size_t > ( 3 * 3 ) ] == 1.0f && placed_rgb [ static_cast < size_t > ( 4 * 3 ) ] == 0.0f && assets::seq_strip_weight ( placed_test.strips [ 0 ], 1 ) == 1.0f;
 		sequenced = sequenced && assets::seq_text_width ( L"HI" ) == 11 && title_lit == 17 + 11 && lit_left == 17 && same_case && title_rgb [ 0 ] == 0.0f && assets::seq_find_kind ( L"video" ) == static_cast < int32_t > ( assets::strip_kind::VIDEO );
+
+		{
+
+			assets::seq_project turn_test;
+			assets::seq_strip square;
+			base::list < float > turned_rgb;
+			base::writer strip_note;
+
+			turn_test.width = 20;
+			turn_test.height = 20;
+			square.color [ 0 ] = square.color [ 1 ] = square.color [ 2 ] = 1.0f;
+			square.scale = 0.5f;
+			turn_test.strips.push ( square );
+
+			auto lit = [ & ] ( int32_t x, int32_t y ) { return turned_rgb [ static_cast < size_t > ( ( y * 20 + x ) * 3 ) ] > 0.5f; };
+
+			assets::seq_frame ( turn_test, 0, nullptr, nullptr, turned_rgb );
+
+			bool framed = lit ( 5, 5 ) && lit ( 14, 14 ) && !lit ( 4, 10 ) && !lit ( 10, 3 );
+
+			turn_test.strips [ 0 ].turn = 45.0f;
+			assets::seq_frame ( turn_test, 0, nullptr, nullptr, turned_rgb );
+			framed = framed && lit ( 10, 10 ) && !lit ( 5, 5 ) && !lit ( 14, 14 ) && lit ( 10, 3 ) && lit ( 3, 10 ) && !lit ( 10, 1 );
+			turn_test.strips [ 0 ].turn = 0.0f;
+			turn_test.strips [ 0 ].scale = 1.0f;
+			turn_test.strips [ 0 ].crop [ 0 ] = 0.25f;
+			turn_test.strips [ 0 ].crop [ 3 ] = 0.5f;
+			assets::seq_frame ( turn_test, 0, nullptr, nullptr, turned_rgb );
+			framed = framed && !lit ( 4, 2 ) && lit ( 5, 2 ) && lit ( 19, 9 ) && !lit ( 19, 10 );
+
+			assets::seq_project font_test;
+			assets::seq_strip words;
+			render::typeface sample_face;
+			base::list < float > font_rgb;
+			base::list < float > font_lower;
+			assets::seq_picture lettering;
+			bool fonted = true;
+
+			font_test.width = 200;
+			font_test.height = 100;
+			words.kind = assets::strip_kind::TEXT;
+			words.path = base::text ( L"Kiln" );
+			words.color [ 0 ] = words.color [ 1 ] = words.color [ 2 ] = 1.0f;
+			words.text_size = 30.0f;
+
+			if ( platform::exists ( sample_font_path ) && sample_face.load ( sample_font_path ) ) {
+
+				assets::seq_text_picture ( font_test, words, &sample_face, lettering );
+
+				int32_t covered = 0;
+				int32_t partial = 0;
+
+				for ( int32_t i = 0; i < lettering.width * lettering.height; i++ ) {
+
+					uint8_t alpha = lettering.bgra [ static_cast < size_t > ( i * 4 + 3 ) ];
+
+					covered += alpha > 128 ? 1 : 0;
+					partial += alpha > 0 && alpha < 255 ? 1 : 0;
+
+				}
+
+				fonted = lettering.height >= 28 && lettering.height <= 40 && lettering.width > 30 && covered > 100 && partial > 20;
+
+				font_test.strips.push ( words );
+				font_test.strips [ 0 ].font = base::text ( sample_font_path );
+				assets::seq_frame ( font_test, 0, nullptr, this, font_rgb, seq_fetch_font_file );
+				font_test.strips [ 0 ].path = base::text ( L"kiln" );
+				assets::seq_frame ( font_test, 0, nullptr, this, font_lower, seq_fetch_font_file );
+
+				bool differs = false;
+
+				for ( int32_t i = 0; i < 200 * 100 * 3 && !differs; i++ )
+					differs = font_rgb [ static_cast < size_t > ( i ) ] != font_lower [ static_cast < size_t > ( i ) ];
+
+				fonted = fonted && differs;
+
+			}
+
+			render::video_writer clip;
+			base::list < int16_t > clip_sound;
+			base::list < uint8_t > clip_file;
+			base::list < uint8_t > clip_frame;
+			assets::wav_sound heard_sound;
+			const wchar_t* sound_problem = nullptr;
+
+			clip_frame.fill ( 32 * 32 * 4, 128 );
+
+			for ( int32_t i = 0; i < 4800; i++ ) {
+
+				clip_sound.push ( static_cast < int16_t > ( ( i % 100 ) * 300 - 15000 ) );
+				clip_sound.push ( static_cast < int16_t > ( -( ( i % 100 ) * 300 - 15000 ) ) );
+
+			}
+
+			bool voiced = render::video_begin ( clip, 32, 32, 30 );
+
+			for ( int32_t f = 0; voiced && f < 3; f++ )
+				render::video_frame ( clip, clip_frame.data ( ) );
+
+			render::video_audio ( clip, clip_sound, 48000, 2 );
+			render::video_finish ( clip, clip_file );
+			voiced = voiced && assets::video_sound ( clip_file.data ( ), static_cast < uint64_t > ( clip_file.count ( ) ), heard_sound, sound_problem ) && heard_sound.rate == 48000 && heard_sound.channels == 2 && heard_sound.samples.count ( ) == 9600;
+			voiced = voiced && math::abs ( heard_sound.samples [ 0 ] + 15000.0f / 32768.0f ) < 1e-5f && math::abs ( heard_sound.samples [ 1 ] - 15000.0f / 32768.0f ) < 1e-5f && math::abs ( heard_sound.samples [ 200 ] + 15000.0f / 32768.0f ) < 1e-5f;
+
+			base::list < uint8_t > avi;
+			const char* avi_head = "RIFF____AVI LIST____hdrlLIST____strlstrh";
+
+			for ( const char* p = avi_head; *p; p++ )
+				avi.push ( static_cast < uint8_t > ( *p ) );
+
+			assets::put_u32 ( avi, 56 );
+
+			const char* auds = "auds";
+
+			for ( int32_t i = 0; i < 56; i++ )
+				avi.push ( i < 4 ? static_cast < uint8_t > ( auds [ i ] ) : 0 );
+
+			const char* strf = "strf";
+
+			for ( int32_t i = 0; i < 4; i++ )
+				avi.push ( static_cast < uint8_t > ( strf [ i ] ) );
+
+			assets::put_u32 ( avi, 16 );
+			assets::put_u16 ( avi, 1 );
+			assets::put_u16 ( avi, 1 );
+			assets::put_u32 ( avi, 8000 );
+			assets::put_u32 ( avi, 16000 );
+			assets::put_u16 ( avi, 2 );
+			assets::put_u16 ( avi, 16 );
+
+			const char* chunk = "00wb";
+
+			for ( int32_t i = 0; i < 4; i++ )
+				avi.push ( static_cast < uint8_t > ( chunk [ i ] ) );
+
+			assets::put_u32 ( avi, 6 );
+			assets::put_u16 ( avi, 0x4000 );
+			assets::put_u16 ( avi, 0xC000 );
+			assets::put_u16 ( avi, 0 );
+
+			uint32_t list_length = static_cast < uint32_t > ( avi.count ( ) - 20 );
+
+			for ( int32_t b = 0; b < 4; b++ ) {
+
+				avi [ static_cast < size_t > ( 4 + b ) ] = static_cast < uint8_t > ( ( avi.count ( ) - 8 ) >> ( b * 8 ) );
+				avi [ static_cast < size_t > ( 16 + b ) ] = static_cast < uint8_t > ( ( 4 + 4 + 4 + 4 + 64 + 8 + 16 ) >> ( b * 8 ) );
+				avi [ static_cast < size_t > ( 28 + b ) ] = static_cast < uint8_t > ( ( 4 + 8 + 56 + 8 + 16 ) >> ( b * 8 ) );
+
+			}
+
+			assets::wav_sound avi_sound;
+
+			voiced = voiced && list_length > 0 && assets::video_sound ( avi.data ( ), static_cast < uint64_t > ( avi.count ( ) ), avi_sound, sound_problem ) && avi_sound.rate == 8000 && avi_sound.channels == 1 && avi_sound.samples.count ( ) == 3 && avi_sound.samples [ 0 ] == 0.5f && avi_sound.samples [ 1 ] == -0.5f;
+
+			wchar_t clip_temp [ 512 ] = { };
+
+			if ( platform::environment ( L"TEMP", clip_temp, 480 ) <= 0 )
+				base::copy_text ( L"/tmp", clip_temp, 512 );
+
+			base::writer clip_path;
+			assets::seq_project mix_project;
+			assets::seq_strip clip_strip;
+			base::list < int16_t > mixed;
+
+			clip_path.add ( clip_temp ).add ( L"/kiln_clip_sound.mp4" );
+			mix_project.fps = 30;
+			clip_strip.kind = assets::strip_kind::VIDEO;
+			clip_strip.path = base::text ( clip_path.text ( ) );
+			clip_strip.length = 3;
+			clip_strip.volume = 0.5f;
+			mix_project.strips.push ( clip_strip );
+			model_seq_sounds.clear ( );
+			voiced = voiced && disk::write_bytes ( clip_path.text ( ), clip_file ) && assets::seq_has_sound ( mix_project ) && assets::seq_mix_audio ( mix_project, seq_fetch_sound_file, this, mixed ) && mixed.count ( ) == 9600 && math::abs ( mixed [ 0 ] + 7500 ) <= 2 && math::abs ( mixed [ 1 ] - 7500 ) <= 2;
+			mix_project.strips [ 0 ].volume = 0.0f;
+			voiced = voiced && !assets::seq_has_sound ( mix_project );
+			platform::remove_file ( clip_path.text ( ) );
+			model_seq_sounds.clear ( );
+
+			assets::seq_strip& added = model_seq.strips.emplace ( );
+
+			added.kind = assets::strip_kind::TEXT;
+			added.path = base::text ( L"Title" );
+			model_seq_pick = model_seq.strips.count ( ) - 1;
+			framed = framed && model_sequencer ( L"place", nullptr, nullptr, model_seq_pick, 0, 0, 0, L"0 0 1 0 30", strip_note ) && model_seq.strips [ model_seq_pick ].turn == 30.0f;
+			framed = framed && model_sequencer ( L"crop", nullptr, nullptr, model_seq_pick, 0, 0, 0, L"0.1 0 0.9 0", strip_note ) && model_seq.strips [ model_seq_pick ].crop [ 2 ] == assets::seq_crop_most;
+			framed = framed && !model_sequencer ( L"font", nullptr, L"missing_font.ttf", model_seq_pick, 0, 0, 0, L"12", strip_note ) && model_sequencer ( L"font", nullptr, L"", model_seq_pick, 0, 0, 0, L"12", strip_note ) && model_seq.strips [ model_seq_pick ].text_size == 12.0f;
+			framed = framed && model_sequencer ( L"volume", nullptr, nullptr, model_seq_pick, 0, 0, 0, L"0.25", strip_note ) && model_seq.strips [ model_seq_pick ].volume == 0.25f;
+			model_seq.strips.pop ( );
+			model_seq_pick = -1;
+
+			verify ( framed && fonted && voiced, base::writer ( ).add ( L"sequencer strips turn about their middle and crop their edges, titles draw in a TrueType font with soft edges and real lowercase, and video strips bring their PCM sound track from .mp4 and .avi files into the mix at their volume: " ).add ( strip_note.text ( ) ).text ( ) );
+
+		}
 
 		wchar_t seq_temp [ 512 ] = { };
 

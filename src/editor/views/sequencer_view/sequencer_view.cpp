@@ -20,7 +20,7 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 
 	const wchar_t* adds [ 6 ] = { L"Add color", L"Image", L"Sequence", L"Sound", L"Text", L"Video" };
 	const wchar_t* add_kinds [ 6 ] = { L"color", L"image", L"sequence", L"sound", L"text", L"video" };
-	const wchar_t* add_tips [ 6 ] = { L"Add a plain color strip at the playhead, on the lowest free channel", L"Add the picture at the path in the field as a strip", L"Add numbered pictures as a strip; # in the path marks the frame digits, like shot_####.png", L"Add the .wav at the path in the field as sound; it plays in rendered .mp4 files", L"Add a title: the words typed in the field, in capital letters, centered over the picture", L"Add the frames of the .avi or .mp4 at the path in the field as a strip" };
+	const wchar_t* add_tips [ 6 ] = { L"Add a plain color strip at the playhead, on the lowest free channel", L"Add the picture at the path in the field as a strip", L"Add numbered pictures as a strip; # in the path marks the frame digits, like shot_####.png", L"Add the .wav at the path in the field as sound; it plays in rendered .mp4 files", L"Add a title: the words typed in the field, centered over the picture; pick a TrueType font for it in the side column", L"Add the frames of the .avi or .mp4 at the path in the field as a strip" };
 	float x = left + 86.0f;
 
 	for ( int32_t a = 0; a < 6; a++ ) {
@@ -87,7 +87,7 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 
 		small.width = seq_preview_width;
 		small.height = seq_preview_height;
-		assets::seq_frame ( small, model_seq_frame, seq_fetch_image, this, model_seq_preview );
+		assets::seq_frame ( small, model_seq_frame, seq_fetch_image, this, model_seq_preview, seq_fetch_font_file );
 		model_seq_preview_key = key;
 
 	}
@@ -212,13 +212,20 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 	c.fill ( side, 0.0f, ink ( tone::PANEL ) );
 	c.fill ( math::rect ( side.x, side.y, 1.0f, side.h ), 0.0f, ink ( tone::LINE ) );
 
+	uint64_t side_id = make_id ( "seq_side_scroll" );
+
+	scroll_region ( side_id, side );
+	seq_side_scroll.target = base::max ( seq_side_scroll.target - take_wheel ( side_id ) * 40.0f, 0.0f );
+	seq_side_scroll.offset += ( seq_side_scroll.target - seq_side_scroll.offset ) * 0.35f;
+	c.push_clip ( side );
+
 	float sx = side.x + 12.0f;
-	float sy = side.y + 10.0f;
+	float sy = side.y + 10.0f - seq_side_scroll.offset;
 	float sw = side.w - 24.0f;
 
 	if ( model_seq_pick < 0 || model_seq_pick >= project.strips.count ( ) ) {
 
-		c.paragraph ( L"Add strips with the buttons above: colors, single pictures or numbered picture sequences such as rendered frames. Drag a strip to move it in time or to another channel; higher channels cover lower ones. Click the ruler to scrub. Render writes an .mp4 or numbered .png frames.", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) );
+		sy += c.paragraph ( L"Add strips with the buttons above: colors, single pictures or numbered picture sequences such as rendered frames. Drag a strip to move it in time or to another channel; higher channels cover lower ones. Click the ruler to scrub. Render writes an .mp4 or numbered .png frames.", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) );
 
 	} else {
 
@@ -233,6 +240,11 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 			set_field_text ( model_seq_fields [ 3 ], base::writer ( ).number ( strip.length ).text ( ) );
 			set_field_text ( model_seq_fields [ 4 ], base::writer ( ).number ( strip.offset ).text ( ) );
 			set_field_text ( model_seq_place, base::writer ( ).fixed ( strip.place [ 0 ], 2 ).add ( L" " ).fixed ( strip.place [ 1 ], 2 ).add ( L" " ).fixed ( strip.scale, 2 ).text ( ) );
+			set_field_text ( model_seq_turn, base::writer ( ).fixed ( strip.turn, 1 ).text ( ) );
+			set_field_text ( model_seq_crop, base::writer ( ).fixed ( strip.crop [ 0 ], 2 ).add ( L" " ).fixed ( strip.crop [ 1 ], 2 ).add ( L" " ).fixed ( strip.crop [ 2 ], 2 ).add ( L" " ).fixed ( strip.crop [ 3 ], 2 ).text ( ) );
+			set_field_text ( model_seq_font, strip.font.get ( ) ? strip.font.get ( ) : L"" );
+			set_field_text ( model_seq_size, base::writer ( ).fixed ( strip.text_size > 0.0f ? strip.text_size : assets::seq_text_size_default, 1 ).text ( ) );
+			set_field_text ( model_seq_volume, base::writer ( ).fixed ( strip.volume, 2 ).text ( ) );
 			model_seq_fields_for = model_seq_pick;
 
 		}
@@ -276,7 +288,68 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 
 		}
 
-		sy += 124.0f;
+		sy += 120.0f;
+
+		float half_w = sw * 0.5f - 3.0f;
+		float right_x = sx + sw * 0.5f + 3.0f;
+
+		c.text ( L"turn", render::font::TINY, math::vec2 ( sx, sy + 6.0f ), ink ( tone::INK_SOFT ) );
+		c.text ( L"crop l t r b", render::font::TINY, math::vec2 ( right_x, sy + 6.0f ), ink ( tone::INK_SOFT ), render::align::LEFT, half_w );
+
+		if ( text_field ( make_id ( "seq_turn" ), model_seq_turn, math::rect ( sx, sy + 12.0f, half_w, 24.0f ), L"0", 0, render::font::SMALL ) && model_seq_turn.length ) {
+
+			double turn = 0.0;
+
+			base::parse_real ( model_seq_turn.text, turn );
+			model_sequencer ( L"place", nullptr, nullptr, model_seq_pick, 0, 0, 0, base::writer ( ).fixed ( strip.place [ 0 ], 3 ).add ( L" " ).fixed ( strip.place [ 1 ], 3 ).add ( L" " ).fixed ( strip.scale, 3 ).add ( L" " ).number ( strip.wipe ).add ( L" " ).fixed ( turn, 2 ).text ( ), note );
+			model_seq_fields_for = -2;
+
+		}
+
+		if ( text_field ( make_id ( "seq_crop" ), model_seq_crop, math::rect ( right_x, sy + 12.0f, half_w, 24.0f ), L"0 0 0 0", 0, render::font::SMALL ) && model_seq_crop.length ) {
+
+			model_sequencer ( L"crop", nullptr, nullptr, model_seq_pick, 0, 0, 0, model_seq_crop.text, note );
+			model_seq_fields_for = -2;
+
+		}
+
+		sy += 44.0f;
+
+		if ( strip.kind == assets::strip_kind::TEXT ) {
+
+			float font_w = math::floor ( sw * 0.68f );
+
+			model_seq_font.browse = plugin::browse_file;
+			model_seq_font.browse_types = L"*.ttf";
+			c.text ( L"font", render::font::TINY, math::vec2 ( sx, sy + 6.0f ), ink ( tone::INK_SOFT ) );
+			c.text ( L"size %", render::font::TINY, math::vec2 ( sx + font_w + 6.0f, sy + 6.0f ), ink ( tone::INK_SOFT ) );
+
+			bool font_entered = text_field ( make_id ( "seq_font" ), model_seq_font, math::rect ( sx, sy + 12.0f, font_w, 24.0f ), L"Built-in capitals", icons::FOLDER, render::font::SMALL );
+			bool size_entered = text_field ( make_id ( "seq_size" ), model_seq_size, math::rect ( sx + font_w + 6.0f, sy + 12.0f, sw - font_w - 6.0f, 24.0f ), L"8", 0, render::font::SMALL );
+
+			if ( font_entered || size_entered ) {
+
+				model_sequencer ( L"font", nullptr, model_seq_font.text, model_seq_pick, 0, 0, 0, model_seq_size.length ? model_seq_size.text : nullptr, note );
+				model_seq_fields_for = -2;
+
+			}
+
+			sy += 44.0f;
+
+		} else if ( strip.kind == assets::strip_kind::VIDEO ) {
+
+			c.text ( L"sound volume, 0 for off", render::font::TINY, math::vec2 ( sx, sy + 6.0f ), ink ( tone::INK_SOFT ), render::align::LEFT, sw );
+
+			if ( text_field ( make_id ( "seq_volume" ), model_seq_volume, math::rect ( sx, sy + 12.0f, half_w, 24.0f ), L"1", 0, render::font::SMALL ) && model_seq_volume.length ) {
+
+				model_sequencer ( L"volume", nullptr, nullptr, model_seq_pick, 0, 0, 0, model_seq_volume.text, note );
+				model_seq_fields_for = -2;
+
+			}
+
+			sy += 44.0f;
+
+		}
 
 		float bx = sx;
 
@@ -333,8 +406,12 @@ void models::editor::draw_sequencer_view ( math::rect area ) {
 		if ( button ( make_id ( "seq_remove" ), math::rect ( sx + half + 6.0f, sy, half, 26.0f ), L"Remove", icons::REMOVE, false ) )
 			model_sequencer ( L"remove", nullptr, nullptr, model_seq_pick, 0, 0, 0, nullptr, note );
 
+		sy += 26.0f;
+
 	}
 
+	seq_side_scroll.target = base::min ( seq_side_scroll.target, base::max ( sy + seq_side_scroll.offset - side.bottom ( ) + 12.0f, 0.0f ) );
+	c.pop_clip ( );
 	c.pop_clip ( );
 
 	if ( note.size ( ) )

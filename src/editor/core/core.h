@@ -1694,6 +1694,18 @@ namespace models {
 
 		plugin::field model_seq_fields [ 6 ];
 		plugin::field model_seq_place;
+
+		plugin::field model_seq_turn;
+
+		plugin::field model_seq_crop;
+
+		plugin::field model_seq_font;
+
+		plugin::field model_seq_size;
+
+		plugin::field model_seq_volume;
+
+		plugin::scroller seq_side_scroll;
 		bool model_fluid_meshed = false;
 
 		int32_t model_seq_fields_for = -2;

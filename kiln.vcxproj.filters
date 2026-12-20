@@ -493,6 +493,9 @@
     <Filter Include="src\assets\video_read">
       <UniqueIdentifier>{B5E37C1D-B566-427D-955F-AF323582104E}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\assets\video_sound">
+      <UniqueIdentifier>{28C736EB-66CA-4EB3-8012-3689D7C63703}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\assets\vmat">
       <UniqueIdentifier>{0DC8778B-680B-4436-96FD-E08DFFF043DA}</UniqueIdentifier>
     </Filter>
@@ -2250,6 +2253,9 @@
     <ClCompile Include="src\assets\video_read\video_read.cpp">
       <Filter>src\assets\video_read</Filter>
     </ClCompile>
+    <ClCompile Include="src\assets\video_sound\video_sound.cpp">
+      <Filter>src\assets\video_sound</Filter>
+    </ClCompile>
     <ClCompile Include="src\assets\vmat\vmat.cpp">
       <Filter>src\assets\vmat</Filter>
     </ClCompile>
@@ -3896,6 +3902,9 @@
     </ClInclude>
     <ClInclude Include="src\assets\video_read\video_read.h">
       <Filter>src\assets\video_read</Filter>
+    </ClInclude>
+    <ClInclude Include="src\assets\video_sound\video_sound.h">
+      <Filter>src\assets\video_sound</Filter>
     </ClInclude>
     <ClInclude Include="src\assets\vmat\vmat.h">
       <Filter>src\assets\vmat</Filter>

@@ -1,0 +1,27 @@
+size 1920 1080
+theme dark
+modelstarter scene
+frames 8
+sequencer size values="640 360 24"
+sequencer add kind=color channel=0 start=0 length=48 values=1a2740
+sequencer add kind=image path=docs/media/kiln-3d-cursor.png channel=1 start=0 length=48
+sequencer place index=1 values="0.12 0.05 0.6 0 12"
+sequencer crop index=1 values="0.1 0.05 0.1 0.2"
+sequencer add kind=text path="Kiln Studio" channel=2 start=0 length=48 values=ffffff
+sequencer set index=2 values="1 0 0 0 20"
+sequencer font index=2 path=C:/Windows/Fonts/georgia.ttf values=14
+sequencer place index=2 values="-0.2 0 1 0 -6"
+sequencer frame start=10
+sequencer show
+move 1000 400
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

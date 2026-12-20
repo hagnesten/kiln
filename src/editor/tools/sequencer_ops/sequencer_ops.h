@@ -14,4 +14,6 @@ namespace models {
 
 	const assets::wav_sound* seq_fetch_sound_file ( void* context, const wchar_t* path );
 
+	const render::typeface* seq_fetch_font_file ( void* context, const wchar_t* path );
+
 }
