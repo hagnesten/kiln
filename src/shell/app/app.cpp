@@ -369,7 +369,7 @@ void shell::app::key ( uint32_t code, bool control, bool shift, bool alt ) {
 	key_control = control;
 	key_shift = shift;
 	key_alt = alt;
-	caret_time = clock;
+	caret_time = base::seconds ( );
 	pending = base::max ( pending, 2 );
 
 }
@@ -390,7 +390,7 @@ void shell::app::release_keys ( ) {
 void shell::app::character ( wchar_t value ) {
 
 	typed.push ( value );
-	caret_time = clock;
+	caret_time = base::seconds ( );
 	pending = base::max ( pending, 2 );
 
 }
