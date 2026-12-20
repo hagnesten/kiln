@@ -134,6 +134,8 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Item | State | Where |
 |---|---|---|
 | Compositor nodes | Done | Render menu, `model_compositor` |
+| Spill removal after a color key | Done: the spill node holds the key color's strongest channel to the average of the other two | Compositor, `model_compositor` |
+| Compositing a sequence of saved frames | Done: .png, .jpg and .exr frames (plain, RLE and zip), in frame-number order, with their albedo passes | Compositor side column, `model_compositor` `sequence` |
 | Video sequence editor | Done | Render menu, `model_sequencer` |
 
 ## Grease pencil

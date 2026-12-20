@@ -240,8 +240,15 @@ void models::editor::draw_node_view ( math::rect area ) {
 	c.fill ( side, 0.0f, ink ( tone::PANEL ) );
 	c.fill ( math::rect ( side.x, side.y, 1.0f, side.h ), 0.0f, ink ( tone::LINE ) );
 
+	uint64_t side_id = make_id ( "node_side_scroll" );
+
+	scroll_region ( side_id, side );
+	node_side_scroll.target = base::max ( node_side_scroll.target - take_wheel ( side_id ) * 40.0f, 0.0f );
+	node_side_scroll.offset += ( node_side_scroll.target - node_side_scroll.offset ) * 0.35f;
+	c.push_clip ( side );
+
 	float sx = side.x + 12.0f;
-	float sy = side.y + 10.0f;
+	float sy = side.y + 10.0f - node_side_scroll.offset;
 	float sw = side.w - 24.0f;
 
 	if ( ( model_node_pick < 0 || model_node_pick >= graph.nodes.count ( ) ) && model_node_target == 2 ) {
@@ -280,6 +287,8 @@ void models::editor::draw_node_view ( math::rect area ) {
 		if ( button ( make_id ( "geo_apply" ), math::rect ( sx, sy, sw, 26.0f ), L"Apply to the mesh", icons::CHECK, false ) )
 			model_geometry_nodes ( L"apply", nullptr, nullptr, -1, -1, 0, nullptr, 0.0, 0.0, note );
 
+		sy += 30.0f;
+
 	} else if ( ( model_node_pick < 0 || model_node_pick >= graph.nodes.count ( ) ) && model_node_target == 1 ) {
 
 		c.text ( model_pbr [ static_cast < size_t > ( model_shader_material ) ].match.get ( ), render::font::UI_STRONG, math::vec2 ( sx, sy + 8.0f ), ink ( tone::INK ), render::align::LEFT, sw );
@@ -314,7 +323,33 @@ void models::editor::draw_node_view ( math::rect area ) {
 
 	} else if ( model_node_pick < 0 || model_node_pick >= graph.nodes.count ( ) ) {
 
-		c.paragraph ( L"Drag from a node's right dot to another node's left dot to link them. Click a linked left dot to unlink. Drag a title to move a node, drag the grid to pan. Pick a node to set its values here.", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) );
+		sy += c.paragraph ( L"Drag from a node's right dot to another node's left dot to link them. Click a linked left dot to unlink. Drag a title to move a node, drag the grid to pan. Pick a node to set its values here.", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) ) + 14.0f;
+
+		c.text ( L"SAVED FRAMES", render::font::TINY, math::vec2 ( sx, sy + 6.0f ), ink ( tone::INK_FAINT ) );
+		sy += 16.0f;
+		sy += c.paragraph ( L"Run these nodes over a folder of rendered .png, .jpg or .exr frames.", render::font::SMALL, math::vec2 ( sx, sy ), sw, ink ( tone::INK_SOFT ) ) + 6.0f;
+
+		const wchar_t* frame_captions [ 2 ] = { L"frames", L"save into" };
+		const wchar_t* frame_hints [ 2 ] = { L"A folder", L"composited" };
+		plugin::field* frame_fields [ 2 ] = { &model_comp_from_field, &model_comp_to_field };
+
+		for ( int32_t f = 0; f < 2; f++ ) {
+
+			frame_fields [ f ]->browse = plugin::browse_folder;
+			c.text ( frame_captions [ f ], render::font::TINY, math::vec2 ( sx, sy + 6.0f ), ink ( tone::INK_SOFT ) );
+			text_field ( make_id ( "comp_frames_field", f ), *frame_fields [ f ], math::rect ( sx, sy + 12.0f, sw, 24.0f ), frame_hints [ f ], icons::FOLDER, render::font::SMALL );
+			sy += 42.0f;
+
+		}
+
+		uint64_t run_id = make_id ( "comp_frames_run" );
+		math::rect run_box ( sx, sy + 2.0f, sw, 26.0f );
+
+		if ( button ( run_id, run_box, L"Composite the frames", icons::CHECK, false ) )
+			model_compositor_sequence ( model_comp_from_field.text, model_comp_to_field.length ? model_comp_to_field.text : nullptr, note );
+
+		tip ( run_id, L"Every frame goes through these nodes, with its _albedo.png pass when it has one, and is saved under the same name", run_box );
+		sy += 32.0f;
 
 	} else {
 
@@ -381,8 +416,12 @@ void models::editor::draw_node_view ( math::rect area ) {
 		if ( info.output && button ( make_id ( "node_remove" ), math::rect ( sx, sy + 4.0f, sw, 26.0f ), L"Remove node", icons::REMOVE, false ) )
 			node_view_op ( L"remove", nullptr, model_node_pick, -1, 0, 0.0, 0.0, note );
 
+		sy += 36.0f;
+
 	}
 
+	node_side_scroll.target = base::min ( node_side_scroll.target, base::max ( sy + node_side_scroll.offset - side.bottom ( ) + 12.0f, 0.0f ) );
+	c.pop_clip ( );
 	c.pop_clip ( );
 
 	if ( note.size ( ) )

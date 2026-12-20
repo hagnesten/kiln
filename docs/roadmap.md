@@ -10,7 +10,6 @@ Kiln is a general-purpose modeler: for renders and video, for any game engine, a
 | Rendering | Importance sampling of bright suns in .hdr images, which stay noisy at low sample counts |
 | Simulation | Exact collision shapes (rigid bodies collide as boxes on the ground and as spheres with each other; cloth, particles, hair and fluid rest on the true faces of a box-shaped passive object, and on a sphere around any other shape), exact cloth self-collision (cloth keeps its own points apart, which stops folds passing through each other at the mesh's density but not between points and faces), a smoother fluid surface (the surface wraps the drops at up to 72 cells across, so thin sheets look lumpy) |
 | Files | Linking lights, cameras and whole collections from another project (objects link today); asset tags |
-| Compositing | Compositing a sequence of saved frames; spill removal after a color key |
 | Video | Compressed audio (AAC), turning and cropping strips (they move, scale and wipe), fonts for text strips (titles use one built-in capital-letter face), the sound track of a video strip (only its pictures are used) |
 | Camera tracking | H.264 footage with CABAC or B-frames (baseline H.264, Motion-JPEG, uncompressed AVI and picture sequences are read) |
 | Physics meshes | Matching the game's exact orthographic coverage (it is estimated on a 9x9 grid) |

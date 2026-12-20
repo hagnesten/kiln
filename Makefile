@@ -44,6 +44,7 @@ SOURCES = \
 	src/assets/etc/etc.cpp \
 	src/assets/expression/expression.cpp \
 	src/assets/exr/exr.cpp \
+	src/assets/exr_read/exr_read.cpp \
 	src/assets/face_slots/face_slots.cpp \
 	src/assets/fbx_anim/fbx_anim.cpp \
 	src/assets/fbx_io/fbx_io.cpp \
@@ -592,6 +593,7 @@ HEADERS = \
 	src/assets/etc/etc.h \
 	src/assets/expression/expression.h \
 	src/assets/exr/exr.h \
+	src/assets/exr_read/exr_read.h \
 	src/assets/face_slots/face_slots.h \
 	src/assets/fbx_anim/fbx_anim.h \
 	src/assets/fbx_io/fbx_io.h \

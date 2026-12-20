@@ -1,4 +1,10 @@
 #include "editor/core/core.h"
+#include "editor/tools/compositor_ops/compositor_ops.h"
+#include "assets/exr_read/exr_read.h"
+#include "assets/exr/exr.h"
+#include "assets/writers/writers.h"
+#include "render/exr/exr.h"
+#include "base/deflate/deflate.h"
 #include "render/software_scene/software_scene.h"
 #include "assets/vertex_tints/vertex_tints.h"
 #include "editor/tools/model_modifiers/model_modifiers.h"
@@ -1181,6 +1187,8 @@ bool models::editor::script_word ( const wchar_t* word, const wchar_t* rest ) {
 			model_paint_brush ( op, field ( L"mode" ), field ( L"color" ), number ( L"radius", 0.0 ), number ( L"strength", -1.0 ), number ( L"hardness", -1.0 ), field ( L"clone" ), field ( L"at" ), note );
 		else if ( base::same_text ( word, L"shader" ) )
 			model_shader_op ( op, field ( L"material" ), field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
+		else if ( base::same_text ( op, L"sequence" ) )
+			model_compositor_sequence ( field ( L"from" ), field ( L"to" ), note );
 		else
 			model_compositor_op ( op, field ( L"kind" ), static_cast < int32_t > ( number ( L"node", -1.0 ) ), static_cast < int32_t > ( number ( L"target", -1.0 ) ), static_cast < int32_t > ( number ( L"socket", 0.0 ) ), field ( L"values" ), number ( L"x", 60.0 ), number ( L"y", 60.0 ), note );
 		model_save_note = base::text ( note.text ( ) );
@@ -4859,6 +4867,208 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		composited = composited && composite_buffers ( comp_buffers ) && math::abs ( comp_buffers.color [ 0 ] - 0.5f ) < 1e-5f && !model_compositor_op ( L"add", L"sparkle", -1, -1, 0, nullptr, 0.0, 0.0, comp_note ) && !model_compositor_op ( L"link", nullptr, 1, 2, 0, nullptr, 0.0, 0.0, comp_note );
 		composited = composited && model_compositor_op ( L"reset", nullptr, -1, -1, 0, nullptr, 0.0, 0.0, comp_note );
 		verify ( composited, L"the compositor passes renders through by default, and exposure, glare, invert, vignette, depth fog and multiply mixing change them as they should, links refuse loops, and the editor applies it to renders" );
+
+		{
+
+			const float green_key [ 3 ] = { 0.0f, 1.0f, 0.0f };
+			const float blue_key [ 3 ] = { 0.1f, 0.2f, 0.9f };
+			float fringe [ 3 ] = { 0.3f, 0.8f, 0.2f };
+			float skin [ 3 ] = { 0.6f, 0.4f, 0.3f };
+			float half_fringe [ 3 ] = { 0.3f, 0.8f, 0.2f };
+			float blue_fringe [ 3 ] = { 0.2f, 0.3f, 0.9f };
+
+			assets::comp_remove_spill ( fringe, green_key, 1.0f );
+			assets::comp_remove_spill ( skin, green_key, 1.0f );
+			assets::comp_remove_spill ( half_fringe, green_key, 0.5f );
+			assets::comp_remove_spill ( blue_fringe, blue_key, 1.0f );
+
+			bool spilled = math::abs ( fringe [ 1 ] - 0.25f ) < 1e-5f && fringe [ 0 ] == 0.3f && fringe [ 2 ] == 0.2f && skin [ 1 ] == 0.4f && math::abs ( half_fringe [ 1 ] - 0.525f ) < 1e-5f && math::abs ( blue_fringe [ 2 ] - 0.25f ) < 1e-5f;
+
+			assets::node_graph spill_graph;
+			assets::comp_default_graph ( spill_graph );
+
+			int32_t spill_node = assets::graph_add ( spill_graph, assets::comp_kinds, assets::comp_kind_count, static_cast < int32_t > ( assets::comp_kind::SPILL ), 200.0f, 60.0f );
+			const float spill_frame [ 6 ] = { 0.3f, 0.8f, 0.2f, 0.1f, 0.1f, 0.1f };
+			assets::comp_input spill_in;
+			base::list < float > spill_out;
+
+			spill_in.width = 2;
+			spill_in.height = 1;
+			spill_in.color = spill_frame;
+			spilled = spilled && assets::graph_connect ( spill_graph, assets::comp_kinds, 0, spill_node, 0 ) && assets::graph_connect ( spill_graph, assets::comp_kinds, spill_node, 1, 0 ) && assets::comp_evaluate ( spill_graph, spill_in, spill_out ) && math::abs ( spill_out [ 1 ] - 0.25f ) < 1e-5f && spill_out [ 4 ] == 0.1f;
+
+			const int32_t exr_w = 3;
+			const int32_t exr_h = 20;
+			base::list < float > exr_rgb;
+			base::list < float > exr_rgba;
+			base::list < float > exr_back;
+			base::list < uint8_t > exr_file;
+			int32_t back_w = 0;
+			int32_t back_h = 0;
+
+			for ( int32_t i = 0; i < exr_w * exr_h; i++ )
+				for ( int32_t k = 0; k < 4; k++ ) {
+
+					float value = static_cast < float > ( i ) * 0.25f + static_cast < float > ( k ) * 0.125f;
+
+					exr_rgba.push ( k == 3 ? 1.0f : value );
+
+					if ( k < 3 )
+						exr_rgb.push ( value );
+
+				}
+
+			bool exr_ok = assets::build_exr ( exr_rgba.data ( ), exr_w, exr_h, exr_file ) && assets::read_exr ( exr_file.data ( ), static_cast < uint64_t > ( exr_file.count ( ) ), back_w, back_h, exr_back ) && back_w == exr_w && back_h == exr_h;
+
+			for ( int32_t i = 0; exr_ok && i < exr_rgb.count ( ); i++ )
+				exr_ok = math::abs ( exr_back [ static_cast < size_t > ( i ) ] - exr_rgb [ static_cast < size_t > ( i ) ] ) <= exr_rgb [ static_cast < size_t > ( i ) ] * 1e-3f;
+
+			render::exr_bytes ( exr_w, exr_h, exr_rgb.data ( ), 1.0f, exr_file );
+			exr_ok = exr_ok && assets::read_exr ( exr_file.data ( ), static_cast < uint64_t > ( exr_file.count ( ) ), back_w, back_h, exr_back );
+
+			for ( int32_t i = 0; exr_ok && i < exr_rgb.count ( ); i++ )
+				exr_ok = exr_back [ static_cast < size_t > ( i ) ] == exr_rgb [ static_cast < size_t > ( i ) ];
+
+			base::list < uint8_t > zip_file;
+			base::list < uint8_t > zip_channels;
+			base::list < uint8_t > zip_box;
+			const uint8_t zip_kind [ 1 ] = { 3 };
+			const uint8_t line_order [ 1 ] = { 0 };
+			const char* zip_names [ 3 ] = { "B", "G", "R" };
+
+			assets::put_u32 ( zip_file, 20000630 );
+			assets::put_u32 ( zip_file, 2 );
+
+			for ( const char* name : zip_names ) {
+
+				assets::put_text ( zip_channels, name, true );
+				assets::put_u32 ( zip_channels, 2 );
+				assets::put_u32 ( zip_channels, 0 );
+				assets::put_u32 ( zip_channels, 1 );
+				assets::put_u32 ( zip_channels, 1 );
+
+			}
+
+			zip_channels.push ( 0 );
+			assets::put_u32 ( zip_box, 0 );
+			assets::put_u32 ( zip_box, 0 );
+			assets::put_u32 ( zip_box, static_cast < uint32_t > ( exr_w - 1 ) );
+			assets::put_u32 ( zip_box, static_cast < uint32_t > ( exr_h - 1 ) );
+			assets::exr_attribute ( zip_file, "channels", "chlist", zip_channels.data ( ), zip_channels.count ( ) );
+			assets::exr_attribute ( zip_file, "compression", "compression", zip_kind, 1 );
+			assets::exr_attribute ( zip_file, "dataWindow", "box2i", zip_box.data ( ), zip_box.count ( ) );
+			assets::exr_attribute ( zip_file, "lineOrder", "lineOrder", line_order, 1 );
+			zip_file.push ( 0 );
+
+			base::list < base::list < uint8_t > > zip_chunks;
+
+			for ( int32_t first = 0; first < exr_h; first += 16 ) {
+
+				base::list < uint8_t > raw;
+				base::list < uint8_t > split;
+				base::list < uint8_t >& packed = zip_chunks.emplace ( );
+
+				for ( int32_t y = first; y < exr_h && y < first + 16; y++ )
+					for ( int32_t channel = 2; channel >= 0; channel-- )
+						for ( int32_t x = 0; x < exr_w; x++ ) {
+
+							float value = exr_rgb [ static_cast < size_t > ( ( y * exr_w + x ) * 3 + channel ) ];
+
+							for ( int32_t b = 0; b < 4; b++ )
+								raw.push ( reinterpret_cast < const uint8_t* > ( &value ) [ b ] );
+
+						}
+
+				size_t half = ( raw.count ( ) + 1 ) / 2;
+
+				split.resize ( raw.count ( ) );
+
+				for ( size_t i = 0; i < raw.count ( ); i++ )
+					split [ i % 2 ? half + i / 2 : i / 2 ] = raw [ i ];
+
+				for ( size_t i = split.count ( ) - 1; i > 0; i-- )
+					split [ i ] = static_cast < uint8_t > ( split [ i ] - split [ i - 1 ] + 128 );
+
+				base::deflate_zlib ( split.data ( ), split.count ( ), packed );
+
+			}
+
+			uint64_t chunk_at = static_cast < uint64_t > ( zip_file.count ( ) ) + static_cast < uint64_t > ( zip_chunks.count ( ) ) * 8;
+
+			for ( const base::list < uint8_t >& packed : zip_chunks ) {
+
+				assets::put_u64 ( zip_file, chunk_at );
+				chunk_at += 8 + static_cast < uint64_t > ( packed.count ( ) );
+
+			}
+
+			for ( int32_t c = 0; c < zip_chunks.count ( ); c++ ) {
+
+				assets::put_u32 ( zip_file, static_cast < uint32_t > ( c * 16 ) );
+				assets::put_u32 ( zip_file, static_cast < uint32_t > ( zip_chunks [ static_cast < size_t > ( c ) ].count ( ) ) );
+
+				for ( uint8_t value : zip_chunks [ static_cast < size_t > ( c ) ] )
+					zip_file.push ( value );
+
+			}
+
+			exr_ok = exr_ok && assets::read_exr ( zip_file.data ( ), static_cast < uint64_t > ( zip_file.count ( ) ), back_w, back_h, exr_back ) && back_h == exr_h;
+
+			for ( int32_t i = 0; exr_ok && i < exr_rgb.count ( ); i++ )
+				exr_ok = exr_back [ static_cast < size_t > ( i ) ] == exr_rgb [ static_cast < size_t > ( i ) ];
+
+			exr_ok = exr_ok && assets::exr_half ( 0x3C00 ) == 1.0f && assets::exr_half ( 0xC000 ) == -2.0f && math::abs ( assets::exr_half ( 0x0001 ) - 5.9604645e-8f ) < 1e-12f && !assets::read_exr ( zip_file.data ( ), 40, back_w, back_h, exr_back );
+
+			wchar_t frames_temp [ 512 ] = { };
+
+			if ( platform::environment ( L"TEMP", frames_temp, 480 ) <= 0 )
+				base::copy_text ( L"/tmp", frames_temp, 512 );
+
+			base::writer frames_in;
+			base::writer frames_out;
+			base::writer frames_note;
+			const wchar_t* frame_names [ 4 ] = { L"shot_10.png", L"shot_2.png", L"shot_1.png", L"shot_2_albedo.png" };
+			bool sequenced = frame_name_before ( L"shot_2.png", L"shot_10.png" ) && !frame_name_before ( L"shot_10.png", L"shot_2.png" ) && frame_name_before ( L"Shot_1.png", L"shot_2.png" );
+
+			frames_in.add ( frames_temp ).add ( L"/kiln_comp_frames" );
+			frames_out.add ( frames_temp ).add ( L"/kiln_comp_frames_out" );
+			disk::make_folders ( base::writer ( ).add ( frames_in.text ( ) ).add ( L"/x" ).text ( ) );
+
+			for ( int32_t f = 0; f < 4; f++ ) {
+
+				uint8_t green_screen [ 16 ] = { 50, 200, 80, 255, 50, 200, 80, 255, 50, 200, 80, 255, 50, 200, 80, 255 };
+
+				if ( f == 3 )
+					for ( int32_t i = 0; i < 16; i++ )
+						green_screen [ i ] = 255;
+
+				sequenced = sequenced && render::write_png ( base::writer ( ).add ( frames_in.text ( ) ).add ( L"/" ).add ( frame_names [ f ] ).text ( ), green_screen, 2, 2 );
+
+			}
+
+			sequenced = sequenced && model_compositor_op ( L"reset", nullptr, -1, -1, 0, nullptr, 0.0, 0.0, frames_note ) && model_compositor_op ( L"add", L"spill", -1, -1, 0, L"0 1 0 1", 200.0, 60.0, frames_note ) && model_compositor_op ( L"link", nullptr, 0, 2, 0, nullptr, 0.0, 0.0, frames_note ) && model_compositor_op ( L"link", nullptr, 2, 1, 0, nullptr, 0.0, 0.0, frames_note );
+			frames_note.clear ( );
+			sequenced = sequenced && model_compositor_sequence ( frames_in.text ( ), frames_out.text ( ), frames_note ) && base::contains_folded ( frames_note.text ( ), L"Composited 3 frames" ) && base::contains_folded ( frames_note.text ( ), L"1 with their albedo" );
+
+			int32_t out_w = 0;
+			int32_t out_h = 0;
+			base::list < float > out_rgb;
+
+			sequenced = sequenced && load_linear_picture ( base::writer ( ).add ( frames_out.text ( ) ).add ( L"/shot_10.png" ).text ( ), out_w, out_h, out_rgb ) && out_w == 2 && out_h == 2;
+			sequenced = sequenced && math::abs ( out_rgb [ 1 ] - ( render::srgb_to_linear ( 80.0f / 255.0f ) + render::srgb_to_linear ( 50.0f / 255.0f ) ) * 0.5f ) < 0.01f;
+			sequenced = sequenced && !model_compositor_sequence ( base::writer ( ).add ( frames_temp ).add ( L"/kiln_no_such_frames" ).text ( ), nullptr, frames_note );
+			sequenced = sequenced && model_compositor_op ( L"reset", nullptr, -1, -1, 0, nullptr, 0.0, 0.0, frames_note );
+
+			for ( int32_t f = 0; f < 4; f++ ) {
+
+				platform::remove_file ( base::writer ( ).add ( frames_in.text ( ) ).add ( L"/" ).add ( frame_names [ f ] ).text ( ) );
+				platform::remove_file ( base::writer ( ).add ( frames_out.text ( ) ).add ( L"/" ).add ( frame_names [ f ] ).text ( ) );
+
+			}
+
+			verify ( spilled && exr_ok && sequenced, base::writer ( ).add ( L"spill removal holds the key's channel to the other two and leaves other colors alone, .exr frames read back in half, float and zip form, and the compositor runs over a folder of saved frames in frame order with their albedo passes: " ).add ( frames_note.text ( ) ).text ( ) );
+
+		}
 
 		assets::node_graph shade_graph;
 		assets::shader_program shade_program;

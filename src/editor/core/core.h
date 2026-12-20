@@ -1654,6 +1654,14 @@ namespace models {
 
 		bool composite_buffers ( render::trace_buffers& buffers );
 
+		bool model_compositor_sequence ( const wchar_t* from, const wchar_t* to, base::writer& note );
+
+		plugin::field model_comp_from_field;
+
+		plugin::field model_comp_to_field;
+
+		plugin::scroller node_side_scroll;
+
 		int32_t model_node_target = 0;
 
 		int32_t model_shader_material = -1;

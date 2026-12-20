@@ -19,11 +19,14 @@ namespace assets {
 		FOG,
 		OUTPUT,
 		LENS,
-		KEY
+		KEY,
+		SPILL
 
 	};
 
-	constexpr int32_t comp_kind_count = 14;
+	constexpr int32_t comp_kind_count = 15;
+
+	void comp_remove_spill ( float* pixel, const float* key, float amount );
 
 	extern const node_kind_info comp_kinds [ comp_kind_count ];
 

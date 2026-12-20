@@ -91,6 +91,9 @@
     <Filter Include="src\assets\exr">
       <UniqueIdentifier>{C2C8C77A-A9B9-4F71-9F8F-A631C7ED1611}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\assets\exr_read">
+      <UniqueIdentifier>{14FA2178-3680-42C0-9D04-BFA7BC1229E6}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\assets\face_slots">
       <UniqueIdentifier>{7AC16C30-C933-4DC1-94D9-A64B44D0EAC4}</UniqueIdentifier>
     </Filter>
@@ -1860,6 +1863,9 @@
     <ClCompile Include="src\assets\exr\exr.cpp">
       <Filter>src\assets\exr</Filter>
     </ClCompile>
+    <ClCompile Include="src\assets\exr_read\exr_read.cpp">
+      <Filter>src\assets\exr_read</Filter>
+    </ClCompile>
     <ClCompile Include="src\assets\face_slots\face_slots.cpp">
       <Filter>src\assets\face_slots</Filter>
     </ClCompile>
@@ -3497,6 +3503,9 @@
     </ClInclude>
     <ClInclude Include="src\assets\exr\exr.h">
       <Filter>src\assets\exr</Filter>
+    </ClInclude>
+    <ClInclude Include="src\assets\exr_read\exr_read.h">
+      <Filter>src\assets\exr_read</Filter>
     </ClInclude>
     <ClInclude Include="src\assets\face_slots\face_slots.h">
       <Filter>src\assets\face_slots</Filter>

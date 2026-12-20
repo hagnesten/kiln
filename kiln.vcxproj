@@ -53,6 +53,7 @@
     <ClCompile Include="src\assets\etc\etc.cpp" />
     <ClCompile Include="src\assets\expression\expression.cpp" />
     <ClCompile Include="src\assets\exr\exr.cpp" />
+    <ClCompile Include="src\assets\exr_read\exr_read.cpp" />
     <ClCompile Include="src\assets\face_slots\face_slots.cpp" />
     <ClCompile Include="src\assets\fbx_anim\fbx_anim.cpp" />
     <ClCompile Include="src\assets\fbx_io\fbx_io.cpp" />
@@ -601,6 +602,7 @@
     <ClInclude Include="src\assets\etc\etc.h" />
     <ClInclude Include="src\assets\expression\expression.h" />
     <ClInclude Include="src\assets\exr\exr.h" />
+    <ClInclude Include="src\assets\exr_read\exr_read.h" />
     <ClInclude Include="src\assets\face_slots\face_slots.h" />
     <ClInclude Include="src\assets\fbx_anim\fbx_anim.h" />
     <ClInclude Include="src\assets\fbx_io\fbx_io.h" />

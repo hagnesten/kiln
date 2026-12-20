@@ -15,8 +15,24 @@ const assets::node_kind_info assets::comp_kinds [ comp_kind_count ] = {
 	{ L"fog", L"Fades far surfaces into a color by depth", 1, true, { L"density", L"red", L"green", L"blue" }, { 0.01f, 0.7f, 0.75f, 0.8f }, { L"image" } },
 	{ L"output", L"What is saved as the render", 1, false, { }, { }, { L"image" } },
 	{ L"lens", L"Bends the picture like a lens: distortion above 0 bulges it into a barrel, below 0 pinches it; dispersion splits red and blue at the edges", 1, true, { L"distortion", L"dispersion" }, { 0.1f, 0.0f }, { L"image" } },
-	{ L"key", L"Cuts out a color, such as a green screen: where the first image is within the tolerance of the key color the second shows through, fading over the softness", 2, true, { L"red", L"green", L"blue", L"tolerance", L"softness" }, { 0.0f, 1.0f, 0.0f, 0.3f, 0.1f }, { L"image", L"behind" } }
+	{ L"key", L"Cuts out a color, such as a green screen: where the first image is within the tolerance of the key color the second shows through, fading over the softness", 2, true, { L"red", L"green", L"blue", L"tolerance", L"softness" }, { 0.0f, 1.0f, 0.0f, 0.3f, 0.1f }, { L"image", L"behind" } },
+	{ L"spill", L"Takes the key color's light off the edges and surfaces it spilled onto: the key's strongest channel is held to the average of the other two, scaled by the amount", 1, true, { L"red", L"green", L"blue", L"amount" }, { 0.0f, 1.0f, 0.0f, 1.0f }, { L"image" } }
 };
+
+void assets::comp_remove_spill ( float* pixel, const float* key, float amount ) {
+
+	int32_t main = 0;
+
+	for ( int32_t k = 1; k < 3; k++ )
+		if ( key [ k ] > key [ main ] )
+			main = k;
+
+	float limit = ( pixel [ ( main + 1 ) % 3 ] + pixel [ ( main + 2 ) % 3 ] ) * 0.5f;
+	float spill = base::max ( pixel [ main ] - limit, 0.0f );
+
+	pixel [ main ] -= spill * base::clamp ( amount, 0.0f, 1.0f );
+
+}
 
 void assets::comp_default_graph ( node_graph& graph ) {
 
@@ -430,6 +446,15 @@ bool assets::comp_evaluate ( const node_graph& graph, const comp_input& input, b
 				break;
 
 			}
+
+			case comp_kind::SPILL:
+
+				take ( 0, image );
+
+				for ( size_t i = 0; i < pixels; i++ )
+					comp_remove_spill ( image.data ( ) + i * 3, v, v [ 3 ] );
+
+				break;
 
 		}
 
