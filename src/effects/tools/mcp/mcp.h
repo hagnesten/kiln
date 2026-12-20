@@ -5,7 +5,7 @@
 
 namespace particles {
 
-	constexpr int32_t particle_mcp_count = 24;
+	constexpr int32_t particle_mcp_count = 26;
 
 	constexpr int32_t particle_mcp_list_limit = 400;
 

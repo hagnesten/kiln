@@ -19,6 +19,7 @@ namespace particles {
 		WATER_SPLASH,
 		MAGIC_RING,
 		RAIN,
+		SNOW,
 		COUNT,
 
 	};
@@ -47,15 +48,11 @@ namespace particles {
 
 	void tb_texture ( assets::kv3_tree& tree, int32_t module, const wchar_t* path );
 
-	void template_crown ( assets::kv3_tree& tree );
-
 	constexpr const wchar_t* rain_streak_texture = L"materials/particle/rain_streak.vtex";
 
-	constexpr const wchar_t* rain_drop_texture = L"materials/particle/water_drop.vtex";
-
-	constexpr const wchar_t* rain_crown_texture = L"materials/particle/water/watersplash_001a.vtex";
-
 	constexpr const wchar_t* rain_ring_texture = L"materials/particle/ring_wave_subtle.vtex";
+
+	constexpr const wchar_t* snow_flake_texture = L"materials/particle/particle_glow_05.vtex";
 
 	void template_smoke ( assets::kv3_tree& tree, int32_t burst );
 
@@ -82,6 +79,8 @@ namespace particles {
 	void template_ring ( assets::kv3_tree& tree );
 
 	void template_rain ( assets::kv3_tree& tree );
+
+	void template_snow ( assets::kv3_tree& tree );
 
 	int32_t tb_emit_burst ( assets::kv3_tree& tree, int32_t list, double count );
 

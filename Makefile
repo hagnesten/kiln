@@ -459,7 +459,9 @@ SOURCES = \
 	src/effects/tools/mcp/mcp.cpp \
 	src/effects/tools/panes/panes.cpp \
 	src/effects/tools/presets/presets.cpp \
+	src/effects/tools/rain/rain.cpp \
 	src/effects/tools/save/save.cpp \
+	src/effects/tools/snow/snow.cpp \
 	src/effects/tools/templates/templates.cpp \
 	src/effects/tools/thumbs/thumbs.cpp \
 	src/effects/views/actions/actions.cpp \
@@ -1010,7 +1012,9 @@ HEADERS = \
 	src/effects/tools/mcp/mcp.h \
 	src/effects/tools/panes/panes.h \
 	src/effects/tools/presets/presets.h \
+	src/effects/tools/rain/rain.h \
 	src/effects/tools/save/save.h \
+	src/effects/tools/snow/snow.h \
 	src/effects/tools/templates/templates.h \
 	src/effects/tools/thumbs/thumbs.h \
 	src/effects/views/actions/actions.h \

@@ -3,6 +3,8 @@
 #include "effects/tools/import/import.h"
 #include "effects/tools/save/save.h"
 #include "effects/tools/templates/templates.h"
+#include "effects/tools/rain/rain.h"
+#include "effects/tools/snow/snow.h"
 #include "effects/views/start/start.h"
 #include "effects/views/tree/tree.h"
 #include "effects/views/checks/checks.h"
@@ -15,7 +17,7 @@
 const plugin::mcp_tool_info particles::particle_mcp_tools [ particle_mcp_count ] = {
 	{ "particle_archive", "Open a Source 2 game archive (for Counter-Strike 2: game\\csgo\\pak01_dir.vpk) so particle systems, children and textures can be read from it. Game files are never changed.", "path!:Full path to the archive" },
 	{ "particle_list_systems", "List the particle systems (.vpcf) in the open archive. Filter matches part of the path.", "filter:Part of the path|limit#:Most results, default 100" },
-	{ "particle_new", "Start a new effect from a template: sprite, smoke, sparks, tracer, trail, rope or explosion (a flash with spark, ember and smoke children).", "template:Template name, default sprite|name:Name for the effect and its files" },
+	{ "particle_new", "Start a new effect from a template: sprite, smoke, sparks, tracer, trail, rope, explosion (a flash with spark, ember and smoke children), dust, embers, muzzle flash, water splash, magic ring, rain (streaks that splash and ripple where they land; particle_rain sets how heavy) or snow (soft flakes drifting down).", "template:Template name, default sprite|name:Name for the effect and its files" },
 	{ "particle_open", "Open a particle system as the effect: a game path from the open archive like particles/explosions_fx/explosion_hegrenade_brief.vpcf (children load as linked game systems), or a .vpcf or .vpcf_c file on disk.", "path!:Game path or file path" },
 	{ "particle_effect", "The open effect: every system with its index, path and whether it is a linked game file, and every module numbered per system (the numbers other tools take), plus child systems with their delays.", "" },
 	{ "particle_module", "One module of a system as KV3 text with every field, or the system settings with module -1.", "system#:System index, default 0|module#!:Module number from particle_effect, -1 for system settings" },
@@ -36,7 +38,9 @@ const plugin::mcp_tool_info particles::particle_mcp_tools [ particle_mcp_count ]
 	{ "particle_history", "The edit history, with the current step marked.", "" },
 	{ "particle_save", "Write every editable system as .vpcf text and compiled .vpcf_c into a folder, keeping game paths under it, or pack them into one VPK. Linked game systems are not written.", "folder!:Folder to write into|vpk:true to write one .vpk in the folder instead" },
 	{ "particle_verify", "Reopen what particle_save wrote, from the .vpcf and then the .vpcf_c files, and compare every saved system with the edited effect.", "folder!:The folder given to particle_save" },
-	{ "particle_preset", "Add a ready-made module set to a system: gravity, drag, fade, grow, warm or spin.", "system#:System index, default 0|preset!:gravity, drag, fade, grow, warm or spin" }
+	{ "particle_preset", "Add a ready-made module set to a system: gravity, drag, fade, grow, warm or spin.", "system#:System index, default 0|preset!:gravity, drag, fade, grow, warm or spin" },
+	{ "particle_rain", "How heavy a rain effect made from the Rain template falls: 0 is a light drizzle of thin, sparse, slow streaks, 0.5 steady rain, 1 a storm of dense, long, fast, wind-driven streaks. Drop count, fall speed, slant, streak width and length, and how many drops splash and ring the ground all follow it.", "heaviness#!:0 drizzle to 1 storm|size#:Streak width in units; leave out to follow heaviness" },
+	{ "particle_snow", "Shape a snow effect made from the Snow template: how big the flakes are, how much they drift sideways as they fall straight down, and how many fall each second. Any value left out stays as it is.", "size#:Flake size in units, around 5 by default|drift#:Sideways drift in units a second, around 9 by default|amount#:Flakes falling each second, 260 by default" }
 };
 
 int32_t particles::module_item ( const assets::kv3_tree& tree, int32_t number ) {
@@ -898,6 +902,42 @@ bool particles::editor::mcp_call ( int32_t index, const plugin::mcp_argument* ar
 				ok = ok && same == numbers.whole ( ) && same > 0;
 
 			}
+
+			break;
+
+		}
+
+		case 25: {
+
+			base::writer note;
+
+			if ( !editor_snow ( static_cast < float > ( mcp_number ( args, count, L"size", -1.0 ) ), static_cast < float > ( mcp_number ( args, count, L"drift", -1.0 ) ), static_cast < float > ( mcp_number ( args, count, L"amount", -1.0 ) ), note ) ) {
+
+				fail ( note.text ( ) );
+
+				break;
+
+			}
+
+			line ( note.text ( ) );
+
+			break;
+
+		}
+
+		case 24: {
+
+			base::writer note;
+
+			if ( !editor_rain_heaviness ( static_cast < float > ( mcp_number ( args, count, L"heaviness", 0.5 ) ), static_cast < float > ( mcp_number ( args, count, L"size", -1.0 ) ), note ) ) {
+
+				fail ( note.text ( ) );
+
+				break;
+
+			}
+
+			line ( note.text ( ) );
 
 			break;
 

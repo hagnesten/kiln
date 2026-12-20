@@ -296,6 +296,10 @@ namespace particles {
 
 		bool editor_apply_preset ( int32_t preset );
 
+		bool editor_rain_heaviness ( float heaviness, float size, base::writer& note );
+
+		bool editor_snow ( float size, float drift, float amount, base::writer& note );
+
 		bool editor_presets_file ( base::writer& out ) const;
 
 		void editor_presets_load ( );

@@ -2,7 +2,7 @@
 #include "effects/tools/document/document.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const particles::template_names [ template_count ] = { L"Sprite starter", L"Smoke", L"Sparks", L"Tracer", L"Trail", L"Rope", L"Explosion", L"Dust burst", L"Embers", L"Muzzle flash", L"Water splash", L"Magic ring", L"Rain" };
+const wchar_t* const particles::template_names [ template_count ] = { L"Sprite starter", L"Smoke", L"Sparks", L"Tracer", L"Trail", L"Rope", L"Explosion", L"Dust burst", L"Embers", L"Muzzle flash", L"Water splash", L"Magic ring", L"Rain", L"Snow" };
 
 const wchar_t* const particles::template_notes [ template_count ] = {
 	L"A soft sprite fountain to build from",
@@ -17,10 +17,11 @@ const wchar_t* const particles::template_notes [ template_count ] = {
 	L"A brief bright flash with a spray of sparks",
 	L"Droplets thrown up that fall back, with a ripple ring",
 	L"A spinning ring of glowing motes around the control point",
-	L"Falling streaks that splash and ripple where they hit the floor"
+	L"Falling streaks that splash and ripple where they hit the floor",
+	L"Soft flakes falling straight down with a gentle drift"
 };
 
-const int32_t particles::template_motions [ template_count ] = { 0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0 };
+const int32_t particles::template_motions [ template_count ] = { 0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0 };
 
 int32_t particles::tb_emit_burst ( assets::kv3_tree& tree, int32_t list, double count ) {
 
@@ -138,24 +139,26 @@ void particles::template_droplets ( assets::kv3_tree& tree, bool from_killed, in
 
 	tb_vector ( tree, velocity, L"m_LocalCoordinateSystemSpeedMin", -speed * 0.4, -speed * 0.4, speed * 0.6 );
 	tb_vector ( tree, velocity, L"m_LocalCoordinateSystemSpeedMax", speed * 0.4, speed * 0.4, speed );
-	tb_range ( tree, initializers, L"C_INIT_RandomLifeTime", L"m_fLifetimeMin", L"m_fLifetimeMax", from_killed ? 0.22 : 0.5, from_killed ? 0.38 : 0.9, false );
-	tb_range ( tree, initializers, L"C_INIT_RandomRadius", L"m_flRadiusMin", L"m_flRadiusMax", 1.0, 1.8, false );
+	tb_range ( tree, initializers, L"C_INIT_RandomLifeTime", L"m_fLifetimeMin", L"m_fLifetimeMax", from_killed ? 0.16 : 0.5, from_killed ? 0.3 : 0.9, false );
+	tb_range ( tree, initializers, L"C_INIT_RandomRadius", L"m_flRadiusMin", L"m_flRadiusMax", from_killed ? 0.28 : 1.0, from_killed ? 0.5 : 1.8, false );
+	tb_range ( tree, initializers, L"C_INIT_RandomAlpha", L"m_nAlphaMin", L"m_nAlphaMax", from_killed ? 110.0 : 160.0, from_killed ? 190.0 : 230.0, true );
 
 	int32_t color = tb_module ( tree, initializers, L"C_INIT_RandomColor" );
 
 	tb_color ( tree, color, L"m_ColorMin", 190, 210, 240 );
 	tb_color ( tree, color, L"m_ColorMax", 225, 236, 250 );
 	tb_module ( tree, operators, L"C_OP_Decay" );
-	tb_vector ( tree, tb_module ( tree, operators, L"C_OP_BasicMovement" ), L"m_Gravity", 0.0, 0.0, -900.0 );
+	tb_vector ( tree, tb_module ( tree, operators, L"C_OP_BasicMovement" ), L"m_Gravity", 0.0, 0.0, from_killed ? -1100.0 : -900.0 );
 
 	if ( !from_killed )
 		tb_range ( tree, operators, L"C_OP_RestartAfterDuration", L"m_flDurationMin", L"m_flDurationMax", 1.2, 1.2, false );
 	tb_number ( tree, tb_module ( tree, operators, L"C_OP_FadeOutSimple" ), L"m_flFadeOutTime", 0.5, false );
 
-	int32_t drops = tb_module ( tree, renderers, L"C_OP_RenderSprites" );
+	int32_t drops = tb_module ( tree, renderers, L"C_OP_RenderTrails" );
 
-	tb_texture ( tree, drops, rain_drop_texture );
+	tb_texture ( tree, drops, rain_streak_texture );
 	tb_string ( tree, drops, L"m_nOutputBlendMode", L"PARTICLE_OUTPUT_BLEND_MODE_ADD" );
+	tb_number ( tree, drops, L"m_flMaxLength", from_killed ? 6.0 : 14.0, false );
 	tb_list ( tree, L"m_Children" );
 
 }
@@ -288,42 +291,50 @@ void particles::template_rain ( assets::kv3_tree& tree ) {
 
 }
 
-void particles::template_crown ( assets::kv3_tree& tree ) {
+void particles::template_snow ( assets::kv3_tree& tree ) {
 
-	template_root ( tree, 2000 );
+	template_root ( tree, 2400 );
 
 	int32_t emitters = tb_list ( tree, L"m_Emitters" );
 	int32_t initializers = tb_list ( tree, L"m_Initializers" );
 	int32_t operators = tb_list ( tree, L"m_Operators" );
 	int32_t renderers = tb_list ( tree, L"m_Renderers" );
-	int32_t burst = tb_emit_burst ( tree, emitters, 1.0 );
 
-	tb_number ( tree, burst, L"m_flInitFromKilledParentParticles", 0.7, false );
-	tb_module ( tree, initializers, L"C_INIT_InitFromParentKilled" );
-	tb_range ( tree, initializers, L"C_INIT_RandomLifeTime", L"m_fLifetimeMin", L"m_fLifetimeMax", 0.16, 0.26, false );
-	tb_range ( tree, initializers, L"C_INIT_RandomRadius", L"m_flRadiusMin", L"m_flRadiusMax", 3.5, 6.0, false );
-	tb_range ( tree, initializers, L"C_INIT_RandomAlpha", L"m_nAlphaMin", L"m_nAlphaMax", 150.0, 220.0, true );
+	tb_vector ( tree, tree.root, L"m_BoundingBoxMin", -320.0, -320.0, 0.0 );
+	tb_vector ( tree, tree.root, L"m_BoundingBoxMax", 320.0, 320.0, 520.0 );
+	tb_number ( tree, tb_module ( tree, emitters, L"C_OP_ContinuousEmitter" ), L"m_flEmitRate", 260.0, false );
 
-	int32_t color = tb_module ( tree, initializers, L"C_INIT_RandomColor" );
+	int32_t box = tb_module ( tree, initializers, L"C_INIT_CreateWithinBox" );
 
-	tb_color ( tree, color, L"m_ColorMin", 205, 220, 240 );
-	tb_color ( tree, color, L"m_ColorMax", 240, 246, 252 );
+	tb_vector ( tree, box, L"m_vecMin", -300.0, -300.0, 380.0 );
+	tb_vector ( tree, box, L"m_vecMax", 300.0, 300.0, 500.0 );
+	tb_range ( tree, initializers, L"C_INIT_RandomLifeTime", L"m_fLifetimeMin", L"m_fLifetimeMax", 7.0, 9.0, false );
+	tb_range ( tree, initializers, L"C_INIT_RandomRadius", L"m_flRadiusMin", L"m_flRadiusMax", 3.6, 7.0, false );
+	tb_range ( tree, initializers, L"C_INIT_RandomAlpha", L"m_nAlphaMin", L"m_nAlphaMax", 150.0, 235.0, true );
 
-	int32_t lift = tb_module ( tree, initializers, L"C_INIT_PositionOffset" );
+	int32_t tint = tb_module ( tree, initializers, L"C_INIT_RandomColor" );
 
-	tb_vector ( tree, lift, L"m_OffsetMin", 0.0, 0.0, 2.0 );
-	tb_vector ( tree, lift, L"m_OffsetMax", 0.0, 0.0, 3.0 );
+	tb_color ( tree, tint, L"m_ColorMin", 228, 236, 248 );
+	tb_color ( tree, tint, L"m_ColorMax", 250, 252, 255 );
 
-	int32_t grow = tb_module ( tree, operators, L"C_OP_InterpolateRadius" );
+	int32_t velocity = tb_module ( tree, initializers, L"C_INIT_VelocityRandom" );
 
-	tb_number ( tree, grow, L"m_flStartScale", 0.35, false );
-	tb_number ( tree, grow, L"m_flEndScale", 1.25, false );
-	tb_number ( tree, tb_module ( tree, operators, L"C_OP_FadeOutSimple" ), L"m_flFadeOutTime", 0.6, false );
+	tb_vector ( tree, velocity, L"m_LocalCoordinateSystemSpeedMin", 5.0, -3.0, -58.0 );
+	tb_vector ( tree, velocity, L"m_LocalCoordinateSystemSpeedMax", 13.0, 3.0, -46.0 );
+	tb_module ( tree, operators, L"C_OP_BasicMovement" );
+
+	tb_number ( tree, tb_module ( tree, operators, L"C_OP_FadeInSimple" ), L"m_flFadeInTime", 0.12, false );
+	tb_number ( tree, tb_module ( tree, operators, L"C_OP_FadeOutSimple" ), L"m_flFadeOutTime", 0.15, false );
+
+	int32_t floor = tb_module ( tree, operators, L"C_OP_PlaneCull" );
+
+	tb_vector ( tree, floor, L"m_vecPlaneDirection", 0.0, 0.0, 1.0 );
+	tb_number ( tree, floor, L"m_flPlaneOffset", 0.0, false );
 	tb_module ( tree, operators, L"C_OP_Decay" );
 
 	int32_t render = tb_module ( tree, renderers, L"C_OP_RenderSprites" );
 
-	tb_texture ( tree, render, rain_crown_texture );
+	tb_texture ( tree, render, snow_flake_texture );
 	tb_string ( tree, render, L"m_nOutputBlendMode", L"PARTICLE_OUTPUT_BLEND_MODE_ADD" );
 	tb_list ( tree, L"m_Children" );
 
@@ -762,13 +773,17 @@ void particles::build_template ( effect_template kind, const wchar_t* name, asse
 			template_ring ( tree );
 			break;
 
+		case effect_template::SNOW:
+			template_snow ( tree );
+			break;
+
 		case effect_template::MUZZLE_FLASH:
 		case effect_template::WATER_SPLASH:
 		case effect_template::RAIN: {
 
-			const wchar_t* parts [ 3 ] = { kind == effect_template::MUZZLE_FLASH ? L"_sparks" : L"_splash", L"_ripple", L"_crown" };
-			int32_t children = kind == effect_template::MUZZLE_FLASH ? 1 : ( kind == effect_template::RAIN ? 3 : 2 );
-			base::writer paths [ 3 ];
+			const wchar_t* parts [ 2 ] = { kind == effect_template::MUZZLE_FLASH ? L"_sparks" : L"_splash", L"_ripple" };
+			int32_t children = kind == effect_template::MUZZLE_FLASH ? 1 : 2;
+			base::writer paths [ 2 ];
 
 			for ( int32_t k = 0; k < children; k++ )
 				paths [ k ].add ( L"particles/" ).add ( name ).add ( parts [ k ] ).add ( L".vpcf" );
@@ -794,7 +809,7 @@ void particles::build_template ( effect_template kind, const wchar_t* name, asse
 
 				if ( kind == effect_template::RAIN ) {
 
-					template_droplets ( tree, true, 4, 150.0 );
+					template_droplets ( tree, true, 6, 130.0 );
 					add ( tree, paths [ 0 ].text ( ) );
 
 				} else {
@@ -806,13 +821,6 @@ void particles::build_template ( effect_template kind, const wchar_t* name, asse
 
 				template_ripple ( tree, kind == effect_template::RAIN );
 				add ( tree, paths [ 1 ].text ( ) );
-
-				if ( kind == effect_template::RAIN ) {
-
-					template_crown ( tree );
-					add ( tree, paths [ 2 ].text ( ) );
-
-				}
 
 			}
 

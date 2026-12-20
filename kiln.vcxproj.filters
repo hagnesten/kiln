@@ -1414,8 +1414,14 @@
     <Filter Include="src\effects\tools\presets">
       <UniqueIdentifier>{0B00527E-B19B-4E5D-9B1D-6838CED9D3E2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\effects\tools\rain">
+      <UniqueIdentifier>{E22825DF-8A0B-45AB-858D-BDBF469FBBF5}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\effects\tools\save">
       <UniqueIdentifier>{51251AA8-CCAA-4C8E-9B6F-001E37FA96EC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\effects\tools\snow">
+      <UniqueIdentifier>{045CF165-ACEE-4738-8F1D-ACCA80EC9483}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\effects\tools\templates">
       <UniqueIdentifier>{9346F110-8A4D-4AF1-BD8B-E9546D287EDC}</UniqueIdentifier>
@@ -3072,8 +3078,14 @@
     <ClCompile Include="src\effects\tools\presets\presets.cpp">
       <Filter>src\effects\tools\presets</Filter>
     </ClCompile>
+    <ClCompile Include="src\effects\tools\rain\rain.cpp">
+      <Filter>src\effects\tools\rain</Filter>
+    </ClCompile>
     <ClCompile Include="src\effects\tools\save\save.cpp">
       <Filter>src\effects\tools\save</Filter>
+    </ClCompile>
+    <ClCompile Include="src\effects\tools\snow\snow.cpp">
+      <Filter>src\effects\tools\snow</Filter>
     </ClCompile>
     <ClCompile Include="src\effects\tools\templates\templates.cpp">
       <Filter>src\effects\tools\templates</Filter>
@@ -4719,8 +4731,14 @@
     <ClInclude Include="src\effects\tools\presets\presets.h">
       <Filter>src\effects\tools\presets</Filter>
     </ClInclude>
+    <ClInclude Include="src\effects\tools\rain\rain.h">
+      <Filter>src\effects\tools\rain</Filter>
+    </ClInclude>
     <ClInclude Include="src\effects\tools\save\save.h">
       <Filter>src\effects\tools\save</Filter>
+    </ClInclude>
+    <ClInclude Include="src\effects\tools\snow\snow.h">
+      <Filter>src\effects\tools\snow</Filter>
     </ClInclude>
     <ClInclude Include="src\effects\tools\templates\templates.h">
       <Filter>src\effects\tools\templates</Filter>
