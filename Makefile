@@ -332,6 +332,7 @@ SOURCES = \
 	src/editor/tools/native_clip/native_clip.cpp \
 	src/editor/tools/new_model/new_model.cpp \
 	src/editor/tools/object_edit/object_edit.cpp \
+	src/editor/tools/object_paint/object_paint.cpp \
 	src/editor/tools/ocean/ocean.cpp \
 	src/editor/tools/onion/onion.cpp \
 	src/editor/tools/paint/paint.cpp \
@@ -891,6 +892,7 @@ HEADERS = \
 	src/editor/tools/native_clip/native_clip.h \
 	src/editor/tools/new_model/new_model.h \
 	src/editor/tools/object_edit/object_edit.h \
+	src/editor/tools/object_paint/object_paint.h \
 	src/editor/tools/ocean/ocean.h \
 	src/editor/tools/onion/onion.h \
 	src/editor/tools/paint/paint.h \

@@ -1,0 +1,41 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 10
+tool model_cursor op=set values="22 -45 2"
+tool model_generate op=add name=sign kind=text source=AB values="10 3 4 0"
+tool model_cursor op=set values="0 0 0"
+tool model_edit_object op=begin name=sign
+frames 6
+tool model_uv op=unwrap mesh=0 call=0
+tool model_edit_object op=done
+frames 6
+tool model_scene_node op=pick name=sign
+move 930 600
+wheel -6
+frames 8
+tool model_paint_brush op=set mode=draw color=d03a2a radius=1.6 strength=1 hardness=0.6
+tool model_paint_brush op=object at=sign
+frames 4
+move 1040 560
+frames 2
+down
+move 1060 552
+move 1085 545
+move 1110 540
+move 1135 535
+move 1160 530
+frames 2
+up
+move 1300 900
+frames 8
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

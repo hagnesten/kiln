@@ -458,6 +458,18 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 
 			}
 
+			for ( const assets::paint_canvas& canvas : model_canvases ) {
+
+				if ( slot || material.texture >= 0 || base::compare_folded ( canvas.material.get ( ), tag.text ( ) ) )
+					continue;
+
+				base::list < uint8_t > rgba;
+
+				assets::paint_canvas_rgba ( canvas, rgba );
+				material.texture = render::add_trace_texture ( scene, rgba.data ( ), canvas.size, canvas.size );
+
+			}
+
 		}
 
 	}

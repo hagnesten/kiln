@@ -1443,6 +1443,12 @@ namespace models {
 
 		bool model_tex_uv_painting = false;
 
+		base::text model_tex_object;
+
+		int32_t model_tex_object_revision = -1;
+
+		bool tex_paint_object ( const wchar_t* name, base::writer& note );
+
 		plugin::field model_tex_stencil_field;
 
 		int32_t model_handle_drag = -1;

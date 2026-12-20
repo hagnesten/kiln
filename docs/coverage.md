@@ -61,7 +61,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 
 | Item | State | Where |
 |---|---|---|
-| Brush painting in 3D and 2D | Done | UV menu, `model_paint_brush`; Paint flat in the UV pane |
+| Brush painting in 3D and 2D | Done: on the model and on scene objects, each with its own texture | UV menu, `model_paint_brush`; Paint flat in the UV pane |
 | Stencils | Done | Stencil brush mode, Stencil image in the paint panel |
 | Clone and smear | Done | Brush modes in the texture paint panel, `model_texture_paint` |
 | Paint layers | Done | Layers list in the paint panel, UV menu, `model_paint_layers` |

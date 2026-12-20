@@ -7143,6 +7143,73 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, stencil_note );
 			verify ( stenciled, L"a picture becomes the paint stencil, white open and black protected, and a missing picture is refused" );
 
+			{
+
+				base::writer object_note;
+				scene_object paint_box;
+				const float box_corners [ 8 ] [ 3 ] = { { -4, -4, -4 }, { 4, -4, -4 }, { 4, 4, -4 }, { -4, 4, -4 }, { -4, -4, 4 }, { 4, -4, 4 }, { 4, 4, 4 }, { -4, 4, 4 } };
+				const uint32_t box_faces [ 36 ] = { 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7 };
+				assets::paint_brush object_brush_kept = model_tex_brush;
+
+				paint_box.name = base::text ( L"paint_box" );
+				paint_box.path = base::text ( L"generated" );
+				paint_box.position [ 0 ] = 300.0f;
+
+				for ( const float* corner : box_corners ) {
+
+					for ( int32_t k = 0; k < 3; k++ )
+						paint_box.positions.push ( corner [ k ] );
+
+					paint_box.uvs.push ( ( corner [ 0 ] + 4.0f ) / 8.0f * 0.9f + 0.05f );
+					paint_box.uvs.push ( ( corner [ 2 ] + 4.0f ) / 8.0f * 0.9f + 0.05f );
+
+				}
+
+				for ( uint32_t index : box_faces )
+					paint_box.triangles.push ( index );
+
+				model_objects.push ( paint_box );
+
+				bool object_painted = model_paint_brush ( L"set", L"draw", L"00ff00", 3.0, 1.0, 1.0, nullptr, nullptr, object_note ) && model_paint_brush ( L"object", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, L"paint_box", object_note );
+
+				object_painted = object_painted && base::same_text ( model_tex_object.get ( ), L"paint_box" ) && model_tex_canvas >= 0 && base::same_text ( model_canvases [ static_cast < size_t > ( model_tex_canvas ) ].material.get ( ), L"scene/paint_box" );
+				object_painted = object_painted && model_paint_brush ( L"dab", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, L"300 4 0", object_note );
+
+				int32_t green_texels = 0;
+				int32_t object_canvas = model_tex_canvas;
+
+				if ( object_painted ) {
+
+					const assets::paint_canvas& painted = model_canvases [ static_cast < size_t > ( object_canvas ) ];
+
+					for ( int32_t t = 0; t + 2 < painted.color.count ( ); t += 3 )
+						green_texels += painted.color [ static_cast < size_t > ( t + 1 ) ] > 0.5f && painted.color [ static_cast < size_t > ( t ) ] < 0.1f ? 1 : 0;
+
+				}
+
+				studio_request object_request;
+				render::trace_scene object_scene;
+				base::list < int32_t > object_slots;
+				int32_t box_index = scene_find ( L"paint_box" ).index;
+
+				model_trace_materials ( object_request, object_scene, object_slots );
+				object_painted = object_painted && green_texels > 20 && box_index >= 0 && box_index < model_object_material_first.count ( ) && object_scene.materials [ static_cast < size_t > ( model_object_material_first [ static_cast < size_t > ( box_index ) ] ) ].texture >= 0;
+				object_painted = object_painted && model_paint_brush ( L"model", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, object_note ) && model_tex_object.empty ( ) && !base::same_text ( model_canvases [ static_cast < size_t > ( model_tex_canvas ) ].material.get ( ), L"scene/paint_box" );
+				object_painted = object_painted && !model_paint_brush ( L"object", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, L"nobody", object_note );
+				model_paint_brush ( L"off", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, object_note );
+				model_tex_brush = object_brush_kept;
+
+				for ( int32_t c = model_canvases.count ( ) - 1; c >= 0; c-- )
+					if ( base::same_text ( model_canvases [ static_cast < size_t > ( c ) ].material.get ( ), L"scene/paint_box" ) )
+						model_canvases.remove_at ( static_cast < size_t > ( c ) );
+
+				model_tex_canvas = -1;
+				model_tex_bound = false;
+				model_scene_node ( L"remove", L"paint_box", nullptr, object_note );
+				verify ( object_painted, L"brushes paint a scene object's own texture where it stands, renders use it, and painting goes back to the model" );
+
+			}
+
 			base::writer layer_note;
 			assets::paint_brush layer_brush_kept = model_tex_brush;
 			bool layered = model_paint_brush ( L"on", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, layer_note ) && model_paint_brush ( L"set", L"draw", L"ff0000", 6.0, 1.0, 1.0, nullptr, nullptr, layer_note );

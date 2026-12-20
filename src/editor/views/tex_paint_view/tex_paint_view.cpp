@@ -55,7 +55,7 @@ bool models::editor::tex_brush_input ( math::rect view, uint64_t viewport_id ) {
 
 		base::writer note;
 
-		if ( !model_tex_bound || model_tex_revision != model_mesh_revision )
+		if ( !model_tex_bound || ( model_tex_object.empty ( ) && model_tex_revision != model_mesh_revision ) || ( !model_tex_object.empty ( ) && model_tex_object_revision != model_scene_revision ) )
 			model_paint_brush ( L"lift", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, note );
 
 		model_tex_painting = true;
@@ -240,7 +240,33 @@ float models::editor::draw_tex_panel ( math::rect area, float y ) {
 	const wchar_t* canvas_name = model_tex_canvas >= 0 && model_tex_canvas < model_canvases.count ( ) ? model_canvases [ static_cast < size_t > ( model_tex_canvas ) ].material.get ( ) : L"";
 
 	y = section ( left, right, y, L"TEXTURE PAINT", canvas_name );
-	y += c.paragraph ( L"Drag on the model to paint its texture. The ring shows the brush size on the surface. Alt+drag orbits; turn painting off to pick and select again.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
+	y += c.paragraph ( model_tex_object.empty ( ) ? L"Drag on the model to paint its texture. The ring shows the brush size on the surface. Alt+drag orbits; turn painting off to pick and select again." : L"Drag on the object to paint its own texture, saved with the project and used in renders. Alt+drag orbits; turn painting off to pick and select again.", render::font::SMALL, math::vec2 ( left, y ), right - left, ink ( tone::INK_SOFT ) ) + 8.0f;
+
+	bool object_picked = model_scene_pick.kind == scene_kind::OBJECT && model_scene_pick.index >= 0 && model_scene_pick.index < model_objects.count ( );
+	bool painting_pick = object_picked && base::same_text ( model_tex_object.get ( ), model_objects [ static_cast < size_t > ( model_scene_pick.index ) ].name.get ( ) );
+
+	if ( !model_tex_object.empty ( ) || object_picked ) {
+
+		float half = math::floor ( ( right - left - 6.0f ) * 0.5f );
+		uint64_t model_id = make_id ( "model_tex_target_model" );
+		uint64_t object_id = make_id ( "model_tex_target_object" );
+		math::rect model_box ( left, y, half, 26.0f );
+		math::rect object_box ( left + half + 6.0f, y, half, 26.0f );
+
+		if ( button ( model_id, model_box, L"Paint the model", icons::LAYERS, model_tex_object.empty ( ) ) && !model_tex_object.empty ( ) )
+			model_paint_brush ( L"model", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, nullptr, note );
+
+		tip ( model_id, L"Paint the model's own texture", model_box );
+
+		if ( object_picked && button ( object_id, object_box, L"Paint the object", icons::PENCIL, painting_pick ) && !painting_pick )
+			model_paint_brush ( L"object", nullptr, nullptr, 0.0, -1.0, -1.0, nullptr, model_objects [ static_cast < size_t > ( model_scene_pick.index ) ].name.get ( ), note );
+
+		if ( object_picked )
+			tip ( object_id, L"Paint the picked scene object's own texture; it needs UVs (Edit mesh, then the UV menu)", object_box );
+
+		y += 34.0f;
+
+	}
 
 	float x = left;
 

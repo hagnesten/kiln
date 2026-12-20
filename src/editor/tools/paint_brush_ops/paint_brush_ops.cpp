@@ -158,6 +158,31 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 	}
 
+	if ( base::same_text ( verb, L"object" ) ) {
+
+		if ( !tex_paint_object ( at, note ) )
+			return false;
+
+		model_tex_on = true;
+		model_pencil_on = false;
+		model_vpaint_on = false;
+		model_tex_has_last = false;
+		note.add ( L"Texture painting is on: drag on " ).add ( model_tex_object.get ( ) ).add ( L" to paint its own texture" );
+		redraw ( 2 );
+
+		return true;
+
+	}
+
+	if ( base::same_text ( verb, L"model" ) ) {
+
+		model_tex_object = base::text ( );
+		model_tex_bound = false;
+		model_tex_canvas = -1;
+		verb = L"on";
+
+	}
+
 	if ( base::same_text ( verb, L"on" ) || base::same_text ( verb, L"toggle" ) || base::same_text ( verb, L"dab" ) || base::same_text ( verb, L"lift" ) || base::same_text ( verb, L"stencil_clear" ) || base::same_text ( verb, L"stencil_invert" ) || base::same_text ( verb, L"stencil_image" ) ) {
 
 		if ( model.blocks.empty ( ) || model_mesh.vertices.empty ( ) ) {
@@ -168,7 +193,21 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 		}
 
-		if ( model_tex_canvas < 0 || model_tex_canvas >= model_canvases.count ( ) || !model_tex_bound || model_tex_revision != model_mesh_revision ) {
+		if ( !model_tex_object.empty ( ) && ( model_tex_object_revision != model_scene_revision || model_tex_canvas < 0 || model_tex_canvas >= model_canvases.count ( ) ) ) {
+
+			base::writer quiet;
+			base::text target ( model_tex_object.get ( ) );
+
+			if ( !tex_paint_object ( target.get ( ), quiet ) ) {
+
+				model_tex_object = base::text ( );
+				model_tex_bound = false;
+
+			}
+
+		}
+
+		if ( model_tex_object.empty ( ) && ( model_tex_canvas < 0 || model_tex_canvas >= model_canvases.count ( ) || !model_tex_bound || model_tex_revision != model_mesh_revision ) ) {
 
 			const assets::model_part* target = nullptr;
 
@@ -209,7 +248,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 			model_tex_on = true;
 			model_pencil_on = false;
 			model_vpaint_on = false;
-			note.add ( L"Texture painting is on: drag on the model to paint " ).add ( model_canvases [ static_cast < size_t > ( model_tex_canvas ) ].material.get ( ) );
+			note.add ( model_tex_object.empty ( ) ? L"Texture painting is on: drag on the model to paint " : L"Texture painting is on: drag on the object to paint " ).add ( model_canvases [ static_cast < size_t > ( model_tex_canvas ) ].material.get ( ) );
 			redraw ( 2 );
 
 			return true;
@@ -319,7 +358,7 @@ bool models::editor::model_paint_brush ( const wchar_t* op, const wchar_t* mode,
 
 	}
 
-	note.add ( L"Paint brush ops: on, off, toggle, set, dab, lift, stencil_clear, stencil_invert, stencil_image, modes, state." );
+	note.add ( L"Paint brush ops: on, off, toggle, object (at the scene object to paint), model, set, dab, lift, stencil_clear, stencil_invert, stencil_image, modes, state." );
 
 	return false;
 

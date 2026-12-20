@@ -341,6 +341,7 @@
     <ClCompile Include="src\editor\tools\native_clip\native_clip.cpp" />
     <ClCompile Include="src\editor\tools\new_model\new_model.cpp" />
     <ClCompile Include="src\editor\tools\object_edit\object_edit.cpp" />
+    <ClCompile Include="src\editor\tools\object_paint\object_paint.cpp" />
     <ClCompile Include="src\editor\tools\ocean\ocean.cpp" />
     <ClCompile Include="src\editor\tools\onion\onion.cpp" />
     <ClCompile Include="src\editor\tools\paint\paint.cpp" />
@@ -900,6 +901,7 @@
     <ClInclude Include="src\editor\tools\native_clip\native_clip.h" />
     <ClInclude Include="src\editor\tools\new_model\new_model.h" />
     <ClInclude Include="src\editor\tools\object_edit\object_edit.h" />
+    <ClInclude Include="src\editor\tools\object_paint\object_paint.h" />
     <ClInclude Include="src\editor\tools\ocean\ocean.h" />
     <ClInclude Include="src\editor\tools\onion\onion.h" />
     <ClInclude Include="src\editor\tools\paint\paint.h" />

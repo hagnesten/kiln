@@ -1021,6 +1021,9 @@
     <Filter Include="src\editor\tools\object_edit">
       <UniqueIdentifier>{BF9665AA-4AE0-4B4D-8875-CD2DB0E5AAA3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\editor\tools\object_paint">
+      <UniqueIdentifier>{716146A8-99BC-422B-81A8-5FB633A973D4}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\editor\tools\ocean">
       <UniqueIdentifier>{B9D2EC0C-A4D9-41FA-80D0-7BD56D19F693}</UniqueIdentifier>
     </Filter>
@@ -2715,6 +2718,9 @@
     <ClCompile Include="src\editor\tools\object_edit\object_edit.cpp">
       <Filter>src\editor\tools\object_edit</Filter>
     </ClCompile>
+    <ClCompile Include="src\editor\tools\object_paint\object_paint.cpp">
+      <Filter>src\editor\tools\object_paint</Filter>
+    </ClCompile>
     <ClCompile Include="src\editor\tools\ocean\ocean.cpp">
       <Filter>src\editor\tools\ocean</Filter>
     </ClCompile>
@@ -4385,6 +4391,9 @@
     </ClInclude>
     <ClInclude Include="src\editor\tools\object_edit\object_edit.h">
       <Filter>src\editor\tools\object_edit</Filter>
+    </ClInclude>
+    <ClInclude Include="src\editor\tools\object_paint\object_paint.h">
+      <Filter>src\editor\tools\object_paint</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\tools\ocean\ocean.h">
       <Filter>src\editor\tools\ocean</Filter>

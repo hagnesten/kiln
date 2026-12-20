@@ -108,7 +108,7 @@ bool models::face_matches_rule ( const float* a, const float* b, const float* c,
 void models::editor::tint_scene_parts ( ) {
 
 	uint64_t key = 0xCBF29CE484222325ull;
-	int32_t sizes [ 2 ] = { model_stage.textures.count ( ), model_objects.count ( ) };
+	int32_t sizes [ 3 ] = { model_stage.textures.count ( ), model_objects.count ( ), model_canvases.count ( ) };
 
 	hash_bytes ( key, sizes, sizeof ( sizes ) );
 
@@ -168,6 +168,22 @@ void models::editor::tint_scene_parts ( ) {
 				continue;
 
 			stage::model_texture& texture = model_stage.textures [ static_cast < size_t > ( slot ) ];
+			const assets::paint_canvas* painted = nullptr;
+
+			for ( const assets::paint_canvas& canvas : model_canvases )
+				if ( !s && !base::compare_folded ( canvas.material.get ( ), name.text ( ) ) )
+					painted = &canvas;
+
+			if ( painted ) {
+
+				assets::paint_canvas_bgra ( *painted, texture.pixels );
+				texture.width = painted->size;
+				texture.height = painted->size;
+				texture.format = 9;
+
+				continue;
+
+			}
 
 			texture.pixels.clear ( );
 
