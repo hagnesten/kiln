@@ -40,6 +40,16 @@ namespace particles {
 
 	constexpr float editor_gizmo_crowd = 44.0f;
 
+	constexpr float editor_axis_reach = 0.16f;
+
+	constexpr float editor_axis_grab = 7.0f;
+
+	constexpr int32_t editor_handle_none = -2;
+
+	constexpr int32_t editor_handle_center = -1;
+
+	constexpr float editor_axis_tints [ 3 ] [ 3 ] = { { 0.898f, 0.341f, 0.298f }, { 0.486f, 0.745f, 0.353f }, { 0.310f, 0.561f, 0.878f } };
+
 	constexpr float editor_velocity_scale = 0.08f;
 
 	void overlay_line ( base::list < float >& lines, const float* a, const float* b, render::color tint );

@@ -39,6 +39,13 @@ namespace base {
 
 		}
 
+		void trim ( int32_t count ) {
+
+			length = count >= length ? 0 : length - ( count > 0 ? count : 0 );
+			buffer [ length ] = 0;
+
+		}
+
 		const wchar_t* text ( ) const {
 
 			return buffer;

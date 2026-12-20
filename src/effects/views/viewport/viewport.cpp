@@ -221,6 +221,80 @@ bool particles::editor::editor_project ( const float* point, math::rect view, ma
 
 }
 
+bool particles::editor::editor_control_axes ( math::rect view, int32_t cp, math::vec2& origin, math::vec2* tips ) const {
+
+	if ( cp < 0 || cp >= assets::particle_control_limit )
+		return false;
+
+	float point [ 3 ] = { };
+
+	source_to_render ( editor_scene.control [ cp ], point );
+
+	if ( !editor_project ( point, view, origin ) )
+		return false;
+
+	float reach = editor_camera.distance * editor_axis_reach;
+
+	for ( int32_t a = 0; a < 3; a++ ) {
+
+		float tip [ 3 ] = { editor_scene.control [ cp ] [ 0 ], editor_scene.control [ cp ] [ 1 ], editor_scene.control [ cp ] [ 2 ] };
+		float placed [ 3 ] = { };
+
+		tip [ a ] += reach;
+		source_to_render ( tip, placed );
+
+		if ( !editor_project ( placed, view, tips [ a ] ) )
+			tips [ a ] = origin;
+
+	}
+
+	return true;
+
+}
+
+int32_t particles::editor::editor_control_handle ( math::rect view, int32_t cp, math::vec2 at ) const {
+
+	math::vec2 origin;
+	math::vec2 tips [ 3 ];
+
+	if ( !editor_control_axes ( view, cp, origin, tips ) )
+		return editor_handle_none;
+
+	if ( math::abs ( at.x - origin.x ) < editor_control_hit && math::abs ( at.y - origin.y ) < editor_control_hit )
+		return editor_handle_center;
+
+	int32_t best = editor_handle_none;
+	float closest = editor_axis_grab;
+
+	for ( int32_t a = 0; a < 3; a++ ) {
+
+		float ux = tips [ a ].x - origin.x;
+		float uy = tips [ a ].y - origin.y;
+		float length = math::sqrt ( ux * ux + uy * uy );
+
+		if ( length < 4.0f )
+			continue;
+
+		ux /= length;
+		uy /= length;
+
+		float mx = at.x - origin.x;
+		float my = at.y - origin.y;
+		float along = mx * ux + my * uy;
+		float off = math::abs ( mx * -uy + my * ux );
+
+		if ( along < length * 0.2f || along > length + editor_axis_grab * 1.5f || off >= closest )
+			continue;
+
+		closest = off;
+		best = a;
+
+	}
+
+	return best;
+
+}
+
 int32_t particles::editor::editor_gizmo_vector ( int32_t& cp ) const {
 
 	cp = 0;
@@ -846,6 +920,9 @@ void particles::editor::draw_editor_viewport ( math::rect view ) {
 		c.text ( name.text ( ), render::font::SMALL, math::vec2 ( crowded ? gizmo.x - 9.0f : gizmo.x + 9.0f, gizmo.y + 9.0f ), ink ( tone::ACCENT ), crowded ? render::align::RIGHT : render::align::LEFT );
 		c.pop_clip ( );
 
+		if ( hot )
+			cursor ( plugin::pointer::MOVE );
+
 		if ( hot && !editor_gizmo_drag && active_id ( ) == 0 )
 			tip ( make_id ( "editor_gizmo" ), base::writer ( ).add ( L"Drag to move " ).add ( name.text ( ) ).text ( ), math::rect ( gizmo.x - 6.0f, gizmo.y - 6.0f, 12.0f, 12.0f ) );
 
@@ -868,7 +945,31 @@ void particles::editor::draw_editor_viewport ( math::rect view ) {
 			continue;
 
 		bool picked = cp == editor_control_pick;
-		bool hot = editor_control_drag == cp || ( math::abs ( mouse.x - screen.x ) < editor_control_hit && math::abs ( mouse.y - screen.y ) < editor_control_hit && over ( view ) );
+		int32_t handle = picked && over ( view ) && active_id ( ) == 0 ? editor_control_handle ( view, cp, mouse ) : editor_handle_none;
+		bool hot = ( editor_control_drag == cp && editor_control_axis < 0 ) || handle == editor_handle_center || ( !picked && math::abs ( mouse.x - screen.x ) < editor_control_hit && math::abs ( mouse.y - screen.y ) < editor_control_hit && over ( view ) );
+		math::vec2 origin;
+		math::vec2 tips [ 3 ];
+
+		if ( picked && !editor_gizmo_drag && editor_control_axes ( view, cp, origin, tips ) ) {
+
+			for ( int32_t a = 0; a < 3; a++ ) {
+
+				bool live = ( editor_control_drag == cp && editor_control_axis == a ) || handle == a;
+				bool faded = editor_control_drag == cp && editor_control_axis >= 0 && editor_control_axis != a;
+				render::color tint ( editor_axis_tints [ a ] [ 0 ], editor_axis_tints [ a ] [ 1 ], editor_axis_tints [ a ] [ 2 ], faded ? 0.3f : 1.0f );
+
+				c.line ( origin, tips [ a ], live ? 3.0f : 2.0f, tint );
+				c.circle ( tips [ a ], live ? 6.0f : 5.0f, tint );
+
+			}
+
+		}
+
+		if ( hot || handle != editor_handle_none || editor_control_drag == cp )
+			cursor ( plugin::pointer::MOVE );
+
+		if ( handle != editor_handle_none )
+			tip ( make_id ( "editor_cp_gizmo" ), handle >= 0 ? L"Drag to move the effect along this axis" : L"Drag to move the effect; drag an arrow to keep to one axis", math::rect ( mouse.x - 6.0f, mouse.y - 6.0f, 12.0f, 12.0f ) );
 
 		c.circle ( screen, hot ? 6.0f : 5.0f, picked ? ink ( tone::ACCENT ) : ink ( tone::INK_SOFT ) );
 		c.circle ( screen, hot ? 3.0f : 2.5f, ink ( tone::PANEL ) );

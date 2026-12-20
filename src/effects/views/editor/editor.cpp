@@ -91,7 +91,7 @@ bool particles::editor::editor_number ( uint64_t id, math::rect area, double& va
 
 		}
 
-		if ( !focused ( editor_type_field ) && clock - editor_type_start > 0.25 ) {
+		if ( !focused ( editor_type_field ) ) {
 
 			double typed = 0.0;
 
@@ -151,6 +151,15 @@ bool particles::editor::editor_number ( uint64_t id, math::rect area, double& va
 
 			double scale = key_shift ? 0.1 : ( key_control ? 10.0 : 1.0 );
 			double next = editor_drag_start + static_cast < double > ( mouse.x - editor_grab.x ) * step * scale;
+			double grain = 1.0;
+
+			while ( grain > step * scale && grain > 0.0001 )
+				grain *= 0.1;
+
+			while ( grain * 10.0 <= step * scale )
+				grain *= 10.0;
+
+			next = static_cast < double > ( static_cast < int64_t > ( next / grain + ( next >= 0.0 ? 0.5 : -0.5 ) ) ) * grain;
 
 			if ( next != value ) {
 
@@ -163,14 +172,23 @@ bool particles::editor::editor_number ( uint64_t id, math::rect area, double& va
 
 	}
 
-	c.fill ( area, metric::radius, ink ( active_id ( ) == id ? tone::SELECT : tone::SUNKEN ) );
+	c.fill ( area, metric::radius, ink ( active_id ( ) == id && mouse_down && editor_drag_moved ? tone::SELECT : tone::SUNKEN ) );
 
 	base::writer text;
 
 	if ( value == static_cast < double > ( static_cast < int64_t > ( value ) ) && math::abs ( static_cast < float > ( value ) ) < 1e9f )
 		text.number ( static_cast < int64_t > ( value ) );
-	else
+	else {
+
 		text.fixed ( value, 3 );
+
+		while ( text.size ( ) > 1 && text.text ( ) [ text.size ( ) - 1 ] == L'0' )
+			text.trim ( 1 );
+
+		if ( text.size ( ) > 1 && text.text ( ) [ text.size ( ) - 1 ] == L'.' )
+			text.trim ( 1 );
+
+	}
 
 	float pad = area.w < 44.0f ? 3.0f : 6.0f;
 
@@ -472,6 +490,7 @@ void particles::editor::draw_editor_preview ( math::rect view ) {
 			editor_view_moved = false;
 			editor_view_press = mouse;
 			editor_control_drag = -1;
+			editor_control_axis = -1;
 			editor_gizmo_drag = false;
 
 			math::vec2 gizmo;
@@ -480,7 +499,30 @@ void particles::editor::draw_editor_preview ( math::rect view ) {
 			if ( editor_gizmo_point ( view, gizmo, gizmo_anchor ) && math::abs ( gizmo.x - mouse.x ) < editor_control_hit && math::abs ( gizmo.y - mouse.y ) < editor_control_hit )
 				editor_gizmo_drag = true;
 
-			uint64_t used = editor_gizmo_drag ? 0 : editor_controls_used ( );
+			int32_t handle = editor_gizmo_drag ? editor_handle_none : editor_control_handle ( view, editor_control_pick, mouse );
+
+			if ( handle != editor_handle_none ) {
+
+				editor_control_drag = editor_control_pick;
+				editor_control_axis = handle;
+
+				math::vec2 origin;
+				math::vec2 tips [ 3 ];
+
+				if ( handle >= 0 && editor_control_axes ( view, editor_control_pick, origin, tips ) ) {
+
+					float ux = tips [ handle ].x - origin.x;
+					float uy = tips [ handle ].y - origin.y;
+					float length = math::sqrt ( ux * ux + uy * uy );
+
+					editor_axis_screen = math::vec2 ( ux / length, uy / length );
+					editor_axis_pixels = length / base::max ( editor_camera.distance * editor_axis_reach, 0.0001f );
+
+				}
+
+			}
+
+			uint64_t used = editor_gizmo_drag || handle != editor_handle_none ? 0 : editor_controls_used ( );
 
 			for ( int32_t cp = 0; cp < assets::particle_control_limit; cp++ ) {
 
@@ -518,6 +560,13 @@ void particles::editor::draw_editor_preview ( math::rect view ) {
 
 				if ( dx != 0.0f || dy != 0.0f )
 					editor_gizmo_move ( moved );
+
+			} else if ( editor_control_drag >= 0 && editor_control_axis >= 0 ) {
+
+				float along = dx * editor_axis_screen.x + dy * editor_axis_screen.y;
+
+				editor_control_base [ editor_control_drag ] [ editor_control_axis ] += along / base::max ( editor_axis_pixels, 0.0001f );
+				editor_control_tick ( );
 
 			} else if ( editor_control_drag >= 0 ) {
 
@@ -562,6 +611,7 @@ void particles::editor::draw_editor_preview ( math::rect view ) {
 			editor_pick_particle ( view, editor_view_press, editor_pick_radius );
 
 		editor_control_drag = -1;
+		editor_control_axis = -1;
 		editor_gizmo_drag = false;
 
 	}

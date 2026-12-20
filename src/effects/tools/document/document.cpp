@@ -534,6 +534,15 @@ void particles::editor::editor_frame_camera ( ) {
 
 	}
 
+	int32_t pick = base::clamp ( editor_control_pick, 0, assets::particle_control_limit - 1 );
+
+	for ( int32_t i = 0; i < 3; i++ ) {
+
+		bounds [ i ] = base::min ( bounds [ i ], editor_scene.control [ pick ] [ i ] );
+		bounds [ i + 3 ] = base::max ( bounds [ i + 3 ], editor_scene.control [ pick ] [ i ] );
+
+	}
+
 	stage::frame_particles ( bounds, editor_camera );
 
 }

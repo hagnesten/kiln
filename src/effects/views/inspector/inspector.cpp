@@ -135,6 +135,11 @@ bool particles::editor::draw_editor_field ( assets::kv3_tree& tree, int32_t item
 		editor_edited = true;
 
 	};
+	auto commit_value = [ & ] ( const wchar_t* what, uint64_t merge ) {
+
+		editor_changed ( base::writer ( ).add ( what ).add ( L" " ).add ( label.text ( ) ).text ( ), merge );
+
+	};
 
 	if ( param && !linked && assets::schema_addable ( *param ) && !editor_is_default ( tree, item, *param ) ) {
 
@@ -278,7 +283,7 @@ bool particles::editor::draw_editor_field ( assets::kv3_tree& tree, int32_t item
 			if ( edited != value ) {
 
 				assets::tree_set_number ( tree, item, edited );
-				commit ( L"Change", editor_merge_base ^ node.id );
+				commit_value ( L"Change", editor_merge_base ^ node.id );
 
 			}
 
@@ -422,9 +427,7 @@ bool particles::editor::draw_editor_field ( assets::kv3_tree& tree, int32_t item
 				else
 					assets::tree_set_number ( tree, child, part.kind == assets::kv3_kind::INTEGER ? static_cast < double > ( static_cast < int64_t > ( edited ) ) : edited );
 
-				commit ( L"Change", editor_merge_base ^ ( chained ? node.id : part.id ) );
-
-				return false;
+				commit_value ( L"Change", editor_merge_base ^ ( chained ? node.id : part.id ) );
 
 			}
 
@@ -459,7 +462,7 @@ bool particles::editor::draw_editor_field ( assets::kv3_tree& tree, int32_t item
 
 				}
 
-				commit ( L"Colour", editor_merge_base ^ node.id );
+				commit_value ( L"Color", editor_merge_base ^ node.id );
 
 			}
 
