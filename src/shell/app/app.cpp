@@ -11,6 +11,7 @@
 #include "base/clock/clock.h"
 #include "base/strings/strings.h"
 #include "base/utility/utility.h"
+#include "base/files/files.h"
 
 bool shell::app::setup ( render::gpu* device ) {
 
@@ -825,6 +826,49 @@ bool shell::app::open_path ( const wchar_t* path ) {
 		apply_workspace ( static_cast < int32_t > ( workspace::EFFECTS ) );
 
 		return effects->open ( path );
+
+	}
+
+	if ( tool && ( base::ends_with_folded ( path, L".vmdl_c" ) || base::ends_with_folded ( path, L".vmdl" ) ) ) {
+
+		models::editor* editor = static_cast < models::editor* > ( tool );
+		const assets::asset_archive* opened = archive.archive ( );
+		base::writer slashed;
+
+		for ( const wchar_t* at = path; *at; at++ )
+			slashed.add ( *at == L'\\' ? L'/' : *at );
+
+		int32_t length = slashed.size ( );
+
+		for ( int32_t i = 0; opened && i < opened->entries.count ( ); i++ ) {
+
+			const wchar_t* entry = opened->entries [ static_cast < size_t > ( i ) ].path.get ( );
+			int32_t size = base::text_length ( entry );
+			bool same = size > 0 && size < length && slashed.text ( ) [ length - size - 1 ] == L'/' && base::ends_with_folded ( slashed.text ( ), entry );
+
+			if ( same && editor->open_model_entry ( i ) ) {
+
+				log ( plugin::note::GOOD, base::writer ( ).add ( L"Opened " ).add ( entry ).text ( ) );
+
+				return true;
+
+			}
+
+		}
+
+		base::list < char > bytes;
+
+		if ( files::read ( path, bytes ) && editor->open_model_bytes ( reinterpret_cast < const uint8_t* > ( bytes.data ( ) ), static_cast < uint64_t > ( bytes.count ( ) ), path ) ) {
+
+			log ( plugin::note::GOOD, base::writer ( ).add ( L"Opened " ).add ( path ).text ( ) );
+
+			return true;
+
+		}
+
+		log ( plugin::note::FAIL, L"Could not open that model." );
+
+		return false;
 
 	}
 
