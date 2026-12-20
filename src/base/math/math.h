@@ -419,4 +419,6 @@ namespace math {
 
 	float triangle_distance ( const float* p, const float* a, const float* b, const float* c );
 
+	void triangle_closest ( const float* p, const float* a, const float* b, const float* c, float* closest, float* weights );
+
 }

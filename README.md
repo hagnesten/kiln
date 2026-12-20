@@ -374,12 +374,12 @@ Any scene object can be simulated. Pick it, choose a kind in the inspector's Sim
 | Kind | What it does | Values |
 | --- | --- | --- |
 | rigid | Falls, tumbles and bounces as a solid box, with friction on the ground and collisions with other bodies | mass, bounce, friction, spin |
-| passive | An obstacle that does not move. Flat ones raise the ground; others act as a sphere | bounce, friction |
-| cloth | Position-based cloth with stretch and bending. Pin holds the top share still | stiffness, bending, pin, damping, iterations, thickness, friction |
+| passive | An obstacle that does not move. Flat ones raise the ground; cloth, particles, hair and fluid rest on the true faces of any other shape, and rigid bodies bump into a sphere around it | bounce, friction |
+| cloth | Position-based cloth with stretch and bending that keeps its points off its own faces. Pin holds the top share still | stiffness, bending, pin, damping, iterations, thickness, friction |
 | soft | Cloth plus shape matching, so the object squashes and springs back | stiffness, shape, pin, damping, iterations, thickness, friction |
 | particles | Points shot from the surface over a frame range, falling and bouncing | count, start, end, lifetime, speed, spread, size, bounce |
 | hair | Strands grown along the normals that sway and droop | strands, length, segments, stiffness, thickness, damping, jitter |
-| fluid | Position-based fluid filling the object's volume, held in a container a few times its width, and shown and rendered as one surface wrapped around its drops | spacing, stiffness, viscosity, size, container |
+| fluid | Position-based fluid filling the object's volume, held in a container a few times its width, and shown and rendered as one smoothed surface wrapped around its drops | spacing, stiffness, viscosity, size, container |
 | smoke | A smoke and fire grid (up to 64 cells a side) that rises from the object with buoyancy and fades out | resolution, density, heat, buoyancy, dissipation, height, fire |
 
 Empties become force fields: wind blows along the empty's z axis, vortex spins around it, attract pulls toward it (a negative strength pushes away), and turbulence adds noisy gusts. Each field has a strength and a falloff, and fields push every kind. Smoke renders as a real volume: light scatters in it, it shades itself, and fire glows by heat. In the viewport, smoke, particles and fluid show as small markers.

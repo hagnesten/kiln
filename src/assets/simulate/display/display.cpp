@@ -4,7 +4,90 @@
 #include "base/math/math.h"
 #include "base/utility/utility.h"
 
-bool assets::fluid_surface ( const sim_cache& cache, int32_t frame, mod_mesh& out ) {
+void assets::taubin_smooth ( mod_mesh& mesh, int32_t rounds ) {
+
+	int32_t count = mesh.positions.count ( ) / 3;
+
+	if ( count < 4 || rounds <= 0 )
+		return;
+
+	base::list < int32_t > degree;
+	base::list < float > sum;
+	base::list < float > moved;
+
+	degree.fill ( static_cast < size_t > ( count ), 0 );
+
+	for ( int32_t t = 0; t + 2 < mesh.triangles.count ( ); t += 3 )
+		for ( int32_t c = 0; c < 3; c++ )
+			degree [ static_cast < size_t > ( mesh.triangles [ static_cast < size_t > ( t + c ) ] ) ] += 2;
+
+	for ( int32_t pass = 0; pass < rounds * 2; pass++ ) {
+
+		float factor = pass % 2 ? -0.53f : 0.5f;
+
+		sum.fill ( static_cast < size_t > ( count ) * 3, 0.0f );
+
+		for ( int32_t t = 0; t + 2 < mesh.triangles.count ( ); t += 3 )
+			for ( int32_t c = 0; c < 3; c++ ) {
+
+				int32_t self = static_cast < int32_t > ( mesh.triangles [ static_cast < size_t > ( t + c ) ] );
+				int32_t next = static_cast < int32_t > ( mesh.triangles [ static_cast < size_t > ( t + ( c + 1 ) % 3 ) ] );
+				int32_t last = static_cast < int32_t > ( mesh.triangles [ static_cast < size_t > ( t + ( c + 2 ) % 3 ) ] );
+
+				for ( int32_t k = 0; k < 3; k++ )
+					sum [ static_cast < size_t > ( self * 3 + k ) ] += mesh.positions [ static_cast < size_t > ( next * 3 + k ) ] + mesh.positions [ static_cast < size_t > ( last * 3 + k ) ];
+
+			}
+
+		moved = mesh.positions;
+
+		for ( int32_t v = 0; v < count; v++ ) {
+
+			int32_t links = degree [ static_cast < size_t > ( v ) ];
+
+			if ( !links )
+				continue;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				float mean = sum [ static_cast < size_t > ( v * 3 + k ) ] / static_cast < float > ( links );
+
+				moved [ static_cast < size_t > ( v * 3 + k ) ] += ( mean - mesh.positions [ static_cast < size_t > ( v * 3 + k ) ] ) * factor;
+
+			}
+
+		}
+
+		mesh.positions = static_cast < base::list < float >&& > ( moved );
+
+	}
+
+}
+
+float assets::surface_roughness ( const mod_mesh& mesh ) {
+
+	if ( mesh.normals.count ( ) != mesh.positions.count ( ) || mesh.triangles.empty ( ) )
+		return 0.0f;
+
+	double total = 0.0;
+	int32_t edges = 0;
+
+	for ( int32_t t = 0; t + 2 < mesh.triangles.count ( ); t += 3 )
+		for ( int32_t c = 0; c < 3; c++ ) {
+
+			const float* a = mesh.normals.data ( ) + static_cast < size_t > ( mesh.triangles [ static_cast < size_t > ( t + c ) ] ) * 3;
+			const float* b = mesh.normals.data ( ) + static_cast < size_t > ( mesh.triangles [ static_cast < size_t > ( t + ( c + 1 ) % 3 ) ] ) * 3;
+
+			total += 1.0 - static_cast < double > ( base::clamp ( a [ 0 ] * b [ 0 ] + a [ 1 ] * b [ 1 ] + a [ 2 ] * b [ 2 ], -1.0f, 1.0f ) );
+			edges++;
+
+		}
+
+	return static_cast < float > ( total / static_cast < double > ( base::max ( edges, 1 ) ) );
+
+}
+
+bool assets::fluid_surface ( const sim_cache& cache, int32_t frame, mod_mesh& out, int32_t rounds ) {
 
 	out = mod_mesh ( );
 
@@ -42,7 +125,7 @@ bool assets::fluid_surface ( const sim_cache& cache, int32_t frame, mod_mesh& ou
 		return false;
 
 	float size = static_cast < float > ( sizes / static_cast < double > ( alive ) );
-	float reach = size * 1.5f;
+	float reach = size * ( rounds > 0 ? fluid_blur_reach : 1.5f );
 	float extent = base::max ( high [ 0 ] - low [ 0 ], base::max ( high [ 1 ] - low [ 1 ], high [ 2 ] - low [ 2 ] ) ) + reach * 2.0f;
 	float cell = base::max ( size * 0.6f, extent / static_cast < float > ( fluid_surface_cells ) );
 	surface_grid grid;
@@ -89,12 +172,41 @@ bool assets::fluid_surface ( const sim_cache& cache, int32_t frame, mod_mesh& ou
 
 	}
 
+	int32_t sides [ 3 ] = { grid.n [ 0 ] + 1, grid.n [ 1 ] + 1, grid.n [ 2 ] + 1 };
+	base::list < float > blurred;
+
+	for ( int32_t pass = 0; pass < ( rounds > 0 ? fluid_blur_passes : 0 ); pass++ )
+		for ( int32_t axis = 0; axis < 3; axis++ ) {
+
+			int32_t step = axis == 0 ? 1 : axis == 1 ? sides [ 0 ] : sides [ 0 ] * sides [ 1 ];
+
+			blurred = field;
+
+			for ( int32_t z = 0; z < sides [ 2 ]; z++ )
+				for ( int32_t y = 0; y < sides [ 1 ]; y++ )
+					for ( int32_t x = 0; x < sides [ 0 ]; x++ ) {
+
+						int32_t at = ( z * sides [ 1 ] + y ) * sides [ 0 ] + x;
+						int32_t place = axis == 0 ? x : axis == 1 ? y : z;
+
+						if ( place == 0 || place == sides [ axis ] - 1 )
+							continue;
+
+						blurred [ static_cast < size_t > ( at ) ] = ( field [ static_cast < size_t > ( at - step ) ] + field [ static_cast < size_t > ( at ) ] * 2.0f + field [ static_cast < size_t > ( at + step ) ] ) * 0.25f;
+
+					}
+
+			field = static_cast < base::list < float >&& > ( blurred );
+
+		}
+
 	grid.field = field.data ( );
 	surface_nets ( grid, out.positions, out.triangles );
 
 	if ( out.triangles.empty ( ) )
 		return false;
 
+	taubin_smooth ( out, rounds );
 	mesh_normals ( out );
 
 	return true;

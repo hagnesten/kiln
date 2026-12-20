@@ -2,6 +2,7 @@
 #include "editor/tools/compositor_ops/compositor_ops.h"
 #include "assets/video_sound/video_sound.h"
 #include "editor/tools/asset_tags/asset_tags.h"
+#include "assets/simulate/mesh_collide/mesh_collide.h"
 #include "assets/exr_read/exr_read.h"
 #include "assets/exr/exr.h"
 #include "assets/writers/writers.h"
@@ -12527,7 +12528,90 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		pooled = pooled && pool_low [ 0 ] < -0.3f && pool_low [ 0 ] > -1.5f && pool_high [ 0 ] > 3.3f && pool_high [ 0 ] < 4.5f && pool_high [ 1 ] > 1.3f && pool_high [ 2 ] < 1.5f && pool_low [ 2 ] > -1.5f;
 		pool.data [ 3 ] = pool.data [ 7 ] = pool.data [ 11 ] = pool.data [ 15 ] = pool.data [ 19 ] = pool.data [ 23 ] = pool.data [ 27 ] = 0.0f;
 		pooled = pooled && !assets::fluid_surface ( pool, 0, drop_mesh ) && drop_mesh.triangles.empty ( );
-		verify ( pooled, L"fluid drops are wrapped in one closed surface that reaches a little past the outermost drops, and no drops give no surface" );
+		verify ( pooled, base::writer ( ).add ( L"fluid drops are wrapped in one closed surface that reaches a little past the outermost drops, and no drops give no surface: x " ).fixed ( pool_low [ 0 ], 2 ).add ( L" to " ).fixed ( pool_high [ 0 ], 2 ).add ( L", y to " ).fixed ( pool_high [ 1 ], 2 ).add ( L", z " ).fixed ( pool_low [ 2 ], 2 ).add ( L" to " ).fixed ( pool_high [ 2 ], 2 ).text ( ) );
+
+		{
+
+			assets::sim_cache blob;
+			assets::mod_mesh rough_mesh;
+			assets::mod_mesh smooth_mesh;
+			base::random blob_random;
+
+			blob_random.seed ( 31 );
+			blob.frames = 1;
+			blob.grid [ 0 ] = 60;
+			blob.stride = 60 * 4;
+
+			for ( int32_t i = 0; i < 60; i++ ) {
+
+				for ( int32_t k = 0; k < 3; k++ )
+					blob.data.push ( ( blob_random.unit ( ) - 0.5f ) * 6.0f );
+
+				blob.data.push ( 1.0f );
+
+			}
+
+			bool smoother = assets::fluid_surface ( blob, 0, rough_mesh, 0 ) && assets::fluid_surface ( blob, 0, smooth_mesh ) && smooth_mesh.triangles.count ( ) > 60;
+			float rough = assets::surface_roughness ( rough_mesh );
+			float smooth = assets::surface_roughness ( smooth_mesh );
+
+			smoother = smoother && smooth < rough * 0.7f;
+			verify ( smoother, base::writer ( ).add ( L"the fluid surface is relaxed after it is built, so the bumps of single drops smooth out while its shape stays: bend between neighbors " ).fixed ( rough, 4 ).add ( L" before and " ).fixed ( smooth, 4 ).add ( L" after" ).text ( ) );
+
+			assets::mod_mesh ball;
+			assets::sim_world ball_world;
+
+			assets::geo_sphere ( 5.0f, 12, ball );
+
+			assets::sim_collider& round_wall = ball_world.colliders.emplace ( );
+
+			ball_world.ground = -100.0f;
+
+			bool meshed = assets::build_mesh_collider ( ball.positions, ball.triangles, round_wall ) && round_wall.mesh && !round_wall.items.empty ( );
+			float falling [ 3 ] = { 0.3f, 0.2f, 3.5f };
+			float was_above [ 3 ] = { 0.3f, 0.2f, 7.0f };
+			float grazing [ 3 ] = { 5.2f, 0.0f, 0.0f };
+			float grazing_before [ 3 ] = { 6.0f, 0.0f, 0.0f };
+			float far_away [ 3 ] = { 20.0f, 0.0f, 0.0f };
+			float far_before [ 3 ] = { 21.0f, 0.0f, 0.0f };
+
+			assets::sim_collide ( ball_world, falling, was_above, 0.4f, 0.0f );
+			assets::sim_collide ( ball_world, grazing, grazing_before, 0.4f, 0.0f );
+			assets::sim_collide ( ball_world, far_away, far_before, 0.4f, 0.0f );
+
+			float falling_reach = math::sqrt ( falling [ 0 ] * falling [ 0 ] + falling [ 1 ] * falling [ 1 ] + falling [ 2 ] * falling [ 2 ] );
+
+			meshed = meshed && falling_reach > 4.9f && falling [ 2 ] > 4.9f && grazing [ 0 ] > 5.05f && far_away [ 0 ] == 20.0f;
+			verify ( meshed, base::writer ( ).add ( L"cloth, particles, hair and fluid collide with the true faces of any passive shape: a point falling through a ball's top is held on its outside and a point grazing its side is pushed off: " ).fixed ( falling [ 2 ], 3 ).add ( L" " ).fixed ( grazing [ 0 ], 3 ).text ( ) );
+
+			assets::deform_state sheet;
+			const float sheet_rest [ 15 ] = { 0.0f, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 10.0f, 0.0f, 30.0f, 30.0f, 0.0f, 31.0f, 30.0f, 0.0f };
+			const float sheet_now [ 15 ] = { 0.0f, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 10.0f, 0.0f, 3.0f, 3.0f, 0.1f, 4.0f, 3.0f, 0.1f };
+
+			for ( int32_t i = 0; i < 15; i++ ) {
+
+				sheet.rest.push ( sheet_rest [ i ] );
+				sheet.positions.push ( sheet_now [ i ] );
+
+			}
+
+			for ( int32_t v = 0; v < 5; v++ )
+				sheet.inverse_mass.push ( 1.0f );
+
+			sheet.faces.push ( 0 );
+			sheet.faces.push ( 1 );
+			sheet.faces.push ( 2 );
+			sheet.lengths.push ( 1.0f );
+			sheet.edges.push ( 3 );
+			sheet.edges.push ( 4 );
+
+			int32_t sheet_pushes = assets::deform_self_collide ( sheet, 0.3f );
+			float sheet_lift = math::abs ( sheet.positions [ 11 ] - ( sheet.positions [ 2 ] + sheet.positions [ 5 ] + sheet.positions [ 8 ] ) / 3.0f );
+			bool selfed = sheet_pushes > 0 && sheet.positions [ 11 ] > 0.1f && sheet.positions [ 2 ] < 0.0f && sheet_lift > 0.15f;
+
+			verify ( selfed, base::writer ( ).add ( L"cloth keeps its points off its own faces, not only off other points, so a fold cannot pass through the middle of a large face: " ).number ( sheet_pushes ).add ( L" pushes, lift " ).fixed ( sheet_lift, 3 ).text ( ) );
+
+		}
 
 		assets::deform_state folded;
 		const float folded_rest [ 12 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 9.0f, 0.0f, 0.0f, 10.0f, 0.0f, 0.0f };

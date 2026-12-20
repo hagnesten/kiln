@@ -92,8 +92,17 @@ namespace assets {
 		float velocity [ 3 ] = { };
 		float half [ 3 ] = { };
 		bool box = false;
+		bool mesh = false;
+		base::list < float > corners;
+		float cell = 0.0f;
+		float low [ 3 ] = { };
+		int32_t cells [ 3 ] = { };
+		base::list < int32_t > starts;
+		base::list < int32_t > items;
 
 	};
+
+	constexpr int32_t mesh_collider_cells = 48;
 
 	struct sim_body {
 
@@ -132,6 +141,7 @@ namespace assets {
 		base::list < float > lengths;
 		base::list < int32_t > bends;
 		base::list < float > bend_lengths;
+		base::list < int32_t > faces;
 		float rest_center [ 3 ] = { };
 		float turn [ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
 

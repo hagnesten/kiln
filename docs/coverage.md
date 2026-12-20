@@ -105,6 +105,9 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Ocean | Done: wind-spectrum waves with Kiln's own FFT, choppy crests, tiling, moving with the scene time | Add and Simulate menus, generator inspector, `model_ocean`, `model_generate` kind ocean, `ocean` |
 | Fracture | Done: Voronoi cells clipped exactly from the mesh with capped cuts, closed pieces that keep the whole volume, as rigid bodies | Simulate menu, object inspector Fracture, `model_fracture`, `fracture` |
 | Cloth sewing and pinning | Done: pin spheres hold vertices, sewing ties nearby open borders with springs that pull them together | Simulate menu, cloth inspector Pins and sewing, `model_cloth`, `cloth`; rings in the viewport |
+| Collision with the true faces of passive objects | Done for cloth, particles, hair and fluid, with a cell grid over the faces and crossing checks so fast points cannot pass through | Passive objects, `model_simulate` |
+| Cloth self-collision between points and faces | Done: points are kept off the cloth's own faces as well as off its other points | Cloth, `model_simulate` |
+| Smoother fluid surface | Done: a finer grid, a blurred field and Taubin relaxation | Fluid, `model_simulate` |
 | Dynamic paint | Done: moving scene objects paint the model's vertex colors along their path over the frame range | Simulate menu, object inspector Dynamic paint, `model_dynamic_paint`, `dynamicpaint` |
 | Hair editing with combing and cutting brushes | Done: viewport comb and cut brushes, groom kept per strand and used by every bake | Simulate menu, hair inspector Grooming, `model_hair`, `hair` |
 

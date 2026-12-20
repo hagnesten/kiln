@@ -1,4 +1,5 @@
 #include "assets/simulate/emit/emit.h"
+#include "assets/simulate/mesh_collide/mesh_collide.h"
 #include "base/math/math.h"
 
 void assets::surface_prepare ( const mod_mesh& mesh, surface_sampler& out ) {
@@ -84,6 +85,14 @@ void assets::sim_collide ( const sim_world& world, float* point, const float* pr
 	for ( const sim_collider& collider : world.colliders ) {
 
 		float d [ 3 ] = { point [ 0 ] - collider.center [ 0 ], point [ 1 ] - collider.center [ 1 ], point [ 2 ] - collider.center [ 2 ] };
+
+		if ( collider.mesh && !collider.box ) {
+
+			mesh_collider_push ( collider, point, previous, thickness, friction );
+
+			continue;
+
+		}
 
 		if ( collider.box ) {
 

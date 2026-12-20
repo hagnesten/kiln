@@ -155,6 +155,7 @@
     <ClCompile Include="src\assets\simulate\emit\emit.cpp" />
     <ClCompile Include="src\assets\simulate\fluid\fluid.cpp" />
     <ClCompile Include="src\assets\simulate\forces\forces.cpp" />
+    <ClCompile Include="src\assets\simulate\mesh_collide\mesh_collide.cpp" />
     <ClCompile Include="src\assets\simulate\particles\particles.cpp" />
     <ClCompile Include="src\assets\simulate\rigid\rigid.cpp" />
     <ClCompile Include="src\assets\simulate\sim_table\sim_table.cpp" />
@@ -708,6 +709,7 @@
     <ClInclude Include="src\assets\simulate\emit\emit.h" />
     <ClInclude Include="src\assets\simulate\fluid\fluid.h" />
     <ClInclude Include="src\assets\simulate\forces\forces.h" />
+    <ClInclude Include="src\assets\simulate\mesh_collide\mesh_collide.h" />
     <ClInclude Include="src\assets\simulate\particles\particles.h" />
     <ClInclude Include="src\assets\simulate\rigid\rigid.h" />
     <ClInclude Include="src\assets\simulate\sim_table\sim_table.h" />

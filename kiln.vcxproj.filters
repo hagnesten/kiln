@@ -409,6 +409,9 @@
     <Filter Include="src\assets\simulate\forces">
       <UniqueIdentifier>{43B65C39-31F8-4C80-832C-FEEF0F88B838}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\assets\simulate\mesh_collide">
+      <UniqueIdentifier>{CE62C1ED-CB0A-4AE9-B2CF-636E40C7A24B}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\assets\simulate\particles">
       <UniqueIdentifier>{EFBBF0AB-456E-4B81-B5F4-02102492D4BA}</UniqueIdentifier>
     </Filter>
@@ -2178,6 +2181,9 @@
     <ClCompile Include="src\assets\simulate\forces\forces.cpp">
       <Filter>src\assets\simulate\forces</Filter>
     </ClCompile>
+    <ClCompile Include="src\assets\simulate\mesh_collide\mesh_collide.cpp">
+      <Filter>src\assets\simulate\mesh_collide</Filter>
+    </ClCompile>
     <ClCompile Include="src\assets\simulate\particles\particles.cpp">
       <Filter>src\assets\simulate\particles</Filter>
     </ClCompile>
@@ -3830,6 +3836,9 @@
     </ClInclude>
     <ClInclude Include="src\assets\simulate\forces\forces.h">
       <Filter>src\assets\simulate\forces</Filter>
+    </ClInclude>
+    <ClInclude Include="src\assets\simulate\mesh_collide\mesh_collide.h">
+      <Filter>src\assets\simulate\mesh_collide</Filter>
     </ClInclude>
     <ClInclude Include="src\assets\simulate\particles\particles.h">
       <Filter>src\assets\simulate\particles</Filter>

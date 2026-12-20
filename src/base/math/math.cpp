@@ -477,10 +477,22 @@ float math::ray_triangle ( const float* origin, const float* direction, const fl
 
 float math::triangle_distance ( const float* p, const float* a, const float* b, const float* c ) {
 
+	float closest [ 3 ];
+	float weights [ 3 ];
+
+	triangle_closest ( p, a, b, c, closest, weights );
+
+	float d [ 3 ] = { p [ 0 ] - closest [ 0 ], p [ 1 ] - closest [ 1 ], p [ 2 ] - closest [ 2 ] };
+
+	return sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
+
+}
+
+void math::triangle_closest ( const float* p, const float* a, const float* b, const float* c, float* closest, float* weights ) {
+
 	float ab [ 3 ] = { b [ 0 ] - a [ 0 ], b [ 1 ] - a [ 1 ], b [ 2 ] - a [ 2 ] };
 	float ac [ 3 ] = { c [ 0 ] - a [ 0 ], c [ 1 ] - a [ 1 ], c [ 2 ] - a [ 2 ] };
 	float ap [ 3 ] = { p [ 0 ] - a [ 0 ], p [ 1 ] - a [ 1 ], p [ 2 ] - a [ 2 ] };
-	float closest [ 3 ];
 
 	auto dot = [ ] ( const float* x, const float* y ) { return x [ 0 ] * y [ 0 ] + x [ 1 ] * y [ 1 ] + x [ 2 ] * y [ 2 ]; };
 
@@ -488,6 +500,10 @@ float math::triangle_distance ( const float* p, const float* a, const float* b, 
 
 		for ( int32_t k = 0; k < 3; k++ )
 			closest [ k ] = a [ k ] + ab [ k ] * v + ac [ k ] * w;
+
+		weights [ 0 ] = 1.0f - v - w;
+		weights [ 1 ] = v;
+		weights [ 2 ] = w;
 
 	};
 
@@ -517,8 +533,7 @@ float math::triangle_distance ( const float* p, const float* a, const float* b, 
 
 		float w = ( d4 - d3 ) / ( ( d4 - d3 ) + ( d5 - d6 ) );
 
-		for ( int32_t k = 0; k < 3; k++ )
-			closest [ k ] = b [ k ] + ( c [ k ] - b [ k ] ) * w;
+		at ( 1.0f - w, w );
 
 	} else {
 
@@ -528,10 +543,6 @@ float math::triangle_distance ( const float* p, const float* a, const float* b, 
 		at ( vb * scale, vc * scale );
 
 	}
-
-	float d [ 3 ] = { p [ 0 ] - closest [ 0 ], p [ 1 ] - closest [ 1 ], p [ 2 ] - closest [ 2 ] };
-
-	return sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
 
 }
 

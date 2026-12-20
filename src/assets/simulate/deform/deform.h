@@ -9,6 +9,8 @@ namespace assets {
 
 	constexpr float sew_pull = 0.04f;
 
+	constexpr int32_t self_face_cells = 6;
+
 	void deform_prepare ( const sim_settings& settings, const mod_mesh& mesh, deform_state& state );
 
 	int32_t sew_borders ( deform_state& state, const base::list < int32_t >& border, float reach );

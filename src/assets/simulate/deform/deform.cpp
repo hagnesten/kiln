@@ -81,6 +81,26 @@ void assets::deform_prepare ( const sim_settings& settings, const mod_mesh& mesh
 
 	}
 
+	for ( int32_t t = 0; t + 2 < mesh.triangles.count ( ); t += 3 ) {
+
+		int32_t corner [ 3 ];
+		bool valid = true;
+
+		for ( int32_t c = 0; c < 3; c++ ) {
+
+			int32_t index = static_cast < int32_t > ( mesh.triangles [ static_cast < size_t > ( t + c ) ] );
+
+			valid = valid && index >= 0 && index < count;
+			corner [ c ] = valid ? state.map [ static_cast < size_t > ( index ) ] : -1;
+
+		}
+
+		if ( valid && corner [ 0 ] != corner [ 1 ] && corner [ 1 ] != corner [ 2 ] && corner [ 0 ] != corner [ 2 ] )
+			for ( int32_t c = 0; c < 3; c++ )
+				state.faces.push ( corner [ c ] );
+
+	}
+
 	int32_t welded = state.positions.count ( ) / 3;
 	base::list < uint64_t > keys;
 	base::list < int32_t > opposite;
@@ -573,6 +593,93 @@ int32_t assets::deform_self_collide ( deform_state& state, float thickness ) {
 
 							p [ v * 3 + k ] -= d [ k ] * push * wa;
 							p [ other * 3 + k ] += d [ k ] * push * wb;
+
+						}
+
+						pushed++;
+
+					}
+
+	}
+
+	for ( int32_t f = 0; f + 2 < state.faces.count ( ); f += 3 ) {
+
+		int32_t corner [ 3 ] = { state.faces [ static_cast < size_t > ( f ) ], state.faces [ static_cast < size_t > ( f + 1 ) ], state.faces [ static_cast < size_t > ( f + 2 ) ] };
+		int32_t from [ 3 ];
+		int32_t to [ 3 ];
+
+		if ( corner [ 0 ] >= count || corner [ 1 ] >= count || corner [ 2 ] >= count )
+			continue;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			float least = base::min ( p [ corner [ 0 ] * 3 + k ], base::min ( p [ corner [ 1 ] * 3 + k ], p [ corner [ 2 ] * 3 + k ] ) ) - reach;
+			float most = base::max ( p [ corner [ 0 ] * 3 + k ], base::max ( p [ corner [ 1 ] * 3 + k ], p [ corner [ 2 ] * 3 + k ] ) ) + reach;
+
+			from [ k ] = cell_of ( least );
+			to [ k ] = base::min ( cell_of ( most ), from [ k ] + self_face_cells );
+
+		}
+
+		for ( int32_t z = from [ 2 ]; z <= to [ 2 ]; z++ )
+			for ( int32_t y = from [ 1 ]; y <= to [ 1 ]; y++ )
+				for ( int32_t x = from [ 0 ]; x <= to [ 0 ]; x++ )
+					for ( int32_t v = heads [ static_cast < size_t > ( bucket_of ( x, y, z ) ) ]; v >= 0; v = nexts [ static_cast < size_t > ( v ) ] ) {
+
+						if ( v == corner [ 0 ] || v == corner [ 1 ] || v == corner [ 2 ] || cell_of ( p [ v * 3 ] ) != x || cell_of ( p [ v * 3 + 1 ] ) != y || cell_of ( p [ v * 3 + 2 ] ) != z )
+							continue;
+
+						if ( sewn [ static_cast < size_t > ( v ) ] && ( sewn [ static_cast < size_t > ( corner [ 0 ] ) ] || sewn [ static_cast < size_t > ( corner [ 1 ] ) ] || sewn [ static_cast < size_t > ( corner [ 2 ] ) ] ) )
+							continue;
+
+						if ( math::triangle_distance ( state.rest.data ( ) + v * 3, state.rest.data ( ) + corner [ 0 ] * 3, state.rest.data ( ) + corner [ 1 ] * 3, state.rest.data ( ) + corner [ 2 ] * 3 ) < reach * 1.5f )
+							continue;
+
+						const float* a = p + corner [ 0 ] * 3;
+						const float* b = p + corner [ 1 ] * 3;
+						const float* c = p + corner [ 2 ] * 3;
+						float closest [ 3 ];
+						float weights [ 3 ];
+
+						math::triangle_closest ( p + v * 3, a, b, c, closest, weights );
+
+						float away [ 3 ] = { p [ v * 3 ] - closest [ 0 ], p [ v * 3 + 1 ] - closest [ 1 ], p [ v * 3 + 2 ] - closest [ 2 ] };
+						float distance = math::sqrt ( away [ 0 ] * away [ 0 ] + away [ 1 ] * away [ 1 ] + away [ 2 ] * away [ 2 ] );
+
+						if ( distance >= reach )
+							continue;
+
+						float ab [ 3 ] = { b [ 0 ] - a [ 0 ], b [ 1 ] - a [ 1 ], b [ 2 ] - a [ 2 ] };
+						float ac [ 3 ] = { c [ 0 ] - a [ 0 ], c [ 1 ] - a [ 1 ], c [ 2 ] - a [ 2 ] };
+						float n [ 3 ] = { ab [ 1 ] * ac [ 2 ] - ab [ 2 ] * ac [ 1 ], ab [ 2 ] * ac [ 0 ] - ab [ 0 ] * ac [ 2 ], ab [ 0 ] * ac [ 1 ] - ab [ 1 ] * ac [ 0 ] };
+						float length = math::sqrt ( n [ 0 ] * n [ 0 ] + n [ 1 ] * n [ 1 ] + n [ 2 ] * n [ 2 ] );
+
+						if ( length < 1e-12f )
+							continue;
+
+						float side = away [ 0 ] * n [ 0 ] + away [ 1 ] * n [ 1 ] + away [ 2 ] * n [ 2 ] >= 0.0f ? 1.0f : -1.0f;
+						float dir [ 3 ];
+
+						for ( int32_t k = 0; k < 3; k++ )
+							dir [ k ] = distance > 1e-6f ? away [ k ] / distance : n [ k ] / length * side;
+
+						float wp = state.inverse_mass [ static_cast < size_t > ( v ) ];
+						float total = wp;
+
+						for ( int32_t c3 = 0; c3 < 3; c3++ )
+							total += state.inverse_mass [ static_cast < size_t > ( corner [ c3 ] ) ] * weights [ c3 ] * weights [ c3 ];
+
+						if ( total <= 0.0f )
+							continue;
+
+						float lambda = ( reach - distance ) / total;
+
+						for ( int32_t k = 0; k < 3; k++ ) {
+
+							p [ v * 3 + k ] += dir [ k ] * wp * lambda;
+
+							for ( int32_t c3 = 0; c3 < 3; c3++ )
+								p [ corner [ c3 ] * 3 + k ] -= dir [ k ] * state.inverse_mass [ static_cast < size_t > ( corner [ c3 ] ) ] * weights [ c3 ] * lambda;
 
 						}
 

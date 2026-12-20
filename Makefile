@@ -146,6 +146,7 @@ SOURCES = \
 	src/assets/simulate/emit/emit.cpp \
 	src/assets/simulate/fluid/fluid.cpp \
 	src/assets/simulate/forces/forces.cpp \
+	src/assets/simulate/mesh_collide/mesh_collide.cpp \
 	src/assets/simulate/particles/particles.cpp \
 	src/assets/simulate/rigid/rigid.cpp \
 	src/assets/simulate/sim_table/sim_table.cpp \
@@ -699,6 +700,7 @@ HEADERS = \
 	src/assets/simulate/emit/emit.h \
 	src/assets/simulate/fluid/fluid.h \
 	src/assets/simulate/forces/forces.h \
+	src/assets/simulate/mesh_collide/mesh_collide.h \
 	src/assets/simulate/particles/particles.h \
 	src/assets/simulate/rigid/rigid.h \
 	src/assets/simulate/sim_table/sim_table.h \

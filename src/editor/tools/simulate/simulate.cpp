@@ -4,6 +4,7 @@
 #include "assets/simulate/forces/forces.h"
 #include "assets/simulate/rigid/rigid.h"
 #include "assets/simulate/deform/deform.h"
+#include "assets/simulate/mesh_collide/mesh_collide.h"
 #include "assets/simulate/particles/particles.h"
 #include "assets/simulate/display/display.h"
 #include "assets/simulate/fluid/fluid.h"
@@ -211,6 +212,9 @@ void models::editor::scene_sim_world ( assets::sim_world& out ) {
 
 		for ( int32_t k = 0; k < 3; k++ )
 			collider.half [ k ] = half [ k ];
+
+		if ( !collider.box )
+			assets::build_mesh_collider ( mesh.positions, mesh.triangles, collider );
 
 	}
 
