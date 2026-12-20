@@ -42,6 +42,8 @@ namespace doc_history {
 
 		void commit ( assets::editable_doc& doc, doc_step&& step );
 
+		bool merge_from ( int32_t mark, const wchar_t* label );
+
 		bool undo ( assets::editable_doc& doc );
 
 		bool redo ( assets::editable_doc& doc );

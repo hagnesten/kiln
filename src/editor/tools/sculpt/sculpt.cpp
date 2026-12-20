@@ -1,6 +1,7 @@
 #include "editor/tools/sculpt/sculpt.h"
 #include "editor/tools/hitbox/hitbox.h"
 #include "editor/tools/sculpt_layers/sculpt_layers.h"
+#include "editor/tools/selection/selection.h"
 #include "platform/parallel/parallel.h"
 #include "assets/mesh_edit/mesh_edit.h"
 #include "assets/normals/normals.h"
@@ -248,6 +249,61 @@ bool models::editor::model_sculpt_dab ( math::vec2 at, math::rect view, bool inv
 
 		}
 
+	if ( best < 0 && model_sculpt_dyntopo && !model_sculpt_refining && !sculpt_brush_drags ( ) ) {
+
+		float origin [ 3 ];
+		float direction [ 3 ];
+		float hit [ 3 ];
+
+		if ( !screen_ray ( at, view, origin, direction ) || !vertex_paint_hit ( origin, direction, hit ) )
+			return false;
+
+		if ( model_sculpt_stroke ) {
+
+			base::writer pulse;
+
+			model_sculpt_finish ( pulse );
+
+		}
+
+		float reach_sine = 0.0f;
+		float reach_cosine = 1.0f;
+		float hit_depth = math::sqrt ( ( eye [ 0 ] - hit [ 0 ] ) * ( eye [ 0 ] - hit [ 0 ] ) + ( eye [ 1 ] - hit [ 1 ] ) * ( eye [ 1 ] - hit [ 1 ] ) + ( eye [ 2 ] - hit [ 2 ] ) * ( eye [ 2 ] - hit [ 2 ] ) );
+
+		math::sin_cos ( model_camera.field * 0.5f, reach_sine, reach_cosine );
+
+		float reach = 2.0f * hit_depth * reach_sine / base::max ( reach_cosine, 0.01f ) * radius_pixels / base::max ( view.h, 1.0f ) * sculpt_pulse_reach;
+		base::list < int32_t > region;
+		int32_t total = model_mesh.vertices.count ( );
+
+		for ( int32_t i = 0; i + 2 < model_mesh.indices.count ( ); i += 3 ) {
+
+			uint32_t corners [ 3 ] = { model_mesh.indices [ static_cast < size_t > ( i ) ], model_mesh.indices [ static_cast < size_t > ( i + 1 ) ], model_mesh.indices [ static_cast < size_t > ( i + 2 ) ] };
+
+			if ( corners [ 0 ] >= static_cast < uint32_t > ( total ) || corners [ 1 ] >= static_cast < uint32_t > ( total ) || corners [ 2 ] >= static_cast < uint32_t > ( total ) )
+				continue;
+
+			if ( math::triangle_distance ( hit, model_mesh.vertices [ corners [ 0 ] ].position, model_mesh.vertices [ corners [ 1 ] ].position, model_mesh.vertices [ corners [ 2 ] ].position ) <= reach )
+				for ( uint32_t corner : corners )
+					region.push ( static_cast < int32_t > ( corner ) );
+
+		}
+
+		base::writer topo_note;
+
+		if ( sculpt_dyntopo_region ( region, topo_note ) <= 0 )
+			return false;
+
+		model_sculpt_refining = true;
+
+		bool again = model_sculpt_dab ( at, view, invert );
+
+		model_sculpt_refining = false;
+
+		return again;
+
+	}
+
 	if ( best < 0 )
 		return false;
 
@@ -375,6 +431,7 @@ bool models::editor::model_sculpt_dab ( math::vec2 at, math::rect view, bool inv
 	settings.mirror = model_sculpt_mirror;
 	settings.symmetry = model_sculpt_symmetry;
 	settings.alpha = static_cast < assets::sculpt_alpha > ( base::clamp ( model_sculpt_alpha, 0, assets::sculpt_alpha_count - 1 ) );
+	sculpt_alpha_settings ( settings );
 	settings.method = static_cast < assets::sculpt_method > ( base::clamp ( model_sculpt_method, 0, assets::sculpt_method_count - 1 ) );
 	settings.face_set_only = model_sculpt_face_set_only;
 	settings.face_set_value = model_sculpt_face_set_value;
@@ -585,28 +642,76 @@ int32_t models::editor::model_sculpt_finish ( base::writer& note ) {
 	model_sculpt_step = doc_history::doc_step ( );
 	model_rebuild ( );
 
-	if ( model_sculpt_dyntopo && !refine_region.empty ( ) ) {
+	if ( model_sculpt_dyntopo && !refine_region.empty ( ) )
+		sculpt_dyntopo_region ( refine_region, note );
 
-		base::list < int32_t > kept = model_selection;
-		base::writer refined;
+	return model_sculpt_dabs;
 
-		model_selection = refine_region;
+}
 
-		if ( model_geometry_op ( L"refine", model_sculpt_detail, 1.0f, refined ) > 0 )
-			note.add ( L"; dyntopo: " ).add ( refined.text ( ) );
+bool models::editor::sculpt_brush_drags ( ) const {
 
-		base::writer collapsed;
+	assets::sculpt_brush brush = static_cast < assets::sculpt_brush > ( base::clamp ( model_sculpt_brush, 0, assets::sculpt_brush_count - 1 ) );
 
-		if ( !model_selection.empty ( ) && model_geometry_op ( L"coarsen", model_sculpt_detail * sculpt_collapse_share, 1.0f, collapsed ) > 0 )
-			note.add ( L"; dyntopo: " ).add ( collapsed.text ( ) );
+	return brush == assets::sculpt_brush::grab || brush == assets::sculpt_brush::snake_hook || brush == assets::sculpt_brush::thumb || brush == assets::sculpt_brush::elastic || brush == assets::sculpt_brush::pose || brush == assets::sculpt_brush::boundary || brush == assets::sculpt_brush::cloth;
 
-		model_selection = kept;
-		model_sculpt_mask.clear ( );
-		model_sculpt_sets.clear ( );
+}
+
+int32_t models::editor::sculpt_dyntopo_region ( const base::list < int32_t >& vertices, base::writer& note ) {
+
+	if ( vertices.empty ( ) )
+		return 0;
+
+	base::list < int32_t > kept = model_selection;
+	base::writer refined;
+	int32_t changed = 0;
+
+	model_selection = vertices;
+	sort_unique ( model_selection );
+
+	int32_t split = model_geometry_op ( L"refine", model_sculpt_detail, 1.0f, refined );
+
+	if ( split > 0 ) {
+
+		note.add ( L"; dyntopo: " ).add ( refined.text ( ) );
+		changed += split;
 
 	}
 
-	return model_sculpt_dabs;
+	base::writer collapsed;
+	int32_t merged = !model_selection.empty ( ) ? model_geometry_op ( L"coarsen", model_sculpt_detail * sculpt_collapse_share, 1.0f, collapsed ) : 0;
+
+	if ( merged > 0 ) {
+
+		note.add ( L"; dyntopo: " ).add ( collapsed.text ( ) );
+		changed += merged;
+
+	}
+
+	model_selection = kept;
+	model_sculpt_mask.clear ( );
+	model_sculpt_sets.clear ( );
+
+	return changed;
+
+}
+
+void models::editor::model_sculpt_release ( base::writer& note ) {
+
+	if ( model_sculpt_holding && model_sculpt_mark >= 0 && model_steps.at > model_sculpt_mark + 1 && model_steps.at == model_steps.steps.count ( ) ) {
+
+		base::writer label;
+
+		label.add ( L"Sculpt " ).add ( assets::sculpt_brush_names [ base::clamp ( model_sculpt_brush, 0, assets::sculpt_brush_count - 1 ) ] ).add ( L" with dyntopo" );
+		model_steps.merge_from ( model_sculpt_mark, label.text ( ) );
+
+		if ( !note.size ( ) )
+			note.add ( label.text ( ) );
+
+	}
+
+	model_sculpt_holding = false;
+	model_sculpt_mark = -1;
 
 }
 
@@ -662,6 +767,7 @@ bool models::editor::model_sculpt ( int32_t mesh, int32_t call, const wchar_t* b
 	settings.symmetry = model_sculpt_symmetry;
 	settings.mirror = model_sculpt_mirror;
 	settings.alpha = static_cast < assets::sculpt_alpha > ( base::clamp ( model_sculpt_alpha, 0, assets::sculpt_alpha_count - 1 ) );
+	sculpt_alpha_settings ( settings );
 	settings.method = static_cast < assets::sculpt_method > ( base::clamp ( model_sculpt_method, 0, assets::sculpt_method_count - 1 ) );
 	settings.face_set_only = model_sculpt_face_set_only;
 	settings.face_set_value = model_sculpt_face_set_value;
@@ -675,6 +781,87 @@ bool models::editor::model_sculpt ( int32_t mesh, int32_t call, const wchar_t* b
 			settings.symmetry |= *at == L'x' ? 1 : *at == L'y' ? 2 : *at == L'z' ? 4 : 0;
 
 	}
+
+	int32_t stroke_points = stroke.count ( ) / 3;
+	bool shaping = settings.brush != assets::sculpt_brush::mask && settings.brush != assets::sculpt_brush::face_set;
+
+	if ( !model_sculpt_dyntopo || !shaping )
+		return sculpt_pass ( mesh, call, stroke, settings, brush, note );
+
+	int32_t mark = model_steps.at;
+	int32_t passes = 0;
+	int32_t reshaped = 0;
+	float reach = settings.radius * sculpt_pulse_reach;
+
+	for ( int32_t start = 0; start < stroke_points; start += sculpt_pulse_points ) {
+
+		base::list < float > chunk;
+		base::writer pass_note;
+		int32_t stop = base::min ( start + sculpt_pulse_points, stroke_points );
+
+		for ( int32_t p = start; p < stop; p++ )
+			for ( int32_t k = 0; k < 3; k++ )
+				chunk.push ( stroke [ static_cast < size_t > ( p ) * 3 + static_cast < size_t > ( k ) ] );
+
+		base::list < int32_t > region;
+		int32_t total = model_mesh.vertices.count ( );
+
+		for ( int32_t i = 0; i + 2 < model_mesh.indices.count ( ); i += 3 ) {
+
+			uint32_t corners [ 3 ] = { model_mesh.indices [ static_cast < size_t > ( i ) ], model_mesh.indices [ static_cast < size_t > ( i + 1 ) ], model_mesh.indices [ static_cast < size_t > ( i + 2 ) ] };
+			float placed [ 3 ] [ 3 ];
+
+			if ( corners [ 0 ] >= static_cast < uint32_t > ( total ) || corners [ 1 ] >= static_cast < uint32_t > ( total ) || corners [ 2 ] >= static_cast < uint32_t > ( total ) )
+				continue;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				assets::view_to_source ( model_mesh.vertices [ corners [ k ] ].position, placed [ k ] );
+
+			for ( int32_t c = 0; c + 2 < chunk.count ( ); c += 3 )
+				if ( math::triangle_distance ( chunk.data ( ) + c, placed [ 0 ], placed [ 1 ], placed [ 2 ] ) <= reach ) {
+
+					for ( uint32_t corner : corners )
+						region.push ( static_cast < int32_t > ( corner ) );
+
+					break;
+
+				}
+
+		}
+
+		base::writer topo_note;
+
+		reshaped += sculpt_dyntopo_region ( region, topo_note );
+
+		if ( !sculpt_pass ( mesh, call, chunk, settings, brush, pass_note ) ) {
+
+			if ( model_steps.at > mark + 1 )
+				model_steps.merge_from ( mark, nullptr );
+
+			note.add ( pass_note.text ( ) );
+
+			return passes > 0;
+
+		}
+
+		passes++;
+
+	}
+
+	base::writer label;
+
+	label.add ( L"Sculpt " ).add ( brush ).add ( L" with dyntopo" );
+
+	if ( model_steps.at > mark + 1 )
+		model_steps.merge_from ( mark, label.text ( ) );
+
+	note.add ( L"Sculpted " ).add ( brush ).add ( L" in " ).number ( passes ).add ( L" passes, dyntopo adding detail ahead of each and changing " ).number ( reshaped ).add ( L" edges in all; one undo step" );
+
+	return true;
+
+}
+
+bool models::editor::sculpt_pass ( int32_t mesh, int32_t call, const base::list < float >& stroke, const assets::sculpt_settings& settings, const wchar_t* brush, base::writer& note ) {
 
 	doc_history::doc_step step;
 	sculpt_totals totals;

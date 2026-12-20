@@ -73,9 +73,9 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 
 | Item | State | Where |
 |---|---|---|
-| Dyntopo (splits long edges and collapses short ones), masks, face sets | Done | Sculpt menu, `model_sculpt_options` |
+| Dyntopo (splits long edges and collapses short ones), masks, face sets | Done: dyntopo works during the stroke | Sculpt menu, `model_sculpt_options` |
 | 22 brushes incl. snake hook, thumb, rotate, elastic, pose, boundary, cloth, multiplane, fill, mask | Done | Sculpt workspace, `model_sculpt` |
-| Alphas, stroke methods, symmetry on every axis | Done | Sculpt panel chips in the Sculpt workspace, Sculpt menu, `model_sculpt_options` |
+| Alphas, stroke methods, symmetry on every axis | Done: built-in alphas and picture alphas from .png or .jpg | Sculpt panel chips in the Sculpt workspace, Sculpt menu, `model_sculpt_options` |
 
 ## Animation
 

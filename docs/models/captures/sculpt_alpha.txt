@@ -1,0 +1,31 @@
+size 1920 1080
+theme dark
+modelnewempty sphere 48
+frames 8
+workspace Sculpt
+frames 4
+modelsculptmode on draw 60 0.9
+tool model_sculpt_options alpha_image=docs/models/captures/captures-in/stripes.png dyntopo=on detail=0.8
+frames 4
+move 700 540
+frames 2
+down
+move 740 545
+move 780 550
+move 820 555
+move 860 560
+move 900 565
+frames 2
+up
+move 1300 900
+frames 8
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

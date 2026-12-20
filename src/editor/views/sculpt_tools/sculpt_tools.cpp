@@ -4,13 +4,14 @@
 #include "base/strings/strings.h"
 #include "base/math/math.h"
 
-const wchar_t* const models::sculpt_alpha_tips [ 6 ] = {
+const wchar_t* const models::sculpt_alpha_tips [ 7 ] = {
 	L"A plain round brush",
 	L"Breaks the stroke up with soft noise, for skin and stone",
 	L"A square stamp with soft edges",
 	L"Only the rim of the brush, for rings and craters",
 	L"Parallel ridges across the brush",
-	L"A grid of small round bumps"
+	L"A grid of small round bumps",
+	L"The picture loaded below: white parts sculpt fully, black parts not at all"
 };
 
 const wchar_t* const models::sculpt_method_tips [ 5 ] = {
@@ -164,13 +165,33 @@ void models::editor::draw_sculpt_tools ( math::rect area ) {
 	if ( alpha >= 0 )
 		model_sculpt_options ( L"alpha", assets::sculpt_alpha_names [ alpha ], note );
 
+	float load_w = 64.0f;
+	float field_w = right - left - 52.0f - load_w - 4.0f;
+	uint64_t load_id = make_id ( "model_sculpt_alpha_load" );
+	math::rect load_box ( left + 52.0f + field_w + 4.0f, y, load_w, sculpt_chip + 2.0f );
+
+	if ( !model_sculpt_alpha_field.length && !model_sculpt_alpha_path.empty ( ) )
+		set_field_text ( model_sculpt_alpha_field, model_sculpt_alpha_path.get ( ) );
+
+	model_sculpt_alpha_field.browse = plugin::browse_file;
+	model_sculpt_alpha_field.browse_types = L"*.png;*.jpg;*.jpeg";
+	c.text ( L"IMAGE", render::font::TINY, math::vec2 ( left, y + sculpt_chip * 0.5f + 1.0f ), ink ( tone::INK_FAINT ) );
+
+	bool entered = text_field ( make_id ( "model_sculpt_alpha_path" ), model_sculpt_alpha_field, math::rect ( left + 52.0f, y, field_w, sculpt_chip + 2.0f ), L"Alpha picture .png or .jpg", icons::FOLDER, render::font::SMALL );
+
+	if ( ( button ( load_id, load_box, L"Load", 0, false ) || entered ) && model_sculpt_alpha_field.length )
+		model_sculpt_options ( L"alpha_image", model_sculpt_alpha_field.text, note );
+
+	tip ( load_id, L"Use this picture as the brush alpha: it is laid across the brush, white sculpts fully and black not at all", load_box );
+	y += sculpt_chip + 10.0f;
+
 	int32_t method = chip_row ( L"STROKE", "model_sculpt_method", assets::sculpt_method_names, sculpt_method_tips, assets::sculpt_method_count, model_sculpt_method );
 
 	if ( method >= 0 )
 		model_sculpt_options ( L"method", assets::sculpt_method_names [ method ], note );
 
 	const wchar_t* toggle_names [ 2 ] = { L"face set only", L"dyntopo" };
-	const wchar_t* toggle_tips [ 2 ] = { L"Brushes only change the face set under the pointer; paint sets with the Face set brush", L"After each stroke, split the edges it touched that are longer than the detail size and remove sliver edges under a tenth of it" };
+	const wchar_t* toggle_tips [ 2 ] = { L"Brushes only change the face set under the pointer; paint sets with the Face set brush", L"While you sculpt, split the edges under the brush that are longer than the detail size and remove sliver edges under a tenth of it, so the stroke works on the new detail" };
 	int32_t toggled = chip_row ( L"LIMIT", "model_sculpt_toggle", toggle_names, toggle_tips, 2, -1 );
 
 	if ( toggled == 0 )

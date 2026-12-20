@@ -417,4 +417,6 @@ namespace math {
 
 	float segment_distance ( vec2 p, vec2 a, vec2 b );
 
+	float triangle_distance ( const float* p, const float* a, const float* b, const float* c );
+
 }

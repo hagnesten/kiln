@@ -30,7 +30,7 @@ const wchar_t* const assets::sculpt_brush_abouts [ sculpt_brush_count ] = {
 	L"Paints a face set; with face set only on, brushes stay inside the set under the pointer"
 };
 
-const wchar_t* const assets::sculpt_alpha_names [ sculpt_alpha_count ] = { L"none", L"noise", L"square", L"ring", L"stripes", L"dots" };
+const wchar_t* const assets::sculpt_alpha_names [ sculpt_alpha_count ] = { L"none", L"noise", L"square", L"ring", L"stripes", L"dots", L"image" };
 
 const wchar_t* const assets::sculpt_method_names [ sculpt_method_count ] = { L"space", L"dots", L"airbrush", L"line", L"anchored" };
 
@@ -80,6 +80,26 @@ void assets::sculpt_mirror_copy ( const sculpt_settings& settings, int32_t axes,
 		out.delta [ k ] = flip ? -settings.delta [ k ] : settings.delta [ k ];
 
 	}
+
+}
+
+float assets::sculpt_alpha_image ( const float* pixels, int32_t width, int32_t height, float u, float v ) {
+
+	if ( !pixels || width < 1 || height < 1 || u < -1.0f || u > 1.0f || v < -1.0f || v > 1.0f )
+		return pixels ? 0.0f : 1.0f;
+
+	float x = ( u * 0.5f + 0.5f ) * static_cast < float > ( width - 1 );
+	float y = ( 0.5f - v * 0.5f ) * static_cast < float > ( height - 1 );
+	int32_t x0 = base::clamp ( static_cast < int32_t > ( math::floor ( x ) ), 0, width - 1 );
+	int32_t y0 = base::clamp ( static_cast < int32_t > ( math::floor ( y ) ), 0, height - 1 );
+	int32_t x1 = base::min ( x0 + 1, width - 1 );
+	int32_t y1 = base::min ( y0 + 1, height - 1 );
+	float fx = base::clamp ( x - static_cast < float > ( x0 ), 0.0f, 1.0f );
+	float fy = base::clamp ( y - static_cast < float > ( y0 ), 0.0f, 1.0f );
+	float top = pixels [ y0 * width + x0 ] + ( pixels [ y0 * width + x1 ] - pixels [ y0 * width + x0 ] ) * fx;
+	float bottom = pixels [ y1 * width + x0 ] + ( pixels [ y1 * width + x1 ] - pixels [ y1 * width + x0 ] ) * fx;
+
+	return top + ( bottom - top ) * fy;
 
 }
 
@@ -559,7 +579,7 @@ void assets::sculpt_dab ( sculpt_surface& surface, const base::list < float >& s
 			float u = ( r [ 0 ] * tangent [ 0 ] + r [ 1 ] * tangent [ 1 ] + r [ 2 ] * tangent [ 2 ] ) / radius / scale;
 			float v = ( r [ 0 ] * bitangent [ 0 ] + r [ 1 ] * bitangent [ 1 ] + r [ 2 ] * bitangent [ 2 ] ) / radius / scale;
 
-			f *= sculpt_alpha_value ( settings.alpha, u, v );
+			f *= settings.alpha == sculpt_alpha::image ? sculpt_alpha_image ( settings.alpha_pixels, settings.alpha_width, settings.alpha_height, u, v ) : sculpt_alpha_value ( settings.alpha, u, v );
 
 		}
 		const float* n = surface.normals.data ( ) + static_cast < size_t > ( w ) * 3;

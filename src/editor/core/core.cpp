@@ -6157,6 +6157,27 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		carve.alpha = assets::sculpt_alpha::ring;
 		sculpting = sculpting && assets::sculpt_stroke ( plane, carve_points, carve, carved, carve_touched, carve_report ) && carved [ static_cast < size_t > ( plane_index ( 0.0f, 0.0f ) * 3 + 2 ) ] == 0.0f && carved [ static_cast < size_t > ( plane_index ( 2.5f, 0.0f ) * 3 + 2 ) ] > 0.0f;
 
+		const float quadrant [ 16 ] = { 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0 };
+		int32_t lifted_corners = 0;
+		int32_t still_corners = 0;
+
+		carve.alpha = assets::sculpt_alpha::image;
+		carve.alpha_pixels = quadrant;
+		carve.alpha_width = 4;
+		carve.alpha_height = 4;
+		sculpting = sculpting && assets::sculpt_stroke ( plane, carve_points, carve, carved, carve_touched, carve_report );
+
+		for ( int32_t corner = 0; sculpting && corner < 4; corner++ ) {
+
+			float z = carved [ static_cast < size_t > ( plane_index ( corner & 1 ? 1.5f : -1.5f, corner & 2 ? 1.5f : -1.5f ) * 3 + 2 ) ];
+
+			lifted_corners += z > 1e-3f ? 1 : 0;
+			still_corners += math::abs ( z ) < 1e-6f ? 1 : 0;
+
+		}
+
+		sculpting = sculpting && lifted_corners == 1 && still_corners == 3 && math::abs ( assets::sculpt_alpha_image ( quadrant, 4, 4, 0.5f, 0.5f ) - 1.0f ) < 1e-5f && assets::sculpt_alpha_image ( quadrant, 4, 4, -0.5f, -0.5f ) == 0.0f && assets::sculpt_alpha_image ( quadrant, 4, 4, 1.5f, 0.0f ) == 0.0f;
+		carve.alpha_pixels = nullptr;
 		carve.alpha = assets::sculpt_alpha::none;
 		carve.method = assets::sculpt_method::anchored;
 		carve.radius = 1.0f;
@@ -6228,7 +6249,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		every_corner.fill ( static_cast < size_t > ( plane.vertex_count ), 1 );
 		sculpting = sculpting && assets::dissolve_degenerate ( plane, every_corner, 1000.0f, shrunk, refine_problem ) > 0 && assets::dissolve_degenerate ( plane, every_corner, 1e-6f, untouched, refine_problem ) == 0 && models::sculpt_collapse_share < 0.5f;
-		verify ( sculpting, L"sculpt masks protect, symmetry repeats on two axes, ring alphas, anchored strokes, rotate, mask and face set brushes, boundary edges, and dyntopo both splits long edges and removes slivers" );
+		verify ( sculpting, L"sculpt masks protect, symmetry repeats on two axes, ring and picture alphas, anchored strokes, rotate, mask and face set brushes, boundary edges, and dyntopo both splits long edges and removes slivers" );
 
 		assets::mod_mesh coarse_ball;
 		assets::topology_mesh coarse_mesh;
@@ -6931,6 +6952,29 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			applied = applied && model_mesh_modifiers ( L"apply", nullptr, -1, nullptr, modifier_note ) && own_triangles ( ) == 48 && model_steps.at == apply_steps + 1 && model_modifiers.count ( ) == 1 && !model_modifiers [ 0 ].enabled && shown_triangles ( ) == 48;
 			applied = applied && model_undo ( ) && own_triangles ( ) == 12 && model_mesh_modifiers ( L"clear", nullptr, -1, nullptr, modifier_note ) && shown_triangles ( ) == 12;
 			verify ( applied, L"the model's live modifiers apply into its own mesh as one undo step, leaving the ones that are off on the stack" );
+
+			float box_top = -1e30f;
+
+			for ( const assets::model_vertex& vertex : model_mesh.vertices )
+				box_top = base::max ( box_top, vertex.position [ 1 ] );
+
+			base::writer stroke_points;
+			base::writer dyn_note;
+
+			for ( int32_t s = 0; s < 8; s++ )
+				stroke_points.add ( s ? L"; " : L"" ).fixed ( -6.0f + static_cast < float > ( s ) * 12.0f / 7.0f, 3 ).add ( L" 0 " ).fixed ( box_top, 3 );
+
+			int32_t dyn_steps = model_steps.at;
+			bool live_topo = model_sculpt_options ( L"dyntopo", L"on", dyn_note ) && model_sculpt_options ( L"detail", L"1.5", dyn_note ) && model_sculpt ( 0, 0, L"draw", stroke_points.text ( ), 3.0f, 0.8f, nullptr, nullptr, false, dyn_note );
+			int32_t raised = 0;
+
+			for ( const assets::model_vertex& vertex : model_mesh.vertices )
+				raised += vertex.position [ 1 ] > box_top + 0.05f ? 1 : 0;
+
+			live_topo = live_topo && own_triangles ( ) > 12 && raised > 0 && model_steps.at == dyn_steps + 1 && model_undo ( ) && own_triangles ( ) == 12;
+			model_sculpt_options ( L"dyntopo", L"off", dyn_note );
+			model_sculpt_options ( L"detail", L"1", dyn_note );
+			verify ( live_topo, base::writer ( ).add ( L"dyntopo adds detail ahead of every part of a stroke, so a stroke across a coarse face lifts the new vertices, all as one undo step: " ).add ( dyn_note.text ( ) ).text ( ) );
 
 			assets::model_mesh lod_mesh;
 			base::list < assets::modifier_spec > lod_stack;

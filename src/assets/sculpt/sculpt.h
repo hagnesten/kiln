@@ -6,7 +6,7 @@ namespace assets {
 
 	constexpr int32_t sculpt_brush_count = 22;
 
-	constexpr int32_t sculpt_alpha_count = 6;
+	constexpr int32_t sculpt_alpha_count = 7;
 
 	constexpr int32_t sculpt_method_count = 5;
 
@@ -46,7 +46,8 @@ namespace assets {
 		square,
 		ring,
 		stripes,
-		dots
+		dots,
+		image
 
 	};
 
@@ -81,6 +82,9 @@ namespace assets {
 		bool front_only = true;
 		sculpt_alpha alpha = sculpt_alpha::none;
 		float alpha_scale = 1.0f;
+		const float* alpha_pixels = nullptr;
+		int32_t alpha_width = 0;
+		int32_t alpha_height = 0;
 		sculpt_method method = sculpt_method::space;
 		bool face_set_only = false;
 		int32_t face_set_value = 1;
@@ -124,6 +128,8 @@ namespace assets {
 	void sculpt_mirror_copy ( const sculpt_settings& settings, int32_t axes, const float* center, sculpt_settings& out, float* moved_center );
 
 	float sculpt_alpha_value ( sculpt_alpha alpha, float u, float v );
+
+	float sculpt_alpha_image ( const float* pixels, int32_t width, int32_t height, float u, float v );
 
 	void sculpt_stroke_dabs ( const base::list < float >& points, const sculpt_settings& settings, base::list < float >& dabs, base::list < float >& radii );
 

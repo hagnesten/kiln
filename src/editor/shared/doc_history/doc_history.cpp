@@ -54,6 +54,96 @@ void doc_history::history::commit ( assets::editable_doc& doc, doc_step&& step )
 
 }
 
+bool doc_history::history::merge_from ( int32_t mark, const wchar_t* label ) {
+
+	if ( mark < 0 || mark >= at || at != steps.count ( ) )
+		return false;
+
+	doc_step made = static_cast < doc_step&& > ( steps [ static_cast < size_t > ( mark ) ] );
+
+	for ( int32_t s = mark + 1; s < at; s++ ) {
+
+		doc_step& next = steps [ static_cast < size_t > ( s ) ];
+
+		if ( next.block >= 0 ) {
+
+			if ( made.block < 0 ) {
+
+				made.block = next.block;
+				made.before = next.before;
+				made.after = next.after;
+
+			} else if ( made.block == next.block )
+				made.after = next.after;
+			else {
+
+				doc_tree& tree = made.trees.emplace ( );
+
+				tree.block = next.block;
+				tree.before = next.before;
+				tree.after = next.after;
+
+			}
+
+		}
+
+		for ( doc_tree& tree : next.trees ) {
+
+			bool found = false;
+
+			if ( tree.block == made.block ) {
+
+				made.after = tree.after;
+
+				continue;
+
+			}
+
+			for ( doc_tree& kept : made.trees )
+				if ( kept.block == tree.block ) {
+
+					kept.after = tree.after;
+					found = true;
+
+				}
+
+			if ( !found )
+				made.trees.push ( tree );
+
+		}
+
+		for ( doc_raw& raw : next.raws ) {
+
+			bool found = false;
+
+			for ( doc_raw& kept : made.raws )
+				if ( kept.block == raw.block ) {
+
+					kept.after = raw.after;
+					found = true;
+
+				}
+
+			if ( !found )
+				made.raws.push ( raw );
+
+		}
+
+	}
+
+	if ( label && *label )
+		made.label = base::text ( label );
+
+	while ( steps.count ( ) > mark )
+		steps.pop ( );
+
+	steps.push ( static_cast < doc_step&& > ( made ) );
+	at = steps.count ( );
+
+	return true;
+
+}
+
 bool doc_history::history::undo ( assets::editable_doc& doc ) {
 
 	if ( at <= 0 )

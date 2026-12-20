@@ -15,6 +15,7 @@
 #include "editor/views/curve_handles/curve_handles.h"
 #include "editor/tools/scene_undo/scene_undo.h"
 #include "editor/tools/scene_picks/scene_picks.h"
+#include "editor/tools/sculpt_layers/sculpt_layers.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 
@@ -216,9 +217,11 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 	} else if ( !gizmo_busy && model_sculpt_on && active_id ( ) == id && press_event && !key_control && view.contains ( mouse ) ) {
 
 		model_sculpt_last = mouse;
+		model_sculpt_holding = true;
+		model_sculpt_mark = model_steps.at;
 		model_sculpt_dab ( mouse, view, key_shift );
 
-	} else if ( model_sculpt_stroke && mouse_down ) {
+	} else if ( ( model_sculpt_stroke || model_sculpt_holding ) && mouse_down ) {
 
 		float moved = math::abs ( mouse.x - model_sculpt_last.x ) + math::abs ( mouse.y - model_sculpt_last.y );
 		bool airbrush = model_sculpt_method == static_cast < int32_t > ( assets::sculpt_method::airbrush );
@@ -229,6 +232,14 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 			model_sculpt_dab ( mouse, view, key_shift );
 			model_sculpt_last = mouse;
 
+			if ( model_sculpt_dyntopo && model_sculpt_stroke && model_sculpt_dabs >= sculpt_pulse_dabs && !sculpt_brush_drags ( ) ) {
+
+				base::writer pulse;
+
+				model_sculpt_finish ( pulse );
+
+			}
+
 		}
 
 		if ( airbrush )
@@ -236,11 +247,14 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	}
 
-	if ( model_sculpt_stroke && !mouse_down ) {
+	if ( ( model_sculpt_stroke || model_sculpt_holding ) && !mouse_down ) {
 
 		base::writer note;
 
-		if ( model_sculpt_finish ( note ) > 0 )
+		model_sculpt_finish ( note );
+		model_sculpt_release ( note );
+
+		if ( note.size ( ) )
 			model_save_note = base::text ( note.text ( ) );
 
 	}

@@ -1989,6 +1989,13 @@ namespace models {
 		int32_t model_sculpt_mirror = -1;
 		int32_t model_sculpt_symmetry = 0;
 		int32_t model_sculpt_alpha = 0;
+		base::list < float > model_sculpt_alpha_pixels;
+		int32_t model_sculpt_alpha_width = 0;
+		int32_t model_sculpt_alpha_height = 0;
+		base::text model_sculpt_alpha_path;
+		plugin::field model_sculpt_alpha_field;
+		bool sculpt_alpha_load ( const wchar_t* path, base::writer& note );
+		void sculpt_alpha_settings ( assets::sculpt_settings& settings );
 		int32_t model_sculpt_method = 0;
 		bool model_sculpt_face_set_only = false;
 		int32_t model_sculpt_face_set_value = 1;
@@ -2129,6 +2136,20 @@ namespace models {
 		bool model_sculpt ( int32_t mesh, int32_t call, const wchar_t* brush, const wchar_t* points, float radius, float strength, const wchar_t* mirror, const wchar_t* delta, bool subtract, base::writer& note );
 
 		bool model_sculpt_dab ( math::vec2 at, math::rect view, bool invert );
+
+		bool model_sculpt_holding = false;
+
+		bool model_sculpt_refining = false;
+
+		int32_t model_sculpt_mark = -1;
+
+		bool sculpt_brush_drags ( ) const;
+
+		int32_t sculpt_dyntopo_region ( const base::list < int32_t >& vertices, base::writer& note );
+
+		void model_sculpt_release ( base::writer& note );
+
+		bool sculpt_pass ( int32_t mesh, int32_t call, const base::list < float >& stroke, const assets::sculpt_settings& settings, const wchar_t* brush, base::writer& note );
 
 		int32_t model_sculpt_finish ( base::writer& note );
 

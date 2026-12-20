@@ -475,6 +475,66 @@ float math::ray_triangle ( const float* origin, const float* direction, const fl
 
 }
 
+float math::triangle_distance ( const float* p, const float* a, const float* b, const float* c ) {
+
+	float ab [ 3 ] = { b [ 0 ] - a [ 0 ], b [ 1 ] - a [ 1 ], b [ 2 ] - a [ 2 ] };
+	float ac [ 3 ] = { c [ 0 ] - a [ 0 ], c [ 1 ] - a [ 1 ], c [ 2 ] - a [ 2 ] };
+	float ap [ 3 ] = { p [ 0 ] - a [ 0 ], p [ 1 ] - a [ 1 ], p [ 2 ] - a [ 2 ] };
+	float closest [ 3 ];
+
+	auto dot = [ ] ( const float* x, const float* y ) { return x [ 0 ] * y [ 0 ] + x [ 1 ] * y [ 1 ] + x [ 2 ] * y [ 2 ]; };
+
+	auto at = [ & ] ( float v, float w ) {
+
+		for ( int32_t k = 0; k < 3; k++ )
+			closest [ k ] = a [ k ] + ab [ k ] * v + ac [ k ] * w;
+
+	};
+
+	float d1 = dot ( ab, ap );
+	float d2 = dot ( ac, ap );
+	float bp [ 3 ] = { p [ 0 ] - b [ 0 ], p [ 1 ] - b [ 1 ], p [ 2 ] - b [ 2 ] };
+	float d3 = dot ( ab, bp );
+	float d4 = dot ( ac, bp );
+	float cp [ 3 ] = { p [ 0 ] - c [ 0 ], p [ 1 ] - c [ 1 ], p [ 2 ] - c [ 2 ] };
+	float d5 = dot ( ab, cp );
+	float d6 = dot ( ac, cp );
+	float vc = d1 * d4 - d3 * d2;
+	float vb = d5 * d2 - d1 * d6;
+	float va = d3 * d6 - d5 * d4;
+
+	if ( d1 <= 0.0f && d2 <= 0.0f )
+		at ( 0.0f, 0.0f );
+	else if ( d3 >= 0.0f && d4 <= d3 )
+		at ( 1.0f, 0.0f );
+	else if ( d6 >= 0.0f && d5 <= d6 )
+		at ( 0.0f, 1.0f );
+	else if ( vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f )
+		at ( d1 / ( d1 - d3 ), 0.0f );
+	else if ( vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f )
+		at ( 0.0f, d2 / ( d2 - d6 ) );
+	else if ( va <= 0.0f && ( d4 - d3 ) >= 0.0f && ( d5 - d6 ) >= 0.0f ) {
+
+		float w = ( d4 - d3 ) / ( ( d4 - d3 ) + ( d5 - d6 ) );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			closest [ k ] = b [ k ] + ( c [ k ] - b [ k ] ) * w;
+
+	} else {
+
+		float total = va + vb + vc;
+		float scale = abs ( total ) > 1e-30f ? 1.0f / total : 0.0f;
+
+		at ( vb * scale, vc * scale );
+
+	}
+
+	float d [ 3 ] = { p [ 0 ] - closest [ 0 ], p [ 1 ] - closest [ 1 ], p [ 2 ] - closest [ 2 ] };
+
+	return sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
+
+}
+
 float math::segment_distance ( vec2 p, vec2 a, vec2 b ) {
 
 	float dx = b.x - a.x;
