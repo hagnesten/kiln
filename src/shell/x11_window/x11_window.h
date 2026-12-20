@@ -7,7 +7,7 @@ namespace shell {
 
 	constexpr int32_t x11_edge = 6;
 
-	constexpr int32_t x11_cursor_count = 5;
+	constexpr int32_t x11_cursor_count = 6;
 
 	constexpr uint32_t x11_event_mask = 0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20 | 0x40 | 0x8000 | 0x20000 | 0x200000;
 

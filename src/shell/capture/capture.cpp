@@ -360,6 +360,17 @@ bool shell::capture_mode ( ) {
 			runner->canvas.audit_bottom = height * scale;
 			step ( 2 );
 
+		} else if ( base::same_text ( command, L"cursor" ) ) {
+
+			wchar_t name [ 64 ];
+			base::writer line;
+			const char* shapes [ ] = { "arrow", "text", "hand", "size-we", "size-ns", "move" };
+			int32_t shape = base::clamp ( static_cast < int32_t > ( runner->wanted_cursor ), 0, 5 );
+
+			reader.word ( name, 64 );
+			line.add ( prefix ).add ( L"_" ).add ( name ).add ( L"_cursor.txt" );
+			files::write ( line.text ( ), shapes [ shape ], base::text_length ( shapes [ shape ] ) );
+
 		} else if ( base::same_text ( command, L"shot" ) ) {
 
 			wchar_t name [ 64 ];

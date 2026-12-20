@@ -664,6 +664,10 @@ long long __stdcall shell::procedure ( HWND window, unsigned int message, unsign
 						shape = IDC_SIZENS;
 						break;
 
+					case plugin::pointer::MOVE:
+						shape = IDC_SIZEALL;
+						break;
+
 					default:
 						break;
 

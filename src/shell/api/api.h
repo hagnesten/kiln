@@ -78,6 +78,7 @@ namespace plugin {
 		HAND,
 		SIZE_WE,
 		SIZE_NS,
+		MOVE,
 
 	};
 
@@ -140,8 +141,6 @@ namespace plugin {
 		bool place_caret = false;
 		double press_time = -10.0;
 		float press_x = 0.0f;
-		float glide = -1.0f;
-		double glide_clock = 0.0;
 
 	};
 

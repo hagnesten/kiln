@@ -161,6 +161,10 @@ void shell::x11_update_cursor ( ) {
 			wanted = 4;
 			break;
 
+		case plugin::pointer::MOVE:
+			wanted = 5;
+			break;
+
 		default:
 			break;
 
@@ -482,7 +486,7 @@ bool shell::start_window ( const wchar_t* open_path ) {
 	platform::x11_end ( request );
 	platform::x11_send ( x11.display, request );
 
-	uint32_t shapes [ x11_cursor_count ] = { 68, 152, 60, 108, 116 };
+	uint32_t shapes [ x11_cursor_count ] = { 68, 152, 60, 108, 116, 52 };
 
 	for ( int32_t i = 0; i < x11_cursor_count; i++ ) {
 
