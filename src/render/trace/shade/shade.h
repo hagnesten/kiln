@@ -56,6 +56,8 @@ namespace render {
 
 	bool subsurface_walk ( const trace_scene& scene, const trace_settings& settings, base::random& random, trace_surface& surface, float* tint );
 
+	int32_t nested_medium ( const trace_scene& scene, const int32_t* media, int32_t media_count, int32_t self );
+
 	void trace_path ( const trace_scene& scene, const trace_settings& settings, trace_ray ray, base::random& random, trace_sample_out& out );
 
 }

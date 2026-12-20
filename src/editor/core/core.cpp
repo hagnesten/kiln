@@ -5953,6 +5953,254 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		verify ( volumed, L"a medium inside a clear object scatters light and colors it by its volume color, while an empty clear object lets light through unchanged" );
 
+		{
+
+			render::trace_scene lab;
+			render::trace_settings lab_settings;
+			assets::hdr_image lab_sky;
+			render::sun_table lab_sun;
+			base::writer lab_note;
+
+			lab.positions = volume_box.positions;
+			lab.normals = volume_box.normals;
+			lab.indices = volume_box.triangles;
+
+			for ( int32_t f = 0; f < volume_box.triangles.count ( ) / 3; f++ )
+				lab.triangle_materials.push ( 0 );
+
+			render::trace_material& matte = lab.materials.emplace ( );
+
+			matte.color [ 0 ] = matte.color [ 1 ] = matte.color [ 2 ] = 0.8f;
+			matte.roughness = 1.0f;
+			render::build_trace_bvh ( lab );
+			lab_sky.width = 64;
+			lab_sky.height = 32;
+			lab_sky.rgb.fill ( 64 * 32 * 3, 0.2f );
+
+			for ( int32_t y = 4; y < 6; y++ )
+				for ( int32_t x = 40; x < 42; x++ )
+					for ( int32_t k = 0; k < 3; k++ )
+						lab_sky.rgb [ static_cast < size_t > ( ( y * 64 + x ) * 3 + k ) ] = 3000.0f;
+
+			bool sunned = render::build_sun_table ( lab_sky, lab_sun ) && lab_sun.pixels.count ( ) == 4 && lab_sun.share > 0.9f;
+			float sun_dir [ 3 ];
+			float sun_shine [ 3 ];
+			float sun_pdf = 0.0f;
+			double sun_mean [ 2 ] = { };
+			double sun_square [ 2 ] = { };
+			const int32_t sun_samples [ 2 ] = { 40000, 3000 };
+
+			for ( int32_t s = 0; sunned && s < 50; s++ ) {
+
+				base::random pick_random;
+
+				pick_random.seed ( static_cast < uint32_t > ( 300 + s ) );
+				sunned = render::sample_sun ( lab_sun, lab_sky, 0.3f, pick_random.unit ( ), pick_random.unit ( ), pick_random.unit ( ), sun_dir, sun_shine, sun_pdf ) && render::sun_bright ( lab_sun, lab_sky, sun_dir, 0.3f ) && sun_shine [ 0 ] == 3000.0f && math::abs ( sun_dir [ 0 ] * sun_dir [ 0 ] + sun_dir [ 1 ] * sun_dir [ 1 ] + sun_dir [ 2 ] * sun_dir [ 2 ] - 1.0f ) < 1e-4f;
+
+			}
+
+			lab_settings.ground = false;
+			lab_settings.bounces = 1;
+			lab_settings.sky_image = &lab_sky;
+
+			for ( int32_t pass = 0; pass < 2 && sunned; pass++ ) {
+
+				base::random lab_random;
+
+				lab_settings.sky_sun = pass ? &lab_sun : nullptr;
+				lab_random.seed ( 4242 );
+
+				for ( int32_t s = 0; s < sun_samples [ pass ]; s++ ) {
+
+					render::trace_ray lab_ray;
+					render::trace_sample_out lab_out;
+
+					lab_ray.origin [ 0 ] = 0.3f;
+					lab_ray.origin [ 1 ] = -0.2f;
+					lab_ray.origin [ 2 ] = 12.0f;
+					lab_ray.direction [ 2 ] = -1.0f;
+					render::prepare_ray ( lab_ray );
+					render::trace_path ( lab, lab_settings, lab_ray, lab_random, lab_out );
+					sun_mean [ pass ] += lab_out.radiance [ 0 ];
+					sun_square [ pass ] += static_cast < double > ( lab_out.radiance [ 0 ] ) * lab_out.radiance [ 0 ];
+
+				}
+
+				sun_mean [ pass ] /= sun_samples [ pass ];
+				sun_square [ pass ] = math::sqrt ( static_cast < float > ( base::max ( sun_square [ pass ] / sun_samples [ pass ] - sun_mean [ pass ] * sun_mean [ pass ], 0.0 ) ) );
+
+			}
+
+			sunned = sunned && sun_mean [ 0 ] > 0.0 && math::abs ( static_cast < float > ( sun_mean [ 1 ] / sun_mean [ 0 ] - 1.0 ) ) < 0.15f && sun_square [ 1 ] < sun_square [ 0 ] * 0.25;
+			lab_note.add ( L"sun light " ).fixed ( sun_mean [ 0 ], 3 ).add ( L" from 40000 plain samples, " ).fixed ( sun_mean [ 1 ], 3 ).add ( L" from 3000 sampled toward the sun; spread " ).fixed ( sun_square [ 0 ], 2 ).add ( L" against " ).fixed ( sun_square [ 1 ], 2 );
+			verify ( sunned, base::writer ( ).add ( L"bright suns in .hdr skies are sampled directly, giving the same light as plain sky hits with far less noise: " ).add ( lab_note.text ( ) ).text ( ) );
+
+			float slab_exit [ 2 ] [ 3 ] = { };
+			bool spread_ok = true;
+
+			lab.materials [ 0 ].subsurface = 1.0f;
+			lab.materials [ 0 ].subsurface_radius = 1.0f;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				lab.materials [ 0 ].subsurface_color [ k ] = 0.8f;
+
+			for ( int32_t pass = 0; pass < 2; pass++ ) {
+
+				base::random slab_random;
+				render::trace_ray slab_ray;
+				render::trace_surface slab_entry;
+				int32_t exits = 0;
+
+				lab.materials [ 0 ].subsurface_scale [ 0 ] = 1.0f;
+				lab.materials [ 0 ].subsurface_scale [ 1 ] = pass ? 0.1f : 1.0f;
+				lab.materials [ 0 ].subsurface_scale [ 2 ] = pass ? 0.1f : 1.0f;
+				slab_random.seed ( 515 );
+				slab_ray.origin [ 0 ] = -20.0f;
+				slab_ray.origin [ 1 ] = 0.3f;
+				slab_ray.origin [ 2 ] = 0.2f;
+				slab_ray.direction [ 0 ] = 1.0f;
+				render::prepare_ray ( slab_ray );
+				spread_ok = spread_ok && render::surface_at ( lab, lab_settings, slab_ray, slab_entry );
+
+				for ( int32_t s = 0; s < 3000 && spread_ok; s++ ) {
+
+					render::trace_surface slab_exit_at = slab_entry;
+					float slab_tint [ 3 ] = { 1.0f, 1.0f, 1.0f };
+
+					if ( !render::subsurface_walk ( lab, lab_settings, slab_random, slab_exit_at, slab_tint ) )
+						continue;
+
+					float away = math::sqrt ( ( slab_exit_at.point [ 0 ] - slab_entry.point [ 0 ] ) * ( slab_exit_at.point [ 0 ] - slab_entry.point [ 0 ] ) + ( slab_exit_at.point [ 1 ] - slab_entry.point [ 1 ] ) * ( slab_exit_at.point [ 1 ] - slab_entry.point [ 1 ] ) + ( slab_exit_at.point [ 2 ] - slab_entry.point [ 2 ] ) * ( slab_exit_at.point [ 2 ] - slab_entry.point [ 2 ] ) );
+
+					exits++;
+
+					for ( int32_t k = 0; k < 3; k++ )
+						slab_exit [ pass ] [ k ] += slab_tint [ k ] * away;
+
+				}
+
+				for ( int32_t k = 0; exits > 0 && k < 3; k++ )
+					slab_exit [ pass ] [ k ] /= static_cast < float > ( exits );
+
+			}
+
+			spread_ok = spread_ok && math::abs ( slab_exit [ 0 ] [ 0 ] - slab_exit [ 0 ] [ 1 ] ) < slab_exit [ 0 ] [ 0 ] * 0.02f && slab_exit [ 1 ] [ 0 ] > slab_exit [ 1 ] [ 1 ] * 2.0f && math::abs ( slab_exit [ 1 ] [ 1 ] - slab_exit [ 1 ] [ 2 ] ) < slab_exit [ 1 ] [ 1 ] * 0.05f + 1e-4f;
+
+			verify ( spread_ok, base::writer ( ).add ( L"subsurface light spreads per color: with equal spreads every color travels alike, and a short green and blue spread keeps them near the entry while red reaches far: red " ).fixed ( slab_exit [ 1 ] [ 0 ], 3 ).add ( L", green " ).fixed ( slab_exit [ 1 ] [ 1 ], 3 ).add ( L", blue " ).fixed ( slab_exit [ 1 ] [ 2 ], 3 ).text ( ) );
+
+			render::trace_scene nest;
+			render::trace_settings nest_settings;
+			assets::mod_mesh inner_box;
+
+			assets::geo_sphere ( 1.2f, 12, inner_box );
+			nest.positions = volume_box.positions;
+			nest.normals = volume_box.normals;
+			nest.indices = volume_box.triangles;
+
+			for ( int32_t f = 0; f < volume_box.triangles.count ( ) / 3; f++ )
+				nest.triangle_materials.push ( 0 );
+
+			uint32_t inner_first = static_cast < uint32_t > ( nest.positions.count ( ) / 3 );
+
+			for ( float value : inner_box.positions )
+				nest.positions.push ( value );
+
+			for ( float value : inner_box.normals )
+				nest.normals.push ( value );
+
+			for ( uint32_t index : inner_box.triangles )
+				nest.indices.push ( inner_first + index );
+
+			for ( int32_t f = 0; f < inner_box.triangles.count ( ) / 3; f++ )
+				nest.triangle_materials.push ( 1 );
+
+			for ( int32_t m = 0; m < 2; m++ ) {
+
+				render::trace_material& glass = nest.materials.emplace ( );
+
+				glass.color [ 0 ] = glass.color [ 1 ] = glass.color [ 2 ] = m ? 0.3f : 1.0f;
+				glass.transmission = 1.0f;
+				glass.roughness = 0.0f;
+				glass.ior = m ? 1.33f : 1.5f;
+				glass.volume_density = m ? 0.0f : 0.0f;
+
+			}
+
+			render::build_trace_bvh ( nest );
+			nest_settings.ground = false;
+			nest_settings.bounces = 12;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				nest_settings.sky_top [ k ] = 4.0f;
+				nest_settings.sky_horizon [ k ] = 0.1f;
+
+			}
+
+			int32_t nested_media [ 2 ] = { 0, 1 };
+			bool nested = render::nested_medium ( nest, nested_media, 2, 1 ) == 0 && render::nested_medium ( nest, nested_media, 2, 0 ) == 1 && render::nested_medium ( nest, nested_media, 1, 0 ) == -1;
+
+			nest.materials [ 1 ].priority = 2.0f;
+			nested = nested && render::nested_medium ( nest, nested_media, 2, 7 ) == 1;
+			nest.materials [ 1 ].priority = 0.0f;
+
+			render::trace_scene alone;
+
+			alone.positions = volume_box.positions;
+			alone.normals = volume_box.normals;
+			alone.indices = volume_box.triangles;
+
+			for ( int32_t f = 0; f < volume_box.triangles.count ( ) / 3; f++ )
+				alone.triangle_materials.push ( 0 );
+
+			alone.materials.push ( nest.materials [ 0 ] );
+			render::build_trace_bvh ( alone );
+
+			double nest_light [ 3 ] = { };
+
+			for ( int32_t pass = 0; pass < 3; pass++ ) {
+
+				base::random nest_random;
+
+				nest.materials [ 0 ].priority = pass == 0 ? 5.0f : 0.0f;
+				nest_random.seed ( 9 );
+
+				for ( int32_t s = 0; s < 64; s++ ) {
+
+					render::trace_ray nest_ray;
+					render::trace_sample_out nest_out;
+
+					nest_ray.origin [ 0 ] = -20.0f;
+					nest_ray.origin [ 1 ] = 0.4f + static_cast < float > ( s % 8 ) * 0.05f;
+					nest_ray.origin [ 2 ] = 0.3f + static_cast < float > ( s / 8 ) * 0.05f;
+					nest_ray.direction [ 0 ] = 1.0f;
+					nest_ray.direction [ 2 ] = 0.02f;
+					render::prepare_ray ( nest_ray );
+					render::trace_path ( pass == 1 ? alone : nest, nest_settings, nest_ray, nest_random, nest_out );
+					nest_light [ pass ] += nest_out.radiance [ 0 ] + nest_out.radiance [ 1 ] + nest_out.radiance [ 2 ];
+
+				}
+
+			}
+
+			render::trace_ray probe_ray;
+			render::trace_surface probe_hit;
+
+			probe_ray.origin [ 0 ] = -1.5f;
+			probe_ray.origin [ 1 ] = 0.5f;
+			probe_ray.origin [ 2 ] = 0.5f;
+			probe_ray.direction [ 0 ] = 1.0f;
+			render::prepare_ray ( probe_ray );
+
+			bool probed = render::surface_at ( nest, nest_settings, probe_ray, probe_hit );
+
+			lab_note.clear ( );
+			lab_note.add ( L" probe " ).number ( probed ? 1 : 0 ).add ( L" material " ).number ( probe_hit.material ).add ( L" x " ).fixed ( probe_hit.point [ 0 ], 3 ).add ( L" inside " ).number ( probe_hit.inside ? 1 : 0 ).add ( L" transmission " ).fixed ( probe_hit.transmission, 2 );
+			nested = nested && nest_light [ 1 ] > 0.0 && math::abs ( static_cast < float > ( nest_light [ 0 ] / nest_light [ 1 ] - 1.0 ) ) < 0.02f && math::abs ( static_cast < float > ( nest_light [ 2 ] / nest_light [ 1 ] - 1.0 ) ) > 0.002f;
+			verify ( nested, base::writer ( ).add ( L"nested glass finds the medium around a surface by priority: water inside a higher-priority glass is skipped where they overlap, so light leaves as through the glass alone, and without the priority it bends at the water: " ).fixed ( nest_light [ 0 ], 3 ).add ( L" / " ).fixed ( nest_light [ 1 ], 3 ).add ( L" / " ).fixed ( nest_light [ 2 ], 3 ).add ( lab_note.text ( ) ).text ( ) );
+
+		}
+
 		float walk_half = 2.0f;
 		double walk_reach [ 2 ] = { };
 		double walk_tint [ 2 ] = { };
@@ -6035,7 +6283,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		paneled = paneled && pair_read [ 0 ] == 128 && pair_read [ 1 ] == 30;
 		detail_pair ( L"2048 96", 1024, 48, pair_read );
 		paneled = paneled && pair_read [ 0 ] == 2048 && pair_read [ 1 ] == 96;
-		verify ( paneled && panel_numbers == 23, L"the Material panel has a field and an explanation for every material value, from color to the medium inside, each bound to its own number, and the detail panel reads its number pairs with defaults for what is left out" );
+		verify ( paneled && panel_numbers == 27, L"the Material panel has a field and an explanation for every material value, from color to the medium inside, each bound to its own number, and the detail panel reads its number pairs with defaults for what is left out" );
 
 		assets::mod_mesh nest_inner;
 		double nest_light [ 3 ] = { };
@@ -6392,7 +6640,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		image_point.uv [ 0 ] = 0.25f;
 		image_point.uv [ 1 ] = 0.75f;
 		pictured = pictured && assets::shader_run ( image_program, image_point, image_result ) && image_result.has [ 0 ] && image_result.color [ 0 ] > 0.99f && image_result.color [ 1 ] < 0.01f && image_result.color [ 2 ] > 0.99f;
-		assets::shader_picture_from ( texels, 2, 2, image_program.picture );
+		assets::shader_picture_from ( texels, 2, 2, image_program.pictures.emplace ( ) );
 		pictured = pictured && assets::shader_run ( image_program, image_point, image_result ) && image_result.color [ 0 ] > 0.99f && image_result.color [ 1 ] < 0.01f && image_result.color [ 2 ] < 0.01f;
 		image_point.uv [ 0 ] = 0.75f;
 		image_point.uv [ 1 ] = 0.25f;
@@ -6400,7 +6648,58 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		image_point.uv [ 0 ] = 1.25f;
 		image_point.uv [ 1 ] = 1.75f;
 		pictured = pictured && assets::shader_run ( image_program, image_point, image_result ) && image_result.color [ 0 ] > 0.99f && image_result.color [ 1 ] < 0.01f;
-		verify ( pictured, L"the image node reads the material's picture by UV, repeats it past the edge and shows magenta when no picture is set" );
+
+		const uint8_t green_texels [ 4 ] = { 0, 255, 0, 255 };
+		base::list < base::text > split;
+		base::text picture_join;
+
+		assets::shader_picture_from ( green_texels, 1, 1, image_program.pictures.emplace ( ) );
+
+		for ( assets::shader_step& step : image_program.steps )
+			if ( step.kind == static_cast < int32_t > ( assets::shader_kind::IMAGE ) )
+				step.values [ 1 ] = 1.0f;
+
+		pictured = pictured && assets::shader_run ( image_program, image_point, image_result ) && image_result.color [ 1 ] > 0.99f && image_result.color [ 0 ] < 0.01f;
+
+		for ( assets::shader_step& step : image_program.steps )
+			if ( step.kind == static_cast < int32_t > ( assets::shader_kind::IMAGE ) )
+				step.values [ 1 ] = 7.0f;
+
+		pictured = pictured && assets::shader_run ( image_program, image_point, image_result ) && image_result.color [ 1 ] > 0.99f && assets::shader_picture_slot ( 0.4f, 3 ) == 0 && assets::shader_picture_slot ( 2.0f, 0 ) == -1;
+		pictured = pictured && assets::split_pictures ( L"a.png|b.jpg||d.png", split ) == 4 && split [ 2 ].empty ( ) && base::same_text ( split [ 3 ].get ( ), L"d.png" ) && assets::split_pictures ( L"", split ) == 0;
+		assets::split_pictures ( L"a.png|b.jpg||", split );
+		assets::join_pictures ( split, picture_join );
+		pictured = pictured && split.count ( ) == 2 && base::same_text ( picture_join.get ( ), L"a.png|b.jpg" );
+
+		base::writer image_note;
+		wchar_t image_temp [ 512 ] = { };
+
+		if ( platform::environment ( L"TEMP", image_temp, 480 ) <= 0 )
+			base::copy_text ( L"/tmp", image_temp, 512 );
+
+		base::writer image_file;
+		const uint8_t one_texel [ 4 ] = { 10, 20, 30, 255 };
+
+		image_file.add ( image_temp ).add ( L"/kiln_two_pictures.png" );
+		pictured = pictured && render::write_png ( image_file.text ( ), one_texel, 1, 1 ) && model_shader_op ( L"add", L"two_pictures", L"image", -1, -1, 0, nullptr, 10.0, 10.0, image_note ) && model_shader_op ( L"link", L"two_pictures", nullptr, 1, 0, 0, nullptr, 0.0, 0.0, image_note ) && model_shader_op ( L"image", L"two_pictures", nullptr, -1, -1, 2, image_file.text ( ), 0.0, 0.0, image_note );
+
+		for ( int32_t m = 0; pictured && m < model_pbr.count ( ); m++ )
+			if ( base::same_text ( model_pbr [ static_cast < size_t > ( m ) ].match.get ( ), L"two_pictures" ) ) {
+
+				render::trace_scene picture_scene;
+				int32_t program = model_shader_program ( model_pbr [ static_cast < size_t > ( m ) ], picture_scene );
+
+				pictured = assets::split_pictures ( model_pbr [ static_cast < size_t > ( m ) ].picture.get ( ), split ) == 3 && split [ 0 ].empty ( ) && program == 0 && picture_scene.shaders [ 0 ].pictures.count ( ) == 3 && picture_scene.shaders [ 0 ].pictures [ 2 ].width == 1 && picture_scene.shaders [ 0 ].pictures [ 0 ].width == 0;
+				model_pbr.remove_at ( static_cast < size_t > ( m ) );
+				model_shader_material = -1;
+				model_node_pick = -1;
+
+				break;
+
+			}
+
+		platform::remove_file ( image_file.text ( ) );
+		verify ( pictured, base::writer ( ).add ( L"the image node reads one of the material's pictures by UV, each image node its own, repeats it past the edge and shows magenta when no picture is set: " ).add ( image_note.text ( ) ).text ( ) );
 		verify ( shaded, L"shader nodes compile in order and drive color and roughness per point, checker squares alternate, noise stays between 0 and 1 with real variation, links refuse loops, the rim preset glows only at grazing angles, mapping offsets and scales vectors, bump tilts the normal down a slope and leaves it on a flat height, and the editor makes, edits and clears a material's shader" );
 
 		verify ( heated, L"heat weights give each bone its own end of a limb, blend smoothly through the joint, rise steadily along it and sum to one" );
@@ -10913,7 +11212,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		render::gpu_trace_pack ( gpu_scene, gpu_extras, gpu_surfaces, gpu_lamps, gpu_texels );
 		render::gpu_trace_frame ( gpu_scene, gpu_settings, gpu_camera, gpu_view );
-		gpus = gpus && gpu_texels.count ( ) == 1 && gpu_surfaces [ 0 ].texture_width == 0 && sizeof ( render::gpu_extra ) == 80 && sizeof ( render::gpu_material ) == 144 && sizeof ( render::gpu_light ) == 96 && sizeof ( render::gpu_frame ) == 288 && sizeof ( render::trace_node ) == 32 && gpu_extras.count ( ) == 24 && gpu_surfaces.count ( ) == 2 && gpu_lamps.count ( ) == 2 && gpu_lamps [ 1 ].kind == 1 && gpu_view.node_count == gpu_scene.nodes.count ( ) && gpu_view.light_count == 2 && math::abs ( gpu_view.aspect - 1.5f ) < 1e-5f;
+		gpus = gpus && gpu_texels.count ( ) == 1 && gpu_surfaces [ 0 ].texture_width == 0 && sizeof ( render::gpu_extra ) == 80 && sizeof ( render::gpu_material ) == 160 && sizeof ( render::gpu_light ) == 96 && sizeof ( render::gpu_frame ) == 288 && sizeof ( render::trace_node ) == 32 && gpu_extras.count ( ) == 24 && gpu_surfaces.count ( ) == 2 && gpu_lamps.count ( ) == 2 && gpu_lamps [ 1 ].kind == 1 && gpu_view.node_count == gpu_scene.nodes.count ( ) && gpu_view.light_count == 2 && math::abs ( gpu_view.aspect - 1.5f ) < 1e-5f;
 
 		bool gpu_ran = gpus && render::gpu_trace_image ( gpu_probe, gpu_scene, 9, gpu_settings, gpu_camera, gpu_by_card, gpu_why );
 
@@ -11023,11 +11322,11 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			image_out.inputs [ 0 ] = 0;
 			image_out.values [ 0 ] = 1.0f;
 			pictured.output = 1;
-			assets::shader_picture_from ( stripes, 4, 4, pictured.picture );
+			assets::shader_picture_from ( stripes, 4, 4, pictured.pictures.emplace ( ) );
 			gpu_scene.materials [ 0 ].shader = 0;
 			gpu_scene.materials [ 1 ].shader = 1;
 			render::gpu_trace_pack ( gpu_scene, gpu_extras, gpu_surfaces, gpu_lamps, gpu_texels );
-			gpus = gpu_texels.count ( ) == 3 + 10 * 12 + 3 + 2 * 12 + 16 && gpu_surfaces [ 0 ].shader_count == 10.0f && gpu_surfaces [ 0 ].shader_out == 9.0f && gpu_surfaces [ 1 ].shader_at == 123.0f && gpu_texels [ 123 ] == 150u && gpu_texels [ 124 ] == 4u && gpu_texels [ 3 ] == 4u;
+			gpus = gpu_texels.count ( ) == 3 + 10 * 12 + 3 + 2 * 12 + 3 + 16 && gpu_surfaces [ 0 ].shader_count == 10.0f && gpu_surfaces [ 0 ].shader_out == 9.0f && gpu_surfaces [ 1 ].shader_at == 123.0f && gpu_texels [ 123 ] == 150u && gpu_texels [ 124 ] == 1u && gpu_texels [ 150 ] == 153u && gpu_texels [ 151 ] == 4u && gpu_texels [ 152 ] == 4u && gpu_texels [ 3 ] == 4u;
 			gpus = gpus && render::gpu_trace_supports ( gpu_scene, gpu_settings, gpu_camera, gpu_why ) && render::trace_image ( gpu_scene, gpu_settings, gpu_camera, noded_processor ) && render::gpu_trace_image ( gpu_probe, gpu_scene, 17, gpu_settings, gpu_camera, noded_card, gpu_why ) && noded_card.color.count ( ) == pixels * 3;
 
 			for ( int32_t i = 0; gpus && i < pixels * 3; i++ ) {

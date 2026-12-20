@@ -265,6 +265,8 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 		project_number ( out, item, L"subsurface", material.subsurface );
 		project_vector ( out, item, L"subsurface_color", material.subsurface_color, 3 );
 		project_number ( out, item, L"subsurface_radius", material.subsurface_radius );
+		project_vector ( out, item, L"subsurface_spread", material.subsurface_scale, 3 );
+		project_number ( out, item, L"priority", material.priority );
 		project_number ( out, item, L"volume_density", material.volume_density );
 		project_vector ( out, item, L"volume_color", material.volume_color, 3 );
 

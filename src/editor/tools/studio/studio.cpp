@@ -317,6 +317,10 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 			material.anisotropy = item.anisotropy;
 			material.subsurface = item.subsurface;
 			material.subsurface_radius = item.subsurface_radius;
+			material.priority = item.priority;
+
+			for ( int32_t k = 0; k < 3; k++ )
+				material.subsurface_scale [ k ] = item.subsurface_scale [ k ];
 
 			for ( int32_t k = 0; k < 3; k++ ) {
 
@@ -441,6 +445,10 @@ void models::editor::model_trace_materials ( const studio_request& request, rend
 				material.anisotropy = item.anisotropy;
 				material.subsurface = item.subsurface;
 				material.subsurface_radius = item.subsurface_radius;
+				material.priority = item.priority;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					material.subsurface_scale [ k ] = item.subsurface_scale [ k ];
 
 				for ( int32_t k = 0; k < 3; k++ ) {
 
@@ -645,6 +653,17 @@ void models::editor::model_trace_frame ( const studio_request& request, float tu
 		float below [ 3 ];
 
 		settings.sky_image = &model_sky;
+
+		if ( model_sky_sun.source != model_sky.rgb.data ( ) || model_sky_sun.width != model_sky.width || model_sky_sun.height != model_sky.height ) {
+
+			render::build_sun_table ( model_sky, model_sky_sun );
+			model_sky_sun.source = model_sky.rgb.data ( );
+			model_sky_sun.width = model_sky.width;
+			model_sky_sun.height = model_sky.height;
+
+		}
+
+		settings.sky_sun = model_sky_sun.pixels.empty ( ) ? nullptr : &model_sky_sun;
 		settings.sky_turn = math::radians ( model_sky_turn );
 		settings.sky_strength = model_sky_strength;
 		settings.sky_shown = model_sky_shown;

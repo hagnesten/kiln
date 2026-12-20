@@ -85,6 +85,8 @@ struct material_t {
 	float shader_at;
 	float shader_count;
 	float shader_out;
+	float3 subsurface_scale;
+	float priority;
 
 };
 
@@ -131,6 +133,9 @@ struct surface_t {
 	bool holdout;
 	bool catcher;
 	float subsurface_radius;
+	float3 subsurface_scale;
+	float priority;
+	float ior_other;
 
 };
 
@@ -509,11 +514,18 @@ float node_math ( int mode, float x, float y ) {
 
 }
 
-float3 node_picture ( int at, float u, float v ) {
+float3 node_picture ( int at, float slot, float u, float v ) {
 
-	int start = int ( texels [ at ].word );
-	int wide = int ( texels [ at + 1 ].word );
-	int tall = int ( texels [ at + 2 ].word );
+	int table = int ( texels [ at ].word );
+	int count = int ( texels [ at + 1 ].word );
+
+	if ( count < 1 )
+		return float3 ( 1.0f, 0.0f, 1.0f );
+
+	int chosen = clamp ( int ( slot + 0.5f ), 0, count - 1 );
+	int start = int ( texels [ table + chosen * 3 ].word );
+	int wide = int ( texels [ table + chosen * 3 + 1 ].word );
+	int tall = int ( texels [ table + chosen * 3 + 2 ].word );
 
 	if ( wide < 1 || tall < 1 )
 		return float3 ( 1.0f, 0.0f, 1.0f );
@@ -797,7 +809,7 @@ void node_pass ( int at, int count, float3 position, float3 normal, float3 view,
 
 			}
 
-			result = node_picture ( at, pu * scale, pv * scale );
+			result = node_picture ( at, v1, pu * scale, pv * scale );
 
 		}
 
@@ -911,6 +923,9 @@ bool surface_at ( float3 ray_start, float3 direction, bool floors, out surface_t
 	made.holdout = false;
 	made.catcher = false;
 	made.subsurface_radius = 0.0f;
+	made.subsurface_scale = float3 ( 1.0f, 1.0f, 1.0f );
+	made.priority = 0.0f;
+	made.ior_other = 1.0f;
 
 	if ( floors && ground != 0 && direction.z < -1e-6f ) {
 
@@ -1058,6 +1073,8 @@ bool surface_at ( float3 ray_start, float3 direction, bool floors, out surface_t
 		made.volume_color = material.volume_color;
 		made.volume_density = material.volume_density;
 		made.subsurface_radius = material.subsurface_radius;
+		made.subsurface_scale = max ( material.subsurface_scale, float3 ( 0.0f, 0.0f, 0.0f ) );
+		made.priority = material.priority;
 
 		int graph_steps = int ( material.shader_count );
 
@@ -1376,8 +1393,9 @@ bool sample_bsdf ( surface_t surface, float3 wo, inout uint state, out float3 wi
 		if ( cos_om <= 0.0f )
 			return false;
 
-		float eta = surface.inside ? surface.ior : 1.0f / max ( surface.ior, 1.0001f );
-		float f0 = ( surface.ior - 1.0f ) / ( surface.ior + 1.0f );
+		float relative = surface.ior / max ( surface.ior_other, 1e-3f );
+		float eta = surface.inside ? relative : 1.0f / max ( relative, 1e-3f );
+		float f0 = ( relative - 1.0f ) / ( relative + 1.0f );
 		float k = 1.0f - eta * eta * ( 1.0f - cos_om * cos_om );
 		float cos_fresnel = eta > 1.0f && k > 0.0f ? sqrt ( k ) : cos_om;
 		float fresnel = k <= 0.0f ? 1.0f : f0 * f0 + ( 1.0f - f0 * f0 ) * pow ( max ( 1.0f - cos_fresnel, 0.0f ), 5.0f );
@@ -1754,6 +1772,7 @@ bool subsurface_walk ( surface_t entry, inout uint state, out surface_t left, ou
 	float3 wanted = saturate ( entry.subsurface_color );
 	float3 s = float3 ( 4.09712f, 4.09712f, 4.09712f ) + wanted * 4.20863f - sqrt ( float3 ( 9.59217f, 9.59217f, 9.59217f ) + wanted * 41.6808f + wanted * wanted * 17.7126f );
 	float3 single = saturate ( float3 ( 1.0f, 1.0f, 1.0f ) - s * s );
+	float3 sigma = float3 ( 1.0f, 1.0f, 1.0f ) / max ( entry.subsurface_radius * entry.subsurface_scale, float3 ( 1e-6f, 1e-6f, 1e-6f ) );
 	bool walking = true;
 	bool came_out = false;
 	int steps = 0;
@@ -1773,7 +1792,18 @@ bool subsurface_walk ( surface_t entry, inout uint state, out surface_t left, ou
 		} else {
 
 			float reach = length ( wall.position - origin );
-			float travel = -log ( max ( 1.0f - random_unit ( state ), 1e-7f ) ) * entry.subsurface_radius;
+			int channel = min ( int ( random_unit ( state ) * 3.0f ), 2 );
+			float picked = channel == 0 ? sigma.x : ( channel == 1 ? sigma.y : sigma.z );
+			float travel = -log ( max ( 1.0f - random_unit ( state ), 1e-7f ) ) / picked;
+			float3 chance = exp ( -sigma * min ( travel, reach ) );
+
+			if ( travel < reach )
+				chance = chance * sigma;
+
+			float spread_pdf = ( chance.x + chance.y + chance.z ) / 3.0f;
+
+			if ( entry.subsurface_scale.x != entry.subsurface_scale.y || entry.subsurface_scale.y != entry.subsurface_scale.z )
+				tint = spread_pdf > 1e-30f ? tint * chance / spread_pdf : float3 ( 0.0f, 0.0f, 0.0f );
 
 			if ( travel >= reach ) {
 
@@ -2206,11 +2236,64 @@ void cs_trace ( uint3 id : SV_DispatchThreadID ) {
 
 	media [ 0 ] = 0;
 
+	int passed = 0;
+
 	[loop]
 	for ( int bounce = 0; bounce <= bounces && !finished; bounce++ ) {
 
 		surface_t surface;
 		bool hit = surface_at ( origin, direction, true, surface );
+
+		if ( hit && !surface.floor_hit && surface.material >= 0 && materials [ surface.material ].transmission > 0.0f ) {
+
+			int around = -1;
+
+			for ( int held = 0; held < media_count; held++ ) {
+
+				int other = media [ held ];
+
+				if ( other != surface.material && materials [ other ].transmission > 0.0f && ( around < 0 || materials [ other ].priority >= materials [ around ].priority ) )
+					around = other;
+
+			}
+
+			if ( around >= 0 && materials [ around ].priority > surface.priority && passed < 32 ) {
+
+				if ( surface.inside ) {
+
+					int slot = -1;
+
+					for ( int m = 0; m < media_count; m++ )
+						if ( media [ m ] == surface.material )
+							slot = m;
+
+					if ( slot >= 0 ) {
+
+						for ( int later = slot; later + 1 < media_count; later++ )
+							media [ later ] = media [ later + 1 ];
+
+						media_count = media_count - 1;
+
+					}
+
+				} else if ( media_count < 8 ) {
+
+					media [ media_count ] = surface.material;
+					media_count = media_count + 1;
+
+				}
+
+				origin = surface.position + direction * trace_offset;
+				passed = passed + 1;
+				bounce = bounce - 1;
+
+				continue;
+
+			}
+
+			surface.ior_other = around >= 0 ? materials [ around ].ior : 1.0f;
+
+		}
 
 		if ( seek_lights ) {
 

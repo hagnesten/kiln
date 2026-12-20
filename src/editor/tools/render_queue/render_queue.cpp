@@ -294,6 +294,14 @@ void models::editor::render_task_prepare ( render_task& task ) {
 		task.sky = *task.settings.sky_image;
 		task.settings.sky_image = &task.sky;
 
+		if ( task.settings.sky_sun ) {
+
+			task.sky_sun = *task.settings.sky_sun;
+			task.sky_sun.source = task.sky.rgb.data ( );
+			task.settings.sky_sun = &task.sky_sun;
+
+		}
+
 	}
 
 	model_scene_lights ( request, task.scene );

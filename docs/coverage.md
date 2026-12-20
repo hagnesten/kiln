@@ -53,6 +53,10 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Node shader editor (textures, noise, voronoi, ramps, bump, mapping) | Done | Material inspector, `model_shader` |
 | Glass, subsurface scattering (wrap or a random walk through the inside), clearcoat, anisotropy | Done | Material panel in the inspector (pick a material in the outline), `model_material` |
 | Volumes inside objects, nested inside each other | Done | Material panel volume fields, `model_material` volume |
+| Subsurface spread per color | Done: each color walks its own distance, on the processor and the graphics card | Material panel, `model_material` `subsurface_spread` |
+| Index of refraction priorities for nested glass | Done: the higher priority fills shared space and light bends by the ratio of the two indices | Material panel, `model_material` `priority` |
+| Several pictures per material | Done: up to eight, each image node picks one | Shader editor image node, `model_shader` `image` |
+| Sampling bright suns in .hdr skies | Done on the processor tracer | Render panel environment, `model_environment` |
 | Material slots per face | Done: by rule, or by clicking faces of an object open for editing | Object inspector, `model_material_slots` |
 | Real-time PBR viewport | Done | Lit view shows Material panel values |
 | HDRI lighting | Done | Render panel, `model_environment`; the Lit view uses it too |

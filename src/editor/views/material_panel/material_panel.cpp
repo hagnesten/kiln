@@ -20,12 +20,14 @@ const models::material_field_info models::material_field_infos [ material_field_
 	{ L"subsurface radius", L"How far light travels inside, in scene units. Above 0 renders walk light through the object so thin parts glow; 0 keeps the quick surface-only look", 1 },
 	{ L"subsurface r g b", L"The color light takes under the surface", 3 },
 	{ L"volume r g b", L"The color light picks up each time it scatters in the medium inside", 3 },
-	{ L"volume density", L"A medium inside the object such as milk, juice or smoke, used with transmission 1; 0 for none", 1 }
+	{ L"volume density", L"A medium inside the object such as milk, juice or smoke, used with transmission 1; 0 for none", 1 },
+	{ L"subsurface spread r g b", L"How far each color travels under the surface as a share of the radius; skin is about 1 0.5 0.25, red reaching deepest", 3 },
+	{ L"nesting priority", L"For glass and liquids that overlap or touch, like water in a glass: the higher number fills the shared space and light bends by the ratio of the two indices", 1 }
 };
 
 float* models::material_field_value ( pbr_material& material, int32_t field ) {
 
-	float* places [ material_field_count ] = { material.color, material.emission, &material.roughness, &material.metallic, &material.sheen, &material.anisotropy, &material.transmission, &material.ior, &material.clearcoat, &material.clearcoat_roughness, &material.subsurface, &material.subsurface_radius, material.subsurface_color, material.volume_color, &material.volume_density };
+	float* places [ material_field_count ] = { material.color, material.emission, &material.roughness, &material.metallic, &material.sheen, &material.anisotropy, &material.transmission, &material.ior, &material.clearcoat, &material.clearcoat_roughness, &material.subsurface, &material.subsurface_radius, material.subsurface_color, material.volume_color, &material.volume_density, material.subsurface_scale, &material.priority };
 
 	return field >= 0 && field < material_field_count ? places [ field ] : nullptr;
 

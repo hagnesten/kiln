@@ -390,21 +390,26 @@ void models::editor::draw_node_view ( math::rect area ) {
 
 		if ( model_node_target == 1 && item.kind == static_cast < int32_t > ( assets::shader_kind::IMAGE ) && model_shader_material >= 0 && model_shader_material < model_pbr.count ( ) ) {
 
-			const wchar_t* held = model_pbr [ static_cast < size_t > ( model_shader_material ) ].picture.get ( );
+			base::list < base::text > held_paths;
+			int32_t slot = base::clamp ( static_cast < int32_t > ( item.values [ 1 ] + 0.5f ), 0, assets::shader_picture_limit - 1 );
+
+			assets::split_pictures ( model_pbr [ static_cast < size_t > ( model_shader_material ) ].picture.get ( ), held_paths );
+
+			const wchar_t* held = slot < held_paths.count ( ) && held_paths [ static_cast < size_t > ( slot ) ].get ( ) ? held_paths [ static_cast < size_t > ( slot ) ].get ( ) : L"";
 			const wchar_t* leaf = held;
 
 			for ( const wchar_t* at = held; *at; at++ )
 				if ( *at == L'/' || *at == L'\\' )
 					leaf = at + 1;
 
-			c.text ( L"picture", render::font::SMALL, math::vec2 ( sx, sy + 8.0f ), ink ( tone::INK_SOFT ) );
+			c.text ( base::writer ( ).add ( L"picture " ).number ( slot ).add ( L" of " ).number ( held_paths.count ( ) ).text ( ), render::font::SMALL, math::vec2 ( sx, sy + 8.0f ), ink ( tone::INK_SOFT ) );
 			sy += 18.0f;
 			model_shader_picture.browse = plugin::browse_file;
 			model_shader_picture.browse_types = L"*.png;*.jpg;*.jpeg";
 
 			if ( text_field ( make_id ( "node_picture" ), model_shader_picture, math::rect ( sx, sy, sw, 24.0f ), *leaf ? leaf : L"A .png or .jpg file", icons::FOLDER, render::font::SMALL ) && model_shader_picture.length ) {
 
-				model_shader_op ( L"image", nullptr, nullptr, -1, -1, 0, model_shader_picture.text, 0.0, 0.0, note );
+				model_shader_op ( L"image", nullptr, nullptr, model_node_pick, -1, 0, model_shader_picture.text, 0.0, 0.0, note );
 				set_field_text ( model_shader_picture, L"" );
 
 			}

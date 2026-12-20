@@ -125,6 +125,8 @@ namespace models {
 		float subsurface_radius = 0.0f;
 		float volume_density = 0.0f;
 		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
+		float subsurface_scale [ 3 ] = { 1.0f, 1.0f, 1.0f };
+		float priority = 0.0f;
 		assets::node_graph shader;
 		base::text picture;
 		base::text tags;

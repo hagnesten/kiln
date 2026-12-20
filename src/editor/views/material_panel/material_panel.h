@@ -4,7 +4,7 @@
 
 namespace models {
 
-	constexpr int32_t material_field_count = 15;
+	constexpr int32_t material_field_count = 17;
 
 	constexpr float material_field_row = 42.0f;
 

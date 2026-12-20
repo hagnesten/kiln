@@ -18,8 +18,70 @@ const assets::node_kind_info assets::shader_kinds [ shader_kind_count ] = {
 	{ L"mapping", L"Moves and stretches a vector before textures read it: offset x y z, then scale x y z", 1, true, { L"offset x", L"offset y", L"offset z", L"scale x", L"scale y", L"scale z" }, { 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f }, { L"vector" } },
 	{ L"bump", L"Fakes small dents and ridges from a height: plug a texture into height and this into the output's normal", 1, true, { L"strength", L"distance" }, { 1.0f, 0.1f }, { L"height" } },
 	{ L"output", L"The material: color, roughness, metallic, emission and normal; an open input keeps the material's own value", 5, false, { L"glow" }, { 1.0f }, { L"color", L"roughness", L"metallic", L"emission", L"normal" } },
-	{ L"image", L"The material's picture file wrapped onto the surface by its UVs, or by a linked vector, repeated scale times; pick the .png or .jpg file below", 1, true, { L"scale" }, { 1.0f }, { L"vector" } }
+	{ L"image", L"One of the material's picture files wrapped onto the surface by its UVs, or by a linked vector, repeated scale times; picture picks which, from 0, and each image node can show its own; pick the .png or .jpg file below", 1, true, { L"scale", L"picture" }, { 1.0f, 0.0f }, { L"vector" } }
 };
+
+int32_t assets::shader_picture_slot ( float value, int32_t count ) {
+
+	if ( count < 1 )
+		return -1;
+
+	return base::clamp ( static_cast < int32_t > ( value + 0.5f ), 0, count - 1 );
+
+}
+
+int32_t assets::split_pictures ( const wchar_t* paths, base::list < base::text >& out ) {
+
+	out.clear ( );
+
+	for ( const wchar_t* at = paths ? paths : L""; *at && out.count ( ) < shader_picture_limit; ) {
+
+		const wchar_t* end = at;
+
+		while ( *end && *end != L'|' )
+			end++;
+
+		int32_t length = static_cast < int32_t > ( end - at );
+		wchar_t piece [ 520 ] = { };
+
+		for ( int32_t i = 0; i < length && i < 519; i++ )
+			piece [ i ] = at [ i ];
+
+		out.push ( base::text ( piece ) );
+		at = *end ? end + 1 : end;
+
+	}
+
+	while ( !out.empty ( ) && out.back ( ).empty ( ) )
+		out.pop ( );
+
+	return out.count ( );
+
+}
+
+void assets::join_pictures ( const base::list < base::text >& paths, base::text& out ) {
+
+	int32_t used = paths.count ( );
+
+	while ( used > 0 && paths [ static_cast < size_t > ( used - 1 ) ].empty ( ) )
+		used--;
+
+	wchar_t joined [ 4200 ] = { };
+	int32_t n = 0;
+
+	for ( int32_t p = 0; p < used; p++ ) {
+
+		if ( p && n < 4199 )
+			joined [ n++ ] = L'|';
+
+		for ( const wchar_t* c = paths [ static_cast < size_t > ( p ) ].get ( ) ? paths [ static_cast < size_t > ( p ) ].get ( ) : L""; *c && n < 4199; c++ )
+			joined [ n++ ] = *c;
+
+	}
+
+	out = base::text ( joined );
+
+}
 
 void assets::shader_picture_from ( const uint8_t* bgra, int32_t width, int32_t height, shader_picture& out ) {
 
@@ -491,7 +553,10 @@ bool assets::shader_values ( const shader_program& program, const shader_point& 
 				const float* linked = input ( 0 );
 				float scale = v [ 0 ] != 0.0f ? v [ 0 ] : 1.0f;
 
-				shader_sample ( program.picture, ( linked ? linked [ 0 ] : point.uv [ 0 ] ) * scale, ( linked ? linked [ 1 ] : point.uv [ 1 ] ) * scale, result );
+				int32_t slot = shader_picture_slot ( v [ 1 ], program.pictures.count ( ) );
+				shader_picture missing;
+
+				shader_sample ( slot >= 0 ? program.pictures [ static_cast < size_t > ( slot ) ] : missing, ( linked ? linked [ 0 ] : point.uv [ 0 ] ) * scale, ( linked ? linked [ 1 ] : point.uv [ 1 ] ) * scale, result );
 				break;
 
 			}

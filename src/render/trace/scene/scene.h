@@ -4,6 +4,7 @@
 #include "base/list/list.h"
 #include "assets/shader_nodes/shader_nodes.h"
 #include "assets/hdr/hdr.h"
+#include "render/trace/sun_table/sun_table.h"
 
 namespace render {
 
@@ -47,6 +48,8 @@ namespace render {
 		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
 		bool holdout = false;
 		bool catcher = false;
+		float subsurface_scale [ 3 ] = { 1.0f, 1.0f, 1.0f };
+		float priority = 0.0f;
 
 	};
 
@@ -124,6 +127,7 @@ namespace render {
 		float fog_color [ 3 ] = { 0.8f, 0.8f, 0.85f };
 		float fog_height = 1e30f;
 		const assets::hdr_image* sky_image = nullptr;
+		const sun_table* sky_sun = nullptr;
 		float sky_turn = 0.0f;
 		float sky_strength = 1.0f;
 		bool sky_shown = true;
@@ -211,6 +215,9 @@ namespace render {
 		int32_t material = -1;
 		bool holdout = false;
 		bool catcher = false;
+		float subsurface_scale [ 3 ] = { 1.0f, 1.0f, 1.0f };
+		float priority = 0.0f;
+		float ior_other = 1.0f;
 
 	};
 

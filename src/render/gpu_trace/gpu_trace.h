@@ -66,6 +66,8 @@ namespace render {
 		float shader_at = 0.0f;
 		float shader_count = 0.0f;
 		float shader_out = 0.0f;
+		float subsurface_scale [ 3 ] = { 1.0f, 1.0f, 1.0f };
+		float priority = 0.0f;
 
 	};
 

@@ -147,14 +147,22 @@ int32_t models::editor::model_shader_program ( const pbr_material& item, render:
 	if ( !assets::shader_compile ( item.shader, program ) )
 		return -1;
 
-	platform::mapping file;
+	base::list < base::text > paths;
 
-	if ( !item.picture.empty ( ) && platform::map_file ( item.picture.get ( ), false, file ) ) {
+	assets::split_pictures ( item.picture.get ( ), paths );
+
+	for ( const base::text& path : paths ) {
+
+		platform::mapping file;
+		assets::shader_picture& made = program.pictures.emplace ( );
+
+		if ( path.empty ( ) || !platform::map_file ( path.get ( ), false, file ) )
+			continue;
 
 		loader::picture decoded;
 
 		if ( ( loader::is_png ( file.data, file.size ) && loader::decode_png ( file.data, file.size, decoded ) ) || ( assets::is_jpeg ( file.data, file.size ) && assets::decode_jpeg ( file.data, file.size, decoded ) ) )
-			assets::shader_picture_from ( decoded.bgra.data ( ), decoded.width, decoded.height, program.picture );
+			assets::shader_picture_from ( decoded.bgra.data ( ), decoded.width, decoded.height, made );
 
 		platform::unmap_file ( file );
 
@@ -333,6 +341,13 @@ bool models::editor::model_shader_op ( const wchar_t* op, const wchar_t* materia
 	if ( base::same_text ( verb, L"image" ) ) {
 
 		const wchar_t* path = values ? values : L"";
+		base::list < base::text > paths;
+		int32_t slot = 0;
+
+		if ( node >= 0 && node < graph.nodes.count ( ) && graph.nodes [ static_cast < size_t > ( node ) ].kind == static_cast < int32_t > ( assets::shader_kind::IMAGE ) )
+			slot = base::clamp ( static_cast < int32_t > ( graph.nodes [ static_cast < size_t > ( node ) ].values [ 1 ] + 0.5f ), 0, assets::shader_picture_limit - 1 );
+		else if ( socket > 0 )
+			slot = base::min ( socket, assets::shader_picture_limit - 1 );
 
 		if ( *path && !platform::exists ( path ) ) {
 
@@ -342,14 +357,22 @@ bool models::editor::model_shader_op ( const wchar_t* op, const wchar_t* materia
 
 		}
 
-		owner.picture = base::text ( path );
+		assets::split_pictures ( owner.picture.get ( ), paths );
+
+		while ( paths.count ( ) <= slot )
+			paths.push ( base::text ( ) );
+
+		paths [ static_cast < size_t > ( slot ) ] = base::text ( path );
+		assets::join_pictures ( paths, owner.picture );
+		assets::split_pictures ( owner.picture.get ( ), paths );
 		note.add ( L"Material " ).add ( owner.match.get ( ) );
 
 		if ( *path )
-			note.add ( L" reads its picture from " ).add ( path ).add ( L". Add an image node and link it to the output's color to see it in renders." );
+			note.add ( L" reads picture " ).number ( slot ).add ( L" from " ).add ( path ).add ( L". Image nodes set to picture " ).number ( slot ).add ( L" show it in renders." );
 		else
-			note.add ( L" has no picture now" );
+			note.add ( L" has no picture " ).number ( slot ).add ( L" now" );
 
+		note.add ( L" It holds " ).number ( paths.count ( ) ).add ( paths.count ( ) == 1 ? L" picture." : L" pictures." );
 		redraw ( 2 );
 
 		return true;

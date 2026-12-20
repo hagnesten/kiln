@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assets/node_graph/node_graph.h"
+#include "base/text/text.h"
 
 namespace assets {
 
@@ -53,9 +54,17 @@ namespace assets {
 
 		base::list < shader_step > steps;
 		int32_t output = -1;
-		shader_picture picture;
+		base::list < shader_picture > pictures;
 
 	};
+
+	constexpr int32_t shader_picture_limit = 8;
+
+	int32_t shader_picture_slot ( float value, int32_t count );
+
+	int32_t split_pictures ( const wchar_t* paths, base::list < base::text >& out );
+
+	void join_pictures ( const base::list < base::text >& paths, base::text& out );
 
 	struct shader_point {
 

@@ -1669,6 +1669,9 @@
     <Filter Include="src\render\trace\shade">
       <UniqueIdentifier>{A6352306-B3DE-41F6-849E-3767B3A4636E}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\render\trace\sun_table">
+      <UniqueIdentifier>{AE10B38B-44F1-46DA-8668-9822CC274E6D}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\render\trace\volume">
       <UniqueIdentifier>{21C830AE-FED0-4046-BF4D-EDD847C7B7B3}</UniqueIdentifier>
     </Filter>
@@ -3335,6 +3338,9 @@
     </ClCompile>
     <ClCompile Include="src\render\trace\shade\shade.cpp">
       <Filter>src\render\trace\shade</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\trace\sun_table\sun_table.cpp">
+      <Filter>src\render\trace\sun_table</Filter>
     </ClCompile>
     <ClCompile Include="src\render\trace\volume\volume.cpp">
       <Filter>src\render\trace\volume</Filter>
@@ -5036,6 +5042,9 @@
     </ClInclude>
     <ClInclude Include="src\render\trace\shade\shade.h">
       <Filter>src\render\trace\shade</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\trace\sun_table\sun_table.h">
+      <Filter>src\render\trace\sun_table</Filter>
     </ClInclude>
     <ClInclude Include="src\render\trace\volume\volume.h">
       <Filter>src\render\trace\volume</Filter>

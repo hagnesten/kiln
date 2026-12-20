@@ -139,6 +139,7 @@ namespace models {
 		render::realtime_probes probes;
 		base::list < render::trace_scene > blur_scenes;
 		assets::hdr_image sky;
+		render::sun_table sky_sun;
 		bool active = false;
 		base::text path;
 		studio_request request;
@@ -536,7 +537,7 @@ namespace models {
 
 		plugin::field model_detail_size;
 
-		plugin::field model_material_fields [ 15 ];
+		plugin::field model_material_fields [ 17 ];
 
 		uint64_t model_material_fields_key = 0;
 
@@ -918,6 +919,8 @@ namespace models {
 		base::list < render_entry > model_render_entries;
 
 		assets::hdr_image model_sky;
+
+		render::sun_table model_sky_sun;
 
 		base::text model_sky_path;
 

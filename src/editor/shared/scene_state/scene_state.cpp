@@ -279,6 +279,8 @@ uint64_t models::hash_scene_view ( const scene_view& state ) {
 		h.number ( item.subsurface_radius );
 		h.number ( item.volume_density );
 		h.floats ( item.volume_color, 3 );
+		h.floats ( item.subsurface_scale, 3 );
+		h.number ( item.priority );
 		graph ( item.shader );
 
 	}

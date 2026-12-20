@@ -177,11 +177,13 @@ bool render::surface_at ( const trace_scene& scene, const trace_settings& settin
 		out.anisotropy = material.anisotropy;
 		out.subsurface = material.subsurface;
 		out.subsurface_radius = material.subsurface_radius;
+		out.priority = material.priority;
 
 		for ( int32_t k = 0; k < 3; k++ ) {
 
 			out.subsurface_color [ k ] = material.subsurface_color [ k ];
 			out.volume_color [ k ] = material.volume_color [ k ];
+			out.subsurface_scale [ k ] = base::max ( material.subsurface_scale [ k ], 0.0f );
 
 		}
 
@@ -475,8 +477,10 @@ bool render::sample_bsdf ( const trace_surface& surface, const float* wo, base::
 		if ( cos_om <= 0.0f )
 			return false;
 
-		float eta = surface.inside ? surface.ior : 1.0f / base::max ( surface.ior, 1.0001f );
-		float f0 = ( surface.ior - 1.0f ) / ( surface.ior + 1.0f );
+		float outer = base::max ( surface.ior_other, 1e-3f );
+		float relative = surface.ior / outer;
+		float eta = surface.inside ? relative : 1.0f / base::max ( relative, 1e-3f );
+		float f0 = ( relative - 1.0f ) / ( relative + 1.0f );
 		float k = 1.0f - eta * eta * ( 1.0f - cos_om * cos_om );
 		float cos_fresnel = eta > 1.0f && k > 0.0f ? math::sqrt ( k ) : cos_om;
 		float fresnel = k <= 0.0f ? 1.0f : f0 * f0 + ( 1.0f - f0 * f0 ) * math::pow ( 1.0f - cos_fresnel, 5.0f );
@@ -925,6 +929,17 @@ bool render::subsurface_walk ( const trace_scene& scene, const trace_settings& s
 
 	}
 
+	float sigma [ 3 ];
+	float scales [ 3 ] = { surface.subsurface_scale [ 0 ], surface.subsurface_scale [ 1 ], surface.subsurface_scale [ 2 ] };
+
+	bool alike = scales [ 0 ] == scales [ 1 ] && scales [ 1 ] == scales [ 2 ];
+
+	for ( int32_t k = 0; k < 3; k++ )
+		sigma [ k ] = 1.0f / base::max ( surface.subsurface_radius * scales [ alike ? 0 : k ], 1e-6f );
+
+	if ( alike )
+		sigma [ 1 ] = sigma [ 2 ] = sigma [ 0 ];
+
 	for ( int32_t step = 0; step < subsurface_steps; step++ ) {
 
 		prepare_ray ( ray );
@@ -938,7 +953,22 @@ bool render::subsurface_walk ( const trace_scene& scene, const trace_settings& s
 		float dy = wall.point [ 1 ] - ray.origin [ 1 ];
 		float dz = wall.point [ 2 ] - ray.origin [ 2 ];
 		float limit = math::sqrt ( dx * dx + dy * dy + dz * dz );
-		float travel = -math::log ( base::max ( 1.0f - random.unit ( ), 1e-7f ) ) * surface.subsurface_radius;
+		int32_t channel = alike ? 0 : base::min ( static_cast < int32_t > ( random.unit ( ) * 3.0f ), 2 );
+		float travel = -math::log ( base::max ( 1.0f - random.unit ( ), 1e-7f ) ) / sigma [ channel ];
+		float chance [ 3 ];
+		float spread_pdf = 0.0f;
+
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			float reach = travel >= limit ? limit : travel;
+
+			chance [ k ] = math::exp ( -sigma [ k ] * reach ) * ( travel >= limit ? 1.0f : sigma [ k ] );
+			spread_pdf += chance [ k ] / 3.0f;
+
+		}
+
+		for ( int32_t k = 0; k < 3 && !alike; k++ )
+			tint [ k ] *= spread_pdf > 1e-30f ? chance [ k ] / spread_pdf : 0.0f;
 
 		if ( travel >= limit ) {
 
@@ -996,6 +1026,26 @@ bool render::subsurface_walk ( const trace_scene& scene, const trace_settings& s
 
 }
 
+int32_t render::nested_medium ( const trace_scene& scene, const int32_t* media, int32_t media_count, int32_t self ) {
+
+	int32_t best = -1;
+
+	for ( int32_t m = 0; m < media_count; m++ ) {
+
+		if ( media [ m ] == self || media [ m ] < 0 || media [ m ] >= scene.materials.count ( ) )
+			continue;
+
+		const trace_material& held = scene.materials [ static_cast < size_t > ( media [ m ] ) ];
+
+		if ( held.transmission > 0.0f && ( best < 0 || held.priority >= scene.materials [ static_cast < size_t > ( best ) ].priority ) )
+			best = media [ m ];
+
+	}
+
+	return best;
+
+}
+
 void render::trace_path ( const trace_scene& scene, const trace_settings& settings, trace_ray ray, base::random& random, trace_sample_out& out ) {
 
 	out = trace_sample_out ( );
@@ -1006,11 +1056,53 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 	bool diffuse_seen = false;
 	int32_t media [ trace_media_limit ];
 	int32_t media_count = 0;
+	int32_t passed = 0;
+	bool sun_counted = false;
+	bool sun_ready = settings.sky_sun && settings.sky_image && !settings.sky_sun->pixels.empty ( );
 
 	for ( int32_t bounce = 0; bounce <= settings.bounces; bounce++ ) {
 
 		trace_surface surface;
 		bool hit = surface_at ( scene, settings, ray, surface );
+
+		if ( hit && !surface.floor && surface.material >= 0 && surface.material < scene.materials.count ( ) && scene.materials [ static_cast < size_t > ( surface.material ) ].transmission > 0.0f ) {
+
+			int32_t around = nested_medium ( scene, media, media_count, surface.material );
+
+			if ( around >= 0 && scene.materials [ static_cast < size_t > ( around ) ].priority > surface.priority && passed < trace_media_limit * 4 ) {
+
+				if ( surface.inside ) {
+
+					for ( int32_t m = media_count - 1; m >= 0; m-- )
+						if ( media [ m ] == surface.material ) {
+
+							for ( int32_t later = m; later + 1 < media_count; later++ )
+								media [ later ] = media [ later + 1 ];
+
+							media_count--;
+
+							break;
+
+						}
+
+				} else if ( media_count < trace_media_limit )
+					media [ media_count++ ] = surface.material;
+
+				for ( int32_t k = 0; k < 3; k++ )
+					ray.origin [ k ] = surface.point [ k ] + ray.direction [ k ] * trace_offset;
+
+				ray.limit = 1e30f;
+				prepare_ray ( ray );
+				passed++;
+				bounce--;
+
+				continue;
+
+			}
+
+			surface.ior_other = around >= 0 ? scene.materials [ static_cast < size_t > ( around ) ].ior : 1.0f;
+
+		}
 
 		if ( seek_lights ) {
 
@@ -1063,6 +1155,7 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 				}
 
 				ray = next;
+				sun_counted = false;
 
 				continue;
 
@@ -1124,6 +1217,7 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 				}
 
 				ray = next;
+				sun_counted = false;
 
 				continue;
 
@@ -1151,6 +1245,7 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 				}
 
 				ray = next;
+				sun_counted = false;
 
 				continue;
 
@@ -1193,6 +1288,9 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 			}
 
 			environment ( settings, ray.direction, sky );
+
+			if ( sun_counted && sun_bright ( *settings.sky_sun, *settings.sky_image, ray.direction, settings.sky_turn ) )
+				sky [ 0 ] = sky [ 1 ] = sky [ 2 ] = 0.0f;
 
 			for ( int32_t k = 0; k < 3; k++ )
 				out.radiance [ k ] += throughput [ k ] * sky [ k ];
@@ -1259,6 +1357,44 @@ void render::trace_path ( const trace_scene& scene, const trace_settings& settin
 		float direct [ 3 ];
 
 		direct_light ( scene, surface, wo, random, direct );
+		sun_counted = sun_ready && !specular_surface ( surface ) && surface.transmission <= 0.0f;
+
+		if ( sun_counted ) {
+
+			float toward [ 3 ];
+			float shine [ 3 ];
+			float chance = 0.0f;
+			float value [ 3 ];
+			float pdf = 0.0f;
+
+			if ( sample_sun ( *settings.sky_sun, *settings.sky_image, settings.sky_turn, random.unit ( ), random.unit ( ), random.unit ( ), toward, shine, chance ) ) {
+
+				evaluate_bsdf ( surface, wo, toward, value, pdf );
+
+				if ( value [ 0 ] + value [ 1 ] + value [ 2 ] > 0.0f ) {
+
+					trace_ray shadow;
+					float side = toward [ 0 ] * surface.geometric [ 0 ] + toward [ 1 ] * surface.geometric [ 1 ] + toward [ 2 ] * surface.geometric [ 2 ] >= 0.0f ? 1.0f : -1.0f;
+
+					for ( int32_t k = 0; k < 3; k++ ) {
+
+						shadow.origin [ k ] = surface.point [ k ] + surface.geometric [ k ] * trace_offset * side;
+						shadow.direction [ k ] = toward [ k ];
+
+					}
+
+					shadow.limit = trace_far;
+					prepare_ray ( shadow );
+
+					if ( !trace_any ( scene, shadow ) )
+						for ( int32_t k = 0; k < 3; k++ )
+							direct [ k ] += value [ k ] * shine [ k ] * settings.sky_strength / chance;
+
+				}
+
+			}
+
+		}
 
 		float added [ 3 ];
 
