@@ -274,18 +274,45 @@ void particles::editor::draw_editor_tree ( math::rect area ) {
 
 	};
 
-	auto heading = [ & ] ( uint32_t glyph, const wchar_t* title, int32_t count ) {
+	auto heading = [ & ] ( uint32_t glyph, const wchar_t* title, int32_t count, int32_t fold ) -> bool {
 
 		row_y = y;
 		side_x = right - 8.0f;
-		c.icon ( glyph, math::vec2 ( left + 6.0f, y + row_h * 0.5f ), 11.0f, ink ( tone::INK_SOFT ) );
 
-		float w = c.text ( title, render::font::SMALL_STRONG, math::vec2 ( left + 20.0f, y + row_h * 0.5f ), ink ( tone::INK_SOFT ) );
+		bool open = fold < 0 || fold >= editor_fold_count || !editor_folded [ fold ];
+
+		if ( fold >= 0 && fold < editor_fold_count ) {
+
+			math::rect line ( area.x, y, area.w, row_h );
+			uint64_t id = make_id ( "editor_tree_fold", fold );
+			widget& item = state ( id );
+
+			if ( interact ( id, line, item ) ) {
+
+				editor_folded [ fold ] = open;
+				open = !open;
+
+			}
+
+			if ( item.hover > 0.01f )
+				c.fill ( math::rect ( area.x + 4.0f, y + 1.0f, area.w - 8.0f, row_h - 2.0f ), metric::radius, ink ( tone::HOVER ).fade ( item.hover ) );
+
+			c.icon ( open ? icons::CHEVRON_DOWN : icons::CHEVRON_RIGHT, math::vec2 ( left + 4.0f, y + row_h * 0.5f ), 8.0f, ink ( tone::INK_FAINT ) );
+
+		}
+
+		float x = fold >= 0 ? left + 12.0f : left;
+
+		c.icon ( glyph, math::vec2 ( x + 6.0f, y + row_h * 0.5f ), 11.0f, ink ( tone::INK_SOFT ) );
+
+		float w = c.text ( title, render::font::SMALL_STRONG, math::vec2 ( x + 20.0f, y + row_h * 0.5f ), ink ( tone::INK_SOFT ) );
 
 		if ( count >= 0 )
-			c.text ( base::writer ( ).number ( count ).text ( ), render::font::SMALL, math::vec2 ( left + 28.0f + w, y + row_h * 0.5f ), ink ( tone::INK_FAINT ) );
+			c.text ( base::writer ( ).number ( count ).text ( ), render::font::SMALL, math::vec2 ( x + 28.0f + w, y + row_h * 0.5f ), ink ( tone::INK_FAINT ) );
 
 		y += row_h + 2.0f;
+
+		return open;
 
 	};
 
@@ -325,9 +352,9 @@ void particles::editor::draw_editor_tree ( math::rect area ) {
 	}
 
 	editor_muted.resize ( static_cast < size_t > ( editor_effect.systems.count ( ) ) );
-	heading ( icons::LAYERS, L"Systems", editor_effect.systems.count ( ) );
+	bool systems_open = heading ( icons::LAYERS, L"Systems", editor_effect.systems.count ( ), 0 );
 
-	for ( int32_t s = 0; s < editor_effect.systems.count ( ); s++ ) {
+	for ( int32_t s = 0; systems_open && s < editor_effect.systems.count ( ); s++ ) {
 
 		const assets::effect_system& system = editor_effect.systems [ static_cast < size_t > ( s ) ];
 		base::writer label;
@@ -400,7 +427,7 @@ void particles::editor::draw_editor_tree ( math::rect area ) {
 		if ( s == 0 && count == 0 )
 			continue;
 
-		heading ( editor_section_icons [ s ], editor_section_titles [ s ], count );
+		bool section_open = heading ( editor_section_icons [ s ], editor_section_titles [ s ], count, 1 + s );
 
 		bool dragging_here = false;
 
@@ -414,7 +441,7 @@ void particles::editor::draw_editor_tree ( math::rect area ) {
 
 		float list_top = y;
 
-		for ( int32_t i = 0; i < count; i++ ) {
+		for ( int32_t i = 0; section_open && i < count; i++ ) {
 
 			int32_t module = tree.items [ static_cast < size_t > ( list ) ].children [ static_cast < size_t > ( i ) ];
 			const assets::kv3_item& node = tree.items [ static_cast < size_t > ( module ) ];
@@ -507,12 +534,12 @@ void particles::editor::draw_editor_tree ( math::rect area ) {
 	int32_t children = assets::tree_child ( tree, tree.root, L"m_Children" );
 	int32_t child_count = children >= 0 ? tree.items [ static_cast < size_t > ( children ) ].children.count ( ) : 0;
 
-	heading ( icons::BRANCH, L"Children", child_count );
+	bool children_open = heading ( icons::BRANCH, L"Children", child_count, 1 + editor_section_count );
 
 	if ( editable && icon_button ( make_id ( "editor_child_new" ), math::vec2 ( right - 8.0f, row_y + row_h * 0.5f ), 18.0f, icons::ADD, 9.0f, L"New child system" ) )
 		editor_new_child ( );
 
-	for ( int32_t k = 0; k < child_count; k++ ) {
+	for ( int32_t k = 0; children_open && k < child_count; k++ ) {
 
 		int32_t entry = tree.items [ static_cast < size_t > ( children ) ].children [ static_cast < size_t > ( k ) ];
 		const assets::kv3_item& node = tree.items [ static_cast < size_t > ( entry ) ];

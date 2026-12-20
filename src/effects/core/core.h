@@ -25,6 +25,8 @@ namespace particles {
 
 	constexpr float editor_zoom_step = 0.22f;
 
+	constexpr int32_t editor_fold_count = 7;
+
 	constexpr float editor_drag_speed = 0.005f;
 
 	constexpr float editor_fly_rate = 0.8f;
@@ -378,7 +380,14 @@ namespace particles {
 		float editor_control_base [ assets::particle_control_limit ] [ 3 ] = { };
 		int32_t editor_control_pick = 0;
 		int32_t editor_control_drag = -1;
+		int32_t editor_control_axis = -1;
+		math::vec2 editor_axis_screen;
+		float editor_axis_pixels = 1.0f;
 		bool editor_gizmo_drag = false;
+
+		bool editor_control_axes ( math::rect view, int32_t cp, math::vec2& origin, math::vec2* tips ) const;
+
+		int32_t editor_control_handle ( math::rect view, int32_t cp, math::vec2 at ) const;
 		int32_t editor_stand_in = 0;
 
 		void editor_set_stand_in ( int32_t index );
@@ -515,6 +524,7 @@ namespace particles {
 		plugin::scroller editor_inspector_scroll;
 		math::vec2 editor_grab;
 		bool editor_drag_moved = false;
+		bool editor_folded [ editor_fold_count ] = { };
 		double editor_drag_start = 0.0;
 		base::text editor_note;
 		bool editor_edited = false;
