@@ -160,7 +160,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 
 | Item | State | Where |
 |---|---|---|
-| Embedded scripting console | Done | Console view, Shift+F4, Edit and Help menus, `model_script` |
+| Embedded scripting console | Done: values, maths, loops, conditions and functions in scripts | Console view, Shift+F4, Edit and Help menus, `model_script`; [language](addons/README.md) |
 | Add-on system | Done | Help menu, `model_addons`; [add-ons](addons/README.md) |
 | Full undo history | Done | Ctrl+Z, History panel, `model_scene_history`, no step limit |
 | Script command for every tool | Done | `tool <name> key=value` in the console and capture scripts |

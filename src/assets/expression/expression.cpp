@@ -3,14 +3,15 @@
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-bool assets::evaluate_expression ( const wchar_t* text, expression_lookup lookup, void* context, double& out, base::text& problem ) {
+bool assets::evaluate_expression ( const wchar_t* text, expression_lookup lookup, void* context, double& out, base::text& problem, expression_function call ) {
 
 	expression_state state;
 
 	state.at = text ? text : L"";
 	state.lookup = lookup;
+	state.call = call;
 	state.context = context;
-	out = expression_sum ( state );
+	out = expression_or ( state );
 
 	while ( *state.at == L' ' || *state.at == L'\t' )
 		state.at++;
@@ -27,6 +28,114 @@ bool assets::evaluate_expression ( const wchar_t* text, expression_lookup lookup
 		out = 0.0;
 
 	return state.problem.empty ( );
+
+}
+
+bool assets::expression_word ( expression_state& state, const wchar_t* word ) {
+
+	while ( *state.at == L' ' || *state.at == L'\t' )
+		state.at++;
+
+	int32_t n = 0;
+
+	while ( word [ n ] && state.at [ n ] == word [ n ] )
+		n++;
+
+	if ( word [ n ] )
+		return false;
+
+	wchar_t after = state.at [ n ];
+	bool letter = ( after >= L'a' && after <= L'z' ) || ( after >= L'A' && after <= L'Z' ) || ( after >= L'0' && after <= L'9' ) || after == L'_';
+
+	if ( letter && ( ( word [ 0 ] >= L'a' && word [ 0 ] <= L'z' ) ) )
+		return false;
+
+	state.at += n;
+
+	return true;
+
+}
+
+double assets::expression_or ( expression_state& state ) {
+
+	double value = expression_and ( state );
+
+	while ( state.problem.empty ( ) && ( expression_word ( state, L"||" ) || expression_word ( state, L"or" ) ) ) {
+
+		double right = expression_and ( state );
+
+		value = value != 0.0 || right != 0.0 ? 1.0 : 0.0;
+
+	}
+
+	return value;
+
+}
+
+double assets::expression_and ( expression_state& state ) {
+
+	double value = expression_not ( state );
+
+	while ( state.problem.empty ( ) && ( expression_word ( state, L"&&" ) || expression_word ( state, L"and" ) ) ) {
+
+		double right = expression_not ( state );
+
+		value = value != 0.0 && right != 0.0 ? 1.0 : 0.0;
+
+	}
+
+	return value;
+
+}
+
+double assets::expression_not ( expression_state& state ) {
+
+	while ( *state.at == L' ' || *state.at == L'\t' )
+		state.at++;
+
+	if ( ( state.at [ 0 ] == L'!' && state.at [ 1 ] != L'=' ) ) {
+
+		state.at++;
+
+		return expression_not ( state ) != 0.0 ? 0.0 : 1.0;
+
+	}
+
+	if ( expression_word ( state, L"not" ) )
+		return expression_not ( state ) != 0.0 ? 0.0 : 1.0;
+
+	return expression_compare ( state );
+
+}
+
+double assets::expression_compare ( expression_state& state ) {
+
+	double value = expression_sum ( state );
+
+	for ( ; ; ) {
+
+		while ( *state.at == L' ' || *state.at == L'\t' )
+			state.at++;
+
+		const wchar_t* ops [ 6 ] = { L"==", L"!=", L"<=", L">=", L"<", L">" };
+		int32_t found = -1;
+
+		for ( int32_t k = 0; k < 6 && found < 0; k++ )
+			if ( expression_word ( state, ops [ k ] ) )
+				found = k;
+
+		if ( found < 0 || !state.problem.empty ( ) )
+			return value;
+
+		double right = expression_sum ( state );
+		double near = 1e-9 * ( 1.0 + ( value < 0.0 ? -value : value ) );
+		double apart = value - right;
+		bool equal = apart <= near && apart >= -near;
+		bool result = found == 0 ? equal : found == 1 ? !equal : found == 2 ? value <= right || equal : found == 3 ? value >= right || equal : found == 4 ? value < right && !equal : value > right && !equal;
+
+		value = result ? 1.0 : 0.0;
+
+	}
 
 }
 
@@ -137,7 +246,7 @@ double assets::expression_primary ( expression_state& state ) {
 	if ( *state.at == L'(' ) {
 
 		state.at++;
-		value = expression_sum ( state );
+		value = expression_or ( state );
 
 		while ( *state.at == L' ' )
 			state.at++;
@@ -192,7 +301,7 @@ double assets::expression_primary ( expression_state& state ) {
 
 	if ( *state.at == L'(' ) {
 
-		double values [ 4 ] = { };
+		double values [ expression_argument_limit ] = { };
 		int32_t count = 0;
 
 		state.at++;
@@ -202,9 +311,9 @@ double assets::expression_primary ( expression_state& state ) {
 
 		while ( *state.at && *state.at != L')' && state.problem.empty ( ) ) {
 
-			double argument = expression_sum ( state );
+			double argument = expression_or ( state );
 
-			if ( count < 4 )
+			if ( count < expression_argument_limit )
 				values [ count++ ] = argument;
 
 			while ( *state.at == L' ' )
@@ -277,6 +386,11 @@ double assets::expression_call ( expression_state& state, const wchar_t* name, c
 		return v0 + ( v1 - v0 ) * f * f * ( 3.0f - 2.0f * f );
 
 	}
+
+	double made = 0.0;
+
+	if ( state.call && state.call ( state.context, name, values, count, made ) )
+		return made;
 
 	if ( state.problem.empty ( ) )
 		state.problem = base::text ( base::writer ( ).add ( L"unknown function " ).add ( name ).text ( ) );

@@ -512,35 +512,56 @@ bool shell::app::console_run ( const wchar_t* line, int32_t depth ) {
 
 		}
 
-		base::list < wchar_t > current;
-		bool ok = true;
-		int32_t ran = 0;
+		models::editor* runner = tool ? static_cast < models::editor* > ( tool ) : nullptr;
 
-		for ( int32_t i = 0; i <= bytes.count ( ) && ok; i++ ) {
+		if ( !runner ) {
 
-			uint8_t value = i < bytes.count ( ) ? bytes [ static_cast < size_t > ( i ) ] : static_cast < uint8_t > ( '\n' );
+			console_print ( L"Scripts run once a model editor is open.", console_kind::FAILURE );
 
-			if ( value == '\r' )
-				continue;
+			return false;
 
-			if ( value != '\n' ) {
+		}
 
-				current.push ( static_cast < wchar_t > ( value ) );
+		base::writer program;
+		base::list < wchar_t > report;
+
+		for ( const console_variable& variable : console.variables )
+			program.add ( L"set " ).add ( variable.name.get ( ) ).add ( L" " ).add ( variable.value.get ( ) ).add ( L"\n" );
+
+		for ( uint8_t value : bytes )
+			if ( value != '\r' )
+				program.add ( static_cast < wchar_t > ( value ) );
+
+		bool ok = runner->model_script ( program.text ( ), report );
+		int32_t lines = 0;
+		base::writer row;
+
+		for ( const wchar_t* at = report.data ( ); at && *at; at++ ) {
+
+			if ( *at != L'\n' ) {
+
+				row.add ( *at );
 
 				continue;
 
 			}
 
-			current.push ( 0 );
-			ok = console_run ( current.data ( ), depth + 1 );
-			current.clear ( );
-			ran++;
+			console_print ( row.text ( ), console_kind::OUTPUT );
+			row.clear ( );
+			lines++;
+
+		}
+
+		if ( row.size ( ) ) {
+
+			console_print ( row.text ( ), console_kind::OUTPUT );
+			lines++;
 
 		}
 
 		base::writer done;
 
-		done.add ( ok ? L"Ran " : L"Stopped after " ).number ( ran ).add ( ran == 1 ? L" line" : L" lines" );
+		done.add ( ok ? L"Ran " : L"Stopped or failed after " ).number ( lines ).add ( lines == 1 ? L" command" : L" commands" );
 		console_print ( done.text ( ), ok ? console_kind::GUIDE : console_kind::FAILURE );
 
 		return ok;

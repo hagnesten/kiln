@@ -359,6 +359,7 @@ SOURCES = \
 	src/editor/tools/scene_picks/scene_picks.cpp \
 	src/editor/tools/scene_sound/scene_sound.cpp \
 	src/editor/tools/scene_undo/scene_undo.cpp \
+	src/editor/tools/script_engine/script_engine.cpp \
 	src/editor/tools/script_runner/script_runner.cpp \
 	src/editor/tools/sculpt/sculpt.cpp \
 	src/editor/tools/sculpt_layers/sculpt_layers.cpp \
@@ -915,6 +916,7 @@ HEADERS = \
 	src/editor/tools/scene_picks/scene_picks.h \
 	src/editor/tools/scene_sound/scene_sound.h \
 	src/editor/tools/scene_undo/scene_undo.h \
+	src/editor/tools/script_engine/script_engine.h \
 	src/editor/tools/script_runner/script_runner.h \
 	src/editor/tools/sculpt/sculpt.h \
 	src/editor/tools/sculpt_layers/sculpt_layers.h \

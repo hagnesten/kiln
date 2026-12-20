@@ -17,7 +17,6 @@ Kiln is a general-purpose modeler: for renders and video, for any game engine, a
 | Compositing | Compositing a sequence of saved frames; spill removal after a color key |
 | Video | Compressed audio (AAC), turning and cropping strips (they move, scale and wipe), fonts for text strips (titles use one built-in capital-letter face), the sound track of a video strip (only its pictures are used) |
 | Camera tracking | H.264 footage with CABAC or B-frames (baseline H.264, Motion-JPEG, uncompressed AVI and picture sequences are read) |
-| Scripting | Conditions and functions in scripts and add-ons (values, maths and loops are in) |
 | Physics meshes | Matching the game's exact orthographic coverage (it is estimated on a 9x9 grid) |
 | Platforms | macOS is not built or tested (no Apple hardware here). ARM64 Linux builds and passes the self-tests under QEMU emulation but has not run on ARM hardware; ARM64 Windows is not built: it needs the MSVC ARM64 build tools component, which is not installed on the build machine. The graphics card tracer on Linux was run on Mesa's software driver only |
 

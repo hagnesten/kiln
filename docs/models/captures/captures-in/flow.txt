@@ -1,0 +1,15 @@
+# A ring of letters: a function sizes each one, a condition picks its letter
+function size_at k
+  return 6 + 4 * abs(sin(k * 0.7))
+end
+set count 6
+repeat $count as k
+  model_cursor op=set values="{cos(k * 1.0472) * 40} {sin(k * 1.0472) * 40} 0"
+  if k % 2 == 0
+    model_generate op=add name=even_$k kind=text source=K values="{size_at(k)} 3 4 0"
+  else
+    model_generate op=add name=odd_$k kind=text source=O values="{size_at(k)} 3 4 0"
+  end
+end
+model_cursor op=set values="0 0 0"
+echo placed $count letters

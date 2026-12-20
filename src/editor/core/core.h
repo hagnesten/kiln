@@ -56,6 +56,8 @@ namespace models {
 
 	constexpr int32_t self_test_room = 16384;
 
+	struct script_run;
+
 	struct vertex_span {
 
 		int32_t mesh = -1;
@@ -759,6 +761,12 @@ namespace models {
 		void detach ( ) override;
 
 		bool model_script ( const wchar_t* text, base::list < wchar_t >& out );
+
+		bool script_execute ( script_run& run, int32_t from, int32_t to );
+
+		bool script_command ( script_run& run, const wchar_t* line );
+
+		bool script_invoke ( script_run& run, int32_t function, const base::list < base::text >& arguments, double& result );
 
 		bool generator_mesh ( int32_t object, assets::mod_mesh& out, uint64_t* key );
 

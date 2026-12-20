@@ -1102,6 +1102,9 @@
     <Filter Include="src\editor\tools\scene_undo">
       <UniqueIdentifier>{B7339F19-CEB3-42B1-AC33-6A9405EE3248}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\editor\tools\script_engine">
+      <UniqueIdentifier>{49D213E2-CD41-445B-BECB-AF7476347038}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\editor\tools\script_runner">
       <UniqueIdentifier>{1D5A6DD7-3F57-49DF-9DF5-29F77B7A969C}</UniqueIdentifier>
     </Filter>
@@ -2787,6 +2790,9 @@
     <ClCompile Include="src\editor\tools\scene_undo\scene_undo.cpp">
       <Filter>src\editor\tools\scene_undo</Filter>
     </ClCompile>
+    <ClCompile Include="src\editor\tools\script_engine\script_engine.cpp">
+      <Filter>src\editor\tools\script_engine</Filter>
+    </ClCompile>
     <ClCompile Include="src\editor\tools\script_runner\script_runner.cpp">
       <Filter>src\editor\tools\script_runner</Filter>
     </ClCompile>
@@ -4448,6 +4454,9 @@
     </ClInclude>
     <ClInclude Include="src\editor\tools\scene_undo\scene_undo.h">
       <Filter>src\editor\tools\scene_undo</Filter>
+    </ClInclude>
+    <ClInclude Include="src\editor\tools\script_engine\script_engine.h">
+      <Filter>src\editor\tools\script_engine</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\tools\script_runner\script_runner.h">
       <Filter>src\editor\tools\script_runner</Filter>

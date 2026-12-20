@@ -1,9 +1,43 @@
 #include "editor/tools/script_runner/script_runner.h"
+#include "editor/tools/script_engine/script_engine.h"
 #include "base/strings/strings.h"
+#include "base/writer/writer.h"
 
 bool models::editor::model_script ( const wchar_t* text, base::list < wchar_t >& out ) {
 
 	out.clear ( );
+
+	base::list < base::text > lines;
+	const wchar_t* at = text ? text : L"";
+
+	while ( *at && lines.count ( ) < script_line_limit ) {
+
+		base::writer line;
+		int32_t n = 0;
+
+		while ( *at && *at != L'\n' ) {
+
+			if ( n < script_line_room - 1 && *at != L'\r' ) {
+
+				line.add ( *at );
+				n++;
+
+			}
+
+			at++;
+
+		}
+
+		if ( *at == L'\n' )
+			at++;
+
+		lines.push ( base::text ( line.text ( ) ) );
+
+	}
+
+	script_program program;
+	script_run run;
+	base::text problem;
 
 	auto put = [ & ] ( const wchar_t* value ) {
 
@@ -12,77 +46,36 @@ bool models::editor::model_script ( const wchar_t* text, base::list < wchar_t >&
 
 	};
 
-	const wchar_t* at = text ? text : L"";
-	int32_t ran = 0;
-	int32_t failed = 0;
+	if ( !prepare_script ( lines, program, problem ) ) {
 
-	base::list < wchar_t > holder;
+		put ( L"script: " );
+		put ( problem.get ( ) );
+		out.push ( 0 );
 
-	holder.resize ( script_line_room );
+		return false;
 
-	while ( *at && ran < script_line_limit ) {
+	}
 
-		wchar_t* line = holder.data ( );
-		int32_t n = 0;
+	run.program = &program;
+	run.owner = this;
+	run.log = &out;
+	run.strict = false;
+	run.stop_on_fail = false;
 
-		for ( int32_t k = 0; k < script_line_room; k++ )
-			line [ k ] = 0;
+	bool finished = script_execute ( run, 0, program.lines.count ( ) );
 
-		while ( *at && *at != L'\n' && n < script_line_room - 1 )
-			line [ n++ ] = *at++;
+	if ( !finished || !run.problem.empty ( ) ) {
 
-		while ( *at && *at != L'\n' )
-			at++;
-
-		if ( *at == L'\n' )
-			at++;
-
-		while ( n > 0 && ( line [ n - 1 ] == L'\r' || line [ n - 1 ] == L' ' ) )
-			line [ --n ] = 0;
-
-		wchar_t* start = line;
-
-		while ( *start == L' ' || *start == L'\t' )
-			start++;
-
-		if ( !*start || *start == L'#' )
-			continue;
-
-		wchar_t* rest = start;
-
-		while ( *rest && *rest != L' ' && *rest != L'\t' )
-			rest++;
-
-		if ( *rest )
-			*rest++ = 0;
-
-		while ( *rest == L' ' || *rest == L'\t' )
-			rest++;
-
-		model_save_note = base::text ( L"" );
-
-		bool known = script ( start, rest );
-
-		ran++;
 		put ( out.empty ( ) ? L"" : L"\n" );
-		put ( start );
+		put ( L"script stopped at " );
+		put ( run.stopped_at.get ( ) );
 		put ( L": " );
-
-		if ( !known ) {
-
-			failed++;
-			put ( L"unknown command" );
-
-			continue;
-
-		}
-
-		put ( model_save_note.empty ( ) ? L"done" : model_save_note.get ( ) );
+		put ( run.problem.empty ( ) ? L"a command failed" : run.problem.get ( ) );
 
 	}
 
 	out.push ( 0 );
 
-	return ran > 0 && failed == 0;
+	return finished && run.problem.empty ( ) && run.ran > 0 && run.failed == 0;
 
 }

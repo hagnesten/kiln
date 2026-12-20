@@ -4989,7 +4989,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		base::writer addon_file;
 		base::writer addon_note;
 		wchar_t addon_temp [ 512 ] = { };
-		const char* addon_text = "name: Probe ring\nabout: Places empties in a row\nmenu: Add\ninput: count 3 How many empties\ninput: gap 10 Space between them\nrepeat $count scenenode empty addon_probe_$i {i*gap} 0 0\n";
+		const char* addon_text = "name: Probe ring\nabout: Places empties in a row\nmenu: Add\ninput: count 3 How many empties\ninput: gap 10 Space between them\nfunction spot n\n  return n * gap\nend\nrepeat $count scenenode empty addon_probe_$i {spot(i)} 0 0\nif count > 3 and gap != 0\n  scenenode empty addon_probe_many 0 0 0\nelse\n  scenenode empty addon_probe_few 0 0 0\nend\n";
 		base::list < uint8_t > addon_bytes;
 
 		if ( platform::environment ( L"TEMP", addon_temp, 480 ) <= 0 )
@@ -5021,8 +5021,36 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		addons_ok = addons_ok && addon_last && math::abs ( addon_last->position [ 0 ] - 15.0f ) < 1e-3f;
 		addons_ok = addons_ok && model_addon_tool ( L"disable", L"Probe ring", nullptr, nullptr, addon_note ) && !model_addon_tool ( L"run", L"Probe ring", nullptr, nullptr, addon_note ) && model_addon_tool ( L"list", nullptr, nullptr, nullptr, addon_note ) && base::contains_folded ( addon_note.text ( ), L"(off)" );
 
+		addons_ok = addons_ok && scene_find ( L"addon_probe_many" ).kind == scene_kind::EMPTY && scene_find ( L"addon_probe_few" ).kind == scene_kind::NONE;
+
 		for ( int32_t k = 0; k < 4; k++ )
 			model_scene_node ( L"remove", base::writer ( ).add ( L"addon_probe_" ).number ( k ).text ( ), nullptr, addon_note );
+
+		model_scene_node ( L"remove", L"addon_probe_many", nullptr, addon_note );
+
+		base::list < wchar_t > flow_report;
+		const wchar_t* flow_script = L"set n 0\nset total 0\nwhile n < 5\n  set total {total + n}\n  set n {n + 1}\nend\nif total == 10 and n >= 5\n  scenenode empty flow_yes {total} 0 0\nelif total > 10\n  scenenode empty flow_big 0 0 0\nelse\n  scenenode empty flow_no 0 0 0\nend\nfunction twice x\n  return x * 2\nend\nfunction place name x\n  scenenode empty $name {twice(x)} 0 0\nend\nfunction fib n\n  if n < 2\n    return n\n  end\n  return fib(n - 1) + fib(n - 2)\nend\ncall place flow_fn 7\nplace flow_bare 3\nset kind box\nif $kind == BOX\n  scenenode empty flow_fib {fib(10)} 0 0\nend\nrepeat 3 as k\n  if k == 1\n    break\n  end\n  scenenode empty flow_loop_$k 0 0 0\nend";
+		bool flowing = model_script ( flow_script, flow_report );
+
+		auto flow_x = [ & ] ( const wchar_t* name ) {
+
+			scene_ref found = scene_find ( name );
+
+			return found.kind == scene_kind::EMPTY ? model_empties [ static_cast < size_t > ( found.index ) ].position [ 0 ] : -1.0f;
+
+		};
+
+		flowing = flowing && flow_x ( L"flow_yes" ) == 10.0f && flow_x ( L"flow_big" ) < 0.0f && flow_x ( L"flow_no" ) < 0.0f && flow_x ( L"flow_fn" ) == 14.0f && flow_x ( L"flow_bare" ) == 6.0f && flow_x ( L"flow_fib" ) == 55.0f;
+		flowing = flowing && flow_x ( L"flow_loop_0" ) == 0.0f && flow_x ( L"flow_loop_1" ) < 0.0f && flow_x ( L"flow_loop_2" ) < 0.0f;
+		flowing = flowing && !model_script ( L"if 1\nscenenode list", flow_report ) && base::contains_folded ( flow_report.data ( ), L"has no end" ) && !model_script ( L"end", flow_report ) && !model_script ( L"function loop\n  call loop\nend\ncall loop", flow_report ) && base::contains_folded ( flow_report.data ( ), L"too deeply" );
+		flowing = flowing && !model_script ( L"while 1\n  set spin 1\nend", flow_report ) && base::contains_folded ( flow_report.data ( ), L"never turned false" );
+
+		const wchar_t* flow_names [ 6 ] = { L"flow_yes", L"flow_fn", L"flow_bare", L"flow_fib", L"flow_loop_0", L"flow_loop_1" };
+
+		for ( const wchar_t* name : flow_names )
+			model_scene_node ( L"remove", name, nullptr, addon_note );
+
+		verify ( flowing, L"scripts and add-ons run conditions (if, elif, else with and, or, comparisons and text matches), while loops with break, values set by set, and functions with arguments, return values and recursion, and stop on endless loops and missing ends" );
 
 		addon_entry addon_bad;
 		base::list < uint8_t > addon_empty;

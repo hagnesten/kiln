@@ -1,92 +1,11 @@
 #include "editor/tools/addons/addons.h"
 #include "editor/tools/mcp/mcp.h"
 #include "shell/console/console.h"
-#include "assets/expression/expression.h"
+#include "editor/tools/script_engine/script_engine.h"
 #include "platform/files/files.h"
 #include "editor/shared/disk/disk.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
-
-bool models::addon_lookup ( void* context, const wchar_t* name, double& value ) {
-
-	const addon_scope* scope = static_cast < const addon_scope* > ( context );
-
-	for ( int32_t k = scope->names.count ( ) - 1; k >= 0; k-- )
-		if ( base::same_text ( scope->names [ static_cast < size_t > ( k ) ].get ( ), name ) )
-			return base::parse_real ( scope->values [ static_cast < size_t > ( k ) ].get ( ), value );
-
-	return false;
-
-}
-
-bool models::expand_addon_line ( const wchar_t* line, const addon_scope& scope, base::writer& out, base::text& problem ) {
-
-	for ( const wchar_t* at = line; *at; ) {
-
-		if ( *at == L'$' ) {
-
-			wchar_t name [ 64 ] = { };
-			int32_t n = 0;
-			const wchar_t* after = at + 1;
-
-			while ( ( ( *after >= L'a' && *after <= L'z' ) || ( *after >= L'A' && *after <= L'Z' ) || ( *after >= L'0' && *after <= L'9' ) || *after == L'_' ) && n < 63 )
-				name [ n++ ] = *after++;
-
-			const wchar_t* found = nullptr;
-
-			for ( int32_t k = scope.names.count ( ) - 1; k >= 0 && !found; k-- )
-				if ( base::same_text ( scope.names [ static_cast < size_t > ( k ) ].get ( ), name ) )
-					found = scope.values [ static_cast < size_t > ( k ) ].get ( );
-
-			if ( !n || !found ) {
-
-				problem = base::text ( base::writer ( ).add ( L"no input called $" ).add ( name ).text ( ) );
-
-				return false;
-
-			}
-
-			out.add ( found );
-			at = after;
-
-			continue;
-
-		}
-
-		if ( *at == L'{' ) {
-
-			wchar_t text [ 256 ] = { };
-			int32_t n = 0;
-			const wchar_t* after = at + 1;
-
-			while ( *after && *after != L'}' && n < 255 )
-				text [ n++ ] = *after++;
-
-			double value = 0.0;
-			base::text failed;
-
-			if ( *after != L'}' || !assets::evaluate_expression ( text, addon_lookup, const_cast < addon_scope* > ( &scope ), value, failed ) ) {
-
-				problem = base::text ( base::writer ( ).add ( L"cannot work out {" ).add ( text ).add ( L"}" ).text ( ) );
-
-				return false;
-
-			}
-
-			out.fixed ( value, 4 );
-			at = after + 1;
-
-			continue;
-
-		}
-
-		out.add ( *at++ );
-
-	}
-
-	return true;
-
-}
 
 bool models::parse_addon ( const wchar_t* path, const base::list < uint8_t >& bytes, addon_entry& out ) {
 
@@ -261,7 +180,22 @@ bool models::editor::model_addon_run ( int32_t index, const plugin::mcp_argument
 
 	}
 
-	addon_scope scope;
+	script_program program;
+	script_run run;
+	base::text problem;
+
+	if ( !prepare_script ( addon.lines, program, problem ) ) {
+
+		note.add ( addon.name.get ( ) ).add ( L" cannot run: " ).add ( problem.get ( ) );
+
+		return false;
+
+	}
+
+	run.program = &program;
+	run.owner = this;
+	run.strict = true;
+	run.stop_on_fail = true;
 
 	for ( const addon_input& input : addon.inputs ) {
 
@@ -271,13 +205,11 @@ bool models::editor::model_addon_run ( int32_t index, const plugin::mcp_argument
 			if ( args [ a ].key && base::same_text ( args [ a ].key, input.name.get ( ) ) && args [ a ].value && *args [ a ].value )
 				given = args [ a ].value;
 
-		scope.names.push ( input.name );
-		scope.values.push ( base::text ( given ? given : input.fallback.get ( ) ) );
+		run.names.push ( input.name );
+		run.values.push ( base::text ( given ? given : input.fallback.get ( ) ) );
 
 	}
 
-	int32_t ran = 0;
-	base::text last;
 	bool held = model_journal_hold == 0;
 
 	if ( held )
@@ -285,152 +217,25 @@ bool models::editor::model_addon_run ( int32_t index, const plugin::mcp_argument
 
 	model_journal_hold++;
 
-	auto release = [ & ] ( ) {
+	bool finished = script_execute ( run, 0, program.lines.count ( ) );
 
-		model_journal_hold--;
+	model_journal_hold--;
 
-		if ( held )
-			model_scene_watch ( base::writer ( ).add ( L"Add-on " ).add ( addon.name.get ( ) ).text ( ) );
+	if ( held )
+		model_scene_watch ( base::writer ( ).add ( L"Add-on " ).add ( addon.name.get ( ) ).text ( ) );
 
-	};
+	if ( !finished || !run.problem.empty ( ) || run.failed ) {
 
-	for ( const base::text& raw : addon.lines ) {
+		note.add ( addon.name.get ( ) ).add ( L" stopped at " ).add ( run.stopped_at.get ( ) ).add ( L": " ).add ( !run.problem.empty ( ) ? run.problem.get ( ) : !run.last.empty ( ) ? run.last.get ( ) : L"the command failed" );
 
-		const wchar_t* line = raw.get ( );
-		int32_t times = 1;
-		bool looped = false;
-
-		if ( base::starts_with ( line, base::text_length ( line ), L"repeat " ) ) {
-
-			base::writer head;
-			base::text problem;
-			const wchar_t* after = line + 7;
-			wchar_t number [ 64 ] = { };
-			int32_t n = 0;
-
-			while ( *after && *after != L' ' && n < 63 )
-				number [ n++ ] = *after++;
-
-			while ( *after == L' ' )
-				after++;
-
-			double value = 0.0;
-
-			if ( !expand_addon_line ( number, scope, head, problem ) || !base::parse_real ( head.text ( ), value ) ) {
-
-				note.add ( addon.name.get ( ) ).add ( L" stopped: repeat needs a count, " ).add ( problem.get ( ) ? problem.get ( ) : L"" );
-				release ( );
-
-				return false;
-
-			}
-
-			times = base::max ( 0, base::min ( static_cast < int32_t > ( value ), 1000 ) );
-			line = after;
-			looped = true;
-
-		}
-
-		for ( int32_t i = 0; i < times; i++ ) {
-
-			if ( looped ) {
-
-				scope.names.push ( base::text ( L"i" ) );
-				scope.values.push ( base::text ( base::writer ( ).number ( i ).text ( ) ) );
-
-			}
-
-			base::writer expanded;
-			base::text problem;
-			bool expanded_ok = expand_addon_line ( line, scope, expanded, problem );
-
-			if ( looped ) {
-
-				scope.names.pop ( );
-				scope.values.pop ( );
-
-			}
-
-			if ( !expanded_ok ) {
-
-				note.add ( addon.name.get ( ) ).add ( L" stopped: " ).add ( problem.get ( ) );
-				release ( );
-
-				return false;
-
-			}
-
-			wchar_t word [ 128 ] = { };
-			int32_t n = 0;
-			const wchar_t* text = expanded.text ( );
-
-			while ( *text && *text != L' ' && n < 127 )
-				word [ n++ ] = *text++;
-
-			while ( *text == L' ' )
-				text++;
-
-			bool ok = false;
-			int32_t tool = -1;
-
-			for ( int32_t k = 0; k < model_mcp_count && tool < 0; k++ ) {
-
-				const char* candidate = model_mcp_tools [ k ].name;
-				int32_t c = 0;
-
-				while ( candidate [ c ] && word [ c ] && static_cast < wchar_t > ( candidate [ c ] ) == word [ c ] )
-					c++;
-
-				if ( !candidate [ c ] && !word [ c ] )
-					tool = k;
-
-			}
-
-			if ( tool >= 0 ) {
-
-				base::list < base::text > keys;
-				base::list < base::text > values;
-				base::list < plugin::mcp_argument > passed;
-				base::list < wchar_t > reply;
-
-				shell::console_split_args ( text, keys, values );
-
-				for ( int32_t k = 0; k < keys.count ( ); k++ )
-					passed.push ( plugin::mcp_argument { keys [ static_cast < size_t > ( k ) ].get ( ), values [ static_cast < size_t > ( k ) ].get ( ) } );
-
-				reply.resize ( plugin::mcp_reply_room );
-				reply [ 0 ] = 0;
-				ok = mcp_call ( tool, passed.data ( ), passed.count ( ), reply.data ( ), reply.count ( ) );
-				last = base::text ( reply.data ( ) );
-
-			} else {
-
-				model_save_note = base::text ( L"" );
-				ok = script ( word, text );
-				last = model_save_note;
-
-			}
-
-			if ( !ok ) {
-
-				note.add ( addon.name.get ( ) ).add ( L" stopped at " ).add ( expanded.text ( ) ).add ( L": " ).add ( last.get ( ) ? last.get ( ) : L"the command failed" );
-				release ( );
-
-				return false;
-
-			}
-
-			ran++;
-
-		}
+		return false;
 
 	}
 
-	release ( );
-	note.add ( L"Ran " ).add ( addon.name.get ( ) ).add ( L": " ).number ( ran ).add ( ran == 1 ? L" command" : L" commands" );
+	note.add ( L"Ran " ).add ( addon.name.get ( ) ).add ( L": " ).number ( run.ran ).add ( run.ran == 1 ? L" command" : L" commands" );
 
-	if ( last.get ( ) && *last.get ( ) )
-		note.add ( L"; last: " ).add ( last.get ( ) );
+	if ( !run.last.empty ( ) )
+		note.add ( L"; last: " ).add ( run.last.get ( ) );
 
 	return true;
 
@@ -457,7 +262,7 @@ bool models::editor::model_addon_tool ( const wchar_t* op, const wchar_t* name, 
 		}
 
 		if ( model_addons.empty ( ) )
-			note.add ( L"\nAn add-on is a .addon text file: name:, about:, menu: and input: name default lines, then one command per line ($name for inputs, {expression} for maths, repeat N for loops with $i)." );
+			note.add ( L"\nAn add-on is a .addon text file: name:, about:, menu: and input: name default lines, then one command per line ($name for inputs, {expression} for maths, repeat N for loops with $i, if / elif / else / end, while, set, and function ... end with return)." );
 
 		return true;
 
