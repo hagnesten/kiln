@@ -45,6 +45,18 @@ namespace particles {
 
 	void tb_color ( assets::kv3_tree& tree, int32_t parent, const wchar_t* key, int32_t r, int32_t g, int32_t b );
 
+	void tb_texture ( assets::kv3_tree& tree, int32_t module, const wchar_t* path );
+
+	void template_crown ( assets::kv3_tree& tree );
+
+	constexpr const wchar_t* rain_streak_texture = L"materials/particle/rain_streak.vtex";
+
+	constexpr const wchar_t* rain_drop_texture = L"materials/particle/water_drop.vtex";
+
+	constexpr const wchar_t* rain_crown_texture = L"materials/particle/water/watersplash_001a.vtex";
+
+	constexpr const wchar_t* rain_ring_texture = L"materials/particle/ring_wave_subtle.vtex";
+
 	void template_smoke ( assets::kv3_tree& tree, int32_t burst );
 
 	void template_sparks ( assets::kv3_tree& tree, int32_t burst, bool warm );
