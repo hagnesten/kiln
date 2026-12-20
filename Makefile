@@ -274,6 +274,7 @@ SOURCES = \
 	src/editor/tools/alembic_ops/alembic_ops.cpp \
 	src/editor/tools/animation/animation.cpp \
 	src/editor/tools/asset_scan/asset_scan.cpp \
+	src/editor/tools/asset_tags/asset_tags.cpp \
 	src/editor/tools/auto_rig_ops/auto_rig_ops.cpp \
 	src/editor/tools/autosave/autosave.cpp \
 	src/editor/tools/bake/bake.cpp \
@@ -838,6 +839,7 @@ HEADERS = \
 	src/editor/tools/alembic_ops/alembic_ops.h \
 	src/editor/tools/animation/animation.h \
 	src/editor/tools/asset_scan/asset_scan.h \
+	src/editor/tools/asset_tags/asset_tags.h \
 	src/editor/tools/auto_rig_ops/auto_rig_ops.h \
 	src/editor/tools/autosave/autosave.h \
 	src/editor/tools/bake/bake.h \

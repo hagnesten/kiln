@@ -847,6 +847,9 @@
     <Filter Include="src\editor\tools\asset_scan">
       <UniqueIdentifier>{70C1B5CB-2192-4611-8B64-7BF68EA2CD48}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\editor\tools\asset_tags">
+      <UniqueIdentifier>{D1A6ED3C-13F7-4D92-8EAD-203033AF31DC}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\editor\tools\auto_rig_ops">
       <UniqueIdentifier>{557F20A3-0DDB-40EE-B139-2D7CE525F77B}</UniqueIdentifier>
     </Filter>
@@ -2556,6 +2559,9 @@
     <ClCompile Include="src\editor\tools\asset_scan\asset_scan.cpp">
       <Filter>src\editor\tools\asset_scan</Filter>
     </ClCompile>
+    <ClCompile Include="src\editor\tools\asset_tags\asset_tags.cpp">
+      <Filter>src\editor\tools\asset_tags</Filter>
+    </ClCompile>
     <ClCompile Include="src\editor\tools\auto_rig_ops\auto_rig_ops.cpp">
       <Filter>src\editor\tools\auto_rig_ops</Filter>
     </ClCompile>
@@ -4241,6 +4247,9 @@
     </ClInclude>
     <ClInclude Include="src\editor\tools\asset_scan\asset_scan.h">
       <Filter>src\editor\tools\asset_scan</Filter>
+    </ClInclude>
+    <ClInclude Include="src\editor\tools\asset_tags\asset_tags.h">
+      <Filter>src\editor\tools\asset_tags</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\tools\auto_rig_ops\auto_rig_ops.h">
       <Filter>src\editor\tools\auto_rig_ops</Filter>

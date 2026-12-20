@@ -161,7 +161,9 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | OBJ and MTL with materials | Done: one part per material, color, roughness, metal, emission and glass both ways, color textures written as .png, vertex colors | File menu, `model_export_file`, `model_new` file |
 | UDIM tiled textures | Done: UVs reach tiles 1001 and on, every tile gets its own image painted together on one grid, islands spread one per tile, tiles load and save as name.1001.png and so on, and the viewport, painting and renders use them | UV menu, UV pane tile grid, inspector UDIM tiles, `model_udim`, `udim` |
 | Append and link from .kiln | Done | File menu, `model_library` |
+| Linking lights, cameras and collections | Done: lights, cameras and empties link like objects, and whole collections append or link at once | File menu, asset browser, `model_library` `link`, `link_collection` |
 | Asset browser | Done | Asset browser view, Shift+F1, File menu, `model_assets` |
+| Asset tags | Done: tags on objects, lights, cameras, empties and materials, saved with the project, shown and filtered in the asset browser | Inspector tags field, asset browser tag chips, `model_asset_tags` |
 
 ## Other
 

@@ -144,6 +144,29 @@ void models::project_links ( assets::kv3_tree& tree, int32_t parent, const scene
 	project_number ( tree, parent, L"hidden", links.hidden ? 1.0 : 0.0 );
 	project_number ( tree, parent, L"locked", links.locked ? 1.0 : 0.0 );
 
+	if ( !links.tags.empty ( ) )
+		project_text ( tree, parent, L"tags", links.tags.get ( ) );
+
+}
+
+void models::project_library ( assets::kv3_tree& tree, int32_t parent, const base::text& library, const base::text& library_name ) {
+
+	if ( library.empty ( ) )
+		return;
+
+	project_text ( tree, parent, L"library", library.get ( ) );
+	project_text ( tree, parent, L"library_name", library_name.get ( ) ? library_name.get ( ) : L"" );
+
+}
+
+void models::read_project_library ( const assets::kv3_tree& tree, int32_t parent, base::text& library, base::text& library_name ) {
+
+	const wchar_t* file = assets::tree_string ( tree, parent, L"library" );
+	const wchar_t* name = assets::tree_string ( tree, parent, L"library_name" );
+
+	library = base::text ( file ? file : L"" );
+	library_name = base::text ( name ? name : L"" );
+
 }
 
 void models::read_project_links ( const assets::kv3_tree& tree, int32_t parent, scene_links& links ) {
@@ -155,6 +178,10 @@ void models::read_project_links ( const assets::kv3_tree& tree, int32_t parent, 
 	links.collection = base::text ( group ? group : L"" );
 	links.hidden = assets::tree_number ( tree, parent, L"hidden", 0.0 ) != 0.0;
 	links.locked = assets::tree_number ( tree, parent, L"locked", 0.0 ) != 0.0;
+
+	const wchar_t* tags = assets::tree_string ( tree, parent, L"tags" );
+
+	links.tags = base::text ( tags ? tags : L"" );
 
 }
 
@@ -247,6 +274,9 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 		if ( !material.picture.empty ( ) )
 			project_text ( out, item, L"shader_picture", material.picture.get ( ) );
 
+		if ( !material.tags.empty ( ) )
+			project_text ( out, item, L"tags", material.tags.get ( ) );
+
 	}
 
 	int32_t cameras = project_add ( out, root, assets::kv3_kind::ARRAY, L"cameras" );
@@ -260,6 +290,7 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 		project_vector ( out, item, L"target", camera.target, 3 );
 		project_number ( out, item, L"field", camera.field );
 		project_links ( out, item, camera.links );
+		project_library ( out, item, camera.library, camera.library_name );
 
 	}
 
@@ -287,6 +318,7 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 		}
 
 		project_links ( out, item, light.links );
+		project_library ( out, item, light.library, light.library_name );
 
 	}
 
@@ -306,6 +338,7 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 		project_vector ( out, item, L"turn", empty.turn, 3 );
 		project_number ( out, item, L"scale", empty.scale );
 		project_links ( out, item, empty.links );
+		project_library ( out, item, empty.library, empty.library_name );
 
 		if ( empty.field.kind != assets::field_kind::NONE ) {
 

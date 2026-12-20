@@ -35,6 +35,10 @@ void models::read_project_material ( const assets::kv3_tree& tree, int32_t item,
 
 	made.picture = base::text ( picture ? picture : L"" );
 
+	const wchar_t* tags = assets::tree_string ( tree, item, L"tags" );
+
+	made.tags = base::text ( tags ? tags : L"" );
+
 }
 
 void models::read_project_camera ( const assets::kv3_tree& tree, int32_t item, scene_camera& made ) {
@@ -46,6 +50,7 @@ void models::read_project_camera ( const assets::kv3_tree& tree, int32_t item, s
 	read_project_vector ( tree, item, L"target", made.target, 3 );
 	made.field = static_cast < float > ( assets::tree_number ( tree, item, L"field", 30.0 ) );
 	read_project_links ( tree, item, made.links );
+	read_project_library ( tree, item, made.library, made.library_name );
 
 }
 
@@ -68,6 +73,7 @@ void models::read_project_light ( const assets::kv3_tree& tree, int32_t item, sc
 	made.linked = base::text ( linked ? linked : L"" );
 	made.exclude = assets::tree_number ( tree, item, L"exclude", 0.0 ) != 0.0;
 	read_project_links ( tree, item, made.links );
+	read_project_library ( tree, item, made.library, made.library_name );
 
 }
 
@@ -224,6 +230,7 @@ void models::read_project_empty ( const assets::kv3_tree& tree, int32_t item, sc
 	read_project_vector ( tree, item, L"turn", made.turn, 3 );
 	made.scale = static_cast < float > ( assets::tree_number ( tree, item, L"scale", 1.0 ) );
 	read_project_links ( tree, item, made.links );
+	read_project_library ( tree, item, made.library, made.library_name );
 
 	int32_t field = assets::find_field_kind ( assets::tree_string ( tree, item, L"field" ) );
 

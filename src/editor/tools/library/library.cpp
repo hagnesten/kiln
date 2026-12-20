@@ -169,10 +169,128 @@ int32_t models::editor::resolve_linked ( base::writer& note ) {
 
 	}
 
+	auto refresh = [ & ] ( const base::text& library, const base::text& library_name, const wchar_t* name, const wchar_t* group, auto take ) {
+
+		if ( library.empty ( ) )
+			return;
+
+		assets::kv3_tree tree;
+		int32_t item = read_project_file ( library.get ( ), tree ) ? library_find ( tree, group, library_name.get ( ) ) : -1;
+
+		if ( item >= 0 && take ( tree, item ) ) {
+
+			resolved++;
+
+			return;
+
+		}
+
+		missing++;
+		note.add ( name ).add ( L" could not be read from " ).add ( library.get ( ) ).add ( L"\n" );
+
+	};
+
+	for ( scene_light& light : model_lights )
+		refresh ( light.library, light.library_name, light.name.get ( ), L"lights", [ & ] ( const assets::kv3_tree& tree, int32_t item ) {
+
+			scene_light source;
+
+			read_project_light ( tree, item, source );
+
+			if ( !source.library.empty ( ) )
+				return false;
+
+			library_take_light ( source, light );
+
+			return true;
+
+		} );
+
+	for ( scene_camera& camera : model_cameras )
+		refresh ( camera.library, camera.library_name, camera.name.get ( ), L"cameras", [ & ] ( const assets::kv3_tree& tree, int32_t item ) {
+
+			scene_camera source;
+
+			read_project_camera ( tree, item, source );
+
+			if ( !source.library.empty ( ) )
+				return false;
+
+			camera.field = source.field;
+
+			return true;
+
+		} );
+
+	for ( scene_empty& empty : model_empties )
+		refresh ( empty.library, empty.library_name, empty.name.get ( ), L"empties", [ & ] ( const assets::kv3_tree& tree, int32_t item ) {
+
+			scene_empty source;
+
+			read_project_empty ( tree, item, source );
+
+			if ( !source.library.empty ( ) )
+				return false;
+
+			empty.field = source.field;
+
+			return true;
+
+		} );
+
 	if ( resolved || missing )
 		model_scene_revision++;
 
 	return resolved;
+
+}
+
+int32_t models::library_find ( const assets::kv3_tree& tree, const wchar_t* group, const wchar_t* name ) {
+
+	for ( int32_t i = 0; i < project_list_count ( tree, group ); i++ ) {
+
+		int32_t item = project_list_item ( tree, group, i );
+		const wchar_t* held = assets::tree_string ( tree, item, L"name" );
+
+		if ( held && base::same_text ( held, name ? name : L"" ) )
+			return item;
+
+	}
+
+	return -1;
+
+}
+
+void models::library_take_light ( const scene_light& from, scene_light& into ) {
+
+	for ( int32_t k = 0; k < 3; k++ )
+		into.color [ k ] = from.color [ k ];
+
+	into.power = from.power;
+	into.size = from.size;
+	into.kind = from.kind;
+	into.cone = from.cone;
+	into.blend = from.blend;
+
+}
+
+int32_t models::editor::linked_count ( ) const {
+
+	int32_t linked = 0;
+
+	for ( const scene_object& object : model_objects )
+		linked += object.library.empty ( ) ? 0 : 1;
+
+	for ( const scene_light& light : model_lights )
+		linked += light.library.empty ( ) ? 0 : 1;
+
+	for ( const scene_camera& camera : model_cameras )
+		linked += camera.library.empty ( ) ? 0 : 1;
+
+	for ( const scene_empty& empty : model_empties )
+		linked += empty.library.empty ( ) ? 0 : 1;
+
+	return linked;
 
 }
 
@@ -199,14 +317,10 @@ bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, con
 
 	if ( base::same_text ( verb, L"reload" ) ) {
 
-		int32_t linked = 0;
-
-		for ( const scene_object& object : model_objects )
-			linked += object.library.empty ( ) ? 0 : 1;
-
+		int32_t linked = linked_count ( );
 		int32_t resolved = resolve_linked ( note );
 
-		note.add ( L"Reloaded " ).number ( resolved ).add ( L" of " ).number ( linked ).add ( L" linked objects" );
+		note.add ( L"Reloaded " ).number ( resolved ).add ( L" of " ).number ( linked ).add ( L" linked items" );
 
 		return resolved == linked;
 
@@ -292,29 +406,59 @@ bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, con
 
 		}
 
+		auto unlink = [ & ] ( base::text& library, base::text& library_name, const wchar_t* name ) {
+
+			if ( library.empty ( ) || !names || !library_wanted ( names, name ) )
+				return;
+
+			library = base::text ( );
+			library_name = base::text ( );
+			made++;
+
+		};
+
+		for ( scene_light& light : model_lights )
+			unlink ( light.library, light.library_name, light.name.get ( ) );
+
+		for ( scene_camera& camera : model_cameras )
+			unlink ( camera.library, camera.library_name, camera.name.get ( ) );
+
+		for ( scene_empty& empty : model_empties )
+			unlink ( empty.library, empty.library_name, empty.name.get ( ) );
+
 		if ( made )
 			model_scene_revision++;
 
-		note.add ( made ? L"Made " : L"Name a linked object to make local" ).add ( made ? L"" : L"." );
+		note.add ( made ? L"Made " : L"Name a linked item to make local" ).add ( made ? L"" : L"." );
 
 		if ( made )
-			note.number ( made ).add ( made == 1 ? L" object local; it is saved in this project now" : L" objects local; they are saved in this project now" );
+			note.number ( made ).add ( made == 1 ? L" item local; it is saved in this project now" : L" items local; they are saved in this project now" );
 
 		return made > 0;
 
 	}
 
 	bool listing = base::same_text ( verb, L"list" );
-	bool appending = base::same_text ( verb, L"append" );
-	bool linking = base::same_text ( verb, L"link" );
+	bool whole = base::same_text ( verb, L"append_collection" ) || base::same_text ( verb, L"link_collection" );
+	bool appending = base::same_text ( verb, L"append" ) || base::same_text ( verb, L"append_collection" );
+	bool linking = base::same_text ( verb, L"link" ) || base::same_text ( verb, L"link_collection" );
 
 	if ( !listing && !appending && !linking ) {
 
-		note.add ( L"Library ops: list, append, link, reload, local, override, clear_override." );
+		note.add ( L"Library ops: list, append, link, append_collection, link_collection, reload, local, override, clear_override." );
 
 		return false;
 
 	}
+
+	auto chosen = [ & ] ( const wchar_t* name, const scene_links& links ) {
+
+		if ( whole )
+			return !links.collection.empty ( ) && library_wanted ( names, links.collection.get ( ) );
+
+		return library_wanted ( names, name );
+
+	};
 
 	assets::kv3_tree tree;
 
@@ -342,8 +486,12 @@ bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, con
 
 				int32_t item = project_list_item ( tree, group, i );
 				const wchar_t* name = assets::tree_string ( tree, item, base::same_text ( group, L"materials" ) ? L"match" : L"name" );
+				const wchar_t* tags = assets::tree_string ( tree, item, L"tags" );
 
 				note.add ( i ? L", " : L" " ).add ( name ? name : L"?" );
+
+				if ( tags && *tags )
+					note.add ( L" [" ).add ( tags ).add ( L"]" );
 
 				if ( base::same_text ( group, L"objects" ) ) {
 
@@ -363,6 +511,27 @@ bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, con
 			}
 
 		}
+
+		base::list < base::text > collections;
+
+		for ( int32_t g = 0; g < 4; g++ )
+			for ( int32_t i = 0; i < project_list_count ( tree, groups [ g ] ); i++ ) {
+
+				const wchar_t* group = assets::tree_string ( tree, project_list_item ( tree, groups [ g ], i ), L"collection" );
+				bool known = !group || !*group;
+
+				for ( const base::text& held : collections )
+					known = known || base::same_text ( held.get ( ), group );
+
+				if ( !known )
+					collections.push ( base::text ( group ) );
+
+			}
+
+		note.add ( L"\ncollections (" ).number ( collections.count ( ) ).add ( L")" ).add ( collections.empty ( ) ? L"" : L":" );
+
+		for ( int32_t i = 0; i < collections.count ( ); i++ )
+			note.add ( i ? L", " : L" " ).add ( collections [ static_cast < size_t > ( i ) ].get ( ) );
 
 		return true;
 
@@ -400,7 +569,7 @@ bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, con
 
 		read_project_object ( tree, item, made );
 
-		if ( !library_wanted ( names, made.name.get ( ) ) )
+		if ( !chosen ( made.name.get ( ), made.links ) )
 			continue;
 
 		if ( linking ) {
@@ -426,52 +595,79 @@ bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, con
 
 	}
 
-	if ( appending ) {
+	auto mark = [ & ] ( base::text& library, base::text& library_name, const base::text& name ) {
 
-		for ( int32_t l = 0; l < project_list_count ( tree, L"lights" ); l++ ) {
+		if ( !library.empty ( ) ) {
 
-			scene_light made;
+			if ( linking ) {
 
-			read_project_light ( tree, project_list_item ( tree, L"lights", l ), made );
+				note.add ( name.get ( ) ).add ( L" is linked in that file too; link it from its own file.\n" );
 
-			if ( !library_wanted ( names, made.name.get ( ) ) )
-				continue;
+				return false;
 
-			made.name = free_name ( made.name.get ( ) );
-			model_lights.push ( made );
-			added++;
+			}
 
-		}
-
-		for ( int32_t c = 0; c < project_list_count ( tree, L"cameras" ); c++ ) {
-
-			scene_camera made;
-
-			read_project_camera ( tree, project_list_item ( tree, L"cameras", c ), made );
-
-			if ( !library_wanted ( names, made.name.get ( ) ) )
-				continue;
-
-			made.name = free_name ( made.name.get ( ) );
-			model_cameras.push ( made );
-			added++;
+			return true;
 
 		}
 
-		for ( int32_t e = 0; e < project_list_count ( tree, L"empties" ); e++ ) {
+		if ( linking ) {
 
-			scene_empty made;
-
-			read_project_empty ( tree, project_list_item ( tree, L"empties", e ), made );
-
-			if ( !library_wanted ( names, made.name.get ( ) ) )
-				continue;
-
-			made.name = free_name ( made.name.get ( ) );
-			model_empties.push ( made );
-			added++;
+			library = base::text ( path );
+			library_name = name;
 
 		}
+
+		return true;
+
+	};
+
+	for ( int32_t l = 0; l < project_list_count ( tree, L"lights" ); l++ ) {
+
+		scene_light made;
+
+		read_project_light ( tree, project_list_item ( tree, L"lights", l ), made );
+
+		if ( !chosen ( made.name.get ( ), made.links ) || !mark ( made.library, made.library_name, made.name ) )
+			continue;
+
+		made.name = free_name ( made.name.get ( ) );
+		model_lights.push ( made );
+		added++;
+
+	}
+
+	for ( int32_t c = 0; c < project_list_count ( tree, L"cameras" ); c++ ) {
+
+		scene_camera made;
+
+		read_project_camera ( tree, project_list_item ( tree, L"cameras", c ), made );
+
+		if ( !chosen ( made.name.get ( ), made.links ) || !mark ( made.library, made.library_name, made.name ) )
+			continue;
+
+		made.name = free_name ( made.name.get ( ) );
+		model_cameras.push ( made );
+		added++;
+
+	}
+
+	for ( int32_t e = 0; e < project_list_count ( tree, L"empties" ); e++ ) {
+
+		scene_empty made;
+
+		read_project_empty ( tree, project_list_item ( tree, L"empties", e ), made );
+
+		if ( !chosen ( made.name.get ( ), made.links ) || !mark ( made.library, made.library_name, made.name ) )
+			continue;
+
+		made.name = free_name ( made.name.get ( ) );
+		model_empties.push ( made );
+		added++;
+
+	}
+
+	if ( appending && !whole ) {
 
 		for ( int32_t m = 0; m < project_list_count ( tree, L"materials" ); m++ ) {
 
@@ -539,6 +735,9 @@ bool models::editor::model_library ( const wchar_t* op, const wchar_t* path, con
 
 	model_scene_revision++;
 	note.add ( appending ? L"Appended " : L"Linked " ).number ( added ).add ( added == 1 ? L" item from " : L" items from " ).add ( path );
+
+	if ( whole )
+		note.add ( L", the collection " ).add ( names && *names ? names : L"(every one)" );
 
 	for ( int32_t i = 0; i < old_names.count ( ); i++ )
 		if ( !base::same_text ( old_names [ static_cast < size_t > ( i ) ].get ( ), new_names [ static_cast < size_t > ( i ) ].get ( ) ) )

@@ -811,6 +811,10 @@ namespace models {
 
 		int32_t resolve_linked ( base::writer& note );
 
+		int32_t linked_count ( ) const;
+
+		bool model_asset_tags ( const wchar_t* op, const wchar_t* name, const wchar_t* tags, base::writer& note );
+
 		float draw_library_panel ( math::rect area, float y, int32_t object );
 
 		float draw_generator_panel ( math::rect area, float y, int32_t object );

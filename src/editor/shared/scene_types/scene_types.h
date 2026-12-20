@@ -36,7 +36,7 @@ namespace models {
 
 	constexpr int32_t scene_depth_limit = 32;
 
-	constexpr int32_t scene_field_room = 10;
+	constexpr int32_t scene_field_room = 11;
 
 	enum class scene_kind : int32_t {
 
@@ -74,6 +74,7 @@ namespace models {
 		base::text collection;
 		bool hidden = false;
 		bool locked = false;
+		base::text tags;
 
 	};
 
@@ -101,6 +102,8 @@ namespace models {
 		float scale = 1.0f;
 		scene_links links;
 		assets::sim_field field;
+		base::text library;
+		base::text library_name;
 
 	};
 
@@ -124,6 +127,7 @@ namespace models {
 		float volume_color [ 3 ] = { 1.0f, 1.0f, 1.0f };
 		assets::node_graph shader;
 		base::text picture;
+		base::text tags;
 
 	};
 
@@ -173,6 +177,8 @@ namespace models {
 		float target [ 3 ] = { };
 		float field = 30.0f;
 		scene_links links;
+		base::text library;
+		base::text library_name;
 
 	};
 
@@ -190,6 +196,8 @@ namespace models {
 		scene_links links;
 		base::text linked;
 		bool exclude = false;
+		base::text library;
+		base::text library_name;
 
 	};
 

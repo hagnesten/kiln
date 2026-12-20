@@ -1,0 +1,31 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 8
+tool model_generate op=add name=crate kind=metaball points="0 0 0 4 5 0 0 3"
+tool model_asset_tags op=add name=crate tags="prop, wood"
+tool model_asset_tags op=add name=key tags="lighting, studio"
+tool model_asset_tags op=add name=rim tags=lighting
+tool model_asset_tags op=add name=front tags=studio
+tool model_scene_node op=collection name=key value=rig
+tool model_scene_node op=collection name=rim value=rig
+tool model_scene_node op=collection name=front value=rig
+tool model_project op=save path=docs/models/captures/captures-out/renders/asset_tags/studio.kiln
+frames 4
+key shift+f1
+frames 12
+shot dark_1920
+click 500 240
+frames 4
+click 733 360
+frames 6
+shot picked_dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

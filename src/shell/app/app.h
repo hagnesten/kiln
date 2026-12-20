@@ -508,6 +508,8 @@ namespace shell {
 		plugin::field assets_query;
 		plugin::scroller assets_scroll;
 		int32_t assets_kind = -1;
+
+		base::text assets_tag;
 		int32_t assets_pick = -1;
 		base::list < models::asset_entry > asset_items;
 		base::text assets_note;

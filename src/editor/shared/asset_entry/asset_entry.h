@@ -12,11 +12,12 @@ namespace models {
 		LIGHT,
 		CAMERA,
 		EMPTY,
-		MATERIAL
+		MATERIAL,
+		COLLECTION
 
 	};
 
-	constexpr int32_t asset_kind_count = 5;
+	constexpr int32_t asset_kind_count = 6;
 
 	struct asset_entry {
 
@@ -26,6 +27,8 @@ namespace models {
 		base::text detail;
 		asset_kind kind = asset_kind::OBJECT;
 		bool linkable = false;
+		base::text tags;
+		base::text collection;
 		float color [ 3 ] = { 0.7f, 0.7f, 0.7f };
 		base::list < uint8_t > shades;
 

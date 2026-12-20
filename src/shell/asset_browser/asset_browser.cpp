@@ -1,13 +1,14 @@
 #include "shell/asset_browser/asset_browser.h"
 #include "shell/style/icons/icons.h"
 #include "editor/core/core.h"
+#include "editor/tools/asset_tags/asset_tags.h"
 #include "assets/thumbnail/thumbnail.h"
 #include "platform/files/files.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 #include "base/math/math.h"
 
-const wchar_t* const shell::asset_filter_labels [ 6 ] = { L"All", L"Objects", L"Lights", L"Cameras", L"Empties", L"Materials" };
+const wchar_t* const shell::asset_filter_labels [ 7 ] = { L"All", L"Objects", L"Lights", L"Cameras", L"Empties", L"Materials", L"Collections" };
 
 void shell::app::open_asset_browser ( const wchar_t* folder ) {
 
@@ -96,7 +97,7 @@ void shell::app::draw_asset_browser ( math::rect area ) {
 		scan_asset_folder ( );
 
 	y += 40.0f;
-	canvas.text ( L"Objects, lights, cameras, empties and materials saved in the .kiln projects of a folder. Pick one: Append copies it into the scene, Link keeps it following its file.", render::font::SMALL, math::vec2 ( left, y + 8.0f ), ink ( plugin::tone::INK_SOFT ), render::align::LEFT, column );
+	canvas.text ( L"Objects, lights, cameras, empties, materials and collections saved in the .kiln projects of a folder. Pick one: Append copies it into the scene, Link keeps it following its file. Tags come from the inspector's tags field.", render::font::SMALL, math::vec2 ( left, y + 8.0f ), ink ( plugin::tone::INK_SOFT ), render::align::LEFT, column );
 	y += 24.0f;
 
 	float folder_width = math::floor ( column * 0.55f );
@@ -107,12 +108,12 @@ void shell::app::draw_asset_browser ( math::rect area ) {
 		scan_asset_folder ( );
 
 	tip ( make_id ( "assets_folder" ), L"Type a folder and press Enter to look in it", math::rect ( left, y, folder_width, 32.0f ) );
-	text_field ( make_id ( "assets_query" ), assets_query, math::rect ( left + folder_width + 8.0f, y, column - folder_width - 8.0f, 32.0f ), L"Search by name, project or detail", icons::SEARCH, render::font::UI );
+	text_field ( make_id ( "assets_query" ), assets_query, math::rect ( left + folder_width + 8.0f, y, column - folder_width - 8.0f, 32.0f ), L"Search by name, project, detail or #tag", icons::SEARCH, render::font::UI );
 	y += 42.0f;
 
 	float x = left;
 
-	for ( int32_t k = 0; k < 6; k++ ) {
+	for ( int32_t k = 0; k < 7; k++ ) {
 
 		float chip_w = math::ceil ( chip_width ( asset_filter_labels [ k ] ) );
 
@@ -130,7 +131,51 @@ void shell::app::draw_asset_browser ( math::rect area ) {
 	if ( !assets_note.empty ( ) )
 		canvas.text ( assets_note.get ( ), render::font::SMALL, math::vec2 ( x + 10.0f, y + 12.0f ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, left + column - x - 10.0f );
 
-	y += 36.0f;
+	y += 32.0f;
+
+	base::text every_tag;
+
+	for ( const models::asset_entry& entry : asset_items )
+		models::tags_join ( every_tag, entry.tags.get ( ) );
+
+	if ( !every_tag.empty ( ) ) {
+
+		wchar_t piece [ models::asset_tag_length ];
+		int32_t listed = 0;
+
+		x = left;
+		canvas.text ( L"Tags", render::font::SMALL, math::vec2 ( x, y + 12.0f ), ink ( plugin::tone::INK_SOFT ) );
+		x += 40.0f;
+
+		for ( const wchar_t* at = every_tag.get ( ); *at && listed < asset_tag_chips; ) {
+
+			if ( !models::next_tag ( at, piece ) )
+				continue;
+
+			float chip_w = math::ceil ( chip_width ( piece ) );
+
+			if ( x + chip_w > left + column )
+				break;
+
+			bool on = !assets_tag.empty ( ) && !base::compare_folded ( assets_tag.get ( ), piece );
+
+			if ( chip ( make_id ( "assets_tag", listed ), math::rect ( x, y, chip_w, 24.0f ), piece, on, true ) ) {
+
+				assets_tag = on ? base::text ( ) : base::text ( piece );
+				assets_pick = -1;
+
+			}
+
+			x += chip_w + 6.0f;
+			listed++;
+
+		}
+
+		y += 32.0f;
+
+	}
+
+	y += 4.0f;
 
 	base::list < int32_t > shown;
 
@@ -141,7 +186,10 @@ void shell::app::draw_asset_browser ( math::rect area ) {
 		if ( assets_kind >= 0 && static_cast < int32_t > ( entry.kind ) != assets_kind )
 			continue;
 
-		if ( assets_query.length && !base::contains_folded ( entry.name.get ( ), assets_query.text ) && !base::contains_folded ( entry.file_name.get ( ), assets_query.text ) && !base::contains_folded ( entry.detail.get ( ), assets_query.text ) )
+		if ( !assets_tag.empty ( ) && !models::tag_listed ( entry.tags.get ( ), assets_tag.get ( ) ) )
+			continue;
+
+		if ( assets_query.length && !models::asset_matches ( entry, assets_query.text ) )
 			continue;
 
 		shown.push ( i );
@@ -231,7 +279,7 @@ void shell::app::draw_asset_browser ( math::rect area ) {
 
 			} else {
 
-				uint32_t glyph = entry.kind == models::asset_kind::LIGHT ? icons::SUN : entry.kind == models::asset_kind::CAMERA ? icons::VIDEO : entry.kind == models::asset_kind::EMPTY ? icons::LOCATION : icons::PACKAGE;
+				uint32_t glyph = entry.kind == models::asset_kind::LIGHT ? icons::SUN : entry.kind == models::asset_kind::CAMERA ? icons::VIDEO : entry.kind == models::asset_kind::EMPTY ? icons::LOCATION : entry.kind == models::asset_kind::COLLECTION ? icons::FOLDER : icons::PACKAGE;
 				canvas.icon ( glyph, preview.center ( ), 44.0f, ink ( plugin::tone::INK_SOFT ) );
 
 				if ( entry.kind == models::asset_kind::LIGHT ) {
@@ -246,8 +294,8 @@ void shell::app::draw_asset_browser ( math::rect area ) {
 
 			canvas.text ( entry.name.get ( ), render::font::UI_STRONG, math::vec2 ( tile.x + 10.0f, preview.bottom ( ) + 16.0f ), ink ( plugin::tone::INK ), render::align::LEFT, tile.w - 20.0f );
 			canvas.text ( entry.detail.get ( ), render::font::SMALL, math::vec2 ( tile.x + 10.0f, preview.bottom ( ) + 34.0f ), ink ( plugin::tone::INK_SOFT ), render::align::LEFT, tile.w - 20.0f );
-			canvas.text ( entry.file_name.get ( ), render::font::SMALL, math::vec2 ( tile.x + 10.0f, preview.bottom ( ) + 49.0f ), ink ( plugin::tone::INK_FAINT ), render::align::LEFT, tile.w - 20.0f );
-			tip ( id, entry.file.get ( ), tile );
+			canvas.text ( entry.tags.empty ( ) ? entry.file_name.get ( ) : entry.tags.get ( ), render::font::SMALL, math::vec2 ( tile.x + 10.0f, preview.bottom ( ) + 49.0f ), entry.tags.empty ( ) ? ink ( plugin::tone::INK_FAINT ) : ink ( plugin::tone::ACCENT ), render::align::LEFT, tile.w - 20.0f );
+			tip ( id, entry.tags.empty ( ) ? entry.file.get ( ) : base::writer ( ).add ( entry.file.get ( ) ).add ( L"\nTags: " ).add ( entry.tags.get ( ) ).text ( ), tile );
 
 		}
 
@@ -261,33 +309,38 @@ void shell::app::draw_asset_browser ( math::rect area ) {
 	const models::asset_entry& entry = asset_items [ static_cast < size_t > ( assets_pick ) ];
 	math::rect bar ( left, area.bottom ( ) - 16.0f - asset_bar_height, column, asset_bar_height );
 	base::writer about;
-	bool object = entry.kind == models::asset_kind::OBJECT;
+	bool linkable_kind = entry.kind != models::asset_kind::MATERIAL;
+	bool collection = entry.kind == models::asset_kind::COLLECTION;
 
 	about.add ( entry.name.get ( ) ).add ( L"  " ).add ( entry.detail.get ( ) ).add ( L", from " ).add ( entry.file_name.get ( ) );
+
+	if ( !entry.tags.empty ( ) )
+		about.add ( L", tagged " ).add ( entry.tags.get ( ) );
+
 	canvas.outline ( bar, 4.0f, ink ( plugin::tone::RAISED ), 1.0f, ink ( plugin::tone::LINE ) );
 	canvas.text ( about.text ( ), render::font::UI, math::vec2 ( bar.x + 14.0f, bar.center ( ).y ), ink ( plugin::tone::INK ), render::align::LEFT, bar.w - 300.0f );
 
-	math::rect append_box ( bar.right ( ) - ( object ? 260.0f : 130.0f ), bar.y + 11.0f, 120.0f, 30.0f );
+	math::rect append_box ( bar.right ( ) - ( linkable_kind ? 260.0f : 130.0f ), bar.y + 11.0f, 120.0f, 30.0f );
 	math::rect link_box ( bar.right ( ) - 130.0f, bar.y + 11.0f, 120.0f, 30.0f );
 	base::writer note;
 
 	if ( button ( make_id ( "assets_append" ), append_box, L"Append", icons::IMPORT, true ) && editor )
-		editor->model_library ( L"append", entry.file.get ( ), entry.name.get ( ), note );
+		editor->model_library ( collection ? L"append_collection" : L"append", entry.file.get ( ), entry.name.get ( ), note );
 
-	tip ( make_id ( "assets_append" ), L"Copy it into this scene; it no longer follows its file", append_box );
+	tip ( make_id ( "assets_append" ), collection ? L"Copy every item of this collection into this scene; they no longer follow their file" : L"Copy it into this scene; it no longer follows its file", append_box );
 
-	if ( object ) {
+	if ( linkable_kind ) {
 
 		if ( button ( make_id ( "assets_link" ), link_box, L"Link", icons::LINK, false ) && editor ) {
 
 			if ( entry.linkable )
-				editor->model_library ( L"link", entry.file.get ( ), entry.name.get ( ), note );
+				editor->model_library ( collection ? L"link_collection" : L"link", entry.file.get ( ), entry.name.get ( ), note );
 			else
 				note.add ( entry.name.get ( ) ).add ( L" is linked in its own project; link it from the file it comes from." );
 
 		}
 
-		tip ( make_id ( "assets_link" ), L"Add it to the scene, reading its mesh and settings from its file each time the project opens", link_box );
+		tip ( make_id ( "assets_link" ), collection ? L"Add every item of this collection, each following its file whenever the project opens" : entry.kind == models::asset_kind::OBJECT ? L"Add it to the scene, reading its mesh and settings from its file each time the project opens" : L"Add it to the scene, reading its settings from its file each time the project opens", link_box );
 
 	}
 

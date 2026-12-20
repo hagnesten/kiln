@@ -283,6 +283,7 @@
     <ClCompile Include="src\editor\tools\alembic_ops\alembic_ops.cpp" />
     <ClCompile Include="src\editor\tools\animation\animation.cpp" />
     <ClCompile Include="src\editor\tools\asset_scan\asset_scan.cpp" />
+    <ClCompile Include="src\editor\tools\asset_tags\asset_tags.cpp" />
     <ClCompile Include="src\editor\tools\auto_rig_ops\auto_rig_ops.cpp" />
     <ClCompile Include="src\editor\tools\autosave\autosave.cpp" />
     <ClCompile Include="src\editor\tools\bake\bake.cpp" />
@@ -847,6 +848,7 @@
     <ClInclude Include="src\editor\tools\alembic_ops\alembic_ops.h" />
     <ClInclude Include="src\editor\tools\animation\animation.h" />
     <ClInclude Include="src\editor\tools\asset_scan\asset_scan.h" />
+    <ClInclude Include="src\editor\tools\asset_tags\asset_tags.h" />
     <ClInclude Include="src\editor\tools\auto_rig_ops\auto_rig_ops.h" />
     <ClInclude Include="src\editor\tools\autosave\autosave.h" />
     <ClInclude Include="src\editor\tools\bake\bake.h" />

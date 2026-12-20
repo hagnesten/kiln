@@ -35,6 +35,10 @@ namespace models {
 
 	void read_project_links ( const assets::kv3_tree& tree, int32_t parent, scene_links& links );
 
+	void project_library ( assets::kv3_tree& tree, int32_t parent, const base::text& library, const base::text& library_name );
+
+	void read_project_library ( const assets::kv3_tree& tree, int32_t parent, base::text& library, base::text& library_name );
+
 	void project_paint_stack ( assets::kv3_tree& tree, int32_t parent, const assets::paint_stack& stack );
 
 	bool read_paint_stack ( const assets::kv3_tree& tree, int32_t item, assets::paint_stack& out );

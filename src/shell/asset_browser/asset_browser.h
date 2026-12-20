@@ -14,6 +14,8 @@ namespace shell {
 
 	constexpr float asset_bar_height = 52.0f;
 
-	extern const wchar_t* const asset_filter_labels [ 6 ];
+	extern const wchar_t* const asset_filter_labels [ 7 ];
+
+	constexpr int32_t asset_tag_chips = 12;
 
 }

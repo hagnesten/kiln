@@ -21,7 +21,8 @@ namespace models {
 		TARGET,
 		COLOR,
 		AMOUNT,
-		SIZE
+		SIZE,
+		TAGS
 
 	};
 

@@ -12,6 +12,10 @@ namespace models {
 
 	void library_take_data ( const scene_object& from, scene_object& into );
 
+	void library_take_light ( const scene_light& from, scene_light& into );
+
+	int32_t library_find ( const assets::kv3_tree& tree, const wchar_t* group, const wchar_t* name );
+
 	int32_t override_groups_from ( const wchar_t* names, bool& known );
 
 }

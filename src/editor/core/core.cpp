@@ -1,6 +1,7 @@
 #include "editor/core/core.h"
 #include "editor/tools/compositor_ops/compositor_ops.h"
 #include "assets/video_sound/video_sound.h"
+#include "editor/tools/asset_tags/asset_tags.h"
 #include "assets/exr_read/exr_read.h"
 #include "assets/exr/exr.h"
 #include "assets/writers/writers.h"
@@ -4448,6 +4449,106 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		browsed = browsed && found_kinds == 31 && model_assets ( temp, L"goo", L"objects", listing ) && base::contains_folded ( listing.text ( ), L"goo (object, metaball" ) && !base::contains_folded ( listing.text ( ), L"copy (" ) && !model_assets ( temp, nullptr, L"bogus", listing );
 
 		verify ( browsed, L"the asset browser draws shaded mesh thumbnails and finds objects (generated ones too), lights, cameras and materials across the projects in a folder, with search and kind filters" );
+
+		{
+
+			base::writer project_c;
+			base::writer tag_note;
+			base::text joined ( L"Metal" );
+
+			project_c.add ( temp ).add ( L"/kiln_self_test_c.kiln" );
+			tags_join ( joined, L"metal, prop;  hero " );
+
+			bool tagged = base::same_text ( joined.get ( ), L"Metal, prop, hero" ) && tag_listed ( joined.get ( ), L"PROP" ) && !tag_listed ( joined.get ( ), L"pro" );
+
+			tags_drop ( joined, L"metal" );
+			tagged = tagged && base::same_text ( joined.get ( ), L"prop, hero" );
+			tagged = tagged && model_asset_tags ( L"add", L"copy", L"metal, prop", tag_note ) && model_asset_tags ( L"add", L"copy", L"Prop", tag_note ) && base::same_text ( model_objects [ 0 ].links.tags.get ( ), L"metal, prop" );
+			tagged = tagged && model_asset_tags ( L"set", L"key", L"lighting", tag_note ) && model_asset_tags ( L"add", L"graygrid", L"shiny", tag_note ) && !model_asset_tags ( L"add", L"nobody", L"x", tag_note ) && !model_asset_tags ( L"add", L"copy", L" , ", tag_note );
+			tagged = tagged && model_scene_node ( L"collection", L"key", L"rig", tag_note ) && model_scene_node ( L"collection", L"side", L"rig", tag_note ) && model_project_save ( project_c.text ( ), tag_note );
+			tagged = tagged && model_asset_tags ( L"list", nullptr, nullptr, tag_note ) && model_asset_tags ( L"remove", L"copy", L"metal", tag_note ) && base::same_text ( model_objects [ 0 ].links.tags.get ( ), L"prop" ) && model_asset_tags ( L"clear", L"copy", nullptr, tag_note ) && model_objects [ 0 ].links.tags.empty ( );
+			model_asset_tags ( L"clear", L"key", nullptr, tag_note );
+			model_scene_node ( L"collection", L"key", L"", tag_note );
+			model_scene_node ( L"collection", L"side", L"", tag_note );
+
+			for ( pbr_material& material : model_pbr )
+				material.tags = base::text ( );
+
+			base::writer list_note;
+			bool linked_more = tagged && model_library ( L"list", project_c.text ( ), nullptr, list_note ) && base::contains_folded ( list_note.text ( ), L"copy [metal, prop]" ) && base::contains_folded ( list_note.text ( ), L"collections (1): rig" );
+
+			linked_more = linked_more && model_library ( L"link", project_c.text ( ), L"key, side", tag_note ) && scene_find ( L"key_2" ).kind == scene_kind::LIGHT && scene_find ( L"side_2" ).kind == scene_kind::CAMERA;
+
+			if ( linked_more ) {
+
+				scene_light& lit = model_lights [ static_cast < size_t > ( scene_find ( L"key_2" ).index ) ];
+				scene_camera& seen = model_cameras [ static_cast < size_t > ( scene_find ( L"side_2" ).index ) ];
+
+				linked_more = !lit.library.empty ( ) && base::same_text ( lit.library_name.get ( ), L"key" ) && base::same_text ( lit.links.tags.get ( ), L"lighting" ) && !seen.library.empty ( ) && seen.field == 40.0f;
+				lit.power = 99.0f;
+				lit.position [ 1 ] = 77.0f;
+				seen.field = 10.0f;
+
+			}
+
+			linked_more = linked_more && model_project_save ( project_b.text ( ), tag_note ) && model_project_open ( project_b.text ( ), tag_note ) && scene_find ( L"key_2" ).kind == scene_kind::LIGHT;
+
+			if ( linked_more ) {
+
+				const scene_light& lit = model_lights [ static_cast < size_t > ( scene_find ( L"key_2" ).index ) ];
+				const scene_camera& seen = model_cameras [ static_cast < size_t > ( scene_find ( L"side_2" ).index ) ];
+
+				linked_more = !lit.library.empty ( ) && lit.power == 3.0f && lit.position [ 1 ] == 77.0f && !seen.library.empty ( ) && seen.field == 40.0f;
+
+			}
+
+			int32_t lights_before = model_lights.count ( );
+			int32_t cameras_before = model_cameras.count ( );
+
+			linked_more = linked_more && model_library ( L"link_collection", project_c.text ( ), L"rig", tag_note ) && model_lights.count ( ) == lights_before + 1 && model_cameras.count ( ) == cameras_before + 1 && scene_find ( L"copy_2" ).kind == scene_kind::NONE;
+			linked_more = linked_more && !model_lights [ static_cast < size_t > ( lights_before ) ].library.empty ( ) && base::same_text ( model_lights [ static_cast < size_t > ( lights_before ) ].links.collection.get ( ), L"rig" ) && !model_cameras [ static_cast < size_t > ( cameras_before ) ].library.empty ( );
+			linked_more = linked_more && linked_count ( ) == 4 && model_library ( L"reload", nullptr, nullptr, tag_note ) && model_library ( L"local", nullptr, L"key_2", tag_note ) && model_lights [ static_cast < size_t > ( scene_find ( L"key_2" ).index ) ].library.empty ( ) && linked_count ( ) == 3;
+			linked_more = linked_more && model_library ( L"append_collection", project_c.text ( ), L"rig", tag_note ) && model_lights.count ( ) == lights_before + 2 && model_lights [ static_cast < size_t > ( lights_before + 1 ) ].library.empty ( );
+
+			while ( model_lights.count ( ) > 1 )
+				model_lights.pop ( );
+
+			while ( model_cameras.count ( ) > 2 )
+				model_cameras.pop ( );
+
+			model_scene_revision++;
+
+			base::list < asset_entry > tag_scan;
+			base::writer tag_scan_note;
+			base::writer tag_listing;
+			bool browsed_tags = linked_more && scan_assets ( temp, tag_scan, tag_scan_note );
+			int32_t tag_found = 0;
+
+			for ( const asset_entry& entry : tag_scan ) {
+
+				if ( !base::same_text ( entry.file_name.get ( ), L"kiln_self_test_c.kiln" ) )
+					continue;
+
+				if ( entry.kind == asset_kind::OBJECT && base::same_text ( entry.name.get ( ), L"copy" ) && asset_matches ( entry, L"#prop" ) && !asset_matches ( entry, L"#pro" ) && asset_matches ( entry, L"meta" ) )
+					tag_found |= 1;
+
+				if ( entry.kind == asset_kind::COLLECTION && base::same_text ( entry.name.get ( ), L"rig" ) && base::same_text ( entry.detail.get ( ), L"2 items" ) && entry.linkable && tag_listed ( entry.tags.get ( ), L"lighting" ) )
+					tag_found |= 2;
+
+				if ( entry.kind == asset_kind::MATERIAL && tag_listed ( entry.tags.get ( ), L"shiny" ) )
+					tag_found |= 4;
+
+				if ( entry.kind == asset_kind::LIGHT && base::same_text ( entry.collection.get ( ), L"rig" ) && entry.linkable )
+					tag_found |= 8;
+
+			}
+
+			browsed_tags = browsed_tags && tag_found == 15 && model_assets ( temp, L"#prop", nullptr, tag_listing ) && base::contains_folded ( tag_listing.text ( ), L"copy (object" ) && base::contains_folded ( tag_listing.text ( ), L"tagged metal, prop" ) && model_assets ( temp, nullptr, L"collections", tag_listing );
+			platform::remove_file ( project_c.text ( ) );
+
+			verify ( tagged && linked_more && browsed_tags, base::writer ( ).add ( L"items take asset tags that save with the project, lights, cameras and whole collections link from another project and keep following it through save, open and reload while their place stays local, and the asset browser lists collections and filters by tag: " ).add ( tag_note.text ( ) ).text ( ) );
+
+		}
 
 		studio_request request;
 		render::trace_camera start;

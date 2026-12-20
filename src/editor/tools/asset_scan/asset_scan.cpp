@@ -1,13 +1,14 @@
 #include "editor/tools/asset_scan/asset_scan.h"
 #include "editor/tools/project_items/project_items.h"
 #include "editor/tools/generators/generators.h"
+#include "editor/tools/asset_tags/asset_tags.h"
 #include "assets/thumbnail/thumbnail.h"
 #include "assets/kv3/kv3.h"
 #include "platform/files/files.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
 
-const wchar_t* const models::asset_kind_names [ asset_kind_count ] = { L"object", L"light", L"camera", L"empty", L"material" };
+const wchar_t* const models::asset_kind_names [ asset_kind_count ] = { L"object", L"light", L"camera", L"empty", L"material", L"collection" };
 
 int32_t models::find_asset_kind ( const wchar_t* name ) {
 
@@ -76,7 +77,11 @@ bool models::editor::scan_assets ( const wchar_t* folder, base::list < asset_ent
 
 		files++;
 
-		auto begin = [ & ] ( asset_kind kind, const wchar_t* name ) -> asset_entry& {
+		base::list < base::text > collections;
+		base::list < int32_t > collection_sizes;
+		base::list < base::text > collection_tags;
+
+		auto begin = [ & ] ( asset_kind kind, const wchar_t* name, const scene_links* links ) -> asset_entry& {
 
 			asset_entry& made = out.emplace ( );
 
@@ -84,6 +89,36 @@ bool models::editor::scan_assets ( const wchar_t* folder, base::list < asset_ent
 			made.file_name = entry.name;
 			made.name = base::text ( name && *name ? name : L"?" );
 			made.kind = kind;
+			made.linkable = kind != asset_kind::MATERIAL;
+
+			if ( links ) {
+
+				made.tags = links->tags;
+				made.collection = links->collection;
+
+				if ( !links->collection.empty ( ) ) {
+
+					int32_t found = -1;
+
+					for ( int32_t c = 0; c < collections.count ( ); c++ )
+						if ( base::same_text ( collections [ static_cast < size_t > ( c ) ].get ( ), links->collection.get ( ) ) )
+							found = c;
+
+					if ( found < 0 ) {
+
+						found = collections.count ( );
+						collections.push ( links->collection );
+						collection_sizes.push ( 0 );
+						collection_tags.push ( base::text ( ) );
+
+					}
+
+					collection_sizes [ static_cast < size_t > ( found ) ]++;
+					tags_join ( collection_tags [ static_cast < size_t > ( found ) ], links->tags.get ( ) );
+
+				}
+
+			}
 
 			return made;
 
@@ -95,7 +130,7 @@ bool models::editor::scan_assets ( const wchar_t* folder, base::list < asset_ent
 
 			read_project_object ( tree, project_list_item ( tree, L"objects", o ), object );
 
-			asset_entry& made = begin ( asset_kind::OBJECT, object.name.get ( ) );
+			asset_entry& made = begin ( asset_kind::OBJECT, object.name.get ( ), &object.links );
 			base::writer detail;
 			assets::mod_mesh built;
 			const base::list < float >* positions = &object.positions;
@@ -146,10 +181,11 @@ bool models::editor::scan_assets ( const wchar_t* folder, base::list < asset_ent
 
 			read_project_light ( tree, project_list_item ( tree, L"lights", l ), light );
 
-			asset_entry& made = begin ( asset_kind::LIGHT, light.name.get ( ) );
+			asset_entry& made = begin ( asset_kind::LIGHT, light.name.get ( ), &light.links );
 			const wchar_t* light_kinds [ 5 ] = { L"area light", L"disk light", L"point light", L"spot light", L"sun" };
 
 			made.detail = base::text ( light_kinds [ base::clamp ( light.kind, 0, 4 ) ] );
+			made.linkable = light.library.empty ( );
 
 			for ( int32_t k = 0; k < 3; k++ )
 				made.color [ k ] = light.color [ k ];
@@ -162,9 +198,10 @@ bool models::editor::scan_assets ( const wchar_t* folder, base::list < asset_ent
 
 			read_project_camera ( tree, project_list_item ( tree, L"cameras", c ), camera );
 
-			asset_entry& made = begin ( asset_kind::CAMERA, camera.name.get ( ) );
+			asset_entry& made = begin ( asset_kind::CAMERA, camera.name.get ( ), &camera.links );
 
 			made.detail = base::text ( base::writer ( ).fixed ( camera.field, 0 ).add ( L" degree view" ).text ( ) );
+			made.linkable = camera.library.empty ( );
 
 		}
 
@@ -174,9 +211,10 @@ bool models::editor::scan_assets ( const wchar_t* folder, base::list < asset_ent
 
 			read_project_empty ( tree, project_list_item ( tree, L"empties", e ), empty );
 
-			asset_entry& made = begin ( asset_kind::EMPTY, empty.name.get ( ) );
+			asset_entry& made = begin ( asset_kind::EMPTY, empty.name.get ( ), &empty.links );
 
 			made.detail = base::text ( empty.field.kind != assets::field_kind::NONE ? L"force field" : L"empty" );
+			made.linkable = empty.library.empty ( );
 
 		}
 
@@ -186,14 +224,27 @@ bool models::editor::scan_assets ( const wchar_t* folder, base::list < asset_ent
 
 			read_project_material ( tree, project_list_item ( tree, L"materials", m ), material );
 
-			asset_entry& made = begin ( asset_kind::MATERIAL, material.match.get ( ) );
+			asset_entry& made = begin ( asset_kind::MATERIAL, material.match.get ( ), nullptr );
 			base::writer detail;
 
 			detail.add ( material.transmission > 0.5f ? L"glass" : material.metallic > 0.5f ? L"metal" : L"material" ).add ( L", roughness " ).fixed ( material.roughness, 2 );
 			made.detail = base::text ( detail.text ( ) );
+			made.tags = material.tags;
 
 			for ( int32_t k = 0; k < 3; k++ )
 				made.color [ k ] = material.color [ k ];
+
+		}
+
+		for ( int32_t c = 0; c < collections.count ( ); c++ ) {
+
+			asset_entry& made = begin ( asset_kind::COLLECTION, collections [ static_cast < size_t > ( c ) ].get ( ), nullptr );
+			int32_t size = collection_sizes [ static_cast < size_t > ( c ) ];
+
+			made.detail = base::text ( base::writer ( ).number ( size ).add ( size == 1 ? L" item" : L" items" ).text ( ) );
+			made.tags = collection_tags [ static_cast < size_t > ( c ) ];
+			made.collection = collections [ static_cast < size_t > ( c ) ];
+			made.linkable = true;
 
 		}
 
@@ -212,7 +263,7 @@ bool models::editor::model_assets ( const wchar_t* folder, const wchar_t* query,
 
 	if ( kind && *kind && wanted < 0 ) {
 
-		note.add ( L"Kinds: object, light, camera, empty, material." );
+		note.add ( L"Kinds: object, light, camera, empty, material, collection." );
 
 		return false;
 
@@ -235,15 +286,20 @@ bool models::editor::model_assets ( const wchar_t* folder, const wchar_t* query,
 		if ( wanted >= 0 && static_cast < int32_t > ( entry.kind ) != wanted )
 			continue;
 
-		if ( query && *query && !base::contains_folded ( entry.name.get ( ), query ) && !base::contains_folded ( entry.file_name.get ( ), query ) && !base::contains_folded ( entry.detail.get ( ), query ) )
+		if ( !asset_matches ( entry, query ) )
 			continue;
 
-		note.add ( shown ? L"\n" : L"" ).add ( entry.name.get ( ) ).add ( L" (" ).add ( asset_kind_names [ static_cast < int32_t > ( entry.kind ) ] ).add ( L", " ).add ( entry.detail.get ( ) ).add ( L") in " ).add ( entry.file.get ( ) );
+		note.add ( shown ? L"\n" : L"" ).add ( entry.name.get ( ) ).add ( L" (" ).add ( asset_kind_names [ static_cast < int32_t > ( entry.kind ) ] ).add ( L", " ).add ( entry.detail.get ( ) );
+
+		if ( !entry.tags.empty ( ) )
+			note.add ( L", tagged " ).add ( entry.tags.get ( ) );
+
+		note.add ( L") in " ).add ( entry.file.get ( ) );
 		shown++;
 
 	}
 
-	note.add ( shown ? L"\n" : L"" ).number ( shown ).add ( L" shown of " ).add ( summary.text ( ) ).add ( L". Bring one in with model_library op=append or op=link, path=<file> names=<name>." );
+	note.add ( shown ? L"\n" : L"" ).number ( shown ).add ( L" shown of " ).add ( summary.text ( ) ).add ( L". Bring one in with model_library op=append or op=link (op=append_collection or op=link_collection for a collection), path=<file> names=<name>. A query starting with # matches one tag." );
 
 	return true;
 
