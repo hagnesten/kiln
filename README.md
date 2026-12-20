@@ -18,6 +18,9 @@ The top bar switches between workspaces. Each one sets up the viewport and panel
 | Animate | Clips, the animation graph, curves, keys and onion skins |
 | Physics | Collision hulls, spheres, capsules, triangle meshes and ragdoll joints |
 | Ship | Model checks, then Send to a game (CS2, Godot, Unity, Unreal, Roblox, Garry's Mod, Team Fortress 2), or `.vmdl_c`, VPK, ModelDoc `.vmdl`, glTF, Alembic or Source 1 output |
+| Effects | The particle editor: Source 2 particle effects with a module tree, typed inspector, module library, child systems, a live preview and timeline, saved as `.vpcf` and `.vpcf_c`. Its own guide is [docs/effects](docs/effects/README.md). |
+
+![The Effects workspace with an explosion template and its three child systems](docs/media/kiln-effects.png)
 
 ![The Sculpt workspace with the brush panel beside a torus](docs/media/kiln-sculpt.png)
 
@@ -439,7 +442,7 @@ Formats: FBX (binary, 7.4 written, 7.x read), glTF 2.0 (`.glb`), Wavefront OBJ, 
 
 ## MCP
 
-`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 160 `model_` tools: open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving. Add it to a client as a stdio server:
+`Kiln.exe --mcp` runs an MCP server on standard input and output. It exposes 160 `model_` tools (open archives and models, read and set any field, every modeling and sculpting tool, rigging, physics, animation, painting, scenes, rendering, checks, projects and saving) and 24 `particle_` tools for the Effects workspace. Add it to a client as a stdio server:
 
 ```json
 { "mcpServers": { "kiln": { "command": "C:\\path\\to\\Kiln.exe", "args": [ "--mcp" ] } } }
@@ -475,7 +478,7 @@ The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries,
 
 ## Tests
 
-`--self-test <report>` runs 150 checks of the tools, file formats, renderers and interface helpers and writes one line per failure; all 150 pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
+`--self-test <report>` runs 150 checks of the tools, file formats, renderers and interface helpers, then 38 of the particle editor and 32 of its MP4 writer, and writes one line per failure; all pass on Windows and on Linux. The other tests run headless against the game archive and write a report.
 
 | Command | Checks |
 | --- | --- |
@@ -483,6 +486,7 @@ The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries,
 | `--model-subdivide-all` | Every model subdivided once with four times the triangles, no opened seams, identical reload, exact undo |
 | `--model-sculpt-all` | Every 10th model takes a stroke of each brush; nothing outside the brush moves and every stroke undoes exactly |
 | `--model-edit-all`, `--model-mesh-all`, `--model-hull-all`, `--model-weights-all` and more | The full list is in [docs/models](docs/models/README.md#gates) |
+| `--particle-edit-all <pak01_dir.vpk> --particle-out <report> --particle-work <folder>` | Every particle system opened with its children, edited, given a child, played with a moving control point, saved as `.vpcf` and `.vpcf_c` and reloaded identically from both (2,622 of 2,622) |
 
 `--capture <prefix> --script-file <file>` renders the interface headless and writes PNG screenshots; the scripts in `docs/models/captures` make the images in this repository.
 
@@ -495,6 +499,7 @@ The build also writes `kiln-gpu` next to `kiln`. Kiln itself loads no libraries,
 | `src/render` | Direct3D 11 renderer, software renderer, canvas, fonts, path tracer, PNG and H.264 |
 | `src/assets` | Source 2 resources, KV3, models, meshes, hulls, remeshing, sculpting and file formats |
 | `src/editor` | The model editor: views, tools, MCP table and test modes |
+| `src/effects` | The particle editor: views, tools, MCP table, test modes and its module schema |
 | `src/shell` | Window, widgets, theme, workspaces, start page, capture and MCP server |
 | `tools/gpu_helper` | `kiln-gpu`, the Linux helper that path traces through Vulkan or OpenGL compute |
 | `tools/vulkan_trace` | The helper's Vulkan side |
