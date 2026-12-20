@@ -423,7 +423,7 @@ namespace particles {
 		base::list < uint64_t > editor_number_ids;
 		base::list < uint64_t > editor_number_last;
 
-		void editor_begin_typing ( uint64_t id, double value );
+		void editor_begin_typing ( uint64_t id, double value, bool clicked );
 		double editor_type_start = 0.0;
 		plugin::field editor_type_field;
 		uint64_t editor_click_id = 0;

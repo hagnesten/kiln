@@ -13,7 +13,7 @@
 #include "base/expression/expression.h"
 #include "assets/kv3_numbers/kv3_numbers.h"
 
-void particles::editor::editor_begin_typing ( uint64_t id, double value ) {
+void particles::editor::editor_begin_typing ( uint64_t id, double value, bool clicked ) {
 
 	base::writer shown;
 
@@ -27,7 +27,8 @@ void particles::editor::editor_begin_typing ( uint64_t id, double value ) {
 	editor_click_id = 0;
 	editor_type_field.cancelled = false;
 	set_field_text ( editor_type_field, shown.text ( ) );
-	focus ( make_id ( "editor_type_field" ), editor_type_field, true );
+	focus ( make_id ( "editor_type_field" ), editor_type_field, !clicked );
+	editor_type_field.place_caret = clicked;
 
 }
 
@@ -41,7 +42,7 @@ bool particles::editor::editor_number ( uint64_t id, math::rect area, double& va
 	if ( editor_tab_target == id && editor_typing != id ) {
 
 		editor_tab_target = 0;
-		editor_begin_typing ( id, value );
+		editor_begin_typing ( id, value, false );
 
 	}
 
@@ -49,7 +50,7 @@ bool particles::editor::editor_number ( uint64_t id, math::rect area, double& va
 	bool clicked = editor_typing != id && interact ( id, area, item );
 
 	if ( clicked && editor_click_id == id && !editor_drag_moved )
-		editor_begin_typing ( id, value );
+		editor_begin_typing ( id, value, true );
 
 	if ( editor_typing == id ) {
 
@@ -394,7 +395,7 @@ void particles::editor::draw_editor_toolbar ( math::rect bar ) {
 
 	x += editor_tool_button;
 
-	if ( icon_button ( make_id ( "editor_restart" ), math::vec2 ( x, cy ), editor_tool_button, icons::BACK, 11.0f, L"Restart" ) )
+	if ( icon_button ( make_id ( "editor_restart" ), math::vec2 ( x, cy ), editor_tool_button, icons::REFRESH, 11.0f, L"Restart" ) )
 		editor_stage.restart ( editor_scene, editor_player );
 
 	x += editor_tool_button;
