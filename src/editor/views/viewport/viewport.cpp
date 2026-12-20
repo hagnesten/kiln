@@ -325,8 +325,8 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 			float yaw_cosine = 1.0f;
 
 			math::sin_cos ( model_camera.yaw, yaw_sine, yaw_cosine );
-			model_camera.center [ 0 ] += yaw_cosine * dx * scale;
-			model_camera.center [ 2 ] -= yaw_sine * dx * scale;
+			model_camera.center [ 0 ] -= yaw_cosine * dx * scale;
+			model_camera.center [ 2 ] += yaw_sine * dx * scale;
 			model_camera.center [ 1 ] += dy * scale;
 
 		} else {

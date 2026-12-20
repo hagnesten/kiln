@@ -467,7 +467,7 @@ void particles::editor::draw_editor_preview ( math::rect view ) {
 	scroll_region ( orbit_id, view );
 	editor_control_tick ( );
 
-	float right [ 3 ] = { -math::cos ( editor_camera.yaw ), 0.0f, math::sin ( editor_camera.yaw ) };
+	float right [ 3 ] = { math::cos ( editor_camera.yaw ), 0.0f, -math::sin ( editor_camera.yaw ) };
 	float look [ 3 ] = { };
 
 	render::orbit_direction ( editor_camera, look );
@@ -590,7 +590,7 @@ void particles::editor::draw_editor_preview ( math::rect view ) {
 
 			} else {
 
-				editor_camera.yaw += dx * editor_drag_speed;
+				editor_camera.yaw -= dx * editor_drag_speed;
 				editor_camera.pitch = base::clamp ( editor_camera.pitch + dy * editor_drag_speed, -1.5f, 1.5f );
 
 			}

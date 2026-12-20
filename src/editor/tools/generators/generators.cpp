@@ -366,8 +366,8 @@ void models::place_letters ( const base::list < text_letter >& letters, float de
 
 		for ( int32_t v = 0; v + 2 < made.positions.count ( ); v += 3 ) {
 
-			float x = -made.positions [ static_cast < size_t > ( v ) ] - letter.center;
-			float y = made.positions [ static_cast < size_t > ( v + 1 ) ];
+			float x = made.positions [ static_cast < size_t > ( v ) ] - letter.center;
+			float y = depth - made.positions [ static_cast < size_t > ( v + 1 ) ];
 			float z = made.positions [ static_cast < size_t > ( v + 2 ) ];
 
 			for ( int32_t k = 0; k < 3; k++ )
@@ -375,8 +375,8 @@ void models::place_letters ( const base::list < text_letter >& letters, float de
 
 			if ( normals ) {
 
-				float nx = -made.normals [ static_cast < size_t > ( v ) ];
-				float ny = made.normals [ static_cast < size_t > ( v + 1 ) ];
+				float nx = made.normals [ static_cast < size_t > ( v ) ];
+				float ny = -made.normals [ static_cast < size_t > ( v + 1 ) ];
 				float nz = made.normals [ static_cast < size_t > ( v + 2 ) ];
 
 				for ( int32_t k = 0; k < 3; k++ )

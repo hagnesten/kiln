@@ -217,11 +217,11 @@ bool assets::outline_mesh ( const base::list < float >& points, const base::list
 
 	auto place = [ & ] ( float x, float y, float z, float nx, float ny, float nz ) {
 
-		out.positions.push ( -x );
-		out.positions.push ( z );
+		out.positions.push ( x );
+		out.positions.push ( depth - z );
 		out.positions.push ( y );
-		out.normals.push ( -nx );
-		out.normals.push ( nz );
+		out.normals.push ( nx );
+		out.normals.push ( -nz );
 		out.normals.push ( ny );
 		out.uvs.push ( x );
 		out.uvs.push ( y );

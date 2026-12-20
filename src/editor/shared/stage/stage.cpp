@@ -508,7 +508,7 @@ void stage::particle_stage::build_quads ( assets::particle_scene& scene, particl
 	render::orbit_direction ( camera, direction );
 
 	float forward [ 3 ] = { -direction [ 0 ], -direction [ 1 ], -direction [ 2 ] };
-	float right [ 3 ] = { -math::cos ( camera.yaw ), 0.0f, math::sin ( camera.yaw ) };
+	float right [ 3 ] = { math::cos ( camera.yaw ), 0.0f, -math::sin ( camera.yaw ) };
 	float up [ 3 ] = { right [ 1 ] * forward [ 2 ] - right [ 2 ] * forward [ 1 ], right [ 2 ] * forward [ 0 ] - right [ 0 ] * forward [ 2 ], right [ 0 ] * forward [ 1 ] - right [ 1 ] * forward [ 0 ] };
 
 	if ( up [ 1 ] < 0.0f )

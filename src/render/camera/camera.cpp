@@ -105,7 +105,7 @@ void render::orbit_fly ( orbit_camera& camera, float forward, float across, floa
 
 	orbit_direction ( camera, direction );
 
-	float right [ 3 ] = { -math::cos ( camera.yaw ), 0.0f, math::sin ( camera.yaw ) };
+	float right [ 3 ] = { math::cos ( camera.yaw ), 0.0f, -math::sin ( camera.yaw ) };
 
 	for ( int32_t i = 0; i < 3; i++ )
 		camera.center [ i ] += -direction [ i ] * forward + right [ i ] * across;
@@ -129,14 +129,14 @@ void render::orbit_matrix ( const orbit_camera& camera, float aspect, float near
 		z [ i ] /= length > 0.0f ? length : 1.0f;
 
 	float up [ 3 ] = { 0.0f, 1.0f, 0.0f };
-	float x [ 3 ] = { up [ 1 ] * z [ 2 ] - up [ 2 ] * z [ 1 ], up [ 2 ] * z [ 0 ] - up [ 0 ] * z [ 2 ], up [ 0 ] * z [ 1 ] - up [ 1 ] * z [ 0 ] };
+	float x [ 3 ] = { z [ 1 ] * up [ 2 ] - z [ 2 ] * up [ 1 ], z [ 2 ] * up [ 0 ] - z [ 0 ] * up [ 2 ], z [ 0 ] * up [ 1 ] - z [ 1 ] * up [ 0 ] };
 
 	length = math::sqrt ( x [ 0 ] * x [ 0 ] + x [ 1 ] * x [ 1 ] + x [ 2 ] * x [ 2 ] );
 
 	for ( int32_t i = 0; i < 3; i++ )
 		x [ i ] /= length > 0.0f ? length : 1.0f;
 
-	float y [ 3 ] = { z [ 1 ] * x [ 2 ] - z [ 2 ] * x [ 1 ], z [ 2 ] * x [ 0 ] - z [ 0 ] * x [ 2 ], z [ 0 ] * x [ 1 ] - z [ 1 ] * x [ 0 ] };
+	float y [ 3 ] = { x [ 1 ] * z [ 2 ] - x [ 2 ] * z [ 1 ], x [ 2 ] * z [ 0 ] - x [ 0 ] * z [ 2 ], x [ 0 ] * z [ 1 ] - x [ 1 ] * z [ 0 ] };
 	float view [ 16 ] = {
 		x [ 0 ], y [ 0 ], z [ 0 ], 0.0f,
 		x [ 1 ], y [ 1 ], z [ 1 ], 0.0f,
