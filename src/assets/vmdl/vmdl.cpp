@@ -501,6 +501,9 @@ bool assets::load_embedded_mesh ( const uint8_t* data, uint64_t size, const kv3_
 	for ( const mesh_buffer& source_buffer : index_sources )
 		index_buffers.push ( source_buffer.values );
 
+	int32_t stream_start = -1;
+	int32_t stream_count = 0;
+
 	for ( const mesh_buffer& source_buffer : vertex_buffers ) {
 
 		const base::list < uint8_t >& bytes = source_buffer.bytes;
@@ -511,12 +514,26 @@ bool assets::load_embedded_mesh ( const uint8_t* data, uint64_t size, const kv3_
 		int32_t count = source_buffer.count;
 		int32_t stride = source_buffer.stride;
 
+		if ( source_buffer.loaded && position.offset < 0 && texcoord.offset >= 0 && stream_start >= 0 && count == stream_count && bytes.count ( ) >= count * stride ) {
+
+			offsets.push ( stream_start );
+
+			for ( int32_t v = 0; v < count; v++ )
+				read_field ( bytes.data ( ) + static_cast < size_t > ( v ) * stride, texcoord, 2, out.vertices [ static_cast < size_t > ( stream_start + v ) ].uv );
+
+			continue;
+
+		}
+
 		offsets.push ( out.vertices.count ( ) );
 
 		if ( !source_buffer.loaded || position.offset < 0 || ( position.format != format_float3 && position.format != format_float4 ) || bytes.count ( ) < count * stride )
 			continue;
 
 		size_t start = static_cast < size_t > ( out.vertices.count ( ) );
+
+		stream_start = static_cast < int32_t > ( start );
+		stream_count = count;
 
 		out.vertices.resize ( start + static_cast < size_t > ( count ) );
 
