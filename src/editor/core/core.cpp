@@ -61,6 +61,7 @@
 #include "editor/tools/scene_picks/scene_picks.h"
 #include "editor/tools/element_pick/element_pick.h"
 #include "editor/tools/transform/transform.h"
+#include "editor/tools/pose_thumbs/pose_thumbs.h"
 #include "assets/edge_marks/edge_marks.h"
 #include "assets/select_modes/select_modes.h"
 #include "assets/select_tools/select_tools.h"
@@ -254,6 +255,9 @@ bool models::editor::key ( uint32_t code ) {
 	sync ( );
 
 	if ( model_gizmo_type ( code ) )
+		return true;
+
+	if ( ( code == 'X' || code == keys::DELETE_KEY ) && model_graph_keys.count ( ) > 1 && graph_delete_keys ( ) > 0 )
 		return true;
 
 	if ( ( code == 'X' || code == keys::DELETE_KEY ) && model_timeline_pick >= 0 && model_timeline_pick < model_channels.count ( ) && model_timeline_key >= 0 && model_timeline_key < model_channels [ static_cast < size_t > ( model_timeline_pick ) ].curve.keys.count ( ) ) {
@@ -4708,6 +4712,73 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		heated = heated && worst_end > 0.9f && middle_low > 0.2f && middle_high < 0.8f && sum_error < 1e-4f && rising && base::same_text ( weight_op_names [ static_cast < int32_t > ( weight_op::HEAT ) ], L"heat" );
 
+		{
+
+			base::list < float > sight_positions;
+			base::list < uint32_t > sight_faces;
+			const uint32_t box_faces [ 36 ] = { 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7 };
+			const float box_bounds [ 2 ] [ 6 ] = { { -1.5f, -0.5f, -0.5f, -0.5f, 0.5f, 0.5f }, { 0.0f, -2.0f, -2.0f, 10.0f, 2.0f, 2.0f } };
+			const float sight_bones [ 12 ] = { -1.0f, 0.0f, -0.3f, -1.0f, 0.0f, 0.3f, 8.0f, 0.0f, -1.0f, 8.0f, 0.0f, 1.0f };
+
+			for ( int32_t b = 0; b < 2; b++ ) {
+
+				uint32_t first = static_cast < uint32_t > ( sight_positions.count ( ) / 3 );
+
+				for ( int32_t c = 0; c < 8; c++ ) {
+
+					const float* lo = box_bounds [ b ];
+					const float* hi = box_bounds [ b ] + 3;
+
+					sight_positions.push ( c == 1 || c == 2 || c == 5 || c == 6 ? hi [ 0 ] : lo [ 0 ] );
+					sight_positions.push ( c == 2 || c == 3 || c == 6 || c == 7 ? hi [ 1 ] : lo [ 1 ] );
+					sight_positions.push ( c >= 4 ? hi [ 2 ] : lo [ 2 ] );
+
+				}
+
+				for ( uint32_t face : box_faces )
+					sight_faces.push ( first + face );
+
+			}
+
+			base::list < float > seen_heat;
+			base::list < float > blind_heat;
+			int32_t sight_count = sight_positions.count ( ) / 3;
+			bool sighted = assets::heat_weights ( sight_positions.data ( ), sight_count, sight_faces.data ( ), sight_faces.count ( ), sight_bones, 2, seen_heat, true ) && assets::heat_weights ( sight_positions.data ( ), sight_count, sight_faces.data ( ), sight_faces.count ( ), sight_bones, 2, blind_heat, false );
+			float near_face_seen = 0.0f;
+			float near_face_blind = 0.0f;
+			float small_box = 1.0f;
+
+			for ( int32_t v = 0; sighted && v < sight_count; v++ ) {
+
+				if ( v < 8 )
+					small_box = base::min ( small_box, seen_heat [ static_cast < size_t > ( v ) * 2 ] );
+				else if ( sight_positions [ static_cast < size_t > ( v ) * 3 ] == 0.0f ) {
+
+					near_face_seen = base::max ( near_face_seen, seen_heat [ static_cast < size_t > ( v ) * 2 + 1 ] );
+					near_face_blind = base::max ( near_face_blind, blind_heat [ static_cast < size_t > ( v ) * 2 + 1 ] );
+
+				}
+
+			}
+
+			sighted = sighted && near_face_seen > 0.99f && near_face_blind < 0.5f && small_box > 0.99f;
+
+			float open_closest [ 3 ];
+			float from_bone [ 3 ] = { -1.0f, 0.0f, 0.0f };
+			float to_face [ 3 ] = { 0.0f, 0.0f, 0.0f };
+			assets::heat_grid sight_grid;
+			base::list < int32_t > sight_weld;
+
+			for ( int32_t v = 0; v < sight_count; v++ )
+				sight_weld.push ( v );
+
+			assets::closest_on_segment ( to_face, sight_bones, sight_bones + 3, open_closest );
+			assets::build_heat_grid ( sight_positions.data ( ), sight_count, sight_faces.data ( ), sight_faces.count ( ), sight_grid );
+			sighted = sighted && math::abs ( open_closest [ 0 ] + 1.0f ) < 1e-5f && assets::segment_blocked ( sight_grid, sight_positions.data ( ), sight_faces.data ( ), sight_weld.data ( ), -1, from_bone, to_face );
+			verify ( sighted, L"heat weights only heat a vertex from bones it can see, so a bone behind other surface does not claim it" );
+
+		}
+
 		assets::node_graph comp;
 		assets::comp_default_graph ( comp );
 
@@ -6590,6 +6661,30 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 		animating = animating && base::same_text ( models::model_mcp_tools [ 106 ].name, "model_script" ) && base::same_text ( models::model_mcp_tools [ 107 ].name, "model_sculpt_options" ) && base::same_text ( models::model_mcp_tools [ 108 ].name, "model_scene_animate" );
 		verify ( animating, L"curves interpolate and cycle, expressions evaluate, keys, drivers, track_to, follow_path, NLA strips and shape keys animate the scene, and the newest tools sit at their dispatch numbers" );
 
+		base::writer box_key_note;
+		bool box_keys = model_scene_node ( L"empty", L"box_keys", L"0 0 0", box_key_note );
+		const wchar_t* box_key_values [ 4 ] = { L"0 0 linear", L"10 1 linear", L"20 2 linear", L"30 3 linear" };
+
+		for ( const wchar_t* value : box_key_values )
+			box_keys = box_keys && model_scene_animate ( L"key", L"box_keys", L"x", value, -1.0, box_key_note );
+
+		box_keys = box_keys && !model_scene_animate ( L"movekeys", nullptr, nullptr, L"1", -1.0, box_key_note ) && model_scene_animate ( L"selectkeys", L"box_keys", L"x", L"5 25 -10 10", -1.0, box_key_note ) && model_graph_keys.count ( ) == 2;
+		box_keys = box_keys && model_scene_animate ( L"selectkeys", L"box_keys", L"x", L"25 35 2.5 3.5", 1.0, box_key_note ) && model_graph_keys.count ( ) == 3 && model_scene_animate ( L"selectkeys", L"box_keys", L"x", L"5 25 -10 10", -1.0, box_key_note );
+
+		const assets::anim_curve* box_curve = model_timeline_pick >= 0 && model_timeline_pick < model_channels.count ( ) ? &model_channels [ static_cast < size_t > ( model_timeline_pick ) ].curve : nullptr;
+
+		box_keys = box_keys && box_curve && model_scene_animate ( L"movekeys", nullptr, nullptr, L"3 0.5", -1.0, box_key_note ) && box_curve->keys [ 1 ].frame == 13.0f && box_curve->keys [ 2 ].frame == 23.0f && math::abs ( box_curve->keys [ 1 ].value - 1.5f ) < 1e-4f && box_curve->keys [ 3 ].frame == 30.0f;
+		box_keys = box_keys && model_scene_animate ( L"movekeys", nullptr, nullptr, L"100", -1.0, box_key_note ) && box_curve->keys [ 2 ].frame == 29.0f && box_curve->keys [ 1 ].frame == 19.0f && box_curve->keys [ 0 ].frame == 0.0f;
+		box_keys = box_keys && model_scene_animate ( L"deletekeys", nullptr, nullptr, nullptr, -1.0, box_key_note ) && box_curve->keys.count ( ) == 2 && model_graph_keys.empty ( );
+		model_scene_node ( L"remove", L"box_keys", nullptr, box_key_note );
+		for ( int32_t c = model_channels.count ( ) - 1; c >= 0; c-- )
+			if ( base::same_text ( model_channels [ static_cast < size_t > ( c ) ].owner.get ( ), L"box_keys" ) )
+				model_channels.remove_at ( static_cast < size_t > ( c ) );
+
+		model_timeline_pick = -1;
+		model_timeline_key = -1;
+		verify ( box_keys, L"the graph editor box-picks keys by frame and value, adds to the picks, moves them together without passing their neighbors, and removes them" );
+
 		base::writer handle_note;
 		bool handled = model_scene_node ( L"empty", L"handle_probe", L"0 0 0", handle_note ) && model_scene_animate ( L"key", L"handle_probe", L"z", L"0 0 smooth", -1.0, handle_note ) && model_scene_animate ( L"key", L"handle_probe", L"z", L"30 10 smooth", -1.0, handle_note );
 		scene_channel* probe = nullptr;
@@ -7367,10 +7462,69 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 			pose_project.add ( pose_temp ).add ( L"/kiln_self_test_poses.kiln" );
 			posing = posing && model_project_save ( pose_project.text ( ), pose_note ) && model_project_open ( pose_project.text ( ), pose_note ) && model_poses.count ( ) == 1 && model_poses [ 0 ].bones.count ( ) == model_mesh.bones.count ( ) && model_poses [ 0 ].worlds.count ( ) == model_mesh.bones.count ( ) * 16;
+			int32_t thumb_covered = 0;
+
+			if ( posing ) {
+
+				pose_thumbs_ready ( );
+
+				uint64_t first_key = model_pose_atlas_key;
+
+				for ( int32_t y = 0; y < pose_thumb_size; y++ )
+					for ( int32_t x = 0; x < pose_thumb_size; x++ )
+						thumb_covered += model_pose_atlas [ ( static_cast < size_t > ( y ) * pose_thumb_atlas + static_cast < size_t > ( x ) ) * 4 + 3 ] ? 1 : 0;
+
+				pose_thumbs_ready ( );
+				posing = thumb_covered > 50 && model_pose_atlas_key == first_key;
+
+			}
+
+			assets::model_mesh thumb_mesh;
+			base::list < float > thumb_world;
+			base::list < uint8_t > thumb_plain;
+			base::list < uint8_t > thumb_turned;
+			const float thumb_corners [ 3 ] [ 3 ] = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -10.0f }, { 0.0f, 20.0f, 0.0f } };
+			assets::model_bone& thumb_bone = thumb_mesh.bones.emplace ( );
+			assets::model_part& thumb_part = thumb_mesh.parts.emplace ( );
+
+			for ( int32_t k = 0; k < 16; k++ )
+				thumb_bone.world [ k ] = k % 5 == 0 ? 1.0f : 0.0f;
+
+			for ( const float* corner : thumb_corners ) {
+
+				assets::model_vertex& made = thumb_mesh.vertices.emplace ( );
+
+				for ( int32_t k = 0; k < 3; k++ )
+					made.position [ k ] = corner [ k ];
+
+				made.weights [ 0 ] = 1.0f;
+				thumb_mesh.indices.push ( static_cast < uint32_t > ( thumb_mesh.vertices.count ( ) - 1 ) );
+
+			}
+
+			thumb_part.index_count = 3;
+			thumb_plain.fill ( static_cast < size_t > ( pose_thumb_size * pose_thumb_size * 4 ), 0 );
+			thumb_turned.fill ( static_cast < size_t > ( pose_thumb_size * pose_thumb_size * 4 ), 0 );
+
+			for ( int32_t k = 0; k < 16; k++ )
+				thumb_world.push ( k % 5 == 0 ? 1.0f : 0.0f );
+
+			int32_t plain_cover = render_pose_thumb ( thumb_mesh, thumb_world, thumb_plain.data ( ), pose_thumb_size, 0, 0, pose_thumb_size );
+
+			thumb_world [ 5 ] = -1.0f;
+			thumb_world [ 10 ] = -1.0f;
+
+			int32_t turned_cover = render_pose_thumb ( thumb_mesh, thumb_world, thumb_turned.data ( ), pose_thumb_size, 0, 0, pose_thumb_size );
+			bool thumbs_differ = false;
+
+			for ( int32_t k = 0; k < thumb_plain.count ( ); k++ )
+				thumbs_differ = thumbs_differ || thumb_plain [ static_cast < size_t > ( k ) ] != thumb_turned [ static_cast < size_t > ( k ) ];
+
+			posing = posing && plain_cover > 200 && math::abs ( plain_cover - turned_cover ) < plain_cover / 10 && thumbs_differ && thumb_plain [ ( static_cast < size_t > ( 51 ) * pose_thumb_size + 17 ) * 4 + 3 ] == 255 && thumb_turned [ ( static_cast < size_t > ( 51 ) * pose_thumb_size + 17 ) * 4 + 3 ] == 0;
 			posing = posing && model_pose_library ( L"remove", L"lifted", 1.0, pose_note ) && model_poses.empty ( ) && !model_pose_library ( L"apply", L"lifted", 1.0, pose_note ) && !model_pose_library ( L"save", L"", 1.0, pose_note );
 			platform::remove_file ( pose_project.text ( ) );
 			model_pose_library ( L"rest", nullptr, 1.0, pose_note );
-			verify ( posing, L"the pose library saves a posed skeleton, applies it fully or blended (rotations stay rigid), goes back to rest, and keeps poses in the project" );
+			verify ( posing, L"the pose library saves a posed skeleton, applies it fully or blended (rotations stay rigid), goes back to rest, keeps poses in the project, and draws a thumbnail of the posed model for each" );
 
 			base::writer rig_note;
 			const float upper_at [ 3 ] = { 0.0f, 0.0f, 10.0f };
@@ -7448,6 +7602,77 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			}
 
 			rigged = rigged && model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
+
+			auto shoulder_angles = [ & ] ( float* angles ) {
+
+				int32_t above = model_mesh.bones [ static_cast < size_t > ( shoulder ) ].parent;
+				const float identity [ 16 ] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+				float now [ 9 ];
+				float held [ 9 ];
+				float base_turn [ 9 ];
+				float home [ 9 ];
+				float back [ 9 ];
+				float local [ 9 ];
+				float rest_local [ 9 ];
+
+				rotation_of ( model_pose_world.data ( ) + static_cast < size_t > ( shoulder ) * 16, now );
+				rotation_of ( above >= 0 ? model_pose_world.data ( ) + static_cast < size_t > ( above ) * 16 : identity, held );
+				rotation_of ( above >= 0 ? model_mesh.bones [ static_cast < size_t > ( above ) ].world : identity, base_turn );
+				rotation_of ( model_mesh.bones [ static_cast < size_t > ( shoulder ) ].world, home );
+				rotation_transpose ( held, back );
+				rotation_multiply ( back, now, local );
+				rotation_transpose ( base_turn, back );
+				rotation_multiply ( back, home, rest_local );
+				rotation_transpose ( rest_local, back );
+				rotation_multiply ( back, local, now );
+				rotation_to_euler ( now, angles );
+
+			};
+
+			float axis_angles [ 3 ] = { };
+			float turned_most = 0.0f;
+			bool limited = rigged && model_bone_constraint ( L"add", L"arm_up", L"damped_track", L"rig_goal", nullptr, 1.0, nullptr, -1, rig_note ) && model_posed ( );
+
+			if ( limited ) {
+
+				shoulder_angles ( axis_angles );
+
+				for ( float angle : axis_angles )
+					turned_most = base::max ( turned_most, math::abs ( angle ) );
+
+			}
+
+			limited = limited && turned_most > 0.5f && model_bone_constraint ( L"add", L"arm_up", L"limit_rotation", nullptr, nullptr, 1.0, L"0 0 0 0 0 0", -1, rig_note );
+
+			if ( limited ) {
+
+				shoulder_angles ( axis_angles );
+
+				for ( float angle : axis_angles )
+					limited = limited && math::abs ( angle ) < 1e-3f;
+
+			}
+
+			limited = limited && model_bone_constraint ( L"set", nullptr, nullptr, nullptr, nullptr, -1.0, L"-10 10 -10 10 -10 10", 1, rig_note );
+			turned_most = 0.0f;
+
+			if ( limited ) {
+
+				shoulder_angles ( axis_angles );
+
+				for ( float angle : axis_angles ) {
+
+					limited = limited && math::abs ( angle ) < 10.01f * 0.01745329252f;
+					turned_most = base::max ( turned_most, math::abs ( angle ) );
+
+				}
+
+			}
+
+			limited = limited && turned_most > 9.9f * 0.01745329252f && !model_bone_constraint ( L"set", nullptr, nullptr, nullptr, nullptr, -1.0, L"1 2", 1, rig_note ) && model_bone_constraint ( L"list", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
+			model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
+			verify ( limited, L"limit rotation holds a bone's turn about each axis inside its own range, relative to its parent and rest pose" );
+
 			rigged = rigged && model_bone_constraint ( L"add", L"arm_hand", L"child_of", L"rig_goal", nullptr, 1.0, nullptr, -1, rig_note ) && model_scene_node ( L"place", L"rig_goal", L"5 0 30", rig_note );
 			update_bone_constraints ( );
 
@@ -7529,6 +7754,63 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 			}
 
+			float curve_total = 0.0f;
+			float tip_before = 0.0f;
+			float side_before [ 3 ] = { };
+
+			for ( int32_t s = 0; s + 5 < bend_path.count ( ); s += 3 ) {
+
+				const float* a = bend_path.data ( ) + s;
+
+				curve_total += math::sqrt ( ( a [ 3 ] - a [ 0 ] ) * ( a [ 3 ] - a [ 0 ] ) + ( a [ 4 ] - a [ 1 ] ) * ( a [ 4 ] - a [ 1 ] ) + ( a [ 5 ] - a [ 2 ] ) * ( a [ 5 ] - a [ 2 ] ) );
+
+			}
+
+			auto chain_span = [ & ] ( ) {
+
+				int32_t joints [ 3 ] = { shoulder, elbow, hand };
+				float total = 0.0f;
+
+				for ( int32_t j = 0; j < 2; j++ ) {
+
+					const float* a = model_pose_world.data ( ) + static_cast < size_t > ( joints [ j ] ) * 16 + 12;
+					const float* b = model_pose_world.data ( ) + static_cast < size_t > ( joints [ j + 1 ] ) * 16 + 12;
+
+					total += math::sqrt ( ( b [ 0 ] - a [ 0 ] ) * ( b [ 0 ] - a [ 0 ] ) + ( b [ 1 ] - a [ 1 ] ) * ( b [ 1 ] - a [ 1 ] ) + ( b [ 2 ] - a [ 2 ] ) * ( b [ 2 ] - a [ 2 ] ) );
+
+				}
+
+				return total;
+
+			};
+
+			bool stretched = splined && curve_total > 1.0f;
+
+			if ( stretched ) {
+
+				tip_before = chain_span ( );
+				stretched = model_bone_constraint ( L"set", nullptr, nullptr, nullptr, nullptr, -1.0, L"3 1 0 0", 0, rig_note ) && model_posed ( ) && curve_total > tip_before * 1.5f && math::abs ( chain_span ( ) - curve_total ) < curve_total * 0.01f;
+
+			}
+
+			if ( stretched )
+				for ( int32_t k = 0; k < 3; k++ )
+					side_before [ k ] = model_pose_world [ static_cast < size_t > ( hand ) * 16 + 4 + k ];
+
+			stretched = stretched && model_bone_constraint ( L"set", nullptr, nullptr, nullptr, nullptr, -1.0, L"3 1 0 90", 0, rig_note ) && model_posed ( );
+
+			if ( stretched ) {
+
+				const float* side = model_pose_world.data ( ) + static_cast < size_t > ( hand ) * 16 + 4;
+				const float* first_side = model_pose_world.data ( ) + static_cast < size_t > ( shoulder ) * 16 + 4;
+				float lengths [ 2 ] = { math::sqrt ( side [ 0 ] * side [ 0 ] + side [ 1 ] * side [ 1 ] + side [ 2 ] * side [ 2 ] ), math::sqrt ( side_before [ 0 ] * side_before [ 0 ] + side_before [ 1 ] * side_before [ 1 ] + side_before [ 2 ] * side_before [ 2 ] ) };
+				float turned = lengths [ 0 ] * lengths [ 1 ] > 1e-9f ? ( side [ 0 ] * side_before [ 0 ] + side [ 1 ] * side_before [ 1 ] + side [ 2 ] * side_before [ 2 ] ) / ( lengths [ 0 ] * lengths [ 1 ] ) : 1.0f;
+
+				stretched = math::abs ( turned ) < 0.05f && first_side [ 0 ] * first_side [ 0 ] + first_side [ 1 ] * first_side [ 1 ] + first_side [ 2 ] * first_side [ 2 ] > 1e-6f;
+
+			}
+
+			verify ( stretched, L"spline IK stretches the chain over the whole curve and twists it from root to tip" );
 			model_bone_constraint ( L"clear", nullptr, nullptr, nullptr, nullptr, -1.0, nullptr, -1, rig_note );
 			update_bone_constraints ( );
 			model_scene_node ( L"remove", L"rig_curve", nullptr, rig_note );

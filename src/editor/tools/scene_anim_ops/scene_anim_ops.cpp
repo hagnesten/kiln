@@ -502,8 +502,71 @@ bool models::editor::model_scene_animate ( const wchar_t* op, const wchar_t* nam
 
 	}
 
+	if ( base::same_text ( verb, L"movekeys" ) || base::same_text ( verb, L"deletekeys" ) ) {
+
+		if ( model_graph_keys.empty ( ) || model_timeline_pick < 0 || model_timeline_pick >= model_channels.count ( ) ) {
+
+			note.add ( L"Pick keys first with selectkeys, or Ctrl+drag a box in the graph editor." );
+
+			return false;
+
+		}
+
+		if ( base::same_text ( verb, L"deletekeys" ) ) {
+
+			int32_t removed = graph_delete_keys ( );
+
+			note.add ( L"Removed " ).number ( removed ).add ( removed == 1 ? L" key" : L" keys" );
+
+			return removed > 0;
+
+		}
+
+		float shift [ 2 ] = { };
+
+		if ( scene_read_numbers ( values, shift, 2 ) < 1 ) {
+
+			note.add ( L"Give frames and an optional value change, like 5 0.5." );
+
+			return false;
+
+		}
+
+		graph_keys_begin_drag ( );
+		graph_keys_drag ( shift [ 0 ], shift [ 1 ] );
+		model_graph_drag_start.clear ( );
+		scene_evaluate ( model_scene_time );
+		note.add ( L"Moved " ).number ( model_graph_keys.count ( ) ).add ( model_graph_keys.count ( ) == 1 ? L" key" : L" keys" );
+
+		return true;
+
+	}
+
 	if ( !needs_property ( ) )
 		return false;
+
+	if ( base::same_text ( verb, L"selectkeys" ) ) {
+
+		scene_channel* channel = channel_of ( group [ 0 ], false );
+		float box [ 4 ] = { -1e30f, 1e30f, -1e30f, 1e30f };
+
+		if ( !channel ) {
+
+			note.add ( L"That property has no keys." );
+
+			return false;
+
+		}
+
+		scene_read_numbers ( values, box, 4 );
+
+		int32_t got = graph_box_keys ( static_cast < int32_t > ( channel - model_channels.data ( ) ), box [ 0 ], box [ 1 ], box [ 2 ], box [ 3 ], number > 0.0 );
+
+		note.add ( L"Picked " ).number ( got ).add ( got == 1 ? L" key of " : L" keys of " ).add ( channel->owner.get ( ) ).add ( L"." ).add ( channel->property.get ( ) );
+
+		return true;
+
+	}
 
 	if ( base::same_text ( verb, L"key" ) || base::same_text ( verb, L"unkey" ) ) {
 
@@ -701,7 +764,7 @@ bool models::editor::model_scene_animate ( const wchar_t* op, const wchar_t* nam
 
 	}
 
-	note.add ( L"Scene animation ops: list, key, unkey, interpolate, handles, extend, noise, driver, mute, unmute, constrain, unconstrain, shape_add, action, strip, unstrip, marker, unmarker, frame, range, play, stop, clear." );
+	note.add ( L"Scene animation ops: list, key, unkey, interpolate, handles, extend, noise, driver, mute, unmute, constrain, unconstrain, shape_add, action, strip, unstrip, marker, unmarker, selectkeys, movekeys, deletekeys, frame, range, play, stop, clear." );
 
 	return false;
 

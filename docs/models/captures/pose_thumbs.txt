@@ -1,0 +1,36 @@
+size 1920 1080
+theme dark
+tool model_starter kind=biped
+frames 10
+workspace Rig
+frames 6
+tool model_scene_node op=empty name=goal value="24 -12 46"
+tool model_bone_constraints op=add bone=hand_L kind=ik target=goal
+frames 4
+tool model_pose_library op=save name=Wave
+tool model_bone_constraints op=add bone=hand_R kind=ik target=goal
+frames 4
+tool model_pose_library op=save name=Both_up
+tool model_bone_constraints op=clear
+tool model_scene_node op=place name=goal value="0 -14 14"
+tool model_bone_constraints op=add bone=hand_L kind=ik target=goal
+tool model_bone_constraints op=add bone=hand_R kind=ik target=goal
+frames 4
+tool model_pose_library op=save name=Hands_low
+tool model_bone_constraints op=clear
+tool model_pose_library op=save name=Rest
+tool model_scene_node op=remove name=goal
+frames 4
+click 122 482
+move 930 900
+frames 10
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

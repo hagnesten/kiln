@@ -27,7 +27,7 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 	c.text ( frame_text.text ( ), render::font::SMALL_STRONG, math::vec2 ( left + 30.0f, y + scene_timeline_header * 0.5f ), ink ( tone::INK ) );
 
 	const wchar_t* modes [ 2 ] = { L"Dope sheet", L"Graph" };
-	const wchar_t* mode_tips [ 2 ] = { L"Every channel as a row of keys; drag a key sideways to retime it", L"The picked channel as a curve; drag keys up, down and sideways, and drag a smooth key's square handles to shape the curve (Shift moves one side only); X removes the picked key" };
+	const wchar_t* mode_tips [ 2 ] = { L"Every channel as a row of keys; drag a key sideways to retime it", L"The picked channel as a curve; drag keys up, down and sideways, and drag a smooth key's square handles to shape the curve (Shift moves one side only); Ctrl+drag a box to pick several keys and drag one to move them all; X removes the picked keys" };
 	float x = left + 170.0f;
 
 	for ( int32_t k = 0; k < 2; k++ ) {
@@ -46,7 +46,7 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 	}
 
-	const wchar_t* hint = model_timeline_mode == 1 ? L"Drag keys or handles, Shift breaks handles" : L"Click the ruler to scrub, drag keys to move them, X removes the picked key";
+	const wchar_t* hint = model_timeline_mode == 1 ? L"Drag keys or handles, Shift breaks handles, Ctrl+drag a box picks keys" : L"Click the ruler to scrub, drag keys to move them, X removes the picked key";
 
 	if ( c.measure ( hint, render::font::SMALL ) <= right - x - 10.0f )
 		c.text ( hint, render::font::SMALL, math::vec2 ( x + 10.0f, y + scene_timeline_header * 0.5f ), ink ( tone::INK_FAINT ) );
@@ -218,6 +218,7 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 				model_timeline_pick = ch;
 				model_timeline_key = -1;
+				model_graph_keys.clear ( );
 
 			}
 
@@ -310,9 +311,9 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 			const assets::curve_key& key = channel.curve.keys [ static_cast < size_t > ( k ) ];
 			math::vec2 at ( frame_x ( key.frame ), value_y ( key.value ) );
-			bool picked = model_timeline_key == k;
+			bool picked = model_timeline_key == k || graph_key_picked ( k );
 
-			if ( picked && key.shape == assets::curve_shape::smooth ) {
+			if ( model_timeline_key == k && model_graph_keys.count ( ) <= 1 && key.shape == assets::curve_shape::smooth ) {
 
 				float frames = graph_handle_reach / track.w * span;
 				math::vec2 ends [ 2 ] = { math::vec2 ( at.x - graph_handle_reach, value_y ( key.value - key.in_slope * frames ) ), math::vec2 ( at.x + graph_handle_reach, value_y ( key.value + key.out_slope * frames ) ) };
@@ -348,7 +349,9 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 		}
 
-		if ( model_timeline_dragging && mouse_down && model_timeline_key >= 0 && model_timeline_key < channel.curve.keys.count ( ) ) {
+		if ( model_timeline_dragging && model_graph_group && mouse_down )
+			graph_keys_drag ( x_frame ( mouse.x ) - x_frame ( model_graph_drag_mouse.x ), ( model_graph_drag_mouse.y - mouse.y ) / plot.h * ( high - low ) );
+		else if ( model_timeline_dragging && mouse_down && model_timeline_key >= 0 && model_timeline_key < channel.curve.keys.count ( ) ) {
 
 			scene_channel& editable = model_channels [ static_cast < size_t > ( model_timeline_pick ) ];
 			assets::curve_key& key = editable.curve.keys [ static_cast < size_t > ( model_timeline_key ) ];
@@ -382,6 +385,30 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 		}
 
+		if ( model_graph_boxing ) {
+
+			math::rect box ( base::min ( model_graph_box_from.x, mouse.x ), base::min ( model_graph_box_from.y, mouse.y ), math::abs ( mouse.x - model_graph_box_from.x ), math::abs ( mouse.y - model_graph_box_from.y ) );
+
+			c.fill ( box, 0.0f, ink ( tone::SELECT ) );
+			c.fill ( math::rect ( box.x, box.y, box.w, 1.0f ), 0.0f, ink ( tone::ACCENT ) );
+			c.fill ( math::rect ( box.x, box.bottom ( ) - 1.0f, box.w, 1.0f ), 0.0f, ink ( tone::ACCENT ) );
+			c.fill ( math::rect ( box.x, box.y, 1.0f, box.h ), 0.0f, ink ( tone::ACCENT ) );
+			c.fill ( math::rect ( box.right ( ) - 1.0f, box.y, 1.0f, box.h ), 0.0f, ink ( tone::ACCENT ) );
+			redraw ( 2 );
+
+			if ( !mouse_down ) {
+
+				float top = low + ( plot.bottom ( ) - box.y ) / plot.h * ( high - low );
+				float bottom = low + ( plot.bottom ( ) - box.bottom ( ) ) / plot.h * ( high - low );
+				int32_t got = graph_box_keys ( model_timeline_pick, x_frame ( box.x ), x_frame ( box.right ( ) ), bottom, top, key_shift );
+
+				model_graph_boxing = false;
+				note.add ( L"Picked " ).number ( got ).add ( got == 1 ? L" key" : L" keys" ).add ( got > 1 ? L"; drag one to move them all, X removes them" : L"" );
+
+			}
+
+		}
+
 	} else
 		c.text ( L"Pick a channel in the dope sheet to see its curve.", render::font::SMALL, math::vec2 ( track.x + 10.0f, rows_top + 12.0f ), ink ( tone::INK_FAINT ) );
 
@@ -392,13 +419,30 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 	} else if ( hit_key >= 0 ) {
 
+		bool grouped = model_timeline_mode == 1 && hit_channel == model_timeline_pick && model_graph_keys.count ( ) > 1 && graph_key_picked ( hit_key );
+
+		if ( !grouped ) {
+
+			model_graph_keys.clear ( );
+			model_graph_keys.push ( hit_key );
+
+		}
+
 		model_timeline_pick = hit_channel;
 		model_timeline_key = hit_key;
 		model_timeline_handle = -1;
 		model_timeline_dragging = true;
+		model_graph_group = grouped && graph_keys_begin_drag ( );
+		model_graph_drag_mouse = mouse;
+
+	} else if ( pressing && model_timeline_mode == 1 && key_control && model_timeline_pick >= 0 && model_timeline_pick < model_channels.count ( ) ) {
+
+		model_graph_boxing = true;
+		model_graph_box_from = mouse;
 
 	} else if ( pressing ) {
 
+		model_graph_keys.clear ( );
 		model_timeline_key = -1;
 		model_timeline_dragging = false;
 		scene_evaluate ( math::round ( base::clamp ( x_frame ( mouse.x ), static_cast < float > ( model_scene_start ), static_cast < float > ( model_scene_end ) ) ) );
@@ -412,7 +456,7 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 		scene_channel& channel = model_channels [ static_cast < size_t > ( model_timeline_pick ) ];
 
-		if ( model_timeline_handle < 0 && model_timeline_key >= 0 && model_timeline_key < channel.curve.keys.count ( ) && mouse_down ) {
+		if ( !model_graph_group && model_timeline_handle < 0 && model_timeline_key >= 0 && model_timeline_key < channel.curve.keys.count ( ) && mouse_down ) {
 
 			float frame = math::round ( x_frame ( mouse.x ) );
 			float before = model_timeline_key > 0 ? channel.curve.keys [ static_cast < size_t > ( model_timeline_key - 1 ) ].frame + 1.0f : -1e30f;
@@ -426,7 +470,11 @@ float models::editor::draw_scene_timeline ( math::rect area ) {
 
 		if ( !mouse_down ) {
 
+			if ( model_graph_group )
+				note.add ( L"Moved " ).number ( model_graph_keys.count ( ) ).add ( L" keys together" );
+
 			model_timeline_dragging = false;
+			model_graph_group = false;
 			model_timeline_handle = -1;
 			scene_evaluate ( model_scene_time );
 

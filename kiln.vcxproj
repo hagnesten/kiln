@@ -323,6 +323,7 @@
     <ClCompile Include="src\editor\tools\importer\importer.cpp" />
     <ClCompile Include="src\editor\tools\interchange\interchange.cpp" />
     <ClCompile Include="src\editor\tools\joints\joints.cpp" />
+    <ClCompile Include="src\editor\tools\key_select\key_select.cpp" />
     <ClCompile Include="src\editor\tools\keying\keying.cpp" />
     <ClCompile Include="src\editor\tools\library\library.cpp" />
     <ClCompile Include="src\editor\tools\light_paths_ops\light_paths_ops.cpp" />
@@ -350,6 +351,7 @@
     <ClCompile Include="src\editor\tools\pencil_mods\pencil_mods.cpp" />
     <ClCompile Include="src\editor\tools\physmesh\physmesh.cpp" />
     <ClCompile Include="src\editor\tools\pose_library\pose_library.cpp" />
+    <ClCompile Include="src\editor\tools\pose_thumbs\pose_thumbs.cpp" />
     <ClCompile Include="src\editor\tools\presets\presets.cpp" />
     <ClCompile Include="src\editor\tools\project\project.cpp" />
     <ClCompile Include="src\editor\tools\project_items\project_items.cpp" />
@@ -880,6 +882,7 @@
     <ClInclude Include="src\editor\tools\importer\importer.h" />
     <ClInclude Include="src\editor\tools\interchange\interchange.h" />
     <ClInclude Include="src\editor\tools\joints\joints.h" />
+    <ClInclude Include="src\editor\tools\key_select\key_select.h" />
     <ClInclude Include="src\editor\tools\keying\keying.h" />
     <ClInclude Include="src\editor\tools\library\library.h" />
     <ClInclude Include="src\editor\tools\light_paths_ops\light_paths_ops.h" />
@@ -907,6 +910,7 @@
     <ClInclude Include="src\editor\tools\pencil_mods\pencil_mods.h" />
     <ClInclude Include="src\editor\tools\physmesh\physmesh.h" />
     <ClInclude Include="src\editor\tools\pose_library\pose_library.h" />
+    <ClInclude Include="src\editor\tools\pose_thumbs\pose_thumbs.h" />
     <ClInclude Include="src\editor\tools\presets\presets.h" />
     <ClInclude Include="src\editor\tools\project\project.h" />
     <ClInclude Include="src\editor\tools\project_items\project_items.h" />

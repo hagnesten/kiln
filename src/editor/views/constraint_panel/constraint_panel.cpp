@@ -52,10 +52,10 @@ float models::editor::draw_bone_constraints ( float y, float left, float right )
 	bool spline = model_constraint_kind_pick == static_cast < int32_t > ( bone_constraint_kind::SPLINE_IK );
 	math::rect target_box ( left, y, ik || spline ? half : right - left - 30.0f, 24.0f );
 
-	text_field ( make_id ( "model_constraint_target" ), model_constraint_target_field, target_box, angled ? L"Widest angle in degrees, like 45" : boxed ? L"min x y z max x y z" : spline ? L"Curve object" : L"Target bone or scene item", icons::LINK, render::font::SMALL );
+	text_field ( make_id ( "model_constraint_target" ), model_constraint_target_field, target_box, angled ? L"45, or per axis: -30 30 0 0 -90 10" : boxed ? L"min x y z max x y z" : spline ? L"Curve object" : L"Target bone or scene item", icons::LINK, render::font::SMALL );
 
 	if ( ik || spline )
-		text_field ( make_id ( "model_constraint_pole" ), model_constraint_pole_field, math::rect ( target_box.right ( ) + 6.0f, y, half, 24.0f ), spline ? L"Bones (optional)" : L"Pole (optional)", icons::LOCATION, render::font::SMALL );
+		text_field ( make_id ( "model_constraint_pole" ), model_constraint_pole_field, math::rect ( target_box.right ( ) + 6.0f, y, half, 24.0f ), spline ? L"Bones stretch twist: 3 1 0 90" : L"Pole (optional)", icons::LOCATION, render::font::SMALL );
 
 	if ( icon_button ( make_id ( "model_constraint_add" ), math::vec2 ( right - 12.0f, y + 12.0f ), 22.0f, icons::ADD, 11.0f, L"Add this constraint to the picked bone" ) ) {
 
@@ -92,6 +92,22 @@ float models::editor::draw_bone_constraints ( float y, float left, float right )
 
 		if ( !item.pole.empty ( ) )
 			label.add ( L", pole " ).add ( item.pole.get ( ) );
+
+		if ( item.kind == bone_constraint_kind::LIMIT_ROTATION && item.axes )
+			label.add ( L"  x " ).fixed ( item.values [ 0 ], 0 ).add ( L".." ).fixed ( item.values [ 1 ], 0 ).add ( L" y " ).fixed ( item.values [ 2 ], 0 ).add ( L".." ).fixed ( item.values [ 3 ], 0 ).add ( L" z " ).fixed ( item.values [ 4 ], 0 ).add ( L".." ).fixed ( item.values [ 5 ], 0 );
+		else if ( item.kind == bone_constraint_kind::LIMIT_ROTATION )
+			label.add ( L"  " ).fixed ( item.values [ 0 ], 0 ).add ( L" degrees" );
+		else if ( item.kind == bone_constraint_kind::SPLINE_IK ) {
+
+			if ( item.values [ 1 ] >= 0.5f )
+				label.add ( L", stretch" );
+
+			if ( item.values [ 2 ] != 0.0f )
+				label.add ( L", twist " ).fixed ( item.values [ 2 ], 0 ).add ( L".." ).fixed ( item.values [ 3 ], 0 );
+			else if ( item.values [ 3 ] != 0.0f )
+				label.add ( L", twist " ).fixed ( item.values [ 3 ], 0 );
+
+		}
 
 		c.fill ( row, 0.0f, ink ( tone::SUNKEN ).fade ( 0.5f ) );
 		c.text ( label.text ( ), render::font::SMALL, math::vec2 ( row.x + 8.0f, row.center ( ).y ), item.enabled ? ink ( tone::INK ) : ink ( tone::INK_FAINT ), render::align::LEFT, row.w - 70.0f );

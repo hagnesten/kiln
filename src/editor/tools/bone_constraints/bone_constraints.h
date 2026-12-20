@@ -22,4 +22,18 @@ namespace models {
 
 	void source_matrix_to_view ( const scene_matrix& source, float* out );
 
+	void rotation_of ( const float* matrix, float* out );
+
+	void rotation_multiply ( const float* a, const float* b, float* out );
+
+	void rotation_transpose ( const float* a, float* out );
+
+	void rotation_to_euler ( const float* rotation, float* angles );
+
+	void euler_to_rotation ( const float* angles, float* rotation );
+
+	void limit_rotation_axes ( float* here, const float* parent_now, const float* parent_rest, const float* rest, const float* limits, float amount );
+
+	void roll_bone_frame ( float* matrix, float degrees );
+
 }

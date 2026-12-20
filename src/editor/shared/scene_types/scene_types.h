@@ -154,6 +154,7 @@ namespace models {
 		float values [ 6 ] = { };
 		float offset [ 16 ] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
 		bool enabled = true;
+		bool axes = false;
 
 	};
 

@@ -967,6 +967,9 @@
     <Filter Include="src\editor\tools\joints">
       <UniqueIdentifier>{4A5B2139-0BE3-41E9-B41F-7A3E23E7225F}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\editor\tools\key_select">
+      <UniqueIdentifier>{2DEB054B-2E10-4968-9007-48E86D192BA0}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\editor\tools\keying">
       <UniqueIdentifier>{5386DF2A-286C-4C57-A3FC-2CD9518A0299}</UniqueIdentifier>
     </Filter>
@@ -1047,6 +1050,9 @@
     </Filter>
     <Filter Include="src\editor\tools\pose_library">
       <UniqueIdentifier>{1CE96053-C544-4CA0-B613-4F6F0A2B1260}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\editor\tools\pose_thumbs">
+      <UniqueIdentifier>{FCE948E9-827E-469A-9E5F-47CF49135698}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\presets">
       <UniqueIdentifier>{D3BA936B-D40B-4835-81E7-DC8357C01B29}</UniqueIdentifier>
@@ -2655,6 +2661,9 @@
     <ClCompile Include="src\editor\tools\joints\joints.cpp">
       <Filter>src\editor\tools\joints</Filter>
     </ClCompile>
+    <ClCompile Include="src\editor\tools\key_select\key_select.cpp">
+      <Filter>src\editor\tools\key_select</Filter>
+    </ClCompile>
     <ClCompile Include="src\editor\tools\keying\keying.cpp">
       <Filter>src\editor\tools\keying</Filter>
     </ClCompile>
@@ -2735,6 +2744,9 @@
     </ClCompile>
     <ClCompile Include="src\editor\tools\pose_library\pose_library.cpp">
       <Filter>src\editor\tools\pose_library</Filter>
+    </ClCompile>
+    <ClCompile Include="src\editor\tools\pose_thumbs\pose_thumbs.cpp">
+      <Filter>src\editor\tools\pose_thumbs</Filter>
     </ClCompile>
     <ClCompile Include="src\editor\tools\presets\presets.cpp">
       <Filter>src\editor\tools\presets</Filter>
@@ -4320,6 +4332,9 @@
     <ClInclude Include="src\editor\tools\joints\joints.h">
       <Filter>src\editor\tools\joints</Filter>
     </ClInclude>
+    <ClInclude Include="src\editor\tools\key_select\key_select.h">
+      <Filter>src\editor\tools\key_select</Filter>
+    </ClInclude>
     <ClInclude Include="src\editor\tools\keying\keying.h">
       <Filter>src\editor\tools\keying</Filter>
     </ClInclude>
@@ -4400,6 +4415,9 @@
     </ClInclude>
     <ClInclude Include="src\editor\tools\pose_library\pose_library.h">
       <Filter>src\editor\tools\pose_library</Filter>
+    </ClInclude>
+    <ClInclude Include="src\editor\tools\pose_thumbs\pose_thumbs.h">
+      <Filter>src\editor\tools\pose_thumbs</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\tools\presets\presets.h">
       <Filter>src\editor\tools\presets</Filter>

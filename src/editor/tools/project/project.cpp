@@ -412,6 +412,7 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 			project_text ( out, entry, L"pole", item.pole.get ( ) ? item.pole.get ( ) : L"" );
 			project_number ( out, entry, L"influence", item.influence );
 			project_number ( out, entry, L"enabled", item.enabled ? 1.0 : 0.0 );
+			project_number ( out, entry, L"axes", item.axes ? 1.0 : 0.0 );
 			project_vector ( out, entry, L"values", item.values, 6 );
 			project_vector ( out, entry, L"offset", item.offset, 16 );
 
@@ -647,6 +648,7 @@ void models::read_scene_tree ( const assets::kv3_tree& tree, scene_state& out ) 
 		made.pole = base::text ( texts [ 2 ] ? texts [ 2 ] : L"" );
 		made.influence = static_cast < float > ( assets::tree_number ( tree, item, L"influence", 1.0 ) );
 		made.enabled = assets::tree_number ( tree, item, L"enabled", 1.0 ) != 0.0;
+		made.axes = assets::tree_number ( tree, item, L"axes", 0.0 ) != 0.0;
 		read_project_vector ( tree, item, L"values", made.values, 6 );
 		read_project_vector ( tree, item, L"offset", made.offset, 16 );
 

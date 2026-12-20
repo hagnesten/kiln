@@ -18,9 +18,9 @@ const wchar_t* const models::bone_constraint_about [ bone_constraint_kind_count 
 	L"Keeps the bone inside a box: min x y z, max x y z",
 	L"Follows the target as if parented to it",
 	L"Bends the two bones above so this bone reaches the target, the knee or elbow toward the pole",
-	L"Keeps the bone within an angle of its parent's direction: values is the widest angle in degrees",
+	L"Keeps the bone within an angle of its parent's direction (values: the widest angle in degrees), or its turn about each axis within a range (values: min x, max x, min y, max y, min z, max z)",
 	L"Aims the bone's length axis at the target by the shortest turn, keeping whatever roll that leaves",
-	L"Lays this bone and the bones above it along a curve object, keeping every bone's length: values is how many bones, or leave it out for the whole chain"
+	L"Lays this bone and the bones above it along a curve object: values are how many bones (0 for the whole chain), stretch (1 to stretch the chain over the whole curve, 0 to keep lengths), and the twist in degrees at the root and at the tip"
 };
 
 int32_t models::find_bone_constraint_kind ( const wchar_t* name ) {
@@ -138,6 +138,197 @@ void models::source_matrix_to_view ( const scene_matrix& source, float* out ) {
 			out [ c * 4 + r ] = sign_of [ r ] * sign_of [ c ] * source.m [ view_of [ r ] * 4 + view_of [ c ] ];
 
 		out [ 12 + r ] = sign_of [ r ] * source.m [ view_of [ r ] * 4 + 3 ];
+
+	}
+
+}
+
+void models::rotation_of ( const float* matrix, float* out ) {
+
+	for ( int32_t c = 0; c < 3; c++ ) {
+
+		const float* column = matrix + c * 4;
+		float length = math::sqrt ( column [ 0 ] * column [ 0 ] + column [ 1 ] * column [ 1 ] + column [ 2 ] * column [ 2 ] );
+
+		for ( int32_t r = 0; r < 3; r++ )
+			out [ c * 3 + r ] = length > 1e-12f ? column [ r ] / length : ( r == c ? 1.0f : 0.0f );
+
+	}
+
+}
+
+void models::rotation_multiply ( const float* a, const float* b, float* out ) {
+
+	float made [ 9 ];
+
+	for ( int32_t c = 0; c < 3; c++ )
+		for ( int32_t r = 0; r < 3; r++ )
+			made [ c * 3 + r ] = a [ r ] * b [ c * 3 ] + a [ 3 + r ] * b [ c * 3 + 1 ] + a [ 6 + r ] * b [ c * 3 + 2 ];
+
+	for ( int32_t k = 0; k < 9; k++ )
+		out [ k ] = made [ k ];
+
+}
+
+void models::rotation_transpose ( const float* a, float* out ) {
+
+	float made [ 9 ];
+
+	for ( int32_t c = 0; c < 3; c++ )
+		for ( int32_t r = 0; r < 3; r++ )
+			made [ c * 3 + r ] = a [ r * 3 + c ];
+
+	for ( int32_t k = 0; k < 9; k++ )
+		out [ k ] = made [ k ];
+
+}
+
+void models::rotation_to_euler ( const float* rotation, float* angles ) {
+
+	float r00 = rotation [ 0 ];
+	float r10 = rotation [ 1 ];
+	float r20 = rotation [ 2 ];
+	float r11 = rotation [ 4 ];
+	float r21 = rotation [ 5 ];
+	float r12 = rotation [ 7 ];
+	float r22 = rotation [ 8 ];
+
+	angles [ 1 ] = math::asin ( base::clamp ( -r20, -1.0f, 1.0f ) );
+
+	if ( math::abs ( r20 ) < 0.99999f ) {
+
+		angles [ 0 ] = math::atan2 ( r21, r22 );
+		angles [ 2 ] = math::atan2 ( r10, r00 );
+
+	} else {
+
+		angles [ 0 ] = math::atan2 ( -r12, r11 );
+		angles [ 2 ] = 0.0f;
+
+	}
+
+}
+
+void models::euler_to_rotation ( const float* angles, float* rotation ) {
+
+	float sx = 0.0f;
+	float cx = 1.0f;
+	float sy = 0.0f;
+	float cy = 1.0f;
+	float sz = 0.0f;
+	float cz = 1.0f;
+
+	math::sin_cos ( angles [ 0 ], sx, cx );
+	math::sin_cos ( angles [ 1 ], sy, cy );
+	math::sin_cos ( angles [ 2 ], sz, cz );
+
+	rotation [ 0 ] = cy * cz;
+	rotation [ 1 ] = cy * sz;
+	rotation [ 2 ] = -sy;
+	rotation [ 3 ] = cz * sy * sx - sz * cx;
+	rotation [ 4 ] = sz * sy * sx + cz * cx;
+	rotation [ 5 ] = cy * sx;
+	rotation [ 6 ] = cz * sy * cx + sz * sx;
+	rotation [ 7 ] = sz * sy * cx - cz * sx;
+	rotation [ 8 ] = cy * cx;
+
+}
+
+void models::limit_rotation_axes ( float* here, const float* parent_now, const float* parent_rest, const float* rest, const float* limits, float amount ) {
+
+	float now [ 9 ];
+	float held [ 9 ];
+	float base [ 9 ];
+	float home [ 9 ];
+	float back [ 9 ];
+	float local [ 9 ];
+	float rest_local [ 9 ];
+	float pose [ 9 ];
+	float angles [ 3 ];
+	float scales [ 3 ];
+
+	for ( int32_t c = 0; c < 3; c++ )
+		scales [ c ] = math::sqrt ( here [ c * 4 ] * here [ c * 4 ] + here [ c * 4 + 1 ] * here [ c * 4 + 1 ] + here [ c * 4 + 2 ] * here [ c * 4 + 2 ] );
+
+	rotation_of ( here, now );
+	rotation_of ( parent_now, held );
+	rotation_of ( parent_rest, base );
+	rotation_of ( rest, home );
+	rotation_transpose ( held, back );
+	rotation_multiply ( back, now, local );
+	rotation_transpose ( base, back );
+	rotation_multiply ( back, home, rest_local );
+	rotation_transpose ( rest_local, back );
+	rotation_multiply ( back, local, pose );
+	rotation_to_euler ( pose, angles );
+
+	bool moved = false;
+
+	for ( int32_t a = 0; a < 3; a++ ) {
+
+		float low = base::min ( limits [ a * 2 ], limits [ a * 2 + 1 ] ) * 0.01745329252f;
+		float high = base::max ( limits [ a * 2 ], limits [ a * 2 + 1 ] ) * 0.01745329252f;
+		float kept = base::clamp ( angles [ a ], low, high );
+
+		moved = moved || kept != angles [ a ];
+		angles [ a ] = kept;
+
+	}
+
+	if ( !moved )
+		return;
+
+	float wanted [ 16 ];
+	float limited [ 9 ];
+
+	euler_to_rotation ( angles, pose );
+	rotation_multiply ( rest_local, pose, limited );
+	rotation_multiply ( held, limited, limited );
+
+	for ( int32_t c = 0; c < 3; c++ ) {
+
+		for ( int32_t r = 0; r < 3; r++ )
+			wanted [ c * 4 + r ] = limited [ c * 3 + r ] * scales [ c ];
+
+		wanted [ c * 4 + 3 ] = 0.0f;
+
+	}
+
+	for ( int32_t k = 12; k < 16; k++ )
+		wanted [ k ] = here [ k ];
+
+	blend_pose_matrix ( here, wanted, amount, here );
+
+}
+
+void models::roll_bone_frame ( float* matrix, float degrees ) {
+
+	float axis [ 3 ] = { matrix [ 0 ], matrix [ 1 ], matrix [ 2 ] };
+	float length = math::sqrt ( axis [ 0 ] * axis [ 0 ] + axis [ 1 ] * axis [ 1 ] + axis [ 2 ] * axis [ 2 ] );
+
+	if ( length < 1e-12f || degrees == 0.0f )
+		return;
+
+	for ( float& value : axis )
+		value /= length;
+
+	float s = 0.0f;
+	float c = 1.0f;
+
+	math::sin_cos ( degrees * 0.01745329252f, s, c );
+
+	for ( int32_t column = 1; column < 3; column++ ) {
+
+		float* vector = matrix + column * 4;
+		float along = axis [ 0 ] * vector [ 0 ] + axis [ 1 ] * vector [ 1 ] + axis [ 2 ] * vector [ 2 ];
+		float across [ 3 ] = { axis [ 1 ] * vector [ 2 ] - axis [ 2 ] * vector [ 1 ], axis [ 2 ] * vector [ 0 ] - axis [ 0 ] * vector [ 2 ], axis [ 0 ] * vector [ 1 ] - axis [ 1 ] * vector [ 0 ] };
+		float turned [ 3 ];
+
+		for ( int32_t k = 0; k < 3; k++ )
+			turned [ k ] = vector [ k ] * c + across [ k ] * s + axis [ k ] * along * ( 1.0f - c );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			vector [ k ] = turned [ k ];
 
 	}
 
@@ -359,6 +550,18 @@ void models::editor::apply_bone_constraints ( base::list < float >& world ) {
 				}
 
 				case bone_constraint_kind::LIMIT_ROTATION: {
+
+					if ( constraint.axes ) {
+
+						const float identity [ 16 ] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+						const float* parent_now = parent >= 0 ? world.data ( ) + static_cast < size_t > ( parent ) * 16 : identity;
+						const float* parent_rest = parent >= 0 ? model_mesh.bones [ static_cast < size_t > ( parent ) ].world : identity;
+
+						limit_rotation_axes ( here, parent_now, parent_rest, model_mesh.bones [ static_cast < size_t > ( b ) ].world, constraint.values, amount );
+
+						break;
+
+					}
 
 					const float* held = parent >= 0 ? world.data ( ) + static_cast < size_t > ( parent ) * 16 : base_pose.data ( ) + static_cast < size_t > ( b ) * 16;
 					float along [ 3 ] = { here [ 0 ], here [ 1 ], here [ 2 ] };
@@ -591,6 +794,35 @@ void models::editor::apply_bone_constraints ( base::list < float >& world ) {
 
 					}
 
+					float stretch = 1.0f;
+
+					if ( constraint.values [ 1 ] >= 0.5f ) {
+
+						float chain_length = 0.0f;
+						float curve_length = 0.0f;
+
+						for ( int32_t i = 0; i + 1 < joints; i++ )
+							chain_length += lengths [ i ];
+
+						for ( int32_t p = 0; p + 5 < path.count ( ); p += 3 ) {
+
+							float d [ 3 ] = { path [ static_cast < size_t > ( p + 3 ) ] - path [ static_cast < size_t > ( p ) ], path [ static_cast < size_t > ( p + 4 ) ] - path [ static_cast < size_t > ( p + 1 ) ], path [ static_cast < size_t > ( p + 5 ) ] - path [ static_cast < size_t > ( p + 2 ) ] };
+
+							curve_length += math::sqrt ( d [ 0 ] * d [ 0 ] + d [ 1 ] * d [ 1 ] + d [ 2 ] * d [ 2 ] );
+
+						}
+
+						if ( chain_length > 1e-6f && curve_length > 1e-6f ) {
+
+							stretch = curve_length / chain_length;
+
+							for ( int32_t i = 0; i + 1 < joints; i++ )
+								lengths [ i ] *= stretch;
+
+						}
+
+					}
+
 					if ( !spline_chain_points ( path, lengths, joints, placed ) )
 						break;
 
@@ -611,6 +843,33 @@ void models::editor::apply_bone_constraints ( base::list < float >& world ) {
 
 						for ( int32_t later = i; later < joints; later++ )
 							turn_bone_frame ( world.data ( ) + static_cast < size_t > ( chain [ later ] ) * 16, pivot, from, to, amount );
+
+						if ( stretch != 1.0f ) {
+
+							float* next_joint = world.data ( ) + static_cast < size_t > ( chain [ i + 1 ] ) * 16 + 12;
+							float apart [ 3 ] = { ( placed [ static_cast < size_t > ( i + 1 ) * 3 ] - next_joint [ 0 ] ) * amount, ( placed [ static_cast < size_t > ( i + 1 ) * 3 + 1 ] - next_joint [ 1 ] ) * amount, ( placed [ static_cast < size_t > ( i + 1 ) * 3 + 2 ] - next_joint [ 2 ] ) * amount };
+							float* span = world.data ( ) + static_cast < size_t > ( chain [ i ] ) * 16;
+							float grow = 1.0f + ( stretch - 1.0f ) * amount;
+
+							for ( int32_t later = i + 1; later < joints; later++ )
+								for ( int32_t k = 0; k < 3; k++ )
+									world [ static_cast < size_t > ( chain [ later ] ) * 16 + 12 + k ] += apart [ k ];
+
+							for ( int32_t k = 0; k < 3; k++ )
+								span [ k ] *= grow;
+
+						}
+
+					}
+
+					float twist_root = constraint.values [ 2 ];
+					float twist_tip = constraint.values [ 3 ];
+
+					for ( int32_t i = 0; ( twist_root != 0.0f || twist_tip != 0.0f ) && i < joints; i++ ) {
+
+						float share = joints > 1 ? static_cast < float > ( i ) / static_cast < float > ( joints - 1 ) : 0.0f;
+
+						roll_bone_frame ( world.data ( ) + static_cast < size_t > ( chain [ i ] ) * 16, ( twist_root + ( twist_tip - twist_root ) * share ) * amount );
 
 					}
 
@@ -781,8 +1040,28 @@ bool models::editor::model_bone_constraint ( const wchar_t* op, const wchar_t* b
 		if ( values && *values && item.kind == bone_constraint_kind::LIMIT_LOCATION )
 			parse_floats ( values, item.values, 6 );
 
-		if ( values && *values && ( item.kind == bone_constraint_kind::LIMIT_ROTATION || item.kind == bone_constraint_kind::SPLINE_IK ) )
-			parse_floats ( values, item.values, 1 );
+		if ( values && *values && item.kind == bone_constraint_kind::LIMIT_ROTATION ) {
+
+			float numbers [ 6 ] = { };
+			int32_t given = parse_floats ( values, numbers, 6 );
+
+			if ( given != 1 && given != 6 ) {
+
+				note.add ( L"Limit rotation takes one angle (a cone), or six: min x, max x, min y, max y, min z, max z in degrees." );
+
+				return false;
+
+			}
+
+			item.axes = given == 6;
+
+			for ( int32_t k = 0; k < 6; k++ )
+				item.values [ k ] = k < given ? numbers [ k ] : 0.0f;
+
+		}
+
+		if ( values && *values && item.kind == bone_constraint_kind::SPLINE_IK )
+			parse_floats ( values, item.values, 4 );
 
 		note.add ( L"Changed constraint " ).number ( index );
 
@@ -841,11 +1120,22 @@ bool models::editor::model_bone_constraint ( const wchar_t* op, const wchar_t* b
 
 	bool needs_target = made.kind != bone_constraint_kind::LIMIT_LOCATION && made.kind != bone_constraint_kind::LIMIT_ROTATION;
 
-	if ( made.kind == bone_constraint_kind::LIMIT_ROTATION && ( !values || parse_floats ( values, made.values, 1 ) < 1 ) ) {
+	if ( made.kind == bone_constraint_kind::LIMIT_ROTATION ) {
 
-		note.add ( L"Give the widest angle from the parent's direction in degrees, such as 45." );
+		int32_t given = values ? parse_floats ( values, made.values, 6 ) : 0;
 
-		return false;
+		if ( given != 1 && given != 6 ) {
+
+			note.add ( L"Give the widest angle from the parent's direction in degrees, such as 45, or six numbers for each axis: min x, max x, min y, max y, min z, max z." );
+
+			return false;
+
+		}
+
+		made.axes = given == 6;
+
+		for ( int32_t k = given; k < 6; k++ )
+			made.values [ k ] = 0.0f;
 
 	}
 
@@ -870,7 +1160,7 @@ bool models::editor::model_bone_constraint ( const wchar_t* op, const wchar_t* b
 		}
 
 		if ( values && *values )
-			parse_floats ( values, made.values, 1 );
+			parse_floats ( values, made.values, 4 );
 
 	}
 

@@ -547,6 +547,12 @@ namespace models {
 
 		plugin::field model_pose_blend_field;
 
+		base::list < uint8_t > model_pose_atlas;
+
+		uint64_t model_pose_atlas_key = 0;
+
+		void pose_thumbs_ready ( );
+
 		bool model_solve_aim ( int32_t bone, int32_t chain, const wchar_t* attachment, const float* target, base::writer& note );
 
 		bool model_root_motion ( const wchar_t* op, const float* values, base::writer& note );
@@ -865,6 +871,28 @@ namespace models {
 		float model_graph_range [ 2 ] = { 0.0f, 1.0f };
 
 		bool model_timeline_dragging = false;
+
+		base::list < int32_t > model_graph_keys;
+
+		base::list < float > model_graph_drag_start;
+
+		bool model_graph_boxing = false;
+
+		bool model_graph_group = false;
+
+		math::vec2 model_graph_box_from;
+
+		math::vec2 model_graph_drag_mouse;
+
+		bool graph_key_picked ( int32_t key ) const;
+
+		int32_t graph_box_keys ( int32_t channel, float frame_low, float frame_high, float value_low, float value_high, bool add );
+
+		bool graph_keys_begin_drag ( );
+
+		void graph_keys_drag ( float frames, float value );
+
+		int32_t graph_delete_keys ( );
 
 		float draw_render_queue ( math::rect area, float y );
 

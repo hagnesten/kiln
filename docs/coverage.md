@@ -81,10 +81,10 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 
 | Item | State | Where |
 |---|---|---|
-| Bone constraints including IK with a pole and spline IK | Done | Bone inspector, `model_bone_constraints` |
+| Bone constraints including IK with a pole and spline IK | Done: limit rotation as a cone or per axis, spline IK keeping lengths or stretching, with twist from root to tip | Bone inspector, `model_bone_constraints` |
 | Drivers, shape keys, NLA strips | Done | Object inspector shape keys and strips, `model_scene_animate` |
-| Graph editor and dope sheet (interpolation, handles, markers) | Done | Timeline under the viewport |
-| Pose library, heat weights, weight transfer | Done | Pose library panel on a picked bone, weight buttons in the selection panel of the Weights workspace, `model_pose_library`, `model_weights` |
+| Graph editor and dope sheet (interpolation, handles, markers) | Done: box select of keys, moving and removing them together | Timeline under the viewport |
+| Pose library, heat weights, weight transfer | Done: pose thumbnails, heat weights from visible bones only | Pose library panel on a picked bone, weight buttons in the selection panel of the Weights workspace, `model_pose_library`, `model_weights` |
 | Object, camera and light animation, follow path | Done | Animation menu, `model_scene_animate` |
 | One-click auto-rig for humans and animals, with controls | Done | Rig > Auto-rig, `autorig`, `model_auto_rig`: a two-legged or four-legged skeleton placed from the mesh's shape, heat weights, IK controls with poles |
 | Grease pencil modifiers and effects | Done: a per-layer stack of smooth, subdivide, simplify, noise, thickness, tint, offset, array, mirror and build, plus shadow, glow and outline effects, used by the viewport, renders and To mesh | Add menu, inspector Pencil modifiers and effects, `model_pencil_modifier`, `pencilmod` |

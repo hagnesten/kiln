@@ -314,6 +314,7 @@ SOURCES = \
 	src/editor/tools/importer/importer.cpp \
 	src/editor/tools/interchange/interchange.cpp \
 	src/editor/tools/joints/joints.cpp \
+	src/editor/tools/key_select/key_select.cpp \
 	src/editor/tools/keying/keying.cpp \
 	src/editor/tools/library/library.cpp \
 	src/editor/tools/light_paths_ops/light_paths_ops.cpp \
@@ -341,6 +342,7 @@ SOURCES = \
 	src/editor/tools/pencil_mods/pencil_mods.cpp \
 	src/editor/tools/physmesh/physmesh.cpp \
 	src/editor/tools/pose_library/pose_library.cpp \
+	src/editor/tools/pose_thumbs/pose_thumbs.cpp \
 	src/editor/tools/presets/presets.cpp \
 	src/editor/tools/project/project.cpp \
 	src/editor/tools/project_items/project_items.cpp \
@@ -871,6 +873,7 @@ HEADERS = \
 	src/editor/tools/importer/importer.h \
 	src/editor/tools/interchange/interchange.h \
 	src/editor/tools/joints/joints.h \
+	src/editor/tools/key_select/key_select.h \
 	src/editor/tools/keying/keying.h \
 	src/editor/tools/library/library.h \
 	src/editor/tools/light_paths_ops/light_paths_ops.h \
@@ -898,6 +901,7 @@ HEADERS = \
 	src/editor/tools/pencil_mods/pencil_mods.h \
 	src/editor/tools/physmesh/physmesh.h \
 	src/editor/tools/pose_library/pose_library.h \
+	src/editor/tools/pose_thumbs/pose_thumbs.h \
 	src/editor/tools/presets/presets.h \
 	src/editor/tools/project/project.h \
 	src/editor/tools/project_items/project_items.h \

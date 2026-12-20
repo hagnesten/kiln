@@ -1,0 +1,35 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 10
+tool model_scene_animate op=key name=key property=power values="0 0.3"
+tool model_scene_animate op=key name=key property=power values="30 8"
+tool model_scene_animate op=key name=key property=power values="60 1.2"
+tool model_scene_animate op=key name=key property=power values="90 5"
+tool model_scene_animate op=range values="0 120"
+tool model_scene_animate op=frame number=45
+frames 12
+click 295 921
+click 538 871
+frames 6
+tool model_scene_animate op=selectkeys name=key property=power values="20 100 -10 100"
+move 1010 1026
+frames 2
+down
+move 1040 1015
+move 1080 1005
+move 1107 1000
+frames 2
+up
+move 930 400
+frames 12
+shot dark_1920
+theme light
+frames 4
+shot light_1920
+size 1100 700
+frames 6
+shot light_1100
+theme dark
+frames 4
+shot dark_1100

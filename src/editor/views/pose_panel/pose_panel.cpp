@@ -1,4 +1,5 @@
 #include "editor/views/pose_panel/pose_panel.h"
+#include "editor/tools/pose_thumbs/pose_thumbs.h"
 #include "base/writer/writer.h"
 #include "base/strings/strings.h"
 #include "base/math/math.h"
@@ -32,19 +33,49 @@ float models::editor::draw_pose_library ( float y, float left, float right ) {
 	y += 32.0f;
 
 	int32_t remove_at = -1;
+	bool thumbs = gpu && !model_poses.empty ( ) && !model_live_on && !model_track.view && !model_browsing;
+
+	if ( thumbs ) {
+
+		pose_thumbs_ready ( );
+
+		if ( model_picture_owner != pose_thumb_owner ) {
+
+			gpu->picture_upload ( model_pose_atlas.data ( ), pose_thumb_atlas, pose_thumb_atlas );
+			model_picture_owner = pose_thumb_owner;
+
+		}
+
+	}
+
+	float row_height = thumbs ? pose_thumb_row : pose_row_height;
 
 	for ( int32_t p = 0; p < model_poses.count ( ) && p < pose_rows_shown; p++ ) {
 
 		const pose_entry& pose = model_poses [ static_cast < size_t > ( p ) ];
-		math::rect row ( left, y, right - left, pose_row_height );
+		math::rect row ( left, y, right - left, row_height );
 		uint64_t apply_id = make_id ( "model_pose_apply", p );
 		uint64_t remove_id = make_id ( "model_pose_remove", p );
 
 		if ( p % 2 )
 			c.fill ( row, 0.0f, ink ( tone::SUNKEN ).fade ( 0.5f ) );
 
-		c.icon ( icons::PERSON, math::vec2 ( row.x + 10.0f, row.center ( ).y ), 12.0f, ink ( tone::INK_SOFT ) );
-		c.text ( pose.name.get ( ), render::font::SMALL, math::vec2 ( row.x + 24.0f, row.center ( ).y ), ink ( tone::INK ), render::align::LEFT, row.w - 90.0f );
+		if ( thumbs ) {
+
+			float cell = 1.0f / static_cast < float > ( pose_thumb_columns );
+			math::rect shot ( row.x + 4.0f, row.y + 3.0f, row_height - 6.0f, row_height - 6.0f );
+			render::color behind = ink ( tone::SUNKEN );
+			float gray = ( behind.r + behind.g + behind.b ) / 3.0f;
+
+			c.picture ( shot, math::rect ( static_cast < float > ( p % pose_thumb_columns ) * cell, static_cast < float > ( p / pose_thumb_columns ) * cell, cell, cell ), false, gray, gray );
+			tip ( make_id ( "model_pose_thumb", p ), L"The model in this pose, seen from the front", shot );
+
+		} else
+			c.icon ( icons::PERSON, math::vec2 ( row.x + 10.0f, row.center ( ).y ), 12.0f, ink ( tone::INK_SOFT ) );
+
+		float name_x = thumbs ? row.x + row_height + 6.0f : row.x + 24.0f;
+
+		c.text ( pose.name.get ( ), render::font::SMALL, math::vec2 ( name_x, row.center ( ).y ), ink ( tone::INK ), render::align::LEFT, row.right ( ) - name_x - 66.0f );
 
 		if ( icon_button ( apply_id, math::vec2 ( row.right ( ) - 40.0f, row.center ( ).y ), 22.0f, icons::CHECK, 11.0f, L"Apply this pose, mixed by the blend amount" ) )
 			model_pose_library ( L"apply", pose.name.get ( ), blend, note );
@@ -52,7 +83,7 @@ float models::editor::draw_pose_library ( float y, float left, float right ) {
 		if ( icon_button ( remove_id, math::vec2 ( row.right ( ) - 12.0f, row.center ( ).y ), 22.0f, icons::REMOVE, 11.0f, L"Remove this pose from the library" ) )
 			remove_at = p;
 
-		y += pose_row_height;
+		y += row_height;
 
 	}
 
