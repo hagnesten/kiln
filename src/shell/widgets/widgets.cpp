@@ -88,6 +88,7 @@ void shell::app::focus ( uint64_t id, plugin::field& value, bool select ) {
 	caret_time = clock;
 	value.caret = value.length;
 	value.anchor = select ? 0 : value.length;
+	value.glide = -1.0f;
 	pending = base::max ( pending, 2 );
 
 }
@@ -343,12 +344,9 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 
 	};
 
-	if ( active_id == id && press_event ) {
+	auto index_at = [ & ] ( float x ) {
 
-		if ( !focused_now )
-			focus ( id, value, false );
-
-		float local = mouse.x - base_at.x + value.scroll;
+		float local = x - base_at.x + value.scroll;
 		int32_t best = value.length;
 		float before = 0.0f;
 
@@ -368,12 +366,71 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 
 		}
 
-		value.caret = best;
+		return best;
 
-		if ( !key_shift )
-			value.anchor = best;
+	};
+
+	if ( value.place_caret && focused_now ) {
+
+		value.place_caret = false;
+		value.caret = index_at ( mouse.x );
+		value.anchor = value.caret;
+		caret_time = clock;
+
+	}
+
+	if ( active_id == id && press_event ) {
+
+		bool again = focused_now && clock - value.press_time < field_double_click && math::abs ( mouse.x - value.press_x ) < 4.0f;
+
+		if ( !focused_now )
+			focus ( id, value, false );
+
+		int32_t best = index_at ( mouse.x );
+
+		if ( again ) {
+
+			int32_t from = base::min ( best, value.length );
+			int32_t to = from;
+
+			while ( from > 0 && ( word_char ( value.text [ from - 1 ] ) || value.text [ from - 1 ] == L'.' ) )
+				from--;
+
+			while ( to < value.length && ( word_char ( value.text [ to ] ) || value.text [ to ] == L'.' ) )
+				to++;
+
+			if ( from > 0 && from < to && value.text [ from - 1 ] == L'-' && ( from == 1 || !word_char ( value.text [ from - 2 ] ) ) )
+				from--;
+
+			if ( from == to ) {
+
+				from = 0;
+				to = value.length;
+
+			}
+
+			value.anchor = from;
+			value.caret = to;
+			value.press_time = -10.0;
+
+		} else {
+
+			value.caret = best;
+
+			if ( !key_shift )
+				value.anchor = best;
+
+			value.press_time = clock;
+			value.press_x = mouse.x;
+
+		}
 
 		focused_now = true;
+		caret_time = clock;
+
+	} else if ( active_id == id && mouse_down && focused_now && value.press_time > 0.0 && math::abs ( mouse.x - value.press_x ) >= 3.0f ) {
+
+		value.caret = index_at ( mouse.x );
 		caret_time = clock;
 
 	}
@@ -427,14 +484,28 @@ bool shell::app::text_field ( uint64_t id, plugin::field& value, math::rect area
 
 		float caret_x = value.caret > 0 ? width_to ( value.caret ) : 0.0f;
 		double since = clock - caret_time;
-		bool lit = since < 0.6 || since >= 30.0 || static_cast < int64_t > ( ( since - 0.6 ) / 0.53 ) % 2 == 1;
+		float glow = since < caret_hold || since >= 30.0 ? 1.0f : 0.5f + 0.5f * math::cos ( static_cast < float > ( since - caret_hold ) * caret_pulse_speed );
+		float target = base_at.x + caret_x - value.scroll;
+		float step = static_cast < float > ( clock - value.glide_clock );
+
+		if ( value.glide < 0.0f || step > 0.25f || step < 0.0f )
+			value.glide = target;
+		else
+			value.glide += ( target - value.glide ) * ( 1.0f - math::exp ( -step / caret_glide_time ) );
+
+		if ( math::abs ( target - value.glide ) < 0.3f )
+			value.glide = target;
+
+		value.glide_clock = clock;
 
 		float caret_h = base::max ( base::min ( area.h - 6.0f, 15.0f ), base::min ( area.h - 2.0f, 12.0f ) );
 
-		if ( lit )
-			canvas.fill ( math::rect ( base_at.x + caret_x - value.scroll - 0.5f, math::round ( area.center ( ).y - caret_h * 0.5f ), 1.0f, caret_h ), 0.0f, ink ( plugin::tone::INK ) );
+		if ( static_cast < int32_t > ( caret_h ) % 2 == 0 )
+			caret_h += 1.0f;
 
-		if ( since < 30.0 )
+		canvas.fill ( math::rect ( math::round ( value.glide - 0.5f ), math::round ( area.center ( ).y - caret_h * 0.5f ), 1.0f, caret_h ), 0.0f, ink ( plugin::tone::INK ).fade ( caret_floor + ( 1.0f - caret_floor ) * glow ) );
+
+		if ( since < 30.0 || value.glide != target )
 			pending = base::max ( pending, 1 );
 
 	}

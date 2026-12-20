@@ -137,6 +137,11 @@ namespace plugin {
 		bool picked = false;
 		float inset = -1.0f;
 		bool cancelled = false;
+		bool place_caret = false;
+		double press_time = -10.0;
+		float press_x = 0.0f;
+		float glide = -1.0f;
+		double glide_clock = 0.0;
 
 	};
 
