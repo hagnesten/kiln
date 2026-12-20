@@ -89,6 +89,7 @@ void models::editor::model_scene_restore ( const scene_state& state ) {
 
 	model_object_caches.clear ( );
 	model_scene_pick = scene_ref ( );
+	model_scene_more.clear ( );
 	model_node_pick = -1;
 	model_node_fields_for = -1;
 

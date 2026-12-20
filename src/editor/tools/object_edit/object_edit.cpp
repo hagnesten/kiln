@@ -1,6 +1,8 @@
 #include "editor/tools/object_edit/object_edit.h"
 #include "editor/tools/new_model/new_model.h"
 #include "editor/tools/scene_nodes/scene_nodes.h"
+#include "editor/tools/scene/scene.h"
+#include "editor/tools/companions/companions.h"
 #include "assets/model_build/model_build.h"
 #include "assets/face_slots/face_slots.h"
 #include "base/strings/strings.h"
@@ -100,7 +102,10 @@ bool models::editor::model_edit_object ( const wchar_t* op, const wchar_t* name,
 		}
 
 		scene_matrix world;
+		assets::model_mesh backdrop;
 
+		model_refresh_display ( );
+		keep_backdrop ( model_display, scene_part_prefix, backdrop );
 		scene_world ( ref, world );
 
 		assets::build_model built;
@@ -148,6 +153,7 @@ bool models::editor::model_edit_object ( const wchar_t* op, const wchar_t* name,
 		model_editing_saved = static_cast < base::list < uint8_t >&& > ( saved );
 		model_editing_path = before_path;
 		model_editing_world = world;
+		model_editing_backdrop = static_cast < assets::model_mesh&& > ( backdrop );
 		model_editing_hidden = object.links.hidden;
 		object.links.hidden = true;
 		model_scene_revision++;
@@ -261,7 +267,7 @@ bool models::editor::model_edit_object ( const wchar_t* op, const wchar_t* name,
 			object.triangles = static_cast < base::list < uint32_t >&& > ( faces );
 			triangles = object.triangles.count ( ) / 3;
 
-			if ( !object.face_slots.empty ( ) && object.face_slots.count ( ) != triangles ) {
+			if ( !object.face_slots.empty ( ) ) {
 
 				base::list < float > centers;
 				assets::mod_mesh fresh;
@@ -291,6 +297,7 @@ bool models::editor::model_edit_object ( const wchar_t* op, const wchar_t* name,
 
 	model_editing_object = base::text ( );
 	model_editing_saved.clear ( );
+	model_editing_backdrop = assets::model_mesh ( );
 	model_editing_path = base::text ( );
 	model_scene_revision++;
 

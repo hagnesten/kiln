@@ -20,9 +20,9 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 
 | Item | State | Where |
 |---|---|---|
-| Objects, transforms, parenting, collections, hide, lock, outliner | Done | Scene outliner, `model_scene_node` |
+| Objects, transforms, parenting, collections, hide, lock, outliner | Done: click items in the viewport to pick them, Shift+click in the viewport or outliner to pick several | Scene outliner, viewport, `model_scene_node`, `model_scene_pick` |
 | Meshes, cameras, lights, empties | Done | Add menu, `model_scene_object`, `model_scene_camera`, `model_scene_light` |
-| Gizmo with snapping, pivots, local and global axes | Done | Viewport, `model_gizmo`, `model_cursor` |
+| Gizmo with snapping, pivots, local and global axes | Done: median, bounds, origin, cursor and each-origin pivots, on vertices and on several picked scene items | Viewport, `model_gizmo`, `model_cursor` |
 | Instancing, linked duplicates, join, separate | Done | Object menu, `model_scene_node` |
 | Camera and light gizmos, look through camera | Done | Object menu, `model_scene_camera` |
 
@@ -53,7 +53,7 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Node shader editor (textures, noise, voronoi, ramps, bump, mapping) | Done | Material inspector, `model_shader` |
 | Glass, subsurface scattering (wrap or a random walk through the inside), clearcoat, anisotropy | Done | Material panel in the inspector (pick a material in the outline), `model_material` |
 | Volumes inside objects, nested inside each other | Done | Material panel volume fields, `model_material` volume |
-| Material slots per face | Done | Object inspector, `model_material_slots` |
+| Material slots per face | Done: by rule, or by clicking faces of an object open for editing | Object inspector, `model_material_slots` |
 | Real-time PBR viewport | Done | Lit view shows Material panel values |
 | HDRI lighting | Done | Render panel, `model_environment`; the Lit view uses it too |
 

@@ -1,6 +1,7 @@
 #include "editor/views/scene_overlay/scene_overlay.h"
 #include "editor/views/viewport/viewport.h"
 #include "editor/tools/scene_nodes/scene_nodes.h"
+#include "editor/tools/scene/scene.h"
 #include "editor/tools/hitbox/hitbox.h"
 #include "base/math/math.h"
 
@@ -59,7 +60,7 @@ void models::editor::build_scene_overlay ( ) {
 		float half_h = depth * math::sin ( half_angle ) / base::max ( math::cos ( half_angle ), 0.01f );
 		float half_w = half_h * 16.0f / 9.0f;
 		float corners [ 4 ] [ 3 ];
-		bool picked = model_scene_pick.kind == scene_kind::CAMERA && model_scene_pick.index == i;
+		bool picked = scene_picked ( scene_ref { scene_kind::CAMERA, i } );
 		render::color tint = picked ? accent : faint;
 
 		for ( int32_t c = 0; c < 4; c++ ) {
@@ -118,7 +119,7 @@ void models::editor::build_scene_overlay ( ) {
 		math::vec3 side = math::normalize ( math::cross ( math::vec3 ( forward [ 0 ], forward [ 1 ], forward [ 2 ] ), helper ) );
 		math::vec3 up = math::cross ( side, math::vec3 ( forward [ 0 ], forward [ 1 ], forward [ 2 ] ) );
 		float half = light.size * 0.5f;
-		bool picked = model_scene_pick.kind == scene_kind::LIGHT && model_scene_pick.index == i;
+		bool picked = scene_picked ( scene_ref { scene_kind::LIGHT, i } );
 		render::color tint = picked ? accent : render::color ( light.color [ 0 ], light.color [ 1 ], light.color [ 2 ], 1.0f );
 		float corners [ 4 ] [ 3 ];
 
@@ -149,7 +150,7 @@ void models::editor::build_scene_overlay ( ) {
 
 		scene_matrix world;
 		float origin [ 3 ] = { };
-		bool picked = model_scene_pick.kind == scene_kind::EMPTY && model_scene_pick.index == i;
+		bool picked = scene_picked ( scene_ref { scene_kind::EMPTY, i } );
 
 		scene_world ( scene_ref { scene_kind::EMPTY, i }, world );
 		matrix_point ( world, origin, origin );
@@ -174,23 +175,11 @@ void models::editor::build_scene_overlay ( ) {
 
 bool models::editor::scene_gizmo_center ( float* view ) {
 
-	scene_ref ref = model_scene_pick;
-	scene_links* links = scene_links_of ( ref );
-
-	if ( !links || links->hidden || !model_selection.empty ( ) )
-		return false;
-
-	scene_matrix world;
+	scene_links* links = scene_links_of ( model_scene_pick );
 	float source [ 3 ] = { };
 
-	scene_world ( ref, world );
-
-	if ( ref.kind == scene_kind::CAMERA )
-		matrix_point ( world, model_cameras [ static_cast < size_t > ( ref.index ) ].eye, source );
-	else if ( ref.kind == scene_kind::LIGHT )
-		matrix_point ( world, model_lights [ static_cast < size_t > ( ref.index ) ].position, source );
-	else
-		matrix_point ( world, source, source );
+	if ( !links || links->hidden || !model_selection.empty ( ) || !scene_pivot_point ( source ) )
+		return false;
 
 	source_to_view ( source, view );
 
@@ -200,90 +189,132 @@ bool models::editor::scene_gizmo_center ( float* view ) {
 
 bool models::editor::scene_gizmo_apply ( const float* offset, const float* rotate, float scale, base::writer& note ) {
 
-	scene_ref ref = model_scene_pick;
-	scene_links* links = scene_links_of ( ref );
+	base::list < scene_ref > picks;
+	base::list < scene_ref > moved;
+	float pivot [ 3 ] = { };
 
-	if ( !links )
+	scene_picks ( picks );
+
+	if ( picks.empty ( ) )
 		return false;
 
-	if ( links->locked ) {
+	bool shared = model_gizmo_pivot == 3 || ( picks.count ( ) > 1 && model_gizmo_pivot != 4 );
 
-		note.add ( scene_name_of ( ref ) ).add ( L" is locked." );
+	if ( shared )
+		scene_pivot_point ( pivot );
+
+	auto under_picked = [ & ] ( scene_ref ref ) {
+
+		scene_links* links = scene_links_of ( ref );
+
+		for ( int32_t depth = 0; links && !links->parent.empty ( ) && depth < scene_depth_limit; depth++ ) {
+
+			scene_ref parent = scene_find ( links->parent.get ( ) );
+
+			if ( scene_picked ( parent ) )
+				return true;
+
+			links = scene_links_of ( parent );
+
+		}
 
 		return false;
 
-	}
+	};
 
-	if ( ref.kind == scene_kind::OBJECT || ref.kind == scene_kind::EMPTY ) {
+	auto orbit = [ & ] ( float* point, const float* center ) {
 
-		float* position = ref.kind == scene_kind::OBJECT ? model_objects [ static_cast < size_t > ( ref.index ) ].position : model_empties [ static_cast < size_t > ( ref.index ) ].position;
-		float* turn = ref.kind == scene_kind::OBJECT ? model_objects [ static_cast < size_t > ( ref.index ) ].turn : model_empties [ static_cast < size_t > ( ref.index ) ].turn;
-		float* size = ref.kind == scene_kind::OBJECT ? &model_objects [ static_cast < size_t > ( ref.index ) ].scale : &model_empties [ static_cast < size_t > ( ref.index ) ].scale;
+		float relative [ 3 ];
+		float turned [ 3 ];
 
-		if ( model_gizmo_pivot == 3 && links->parent.empty ( ) ) {
+		for ( int32_t k = 0; k < 3; k++ )
+			relative [ k ] = ( point [ k ] - center [ k ] ) * scale;
 
-			float relative [ 3 ];
+		turn_scene_point ( rotate, relative, turned );
 
-			for ( int32_t k = 0; k < 3; k++ )
-				relative [ k ] = ( position [ k ] - model_cursor_point [ k ] ) * scale;
+		for ( int32_t k = 0; k < 3; k++ )
+			point [ k ] = center [ k ] + turned [ k ];
 
-			for ( int32_t axis = 0; axis < 3; axis++ ) {
+	};
 
-				if ( rotate [ axis ] == 0.0f )
-					continue;
+	for ( const scene_ref& ref : picks ) {
 
-				float sine = 0.0f;
-				float cosine = 1.0f;
-				int32_t a = ( axis + 1 ) % 3;
-				int32_t b = ( axis + 2 ) % 3;
+		scene_links* links = scene_links_of ( ref );
 
-				math::sin_cos ( math::radians ( rotate [ axis ] ), sine, cosine );
+		if ( links->locked ) {
 
-				float first = relative [ a ] * cosine - relative [ b ] * sine;
-				float second = relative [ a ] * sine + relative [ b ] * cosine;
+			note.add ( scene_name_of ( ref ) ).add ( L" is locked. " );
 
-				relative [ a ] = first;
-				relative [ b ] = second;
+			continue;
+
+		}
+
+		if ( under_picked ( ref ) )
+			continue;
+
+		bool free = links->parent.empty ( );
+
+		if ( ref.kind == scene_kind::OBJECT || ref.kind == scene_kind::EMPTY ) {
+
+			float* position = ref.kind == scene_kind::OBJECT ? model_objects [ static_cast < size_t > ( ref.index ) ].position : model_empties [ static_cast < size_t > ( ref.index ) ].position;
+			float* turn = ref.kind == scene_kind::OBJECT ? model_objects [ static_cast < size_t > ( ref.index ) ].turn : model_empties [ static_cast < size_t > ( ref.index ) ].turn;
+			float* size = ref.kind == scene_kind::OBJECT ? &model_objects [ static_cast < size_t > ( ref.index ) ].scale : &model_empties [ static_cast < size_t > ( ref.index ) ].scale;
+
+			if ( shared && free )
+				orbit ( position, pivot );
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				position [ k ] += offset [ k ];
+				turn [ k ] += rotate [ k ];
 
 			}
 
-			for ( int32_t k = 0; k < 3; k++ )
-				position [ k ] = model_cursor_point [ k ] + relative [ k ];
+			*size = base::max ( *size * scale, 0.001f );
+
+		} else {
+
+			float* place = ref.kind == scene_kind::LIGHT ? model_lights [ static_cast < size_t > ( ref.index ) ].position : model_cameras [ static_cast < size_t > ( ref.index ) ].eye;
+			float* target = ref.kind == scene_kind::LIGHT ? model_lights [ static_cast < size_t > ( ref.index ) ].target : model_cameras [ static_cast < size_t > ( ref.index ) ].target;
+			float own [ 3 ] = { place [ 0 ], place [ 1 ], place [ 2 ] };
+			float keep = scale;
+
+			scale = 1.0f;
+
+			if ( shared && free ) {
+
+				orbit ( place, pivot );
+				orbit ( target, pivot );
+
+			} else
+				orbit ( target, own );
+
+			scale = keep;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				place [ k ] += offset [ k ];
+				target [ k ] += offset [ k ];
+
+			}
 
 		}
 
-		for ( int32_t k = 0; k < 3; k++ ) {
-
-			position [ k ] += offset [ k ];
-			turn [ k ] += rotate [ k ];
-
-		}
-
-		*size = base::max ( *size * scale, 0.001f );
-
-	} else if ( ref.kind == scene_kind::LIGHT ) {
-
-		for ( int32_t k = 0; k < 3; k++ ) {
-
-			model_lights [ static_cast < size_t > ( ref.index ) ].position [ k ] += offset [ k ];
-			model_lights [ static_cast < size_t > ( ref.index ) ].target [ k ] += offset [ k ];
-
-		}
-
-	} else {
-
-		for ( int32_t k = 0; k < 3; k++ ) {
-
-			model_cameras [ static_cast < size_t > ( ref.index ) ].eye [ k ] += offset [ k ];
-			model_cameras [ static_cast < size_t > ( ref.index ) ].target [ k ] += offset [ k ];
-
-		}
+		moved.push ( ref );
 
 	}
 
+	if ( moved.empty ( ) )
+		return false;
+
 	model_scene_revision++;
 	model_overlay_pick = -2;
-	note.add ( L"Moved " ).add ( scene_name_of ( ref ) );
+
+	if ( moved.count ( ) == 1 )
+		note.add ( L"Moved " ).add ( scene_name_of ( moved [ 0 ] ) );
+	else
+		note.add ( L"Moved " ).number ( moved.count ( ) ).add ( L" items about " ).add ( model_gizmo_pivot == 4 ? L"each origin" : model_gizmo_pivot == 3 ? L"the cursor" : model_gizmo_pivot == 2 ? L"the origin" : model_gizmo_pivot == 1 ? L"their bounds" : L"their middle" );
+
 	redraw ( 2 );
 
 	return true;

@@ -496,6 +496,64 @@ bool models::editor::model_viewmodel_pair ( const wchar_t* weapon, const wchar_t
 
 }
 
+int32_t models::append_backdrop ( assets::model_mesh& display, const assets::model_mesh& backdrop ) {
+
+	uint32_t first_vertex = static_cast < uint32_t > ( display.vertices.count ( ) );
+	uint32_t first_index = static_cast < uint32_t > ( display.indices.count ( ) );
+	int32_t added = 0;
+
+	for ( const assets::model_vertex& vertex : backdrop.vertices )
+		display.vertices.push ( vertex );
+
+	for ( uint32_t index : backdrop.indices )
+		display.indices.push ( index + first_vertex );
+
+	for ( const assets::model_part& part : backdrop.parts ) {
+
+		assets::model_part& made = display.parts.emplace ( );
+
+		made = part;
+		made.first_index = part.first_index + first_index;
+		added++;
+
+	}
+
+	return added;
+
+}
+
+void models::keep_backdrop ( const assets::model_mesh& display, const wchar_t* skip_prefix, assets::model_mesh& out ) {
+
+	out = assets::model_mesh ( );
+	out.vertices = display.vertices;
+	out.indices = display.indices;
+
+	for ( assets::model_vertex& vertex : out.vertices )
+		for ( int32_t k = 0; k < 4; k++ ) {
+
+			vertex.bones [ k ] = 0;
+			vertex.weights [ k ] = k ? 0.0f : 1.0f;
+
+		}
+
+	for ( const assets::model_part& part : display.parts ) {
+
+		if ( !( part.lod_mask & 1u ) || !part.index_count || ( part.material.get ( ) && base::starts_with ( part.material.get ( ), part.material.size ( ), skip_prefix ) ) )
+			continue;
+
+		out.parts.push ( part );
+
+	}
+
+	if ( out.parts.empty ( ) ) {
+
+		out.vertices.clear ( );
+		out.indices.clear ( );
+
+	}
+
+}
+
 void models::editor::model_refresh_display ( ) {
 
 	if ( model_display_mesh_revision == model_mesh_revision && model_display_companions == model_companion_revision && model_display_scene == model_scene_revision && model_display_modifiers == model_modifiers_revision && model_display_tints == model_tints_revision )
@@ -529,6 +587,9 @@ void models::editor::model_refresh_display ( ) {
 		append_scene_object ( model_display, scene_mesh ( o ), world, material.text ( ), &scene_geometry ( object )->slots );
 
 	}
+
+	if ( !model_editing_object.empty ( ) )
+		append_backdrop ( model_display, model_editing_backdrop );
 
 	model_display_mesh_revision = model_mesh_revision;
 	model_display_companions = model_companion_revision;

@@ -14,6 +14,7 @@
 #include "editor/views/sequencer_view/sequencer_view.h"
 #include "editor/views/curve_handles/curve_handles.h"
 #include "editor/tools/scene_undo/scene_undo.h"
+#include "editor/tools/scene_picks/scene_picks.h"
 #include "base/math/math.h"
 #include "base/strings/strings.h"
 
@@ -156,6 +157,7 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 	}
 
+	model_view_last = view;
 	advance_model_animation ( );
 	update_bone_constraints ( );
 	tint_scene_parts ( );
@@ -275,6 +277,25 @@ void models::editor::draw_model_viewport ( math::rect view ) {
 
 		model_box_selecting = false;
 		model_select_box ( box, view, key_shift );
+
+	}
+
+	if ( !gizmo_busy && active_id ( ) == id && press_event && !key_control && !key_alt && !model_sculpt_on && !brush_ready && view.contains ( mouse ) ) {
+
+		model_click_armed = true;
+		model_click_from = mouse;
+
+	} else if ( model_click_armed && ( gizmo_busy || math::abs ( mouse.x - model_click_from.x ) + math::abs ( mouse.y - model_click_from.y ) > scene_click_slop ) )
+		model_click_armed = false;
+
+	if ( model_click_armed && !mouse_down ) {
+
+		base::writer note;
+
+		model_click_armed = false;
+
+		if ( viewport_click ( mouse, view, key_shift, note ) && note.size ( ) )
+			model_save_note = base::text ( note.text ( ) );
 
 	}
 

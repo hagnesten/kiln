@@ -4,17 +4,13 @@ Kiln is a general-purpose modeler: for renders and video, for any game engine, a
 
 ## Next
 
-1. **Objects.** An "each origin" pivot for several objects, keeping the model drawn while a scene object's mesh is edited, and picking scene items by clicking them in the viewport.
-2. **Modifiers on the model.** Applying the live stack into the model file.
-3. **Clicking instead of rules.** Edge weights and material slots are placed by angle, direction, height or exact coordinates; clicking single edges and faces of an object opened for editing is next.
+1. **Modifiers on the model.** Applying the live stack into the model file.
 
 ## Open items by area
 
 | Area | Still open |
 | --- | --- |
-| Objects | The model's own mesh is set aside (not drawn) while a scene object is edited |
-| Edit tools | Edge weights by clicking single edges |
-| Materials | More than one picture per material in the image node (it reads one .png or .jpg, in renders only), a separate scatter distance per color in the subsurface walk (it uses one radius), index of refraction priorities for overlapping glass (nested media are tracked for scattering only), material slots by clicking faces |
+| Materials | More than one picture per material in the image node (it reads one .png or .jpg, in renders only), a separate scatter distance per color in the subsurface walk (it uses one radius), index of refraction priorities for overlapping glass (nested media are tracked for scattering only) |
 | Rendering | Importance sampling of bright suns in .hdr images, which stay noisy at low sample counts |
 | Simulation | Exact collision shapes (rigid bodies collide as boxes on the ground and as spheres with each other; cloth, particles, hair and fluid rest on the true faces of a box-shaped passive object, and on a sphere around any other shape), exact cloth self-collision (cloth keeps its own points apart, which stops folds passing through each other at the mesh's density but not between points and faces), a smoother fluid surface (the surface wraps the drops at up to 72 cells across, so thin sheets look lumpy) |
 | Sculpting | Dyntopo during a stroke (it runs after the stroke ends); image alphas |

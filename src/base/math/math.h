@@ -413,4 +413,8 @@ namespace math {
 
 	bool invert_matrix ( const float* m, float* out );
 
+	float ray_triangle ( const float* origin, const float* direction, const float* a, const float* b, const float* c );
+
+	float segment_distance ( vec2 p, vec2 a, vec2 b );
+
 }

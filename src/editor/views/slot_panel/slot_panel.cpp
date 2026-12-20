@@ -97,6 +97,19 @@ float models::editor::draw_slot_panel ( math::rect area, float y, int32_t object
 
 	y += slot_button_height + 12.0f;
 
+	if ( base::same_text ( model_editing_object.get ( ), item.name.get ( ) ) ) {
+
+		uint64_t id = make_id ( "model_slot_selected" );
+		math::rect box ( left, y - 4.0f, right - left, slot_button_height );
+
+		if ( button ( id, box, L"Give the clicked faces", icons::CHECK, true ) )
+			model_material_slots ( L"assign", name.get ( ), picked_name.get ( ), nullptr, -1.0, -1.0, L"selected", note );
+
+		tip ( id, L"Click faces in the viewport in face mode (Shift+click adds more), then give them the picked slot", box );
+		y += slot_button_height + 8.0f;
+
+	}
+
 	if ( note.size ( ) )
 		model_save_note = base::text ( note.text ( ) );
 

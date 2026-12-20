@@ -1443,6 +1443,34 @@ namespace models {
 
 		scene_ref model_scene_pick;
 
+		base::list < scene_ref > model_scene_more;
+
+		bool model_click_armed = false;
+
+		math::vec2 model_click_from;
+
+		math::rect model_view_last = math::rect ( 0.0f, 0.0f, 1280.0f, 720.0f );
+
+		bool scene_picked ( scene_ref ref );
+
+		void scene_pick_set ( scene_ref ref, bool add );
+
+		void scene_pick_clear ( );
+
+		void scene_picks ( base::list < scene_ref >& out );
+
+		bool scene_hit ( math::vec2 at, math::rect view, scene_ref& out );
+
+		bool scene_pivot_point ( float* source );
+
+		bool viewport_click ( math::vec2 at, math::rect view, bool add, base::writer& note );
+
+		bool element_click ( math::vec2 at, math::rect view, bool add, base::writer& note );
+
+		bool model_scene_pick_op ( const wchar_t* op, const wchar_t* names, const wchar_t* at, bool add, base::writer& note );
+
+		bool editing_world_inverse ( scene_matrix& out );
+
 		plugin::field model_scene_fields [ scene_field_room ];
 
 		scene_ref model_scene_fields_for;
@@ -1839,6 +1867,8 @@ namespace models {
 		scene_matrix model_editing_world;
 
 		bool model_editing_hidden = false;
+
+		assets::model_mesh model_editing_backdrop;
 
 		bool model_edit_object ( const wchar_t* op, const wchar_t* name, base::writer& note );
 

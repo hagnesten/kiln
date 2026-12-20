@@ -907,6 +907,9 @@
     <Filter Include="src\editor\tools\effects">
       <UniqueIdentifier>{35C5204A-1CD4-4E43-AEC2-540F87DAC9EC}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\editor\tools\element_pick">
+      <UniqueIdentifier>{374ECCA2-1C2F-4207-A788-C509F79FD2AB}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\editor\tools\environment">
       <UniqueIdentifier>{D21E988C-E9E6-40F0-9454-EC85E4EC41CD}</UniqueIdentifier>
     </Filter>
@@ -1086,6 +1089,9 @@
     </Filter>
     <Filter Include="src\editor\tools\scene_nodes">
       <UniqueIdentifier>{582BD745-F707-4795-886A-7CB2E55AD336}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\editor\tools\scene_picks">
+      <UniqueIdentifier>{2CB7A35C-BFDF-4B36-932B-30EE91F42DF8}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\scene_sound">
       <UniqueIdentifier>{E242D4BD-9989-4246-9301-E48E2A07CEDA}</UniqueIdentifier>
@@ -2583,6 +2589,9 @@
     <ClCompile Include="src\editor\tools\effects\effects.cpp">
       <Filter>src\editor\tools\effects</Filter>
     </ClCompile>
+    <ClCompile Include="src\editor\tools\element_pick\element_pick.cpp">
+      <Filter>src\editor\tools\element_pick</Filter>
+    </ClCompile>
     <ClCompile Include="src\editor\tools\environment\environment.cpp">
       <Filter>src\editor\tools\environment</Filter>
     </ClCompile>
@@ -2762,6 +2771,9 @@
     </ClCompile>
     <ClCompile Include="src\editor\tools\scene_nodes\scene_nodes.cpp">
       <Filter>src\editor\tools\scene_nodes</Filter>
+    </ClCompile>
+    <ClCompile Include="src\editor\tools\scene_picks\scene_picks.cpp">
+      <Filter>src\editor\tools\scene_picks</Filter>
     </ClCompile>
     <ClCompile Include="src\editor\tools\scene_sound\scene_sound.cpp">
       <Filter>src\editor\tools\scene_sound</Filter>
@@ -4236,6 +4248,9 @@
     <ClInclude Include="src\editor\tools\effects\effects.h">
       <Filter>src\editor\tools\effects</Filter>
     </ClInclude>
+    <ClInclude Include="src\editor\tools\element_pick\element_pick.h">
+      <Filter>src\editor\tools\element_pick</Filter>
+    </ClInclude>
     <ClInclude Include="src\editor\tools\environment\environment.h">
       <Filter>src\editor\tools\environment</Filter>
     </ClInclude>
@@ -4415,6 +4430,9 @@
     </ClInclude>
     <ClInclude Include="src\editor\tools\scene_nodes\scene_nodes.h">
       <Filter>src\editor\tools\scene_nodes</Filter>
+    </ClInclude>
+    <ClInclude Include="src\editor\tools\scene_picks\scene_picks.h">
+      <Filter>src\editor\tools\scene_picks</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\tools\scene_sound\scene_sound.h">
       <Filter>src\editor\tools\scene_sound</Filter>

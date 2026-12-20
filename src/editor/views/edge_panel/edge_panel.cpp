@@ -82,6 +82,19 @@ float models::editor::draw_edge_panel ( math::rect area, float y, int32_t object
 
 	y += 38.0f;
 
+	if ( base::same_text ( model_editing_object.get ( ), item.name.get ( ) ) ) {
+
+		uint64_t id = make_id ( "model_edge_selected" );
+		math::rect box ( left, y, right - left, 28.0f );
+
+		if ( button ( id, box, L"Weight the clicked edges", icons::CHECK, true ) )
+			model_edge_marks ( L"selected", item.name.get ( ), edge_weight_names [ model_edge_kind ], weight, angle, nullptr, note );
+
+		tip ( id, L"Click edges in the viewport in edge mode (Shift+click adds more), then give them this weight", box );
+		y += 38.0f;
+
+	}
+
 	if ( note.size ( ) )
 		model_save_note = base::text ( note.text ( ) );
 

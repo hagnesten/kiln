@@ -1,6 +1,7 @@
 #include "editor/tools/material_slots/material_slots.h"
 #include "editor/tools/modifiers/modifiers.h"
 #include "editor/tools/scene/scene.h"
+#include "editor/tools/element_pick/element_pick.h"
 #include "editor/views/skeleton/skeleton.h"
 #include "render/trace/scene/scene.h"
 #include "base/strings/strings.h"
@@ -478,6 +479,45 @@ bool models::editor::model_material_slots ( const wchar_t* op, const wchar_t* na
 	while ( *at && *at != L' ' && n < 31 )
 		word [ n++ ] = *at++;
 
+	if ( base::same_text ( word, L"selected" ) ) {
+
+		scene_matrix into;
+		base::list < float > centers;
+		base::list < int32_t > chosen;
+
+		if ( !base::same_text ( model_editing_object.get ( ), item.name.get ( ) ) || !editing_world_inverse ( into ) ) {
+
+			note.add ( L"Open " ).add ( item.name.get ( ) ).add ( L" for editing (Edit mesh), click its faces in face mode, then give them the slot." );
+
+			return false;
+
+		}
+
+		if ( !selected_faces ( model_mesh, model_selection, into, centers ) ) {
+
+			note.add ( L"No faces are selected: click faces in the viewport in face mode, Shift+click for more." );
+
+			return false;
+
+		}
+
+		match_faces ( base_mesh, centers, chosen );
+
+		if ( owner.face_slots.count ( ) != faces )
+			owner.face_slots.fill ( static_cast < size_t > ( faces ), 0 );
+
+		for ( int32_t f : chosen )
+			owner.face_slots [ static_cast < size_t > ( f ) ] = target;
+
+		note.add ( L"Gave " ).number ( chosen.count ( ) ).add ( chosen.count ( ) == 1 ? L" selected face to " : L" selected faces to " ).add ( target ? owner.slots [ static_cast < size_t > ( target - 1 ) ].name.get ( ) : L"the base material" );
+
+		if ( chosen.count ( ) < centers.count ( ) / 3 )
+			note.add ( L"; " ).number ( centers.count ( ) / 3 - chosen.count ( ) ).add ( L" moved since editing began and were left as they were: press Done, open it again, then give them the slot" );
+
+		return changed ( );
+
+	}
+
 	float numbers [ 4 ] = { };
 	int32_t given = parse_floats ( at, numbers, 4 );
 	const wchar_t* known [ 7 ] = { L"all", L"up", L"down", L"sides", L"facing", L"above", L"below" };
@@ -488,7 +528,7 @@ bool models::editor::model_material_slots ( const wchar_t* op, const wchar_t* na
 
 	if ( !valid || ( base::same_text ( word, L"facing" ) && given < 3 ) || ( ( base::same_text ( word, L"above" ) || base::same_text ( word, L"below" ) ) && given < 2 ) ) {
 
-		note.add ( L"Rules: all, up, down, sides, facing x y z [angle], above axis value, below axis value (axis 0 x, 1 y, 2 z)." );
+		note.add ( L"Rules: all, up, down, sides, facing x y z [angle], above axis value, below axis value (axis 0 x, 1 y, 2 z), or selected for the faces clicked while the object is open for editing." );
 
 		return false;
 

@@ -294,6 +294,7 @@ SOURCES = \
 	src/editor/tools/edge_weights/edge_weights.cpp \
 	src/editor/tools/edits/edits.cpp \
 	src/editor/tools/effects/effects.cpp \
+	src/editor/tools/element_pick/element_pick.cpp \
 	src/editor/tools/environment/environment.cpp \
 	src/editor/tools/fork/fork.cpp \
 	src/editor/tools/fracture_ops/fracture_ops.cpp \
@@ -354,6 +355,7 @@ SOURCES = \
 	src/editor/tools/scene_anim_ops/scene_anim_ops.cpp \
 	src/editor/tools/scene_cursor/scene_cursor.cpp \
 	src/editor/tools/scene_nodes/scene_nodes.cpp \
+	src/editor/tools/scene_picks/scene_picks.cpp \
 	src/editor/tools/scene_sound/scene_sound.cpp \
 	src/editor/tools/scene_undo/scene_undo.cpp \
 	src/editor/tools/script_runner/script_runner.cpp \
@@ -847,6 +849,7 @@ HEADERS = \
 	src/editor/tools/edge_weights/edge_weights.h \
 	src/editor/tools/edits/edits.h \
 	src/editor/tools/effects/effects.h \
+	src/editor/tools/element_pick/element_pick.h \
 	src/editor/tools/environment/environment.h \
 	src/editor/tools/fork/fork.h \
 	src/editor/tools/fracture_ops/fracture_ops.h \
@@ -907,6 +910,7 @@ HEADERS = \
 	src/editor/tools/scene_anim_ops/scene_anim_ops.h \
 	src/editor/tools/scene_cursor/scene_cursor.h \
 	src/editor/tools/scene_nodes/scene_nodes.h \
+	src/editor/tools/scene_picks/scene_picks.h \
 	src/editor/tools/scene_sound/scene_sound.h \
 	src/editor/tools/scene_undo/scene_undo.h \
 	src/editor/tools/script_runner/script_runner.h \

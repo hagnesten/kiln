@@ -379,7 +379,11 @@ bool models::editor::model_scene_node ( const wchar_t* op, const wchar_t* name, 
 
 	if ( base::same_text ( verb, L"pick" ) ) {
 
-		model_scene_pick = ref;
+		bool adding = value && base::same_text ( value, L"add" );
+
+		if ( !adding || !scene_picked ( ref ) )
+			scene_pick_set ( ref, adding );
+
 		note.add ( L"Picked " ).add ( scene_name_of ( ref ) );
 		redraw ( 2 );
 
@@ -650,6 +654,7 @@ bool models::editor::model_scene_node ( const wchar_t* op, const wchar_t* name, 
 			model_empties.remove_at ( static_cast < size_t > ( ref.index ) );
 
 		model_scene_pick = scene_ref ( );
+		model_scene_more.clear ( );
 		model_scene_revision++;
 		model_overlay_pick = -2;
 		note.add ( gone.get ( ) ).add ( L" removed" );

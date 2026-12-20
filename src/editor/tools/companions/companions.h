@@ -18,4 +18,8 @@ namespace models {
 
 	void build_display_mesh ( const assets::model_mesh& main, const base::list < model_companion >& companions, assets::model_mesh& out );
 
+	int32_t append_backdrop ( assets::model_mesh& display, const assets::model_mesh& backdrop );
+
+	void keep_backdrop ( const assets::model_mesh& display, const wchar_t* skip_prefix, assets::model_mesh& out );
+
 }

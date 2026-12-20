@@ -1,0 +1,51 @@
+size 1920 1080
+theme dark
+tool model_starter kind=scene
+frames 10
+tool model_cursor op=set values="22 -45 2"
+tool model_generate op=add name=left kind=text source=AB values="10 3 4 0"
+tool model_cursor op=set values="-22 -45 2"
+tool model_generate op=add name=right kind=text source=CD values="10 3 4 0"
+tool model_cursor op=set values="0 0 0"
+move 930 600
+wheel -6
+frames 8
+click 1120 625
+frames 4
+tool model_scene_pick op=add names=right
+tool model_gizmo mode=rotate pivot=each
+frames 4
+tool model_gizmo axis=2 amount=-30
+frames 8
+shot picks_dark_1920
+theme light
+frames 4
+shot picks_light_1920
+size 1100 700
+frames 6
+shot picks_light_1100
+theme dark
+frames 4
+shot picks_dark_1100
+size 1920 1080
+frames 6
+tool model_gizmo mode=off
+tool model_scene_pick op=set names=left
+tool model_edit_object op=begin name=left
+frames 10
+click 340 1034
+click 700 760
+frames 4
+tool model_material_slots op=add name=left slot=accent color=3d8fe0
+tool model_material_slots op=assign name=left slot=accent rule=selected
+frames 6
+shot edit_dark_1920
+theme light
+frames 4
+shot edit_light_1920
+size 1100 700
+frames 6
+shot edit_light_1100
+theme dark
+frames 4
+shot edit_dark_1100

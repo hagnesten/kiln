@@ -445,3 +445,45 @@ float math::median ( float* values, int32_t count ) {
 	return count % 2 ? values [ count / 2 ] : 0.5f * ( values [ count / 2 - 1 ] + values [ count / 2 ] );
 
 }
+
+float math::ray_triangle ( const float* origin, const float* direction, const float* a, const float* b, const float* c ) {
+
+	float e1 [ 3 ] = { b [ 0 ] - a [ 0 ], b [ 1 ] - a [ 1 ], b [ 2 ] - a [ 2 ] };
+	float e2 [ 3 ] = { c [ 0 ] - a [ 0 ], c [ 1 ] - a [ 1 ], c [ 2 ] - a [ 2 ] };
+	float h [ 3 ] = { direction [ 1 ] * e2 [ 2 ] - direction [ 2 ] * e2 [ 1 ], direction [ 2 ] * e2 [ 0 ] - direction [ 0 ] * e2 [ 2 ], direction [ 0 ] * e2 [ 1 ] - direction [ 1 ] * e2 [ 0 ] };
+	float det = e1 [ 0 ] * h [ 0 ] + e1 [ 1 ] * h [ 1 ] + e1 [ 2 ] * h [ 2 ];
+
+	if ( abs ( det ) < 1e-12f )
+		return -1.0f;
+
+	float f = 1.0f / det;
+	float s [ 3 ] = { origin [ 0 ] - a [ 0 ], origin [ 1 ] - a [ 1 ], origin [ 2 ] - a [ 2 ] };
+	float u = f * ( s [ 0 ] * h [ 0 ] + s [ 1 ] * h [ 1 ] + s [ 2 ] * h [ 2 ] );
+
+	if ( u < 0.0f || u > 1.0f )
+		return -1.0f;
+
+	float q [ 3 ] = { s [ 1 ] * e1 [ 2 ] - s [ 2 ] * e1 [ 1 ], s [ 2 ] * e1 [ 0 ] - s [ 0 ] * e1 [ 2 ], s [ 0 ] * e1 [ 1 ] - s [ 1 ] * e1 [ 0 ] };
+	float v = f * ( direction [ 0 ] * q [ 0 ] + direction [ 1 ] * q [ 1 ] + direction [ 2 ] * q [ 2 ] );
+
+	if ( v < 0.0f || u + v > 1.0f )
+		return -1.0f;
+
+	float t = f * ( e2 [ 0 ] * q [ 0 ] + e2 [ 1 ] * q [ 1 ] + e2 [ 2 ] * q [ 2 ] );
+
+	return t > 1e-6f ? t : -1.0f;
+
+}
+
+float math::segment_distance ( vec2 p, vec2 a, vec2 b ) {
+
+	float dx = b.x - a.x;
+	float dy = b.y - a.y;
+	float length = dx * dx + dy * dy;
+	float t = length > 1e-12f ? saturate ( ( ( p.x - a.x ) * dx + ( p.y - a.y ) * dy ) / length ) : 0.0f;
+	float ex = a.x + dx * t - p.x;
+	float ey = a.y + dy * t - p.y;
+
+	return sqrt ( ex * ex + ey * ey );
+
+}

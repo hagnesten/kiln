@@ -209,6 +209,7 @@ void models::editor::draw_model_outliner ( math::rect area ) {
 
 				outline_pick = r;
 				model_scene_pick = scene_ref ( );
+				model_scene_more.clear ( );
 
 			}
 
@@ -268,16 +269,14 @@ void models::editor::draw_model_outliner ( math::rect area ) {
 			uint64_t id = make_id ( "model_scene_row", key );
 			plugin::widget& row_state = state ( id );
 			bool visible = y + row_h > area.y && y < area.bottom ( );
-			bool picked = model_scene_pick.kind == row.ref.kind && model_scene_pick.index == row.ref.index;
+			bool picked = scene_picked ( row.ref );
 			float toggles = right - outliner_toggle * 2.0f;
 			bool hidden = links && links->hidden;
 			bool locked = links && links->locked;
 
 			if ( visible && interact ( id, math::rect ( area.x, y, toggles - area.x, row_h ), row_state ) ) {
 
-				model_scene_pick = row.ref;
-				outline_pick = -1;
-				redraw ( 2 );
+				scene_pick_set ( row.ref, key_shift );
 
 			}
 

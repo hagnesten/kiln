@@ -58,6 +58,11 @@
 #include "assets/simulate/deform/deform.h"
 #include "assets/simulate/sim_table/sim_table.h"
 #include "editor/shared/disk/disk.h"
+#include "editor/tools/scene_picks/scene_picks.h"
+#include "editor/tools/element_pick/element_pick.h"
+#include "editor/tools/transform/transform.h"
+#include "assets/edge_marks/edge_marks.h"
+#include "assets/select_modes/select_modes.h"
 #include "assets/select_tools/select_tools.h"
 #include "assets/collada_io/collada_io.h"
 #include "assets/anim_curve/anim_curve.h"
@@ -7521,6 +7526,9 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			bool edited = model_edit_object ( L"begin", L"edit_probe", edit_note ) && !model_editing_object.empty ( ) && model_objects [ static_cast < size_t > ( scene_find ( L"edit_probe" ).index ) ].links.hidden && base::contains_folded ( model.path.get ( ), L"editing_edit_probe" );
 			float world_high = -1e30f;
 
+			model_refresh_display ( );
+			edited = edited && !model_editing_backdrop.parts.empty ( ) && model_display.vertices.count ( ) >= model_mesh.vertices.count ( ) + model_editing_backdrop.vertices.count ( ) && model_display.parts.count ( ) >= model_mesh.parts.count ( ) + model_editing_backdrop.parts.count ( );
+
 			for ( const assets::model_vertex& vertex : model_mesh.vertices )
 				world_high = base::max ( world_high, vertex.position [ 0 ] );
 
@@ -7529,12 +7537,206 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_gizmo_options ( L"global", L"median", 1.0, edit_note );
 			edited = edited && model_select_rule ( L"mesh", 0.0, false ) > 0 && model_gizmo_apply ( 0, 2.0f, edit_note ) && model_edit_object ( L"done", nullptr, edit_note );
 			edited = edited && model_editing_object.empty ( ) && math::abs ( probe_reach ( ) - 4.0f ) < 1e-3f && model_objects [ static_cast < size_t > ( scene_find ( L"edit_probe" ).index ) ].position [ 0 ] == 30.0f && !model_objects [ static_cast < size_t > ( scene_find ( L"edit_probe" ).index ) ].links.hidden;
-			edited = edited && model_mesh.vertices.count ( ) == model_vertices_before && base::same_text ( model.path.get ( ) ? model.path.get ( ) : L"", model_path_before.get ( ) );
+			edited = edited && model_mesh.vertices.count ( ) == model_vertices_before && base::same_text ( model.path.get ( ) ? model.path.get ( ) : L"", model_path_before.get ( ) ) && model_editing_backdrop.parts.empty ( );
 			edited = edited && model_edit_object ( L"begin", L"edit_probe", edit_note ) && model_select_rule ( L"mesh", 0.0, false ) > 0 && model_gizmo_apply ( 0, 3.0f, edit_note ) && model_edit_object ( L"cancel", nullptr, edit_note ) && math::abs ( probe_reach ( ) - 4.0f ) < 1e-3f;
 			edited = edited && !model_edit_object ( L"done", nullptr, edit_note ) && !model_edit_object ( L"begin", L"nobody", edit_note );
 			model_gizmo_mode = 0;
 			model_selection.clear ( );
 			model_scene_node ( L"remove", L"edit_probe", nullptr, edit_note );
+
+			{
+
+				assets::model_mesh pieces;
+				base::list < int32_t > everything;
+				base::list < float > centers;
+				const float spots [ 7 ] [ 3 ] = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 10, 0, 0 }, { 11, 0, 0 }, { 10, 1, 0 }, { 1, 0, 0 } };
+
+				for ( int32_t v = 0; v < 7; v++ ) {
+
+					assets::model_vertex& made = pieces.vertices.emplace ( );
+
+					for ( int32_t k = 0; k < 3; k++ )
+						made.position [ k ] = spots [ v ] [ k ];
+
+					everything.push ( v );
+
+				}
+
+				for ( uint32_t index = 0; index < 6; index++ )
+					pieces.indices.push ( index );
+
+				int32_t island_count = selection_pivots ( pieces, everything, centers );
+				bool apart = island_count == 2 && centers.count ( ) == 21 && math::abs ( centers [ 9 ] - 31.0f / 3.0f ) < 1e-4f && math::abs ( centers [ 11 ] - 1.0f / 3.0f ) < 1e-4f && math::abs ( centers [ 0 ] - 0.5f ) < 1e-4f && math::abs ( centers [ 2 ] - 0.25f ) < 1e-4f && math::abs ( centers [ 18 ] - 0.5f ) < 1e-4f;
+
+				everything.clear ( );
+				everything.push ( 3 );
+				apart = apart && selection_pivots ( pieces, everything, centers ) == 1 && centers [ 0 ] == 10.0f && centers [ 9 ] == 10.0f;
+				verify ( apart, L"the each pivot finds the connected pieces of a vertex selection, welding split vertices, and turns each about its own middle" );
+
+			}
+
+			{
+
+				base::writer pick_note;
+				render::orbit_camera camera_before = model_camera;
+				const wchar_t* pick_names [ 2 ] = { L"pick_a", L"pick_b" };
+
+				for ( int32_t n = 0; n < 3; n++ ) {
+
+					scene_object made;
+
+					made.name = base::text ( n == 2 ? L"click_probe" : pick_names [ n ] );
+					made.path = base::text ( L"generated" );
+					made.position [ 0 ] = n == 2 ? 700.0f : n ? 560.0f : 540.0f;
+
+					for ( const float* corner : probe_corners )
+						for ( int32_t k = 0; k < 3; k++ )
+							made.positions.push ( corner [ k ] );
+
+					for ( uint32_t index : probe_faces )
+						made.triangles.push ( index );
+
+					model_objects.push ( made );
+
+				}
+
+				auto item = [ & ] ( int32_t n ) -> scene_object& { return model_objects [ static_cast < size_t > ( scene_find ( pick_names [ n ] ).index ) ]; };
+
+				bool picking = model_scene_pick_op ( L"set", L"pick_a, pick_b", nullptr, false, pick_note ) && scene_picked ( scene_find ( L"pick_a" ) ) && scene_picked ( scene_find ( L"pick_b" ) ) && same_scene_ref ( model_scene_pick, scene_find ( L"pick_b" ) );
+
+				model_gizmo_mode = 2;
+				picking = picking && model_gizmo_options ( L"global", L"each", 1.0, pick_note ) && model_gizmo_apply ( 2, 90.0f, pick_note );
+				picking = picking && item ( 0 ).position [ 0 ] == 540.0f && item ( 1 ).position [ 0 ] == 560.0f && item ( 0 ).turn [ 2 ] == 90.0f && item ( 1 ).turn [ 2 ] == 90.0f;
+				picking = picking && model_gizmo_options ( nullptr, L"median", 0.0, pick_note ) && model_gizmo_apply ( 2, 90.0f, pick_note );
+				picking = picking && math::abs ( item ( 0 ).position [ 0 ] - 550.0f ) < 1e-3f && math::abs ( item ( 0 ).position [ 1 ] + 10.0f ) < 1e-3f && math::abs ( item ( 1 ).position [ 1 ] - 10.0f ) < 1e-3f && item ( 1 ).turn [ 2 ] == 180.0f;
+				model_gizmo_mode = 3;
+				picking = picking && model_gizmo_options ( nullptr, L"each", 0.0, pick_note ) && model_gizmo_apply ( 0, 2.0f, pick_note ) && item ( 0 ).scale == 2.0f && math::abs ( item ( 0 ).position [ 1 ] + 10.0f ) < 1e-3f;
+				picking = picking && model_gizmo_options ( nullptr, L"median", 0.0, pick_note ) && model_gizmo_apply ( 0, 0.5f, pick_note ) && item ( 1 ).scale == 1.0f && math::abs ( item ( 1 ).position [ 1 ] - 5.0f ) < 1e-3f;
+				picking = picking && model_scene_pick_op ( L"remove", L"pick_b", nullptr, false, pick_note ) && !scene_picked ( scene_find ( L"pick_b" ) ) && same_scene_ref ( model_scene_pick, scene_find ( L"pick_a" ) );
+				model_gizmo_mode = 0;
+				model_scene_node ( L"place", L"pick_a", L"540 0 0 0 0 0 1", pick_note );
+				model_scene_node ( L"place", L"pick_b", L"560 0 0 0 0 0 1", pick_note );
+
+				math::rect click_view ( 0.0f, 0.0f, 800.0f, 600.0f );
+				float view_a [ 3 ] = { 540.0f, 0.0f, 0.0f };
+				float view_b [ 3 ] = { 560.0f, 0.0f, 0.0f };
+				math::vec2 spot_a;
+				math::vec2 spot_b;
+
+				model_camera.center [ 0 ] = 550.0f;
+				model_camera.center [ 1 ] = 0.0f;
+				model_camera.center [ 2 ] = 0.0f;
+				model_camera.distance = 60.0f;
+				model_camera.yaw = 0.0f;
+				model_camera.pitch = 0.3f;
+				stage::prepare_frame ( model_camera, click_view, 1.0f, model_frame );
+				picking = picking && stage::project_point ( model_frame, click_view, view_a, spot_a ) && stage::project_point ( model_frame, click_view, view_b, spot_b );
+				picking = picking && viewport_click ( spot_a, click_view, false, pick_note ) && same_scene_ref ( model_scene_pick, scene_find ( L"pick_a" ) ) && model_scene_more.empty ( );
+				picking = picking && viewport_click ( spot_b, click_view, true, pick_note ) && scene_picked ( scene_find ( L"pick_a" ) ) && same_scene_ref ( model_scene_pick, scene_find ( L"pick_b" ) );
+				picking = picking && viewport_click ( spot_b, click_view, true, pick_note ) && !scene_picked ( scene_find ( L"pick_b" ) ) && scene_picked ( scene_find ( L"pick_a" ) );
+				picking = picking && viewport_click ( math::vec2 ( 3.0f, 3.0f ), click_view, false, pick_note ) && !scene_links_of ( model_scene_pick ) && model_scene_more.empty ( );
+				picking = picking && model_scene_node ( L"empty", L"pick_empty", L"550 0 12", pick_note );
+
+				float view_empty [ 3 ] = { 550.0f, 12.0f, 0.0f };
+				math::vec2 spot_empty;
+
+				picking = picking && stage::project_point ( model_frame, click_view, view_empty, spot_empty ) && viewport_click ( math::vec2 ( spot_empty.x + 5.0f, spot_empty.y - 4.0f ), click_view, false, pick_note ) && same_scene_ref ( model_scene_pick, scene_find ( L"pick_empty" ) );
+				model_view_last = click_view;
+				model_camera.center [ 0 ] = 560.0f;
+				picking = picking && model_scene_pick_op ( L"click", nullptr, L"0.5 0.5", false, pick_note ) && same_scene_ref ( model_scene_pick, scene_find ( L"pick_b" ) ) && !model_scene_pick_op ( L"click", nullptr, L"2 0.5", false, pick_note ) && !model_scene_pick_op ( L"set", L"nobody", nullptr, false, pick_note );
+				verify ( picking, L"several scene items are picked together and turn and scale about their median or each about its own origin; clicks in the viewport pick objects and empties, Shift+click adds and lets go, clicking empty space lets go of all" );
+
+				base::writer click_note;
+				bool clicking = model_edit_object ( L"begin", L"click_probe", click_note );
+				int32_t front = -1;
+
+				model_camera.center [ 0 ] = 700.0f;
+				model_camera.center [ 1 ] = 0.0f;
+				model_camera.center [ 2 ] = 0.0f;
+				model_camera.distance = 30.0f;
+				model_camera.yaw = 0.4f;
+				model_camera.pitch = 0.3f;
+				stage::prepare_frame ( model_camera, click_view, 1.0f, model_frame );
+
+				for ( int32_t i = 0; clicking && front < 0 && i + 2 < model_mesh.indices.count ( ); i += 3 ) {
+
+					float middle_point [ 3 ] = { };
+					float ray_from [ 3 ];
+					float ray_way [ 3 ];
+					math::vec2 middle_screen;
+					int32_t nearest = -1;
+					float nearest_t = 1e30f;
+
+					for ( int32_t k = 0; k < 3; k++ )
+						for ( int32_t c = 0; c < 3; c++ )
+							middle_point [ c ] += model_mesh.vertices [ model_mesh.indices [ static_cast < size_t > ( i + k ) ] ].position [ c ] / 3.0f;
+
+					if ( !stage::project_point ( model_frame, click_view, middle_point, middle_screen ) || !screen_ray ( middle_screen, click_view, ray_from, ray_way ) )
+						continue;
+
+					for ( int32_t j = 0; j + 2 < model_mesh.indices.count ( ); j += 3 ) {
+
+						float t = math::ray_triangle ( ray_from, ray_way, model_mesh.vertices [ model_mesh.indices [ static_cast < size_t > ( j ) ] ].position, model_mesh.vertices [ model_mesh.indices [ static_cast < size_t > ( j + 1 ) ] ].position, model_mesh.vertices [ model_mesh.indices [ static_cast < size_t > ( j + 2 ) ] ].position );
+
+						if ( t > 0.0f && t < nearest_t ) {
+
+							nearest_t = t;
+							nearest = j;
+
+						}
+
+					}
+
+					if ( nearest == i )
+						front = i;
+
+				}
+
+				math::vec2 corner_screen [ 3 ];
+
+				for ( int32_t k = 0; clicking && front >= 0 && k < 3; k++ )
+					clicking = stage::project_point ( model_frame, click_view, model_mesh.vertices [ model_mesh.indices [ static_cast < size_t > ( front + k ) ] ].position, corner_screen [ k ] );
+
+				clicking = clicking && front >= 0;
+
+				math::vec2 middle = clicking ? ( corner_screen [ 0 ] + corner_screen [ 1 ] + corner_screen [ 2 ] ) * ( 1.0f / 3.0f ) : math::vec2 ( 0.0f, 0.0f );
+				math::vec2 near_edge = middle + ( ( corner_screen [ 0 ] + corner_screen [ 1 ] ) * 0.5f - middle ) * 0.85f;
+				scene_object& probe = model_objects [ static_cast < size_t > ( scene_find ( L"click_probe" ).index ) ];
+
+				model_set_select_mode ( assets::select_face );
+				clicking = clicking && viewport_click ( middle, click_view, false, click_note ) && model_selection.count ( ) >= 3;
+				clicking = clicking && model_material_slots ( L"add", L"click_probe", L"red", L"cc2020", -1.0, -1.0, nullptr, click_note ) && model_material_slots ( L"assign", L"click_probe", L"red", nullptr, -1.0, -1.0, L"selected", click_note );
+
+				int32_t red_faces = 0;
+
+				for ( int32_t slot : probe.face_slots )
+					red_faces += slot == 1 ? 1 : 0;
+
+				clicking = clicking && red_faces == 1;
+				model_set_select_mode ( assets::select_edge );
+				clicking = clicking && viewport_click ( near_edge, click_view, false, click_note ) && model_edge_marks ( L"selected", L"click_probe", L"bevel", 0.5, 0.0, nullptr, click_note ) && assets::count_edge_marks ( probe.edge_marks, assets::edge_mark_bevel ) == 1;
+
+				for ( int32_t k = 0; clicking && k < 6; k++ )
+					clicking = math::abs ( math::abs ( probe.edge_marks [ static_cast < size_t > ( k ) ] ) - 2.0f ) < 1e-3f;
+
+				clicking = clicking && viewport_click ( near_edge, click_view, true, click_note ) && model_selection.empty ( );
+				clicking = clicking && model_edit_object ( L"cancel", nullptr, click_note ) && !model_edge_marks ( L"selected", L"click_probe", L"bevel", 1.0, 0.0, nullptr, click_note ) && !model_material_slots ( L"assign", L"click_probe", L"red", nullptr, -1.0, -1.0, L"selected", click_note );
+				model_set_select_mode ( assets::select_vertex );
+				verify ( clicking, L"single faces and edges of an object open for editing are clicked in the viewport and given a material slot or an edge weight in the object's own space" );
+
+				if ( !model_editing_object.empty ( ) )
+					model_edit_object ( L"cancel", nullptr, click_note );
+
+				model_scene_node ( L"remove", L"pick_a", nullptr, pick_note );
+				model_scene_node ( L"remove", L"pick_b", nullptr, pick_note );
+				model_scene_node ( L"remove", L"pick_empty", nullptr, pick_note );
+				model_scene_node ( L"remove", L"click_probe", nullptr, pick_note );
+				model_gizmo_options ( L"global", L"median", 1.0, pick_note );
+				model_camera = camera_before;
+				model_selection.clear ( );
+
+			}
+
 			base::writer pencil_note;
 			bool penciled = model_pencil ( L"on", nullptr, nullptr, nullptr, 0.0, -1, pencil_note ) && model_pencil_on && model_pencil ( L"set", nullptr, L"Lines", L"1a1a1e", 0.5, -1, pencil_note ) && model_pencil ( L"draw", L"0 0 10; 10 0 10; 20 5 10", nullptr, nullptr, 0.0, -1, pencil_note ) && model_strokes.count ( ) == 1 && pencil_shown ( 0 ) && math::abs ( model_strokes [ 0 ].color [ 0 ] - 0x1a / 255.0f ) < 1e-3f;
 
@@ -7578,7 +7780,7 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 			model_scene_animate ( L"frame", nullptr, nullptr, nullptr, 0.0, pencil_note );
 			verify ( penciled, L"the grease pencil draws strokes, keys them to frames so a layer shows its latest drawing, puts screen points on the sheet under the pointer, saves them, turns them into a mesh, and erases them" );
 
-			verify ( edited, L"a scene object's mesh opens for editing where it stands, takes model edits, goes back on done with its place kept, drops edits on cancel, and the model that was open comes back" );
+			verify ( edited, L"a scene object's mesh opens for editing where it stands while the set-aside model stays drawn, takes model edits, goes back on done with its place kept, drops edits on cancel, and the model that was open comes back" );
 
 			verify ( rigged, L"bone constraints copy a location, bend a two-bone IK chain onto its target with the joint toward the pole, track, follow as a child, stay inside a box, and refuse bad input" );
 

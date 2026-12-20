@@ -303,6 +303,7 @@
     <ClCompile Include="src\editor\tools\edge_weights\edge_weights.cpp" />
     <ClCompile Include="src\editor\tools\edits\edits.cpp" />
     <ClCompile Include="src\editor\tools\effects\effects.cpp" />
+    <ClCompile Include="src\editor\tools\element_pick\element_pick.cpp" />
     <ClCompile Include="src\editor\tools\environment\environment.cpp" />
     <ClCompile Include="src\editor\tools\fork\fork.cpp" />
     <ClCompile Include="src\editor\tools\fracture_ops\fracture_ops.cpp" />
@@ -363,6 +364,7 @@
     <ClCompile Include="src\editor\tools\scene_anim_ops\scene_anim_ops.cpp" />
     <ClCompile Include="src\editor\tools\scene_cursor\scene_cursor.cpp" />
     <ClCompile Include="src\editor\tools\scene_nodes\scene_nodes.cpp" />
+    <ClCompile Include="src\editor\tools\scene_picks\scene_picks.cpp" />
     <ClCompile Include="src\editor\tools\scene_sound\scene_sound.cpp" />
     <ClCompile Include="src\editor\tools\scene_undo\scene_undo.cpp" />
     <ClCompile Include="src\editor\tools\script_runner\script_runner.cpp" />
@@ -856,6 +858,7 @@
     <ClInclude Include="src\editor\tools\edge_weights\edge_weights.h" />
     <ClInclude Include="src\editor\tools\edits\edits.h" />
     <ClInclude Include="src\editor\tools\effects\effects.h" />
+    <ClInclude Include="src\editor\tools\element_pick\element_pick.h" />
     <ClInclude Include="src\editor\tools\environment\environment.h" />
     <ClInclude Include="src\editor\tools\fork\fork.h" />
     <ClInclude Include="src\editor\tools\fracture_ops\fracture_ops.h" />
@@ -916,6 +919,7 @@
     <ClInclude Include="src\editor\tools\scene_anim_ops\scene_anim_ops.h" />
     <ClInclude Include="src\editor\tools\scene_cursor\scene_cursor.h" />
     <ClInclude Include="src\editor\tools\scene_nodes\scene_nodes.h" />
+    <ClInclude Include="src\editor\tools\scene_picks\scene_picks.h" />
     <ClInclude Include="src\editor\tools\scene_sound\scene_sound.h" />
     <ClInclude Include="src\editor\tools\scene_undo\scene_undo.h" />
     <ClInclude Include="src\editor\tools\script_runner\script_runner.h" />

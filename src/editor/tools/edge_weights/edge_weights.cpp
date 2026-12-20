@@ -1,6 +1,8 @@
 #include "editor/tools/edge_weights/edge_weights.h"
 #include "editor/tools/modifiers/modifiers.h"
 #include "editor/tools/generators/generators.h"
+#include "editor/tools/element_pick/element_pick.h"
+#include "editor/tools/scene_nodes/scene_nodes.h"
 #include "assets/edge_marks/edge_marks.h"
 #include "base/sort/sort.h"
 #include "base/strings/strings.h"
@@ -236,10 +238,11 @@ bool models::editor::model_edge_marks ( const wchar_t* op, const wchar_t* name, 
 	bool sharp = base::same_text ( verb, L"sharp" );
 	bool every = base::same_text ( verb, L"all" );
 	bool listed = base::same_text ( verb, L"edges" );
+	bool chosen = base::same_text ( verb, L"selected" );
 
-	if ( !sharp && !every && !listed ) {
+	if ( !sharp && !every && !listed && !chosen ) {
 
-		note.add ( L"Edge weight ops: list, sharp, all, edges, clear." );
+		note.add ( L"Edge weight ops: list, sharp, all, edges, selected, clear." );
 
 		return false;
 
@@ -247,7 +250,27 @@ bool models::editor::model_edge_marks ( const wchar_t* op, const wchar_t* name, 
 
 	base::list < float > ends;
 
-	if ( listed ) {
+	if ( chosen ) {
+
+		scene_matrix into;
+
+		if ( !base::same_text ( model_editing_object.get ( ), item.name.get ( ) ) || !editing_world_inverse ( into ) ) {
+
+			note.add ( L"Open " ).add ( item.name.get ( ) ).add ( L" for editing (Edit mesh), click its edges in edge mode, then give them the weight." );
+
+			return false;
+
+		}
+
+		if ( !selected_edges ( model_mesh, model_selection, into, ends ) ) {
+
+			note.add ( L"No edges are selected: click edges in the viewport in edge mode, Shift+click for more." );
+
+			return false;
+
+		}
+
+	} else if ( listed ) {
 
 		for ( const wchar_t* at = edges ? edges : L""; *at; ) {
 

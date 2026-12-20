@@ -18,6 +18,132 @@ float models::proportional_weight ( float distance, float radius ) {
 
 }
 
+int32_t models::selection_pivots ( const assets::model_mesh& mesh, const base::list < int32_t >& selection, base::list < float >& pivots ) {
+
+	int32_t total = mesh.vertices.count ( );
+	base::list < int32_t > root;
+	base::list < int32_t > order;
+	float middle [ 3 ] = { };
+	int32_t chosen = 0;
+
+	root.fill ( static_cast < size_t > ( total ), -1 );
+
+	for ( int32_t v : selection )
+		if ( v >= 0 && v < total && root [ static_cast < size_t > ( v ) ] < 0 ) {
+
+			const float* p = mesh.vertices [ static_cast < size_t > ( v ) ].position;
+
+			root [ static_cast < size_t > ( v ) ] = v;
+			order.push ( v );
+			middle [ 0 ] += p [ 0 ];
+			middle [ 1 ] -= p [ 2 ];
+			middle [ 2 ] += p [ 1 ];
+			chosen++;
+
+		}
+
+	pivots.clear ( );
+
+	if ( !chosen )
+		return 0;
+
+	for ( float& value : middle )
+		value /= static_cast < float > ( chosen );
+
+	for ( int32_t v = 0; v < total; v++ )
+		for ( float value : middle )
+			pivots.push ( value );
+
+	auto find = [ & ] ( int32_t v ) {
+
+		while ( root [ static_cast < size_t > ( v ) ] != v ) {
+
+			root [ static_cast < size_t > ( v ) ] = root [ static_cast < size_t > ( root [ static_cast < size_t > ( v ) ] ) ];
+			v = root [ static_cast < size_t > ( v ) ];
+
+		}
+
+		return v;
+
+	};
+
+	auto join = [ & ] ( int32_t a, int32_t b ) {
+
+		int32_t ra = find ( a );
+		int32_t rb = find ( b );
+
+		if ( ra != rb )
+			root [ static_cast < size_t > ( base::max ( ra, rb ) ) ] = base::min ( ra, rb );
+
+	};
+
+	base::sort ( order.data ( ), order.count ( ), [ & ] ( int32_t a, int32_t b ) {
+
+		const float* p = mesh.vertices [ static_cast < size_t > ( a ) ].position;
+		const float* q = mesh.vertices [ static_cast < size_t > ( b ) ].position;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			if ( p [ k ] != q [ k ] )
+				return p [ k ] < q [ k ];
+
+		return a < b;
+
+	} );
+
+	for ( int32_t i = 1; i < order.count ( ); i++ ) {
+
+		const float* p = mesh.vertices [ static_cast < size_t > ( order [ static_cast < size_t > ( i ) ] ) ].position;
+		const float* q = mesh.vertices [ static_cast < size_t > ( order [ static_cast < size_t > ( i - 1 ) ] ) ].position;
+
+		if ( p [ 0 ] == q [ 0 ] && p [ 1 ] == q [ 1 ] && p [ 2 ] == q [ 2 ] )
+			join ( order [ static_cast < size_t > ( i ) ], order [ static_cast < size_t > ( i - 1 ) ] );
+
+	}
+
+	for ( int32_t i = 0; i + 2 < mesh.indices.count ( ); i += 3 )
+		for ( int32_t k = 0; k < 3; k++ ) {
+
+			uint32_t a = mesh.indices [ static_cast < size_t > ( i + k ) ];
+			uint32_t b = mesh.indices [ static_cast < size_t > ( i + ( k + 1 ) % 3 ) ];
+
+			if ( a < static_cast < uint32_t > ( total ) && b < static_cast < uint32_t > ( total ) && root [ a ] >= 0 && root [ b ] >= 0 )
+				join ( static_cast < int32_t > ( a ), static_cast < int32_t > ( b ) );
+
+		}
+
+	base::list < float > sums;
+	base::list < int32_t > counts;
+	int32_t islands = 0;
+
+	sums.fill ( static_cast < size_t > ( total ) * 3, 0.0f );
+	counts.fill ( static_cast < size_t > ( total ), 0 );
+
+	for ( int32_t v : order ) {
+
+		int32_t r = find ( v );
+		const float* p = mesh.vertices [ static_cast < size_t > ( v ) ].position;
+
+		islands += counts [ static_cast < size_t > ( r ) ] ? 0 : 1;
+		counts [ static_cast < size_t > ( r ) ]++;
+		sums [ static_cast < size_t > ( r ) * 3 ] += p [ 0 ];
+		sums [ static_cast < size_t > ( r ) * 3 + 1 ] -= p [ 2 ];
+		sums [ static_cast < size_t > ( r ) * 3 + 2 ] += p [ 1 ];
+
+	}
+
+	for ( int32_t v : order ) {
+
+		int32_t r = find ( v );
+
+		for ( int32_t k = 0; k < 3; k++ )
+			pivots [ static_cast < size_t > ( v ) * 3 + static_cast < size_t > ( k ) ] = sums [ static_cast < size_t > ( r ) * 3 + static_cast < size_t > ( k ) ] / static_cast < float > ( counts [ static_cast < size_t > ( r ) ] );
+
+	}
+
+	return islands;
+
+}
+
 void models::apply_transform ( const transform_settings& settings, const float* center, const float* rotation, const float* point, float* out ) {
 
 	float local [ 3 ] = { ( point [ 0 ] - center [ 0 ] ) * settings.scale, ( point [ 1 ] - center [ 1 ] ) * settings.scale, ( point [ 2 ] - center [ 2 ] ) * settings.scale };
@@ -240,7 +366,7 @@ bool models::transform_vertices_doc ( assets::editable_doc& doc, const base::lis
 				float target [ 3 ];
 				float result [ 3 ];
 
-				apply_transform ( settings, settings.use_pivot ? settings.pivot : totals.center, rotation, p, target );
+				apply_transform ( settings, settings.pivots ? settings.pivots + static_cast < size_t > ( span->first + v ) * 3 : settings.use_pivot ? settings.pivot : totals.center, rotation, p, target );
 
 				for ( int32_t k = 0; k < 3; k++ )
 					result [ k ] = weight >= 1.0f ? target [ k ] : p [ k ] + ( target [ k ] - p [ k ] ) * weight;
