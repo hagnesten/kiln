@@ -5,6 +5,8 @@
 #include "shell/keymap/keymap.h"
 #include "shell/console/console.h"
 #include "shell/chooser/chooser.h"
+#include "shell/watch/watch.h"
+#include "base/json/json.h"
 #include "base/writer/writer.h"
 #include "render/gpu/gpu.h"
 #include "render/canvas/canvas.h"
@@ -111,6 +113,36 @@ namespace shell {
 		void apply_workspace ( int32_t index );
 
 		bool effects_shown ( ) const;
+
+		bool idle_wanted ( );
+
+		void agent_begin ( );
+
+		bool agent_ready ( );
+
+		void agent_poll ( );
+
+		void agent_line ( const char* line, int32_t length, bool may_queue );
+
+		void agent_send ( json::writer& reply );
+
+		void watch_tell ( const json::value& message, const base::list < wchar_t >& said );
+
+		void watch_find_spot ( const char* name );
+
+		void watch_go ( watch_phase next, double now );
+
+		void watch_run_current ( double now );
+
+		bool watch_busy ( ) const;
+
+		void watch_step ( double now );
+
+		void watch_toggle ( );
+
+		void draw_watch_strip ( math::rect bar );
+
+		void draw_watch_overlay ( );
 
 		plugin::tool* active_tool ( ) const;
 
@@ -458,6 +490,7 @@ namespace shell {
 		math::rect work_area;
 		mutable plugin::input live;
 		finder_state finder;
+		watch_state agent;
 		key_chord bindings [ key_action_count ] [ 2 ];
 		bool bindings_ready = false;
 		bool shortcuts_open = false;

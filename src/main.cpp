@@ -44,9 +44,12 @@ int program_main ( ) {
 
 		}
 
-		if ( shell::start_window ( open_path ) )
+		if ( shell::start_window ( open_path ) ) {
+
+			shell::program->agent_begin ( );
 			shell::run_loop ( );
-		else
+
+		} else
 			code = 1;
 
 	}

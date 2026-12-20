@@ -36,11 +36,12 @@ namespace shell {
 		SHORTCUTS,
 		TOUR,
 		CONSOLE,
-		ASSETS
+		ASSETS,
+		WATCH
 
 	};
 
-	constexpr int32_t key_action_count = 292;
+	constexpr int32_t key_action_count = 293;
 
 	extern const key_action key_actions [ key_action_count ];
 

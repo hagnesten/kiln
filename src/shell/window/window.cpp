@@ -258,7 +258,7 @@ void shell::run_loop ( ) {
 		double wake = program->wake_after ( );
 		DWORD timeout = wake > 0.0 && visible ? static_cast < DWORD > ( wake * 1000.0 ) : INFINITE;
 
-		if ( MsgWaitForMultipleObjectsEx ( 0, nullptr, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE ) == WAIT_TIMEOUT && visible )
+		if ( MsgWaitForMultipleObjectsEx ( 0, nullptr, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE ) == WAIT_TIMEOUT && visible && program->idle_wanted ( ) )
 			program->pending = base::max ( program->pending, 1 );
 
 	}

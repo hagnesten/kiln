@@ -1732,6 +1732,9 @@
     <Filter Include="src\shell\theme">
       <UniqueIdentifier>{3B1E7D40-0ED1-4AA9-8E7D-8D20DA01C228}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\shell\watch">
+      <UniqueIdentifier>{D7904602-A3E0-465E-9C9E-A392ACD5FF9A}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\shell\widgets">
       <UniqueIdentifier>{6FCA5719-8690-4752-A6B1-7F2049BECE28}</UniqueIdentifier>
     </Filter>
@@ -3335,6 +3338,9 @@
     </ClCompile>
     <ClCompile Include="src\shell\theme\theme.cpp">
       <Filter>src\shell\theme</Filter>
+    </ClCompile>
+    <ClCompile Include="src\shell\watch\watch.cpp">
+      <Filter>src\shell\watch</Filter>
     </ClCompile>
     <ClCompile Include="src\shell\widgets\widgets.cpp">
       <Filter>src\shell\widgets</Filter>
@@ -5000,6 +5006,9 @@
     </ClInclude>
     <ClInclude Include="src\shell\theme\theme.h">
       <Filter>src\shell\theme</Filter>
+    </ClInclude>
+    <ClInclude Include="src\shell\watch\watch.h">
+      <Filter>src\shell\watch</Filter>
     </ClInclude>
     <ClInclude Include="src\shell\widgets\widgets.h">
       <Filter>src\shell\widgets</Filter>

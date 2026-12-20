@@ -105,10 +105,14 @@ void shell::app::frame ( double seconds ) {
 	begin_input ( );
 	handle_keys ( );
 
+	float strip_h = agent.serving && agent.on ? watch_strip_height : 0.0f;
+
 	title_area = math::rect ( 0.0f, 0.0f, w, theme::header_height );
 	status_area = math::rect ( 0.0f, h - theme::status_height - status_extra, w, theme::status_height + status_extra );
 	menu_area = math::rect ( 0.0f, title_area.bottom ( ), w, menu_bar_height );
-	work_area = math::rect ( 0.0f, menu_area.bottom ( ), w, status_area.y - menu_area.bottom ( ) );
+	work_area = math::rect ( 0.0f, menu_area.bottom ( ), w, status_area.y - strip_h - menu_area.bottom ( ) );
+	agent_poll ( );
+	watch_step ( clock );
 
 	canvas.begin ( gpu, dpi, math::vec2 ( 0.0f, 0.0f ), static_cast < float > ( clock ) );
 	canvas.fill ( math::rect ( 0.0f, 0.0f, w, h ), 0.0f, ink ( plugin::tone::BASE ) );
@@ -154,6 +158,10 @@ void shell::app::frame ( double seconds ) {
 		}
 
 		draw_chrome ( );
+
+		if ( strip_h > 0.0f )
+			draw_watch_strip ( math::rect ( 0.0f, status_area.y - strip_h, w, strip_h ) );
+
 		draw_menu_bar ( menu_area );
 		draw_adjust ( );
 		draw_tour ( );
@@ -164,6 +172,8 @@ void shell::app::frame ( double seconds ) {
 
 		if ( chooser.open )
 			draw_chooser ( );
+
+		draw_watch_overlay ( );
 
 	}
 
@@ -386,15 +396,30 @@ void shell::app::character ( wchar_t value ) {
 
 bool shell::app::busy ( ) const {
 
-	return pending > 0 || mouse_down;
+	return pending > 0 || mouse_down || watch_busy ( );
 
 }
 
 double shell::app::wake_after ( ) const {
 
 	plugin::tool* shown = active_tool ( );
+	double wake = shown ? shown->wake ( clock ) : -1.0;
 
-	return shown ? shown->wake ( clock ) : -1.0;
+	if ( agent.serving && ( wake <= 0.0 || wake > 0.05 ) )
+		wake = 0.05;
+
+	return wake;
+
+}
+
+bool shell::app::idle_wanted ( ) {
+
+	if ( !agent.serving )
+		return true;
+
+	plugin::tool* shown = active_tool ( );
+
+	return agent_ready ( ) || ( shown && shown->wake ( clock ) > 0.0 );
 
 }
 

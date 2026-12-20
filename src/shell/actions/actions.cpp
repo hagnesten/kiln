@@ -177,6 +177,10 @@ void shell::app::run_action ( int32_t action ) {
 				set_light ( !light );
 				break;
 
+			case app_action::WATCH:
+				watch_toggle ( );
+				break;
+
 			case app_action::FULLSCREEN:
 				fullscreen = !fullscreen;
 				pending_request = fullscreen ? request::FULLSCREEN : request::WINDOWED;

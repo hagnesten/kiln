@@ -548,6 +548,7 @@ SOURCES = \
 	src/shell/shortcuts/shortcuts.cpp \
 	src/shell/start/start.cpp \
 	src/shell/theme/theme.cpp \
+	src/shell/watch/watch.cpp \
 	src/shell/widgets/widgets.cpp \
 	src/shell/window/window.cpp \
 	src/shell/workspaces/workspaces.cpp \
@@ -1105,6 +1106,7 @@ HEADERS = \
 	src/shell/style/icons/icons.h \
 	src/shell/style/metrics/metrics.h \
 	src/shell/theme/theme.h \
+	src/shell/watch/watch.h \
 	src/shell/widgets/widgets.h \
 	src/shell/window/window.h \
 	src/shell/workspaces/workspaces.h \

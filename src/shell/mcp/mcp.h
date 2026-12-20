@@ -15,7 +15,7 @@ namespace shell {
 
 	bool mcp_call ( app& owner, const char* name, const json::value* args, base::list < wchar_t >& out );
 
-	void mcp_message ( app& owner, const json::value& message, json::writer& reply );
+	void mcp_message ( app& owner, const json::value& message, json::writer& reply, base::list < wchar_t >* said = nullptr );
 
 	bool mcp_mode ( );
 

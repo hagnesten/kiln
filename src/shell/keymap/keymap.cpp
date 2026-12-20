@@ -10,6 +10,7 @@ const shell::key_action shell::key_actions [ key_action_count ] = {
 	{ L"console", nullptr, nullptr, L"Scripting console", { keys::F4, false, true, false }, { } },
 	{ L"open_file", nullptr, nullptr, L"Open a file", { 'O', true, false, false }, { } },
 	{ L"open_archive", nullptr, nullptr, L"Open a game archive", { 'O', true, true, false }, { } },
+	{ L"watch_agent", nullptr, nullptr, L"Watch the agent", { 'W', true, true, false }, { } },
 	{ L"theme", nullptr, nullptr, L"Switch light and dark", { 'L', true, true, false }, { } },
 	{ L"fullscreen", nullptr, nullptr, L"Full screen", { keys::F11, false, false, false }, { } },
 	{ L"undo", "model_undo", nullptr, L"Undo", { 'Z', true, false, false }, { } },
@@ -309,10 +310,10 @@ int32_t shell::find_key_action ( const wchar_t* id ) {
 
 shell::app_action shell::key_app_action ( const wchar_t* id ) {
 
-	const wchar_t* names [ 9 ] = { L"finder", L"open_file", L"open_archive", L"theme", L"fullscreen", L"shortcuts", L"tour", L"console", L"asset_browser" };
-	const app_action kinds [ 9 ] = { app_action::FINDER, app_action::OPEN_FILE, app_action::OPEN_ARCHIVE, app_action::THEME, app_action::FULLSCREEN, app_action::SHORTCUTS, app_action::TOUR, app_action::CONSOLE, app_action::ASSETS };
+	const wchar_t* names [ 10 ] = { L"finder", L"open_file", L"open_archive", L"theme", L"fullscreen", L"shortcuts", L"tour", L"console", L"asset_browser", L"watch_agent" };
+	const app_action kinds [ 10 ] = { app_action::FINDER, app_action::OPEN_FILE, app_action::OPEN_ARCHIVE, app_action::THEME, app_action::FULLSCREEN, app_action::SHORTCUTS, app_action::TOUR, app_action::CONSOLE, app_action::ASSETS, app_action::WATCH };
 
-	for ( int32_t i = 0; id && i < 9; i++ )
+	for ( int32_t i = 0; id && i < 10; i++ )
 		if ( base::same_text ( id, names [ i ] ) )
 			return kinds [ i ];
 

@@ -558,7 +558,7 @@ void shell::run_loop ( ) {
 		if ( !platform::x11_pump ( x11.display, timeout ) )
 			break;
 
-		if ( x11.display.events.empty ( ) )
+		if ( x11.display.events.empty ( ) && program->idle_wanted ( ) )
 			program->pending = base::max ( program->pending, 1 );
 
 	}

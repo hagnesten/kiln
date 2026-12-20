@@ -190,7 +190,7 @@ bool shell::mcp_call ( app& owner, const char* name, const json::value* args, ba
 
 }
 
-void shell::mcp_message ( app& owner, const json::value& message, json::writer& reply ) {
+void shell::mcp_message ( app& owner, const json::value& message, json::writer& reply, base::list < wchar_t >* said ) {
 
 	const json::value* id = message.get ( "id" );
 	const json::value* method = message.get ( "method" );
@@ -250,6 +250,9 @@ void shell::mcp_message ( app& owner, const json::value& message, json::writer& 
 		base::list < wchar_t > text;
 		bool ok = mcp_call ( owner, tool ? tool->string ( ) : "", args, text );
 
+		if ( said )
+			*said = text;
+
 		reply.key ( "result" ).open_object ( ).key ( "content" ).open_array ( ).open_object ( ).key ( "type" ).string ( "text" ).key ( "text" ).string ( text.data ( ) ? text.data ( ) : L"", text.count ( ) ).close_object ( ).close_array ( );
 		reply.key ( "isError" ).boolean ( !ok ).close_object ( );
 
@@ -262,7 +265,7 @@ void shell::mcp_message ( app& owner, const json::value& message, json::writer& 
 
 bool shell::mcp_mode ( ) {
 
-	if ( !command_flag ( L"--mcp" ) )
+	if ( !command_flag ( L"--mcp" ) || command_flag ( L"--window" ) )
 		return false;
 
 	int64_t input = platform::standard_input ( );

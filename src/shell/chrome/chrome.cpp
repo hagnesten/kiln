@@ -165,6 +165,8 @@ void shell::app::draw_chrome ( ) {
 		plugin::widget& item = state ( id );
 		bool picked = current_workspace == i;
 
+		agent.tab_cells [ i ] = tab;
+
 		if ( interact ( id, tab, item ) )
 			apply_workspace ( i );
 

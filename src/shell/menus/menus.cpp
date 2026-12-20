@@ -9,7 +9,7 @@
 const shell::app_menu shell::app_menus [ menu_count ] = {
 	{ L"File", L"new_template,new_box,new_sphere,new_cylinder,new_plane,new_cone,new_torus,-,open_file,import_new,project_open,open_archive,-,asset_browser,library_list,library_append,library_link,library_reload,override_color,override_modifiers,override_clear,@model_library_override,-,project_save,save_vmdl,export_file,export_vpk,@model_export_gltf,@model_export_vmdl,-,alembic_preview,@model_alembic,source1_preview,@model_source1,-,@model_new,@model_open,@model_import_file,@model_import_gltf,@model_fork,@model_preset,-,@model_archive,@model_list,@model_assets" },
 	{ L"Edit", L"undo,redo,history_list,undo_history,@model_history,@model_scene_history,@model_undo_history,-,@model_set,@model_fields,@model_autosave,@model_ab,@model_diff,-,@model_script" },
-	{ L"View", L"view_lit,view_clay,view_wire,view_albedo,view_normals,view_uv,live_trace_toggle,live_trace_state,@model_live_trace,realtime_view,realtime_renders,realtime_path,@model_realtime,gpu_trace_on,gpu_trace_off,@model_gpu_trace,-,track_view,track_detect,track_follow,track_solve,track_apply,@model_track_camera,-,grid,bones,hitboxes,physics,-,@model_camera,@model_onion,-,motion_paths,ghosts_on,ghosts_off,@model_motion_paths,-,view_layer_add,view_layer_all,view_layer_list,@model_view_layer,-,toggle_outliner,toggle_inspector,toggle_history,panes_focus,panes_all,@model_panes,@model_workspace,-,@model_outline,@model_stats,@model_buffers,@model_viewmodel,-,theme,fullscreen" },
+	{ L"View", L"view_lit,view_clay,view_wire,view_albedo,view_normals,view_uv,live_trace_toggle,live_trace_state,@model_live_trace,realtime_view,realtime_renders,realtime_path,@model_realtime,gpu_trace_on,gpu_trace_off,@model_gpu_trace,-,track_view,track_detect,track_follow,track_solve,track_apply,@model_track_camera,-,grid,bones,hitboxes,physics,-,@model_camera,@model_onion,-,motion_paths,ghosts_on,ghosts_off,@model_motion_paths,-,view_layer_add,view_layer_all,view_layer_list,@model_view_layer,-,toggle_outliner,toggle_inspector,toggle_history,panes_focus,panes_all,@model_panes,@model_workspace,-,@model_outline,@model_stats,@model_buffers,@model_viewmodel,-,theme,fullscreen,watch_agent" },
 	{ L"Add", L"scene_object,scene_light,scene_camera,add_empty,material,-,add_curve,curve_bezier,add_nurbs,add_text,add_metaball,add_ocean,@model_generate,curve_profile,text_follow,text_fonts,@model_curve_text,-,geometry_nodes,geometry_scatter,geometry_rocky,geometry_apply,@model_geometry_nodes,-,pencil_draw,pencil_mesh,pencil_clear,@model_pencil,pencil_mods,pencil_smooth,pencil_noise,pencil_build,pencil_shadow,pencil_glow,pencil_outline,@model_pencil_modifier,-,@model_import_mesh,@model_companion,@model_effect" },
 	{ L"Select", L"select_vertex,select_edge,select_face,-,select_clear,select_grow,select_less,select_linked,select_loop,select_ring,select_similar,select_path,@model_select" },
 	{ L"Mesh", L"gizmo_move,gizmo_rotate,gizmo_scale,gizmo_off,@model_transform_selection,@model_move_selection,-,extrude,inset,bevel,loopcut,knife,bridge,fill,split,merge,-,poke,collapse,dissolve,connect,spin,rip,slide,mark_sharp,refine,coarsen,degenerate,symmetrize,snap_symmetry,-,flip,normals,delete,-,model_mirror,model_subsurf,model_solidify,model_modifiers_list,@model_mesh_modifiers,-,subdivide,remesh,decimate,boolean,@model_quad_remesh,@model_shrinkwrap,@model_transform_mesh" },
@@ -135,6 +135,8 @@ void shell::app::draw_menu_bar ( math::rect bar ) {
 		math::rect cell ( x, bar.y + 2.0f, label_w + 20.0f, bar.h - 4.0f );
 		uint64_t id = make_id ( "menu_title", menu );
 		plugin::widget& item = state ( id );
+
+		agent.menu_cells [ menu ] = cell;
 
 		if ( interact ( id, cell, item ) )
 			menu_open = menu_open == menu ? -1 : menu;
@@ -283,8 +285,15 @@ void shell::app::draw_menu_drop ( ) {
 		uint64_t id = make_id ( "menu_item", menu_open * menu_item_room + i );
 		plugin::widget& item = state ( id );
 		bool clicked = interact ( id, row, item );
+		bool aimed = agent.on && agent.phase != watch_phase::IDLE && agent.want_menu == menu_open && base::same_text ( items [ i ], agent.want_item );
 
-		if ( item.hover > 0.5f ) {
+		if ( aimed ) {
+
+			agent.item_cell = row;
+			agent.item_seen = true;
+			canvas.fill ( row, theme::radius, ink ( agent.phase == watch_phase::PRESS_ITEM ? plugin::tone::ACCENT_SOFT : plugin::tone::HOVER ) );
+
+		} else if ( item.hover > 0.5f ) {
 
 			canvas.fill ( row, theme::radius, ink ( plugin::tone::HOVER ) );
 			wanted_cursor = plugin::pointer::HAND;
