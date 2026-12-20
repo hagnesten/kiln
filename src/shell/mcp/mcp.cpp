@@ -1,5 +1,6 @@
 #include "shell/mcp/mcp.h"
 #include "shell/bridge/bridge.h"
+#include "shell/workspaces/workspaces.h"
 #include "editor/core/core.h"
 #include "platform/files/files.h"
 #include "platform/desktop/desktop.h"
@@ -156,6 +157,9 @@ bool shell::mcp_call ( app& owner, const char* name, const json::value* args, ba
 		buffer [ 0 ] = 0;
 
 		bool ok = tool->mcp_call ( k, passed.data ( ), passed.count ( ), buffer.data ( ), buffer.count ( ) );
+
+		if ( tool == owner.effects && !owner.effects_shown ( ) )
+			owner.apply_workspace ( static_cast < int32_t > ( workspace::EFFECTS ) );
 
 		if ( tool == owner.tool ) {
 
