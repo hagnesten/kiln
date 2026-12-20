@@ -141,6 +141,8 @@ Every item of the goal, where it lives in Kiln, and how it is checked. "Done" me
 | Item | State | Where |
 |---|---|---|
 | 2D drawing and animation in 3D | Done | Add menu, `model_pencil` |
+| Drawing onto the model and scene objects | Done: with On surface, strokes land on the nearest of the model and the scene objects under the pointer | Inspector Grease pencil, `model_pencil` `surface` |
+| Gradient and picture fills | Done: flat, linear (any angle), radial and picture fills, mapped on the shape's own plane, in the viewport and in renders | Inspector Grease pencil, `model_pencil` `fill_style` |
 
 ## Files
 

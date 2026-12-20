@@ -36,7 +36,21 @@ void models::editor::draw_pencil ( math::rect view ) {
 			base::list < math::vec2 > outline;
 			float top = 1e30f;
 			float bottom = -1e30f;
+			float most_left = 1e30f;
+			float most_right = -1e30f;
 			bool whole = true;
+			assets::pencil_line shade;
+			const loader::picture* picture = stroke.fill_style == 3 ? pencil_fill_picture ( stroke.fill_picture.get ( ) ) : nullptr;
+
+			shade.fill_style = stroke.fill_style;
+			shade.fill_angle = stroke.fill_angle;
+
+			for ( int32_t k = 0; k < 3; k++ ) {
+
+				shade.color [ k ] = stroke.color [ k ];
+				shade.fill_second [ k ] = stroke.fill_second [ k ];
+
+			}
 
 			for ( int32_t p = 0; p + 2 < stroke.points.count ( ) && whole; p += 3 ) {
 
@@ -47,8 +61,14 @@ void models::editor::draw_pencil ( math::rect view ) {
 				outline.push ( at );
 				top = base::min ( top, at.y );
 				bottom = base::max ( bottom, at.y );
+				most_left = base::min ( most_left, at.x );
+				most_right = base::max ( most_right, at.x );
 
 			}
+
+			float span_w = base::max ( most_right - most_left, 1.0f );
+			float span_h = base::max ( bottom - top, 1.0f );
+			float shape_top = top;
 
 			top = base::max ( math::floor ( top ), view.y );
 			bottom = base::min ( bottom, view.bottom ( ) );
@@ -81,8 +101,27 @@ void models::editor::draw_pencil ( math::rect view ) {
 
 					}
 
-				for ( int32_t i = 0; i + 1 < found; i += 2 )
-					c.fill ( math::rect ( crossings [ i ], row, crossings [ i + 1 ] - crossings [ i ], 1.0f ), 0.0f, tint );
+				for ( int32_t i = 0; i + 1 < found; i += 2 ) {
+
+					if ( shade.fill_style <= 0 ) {
+
+						c.fill ( math::rect ( crossings [ i ], row, crossings [ i + 1 ] - crossings [ i ], 1.0f ), 0.0f, tint );
+
+						continue;
+
+					}
+
+					for ( float from = crossings [ i ], to = 0.0f; from < crossings [ i + 1 ]; from = to ) {
+
+						to = base::min ( math::floor ( from / 3.0f ) * 3.0f + 3.0f, crossings [ i + 1 ] );
+						float rgb [ 3 ];
+
+						assets::pencil_fill_shade ( shade, ( ( from + to ) * 0.5f - most_left ) / span_w, 1.0f - ( middle - shape_top ) / span_h, picture, rgb );
+						c.fill ( math::rect ( from, row, to - from, 1.0f ), 0.0f, render::color ( rgb [ 0 ], rgb [ 1 ], rgb [ 2 ], 1.0f ) );
+
+					}
+
+				}
 
 			}
 
@@ -198,6 +237,13 @@ bool models::editor::pencil_input ( math::rect view, uint64_t viewport_id ) {
 
 		model_pencil_live.frame = model_pencil_keyed ? static_cast < int32_t > ( math::floor ( model_scene_time + 0.5f ) ) : -1;
 		model_pencil_live.filled = model_pencil_fill;
+		model_pencil_live.fill_style = model_pencil_fill_style;
+		model_pencil_live.fill_angle = model_pencil_fill_angle;
+		model_pencil_live.fill_picture = model_pencil_fill_picture;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			model_pencil_live.fill_second [ k ] = model_pencil_fill_second [ k ];
+
 		model_strokes.push ( model_pencil_live );
 		model_scene_revision++;
 		model_save_note = base::text ( base::writer ( ).add ( L"Drew a stroke of " ).number ( model_pencil_live.points.count ( ) / 3 ).add ( L" points on " ).add ( model_pencil_live.layer.get ( ) ).text ( ) );
@@ -280,7 +326,7 @@ float models::editor::draw_pencil_panel ( math::rect area, float y ) {
 	x = left;
 
 	const wchar_t* modes [ 3 ] = { L"Fill shapes", L"Eraser", L"On surface" };
-	const wchar_t* mode_tips [ 3 ] = { L"New strokes close into shapes filled with their color", L"Drag over strokes in the viewport to rub parts of them out; the radius is four times the thickness", L"Strokes land on the model's surface where the pointer is over it, lifted by half their thickness" };
+	const wchar_t* mode_tips [ 3 ] = { L"New strokes close into shapes filled with their color", L"Drag over strokes in the viewport to rub parts of them out; the radius is four times the thickness", L"Strokes land on the model or a scene object where the pointer is over one, lifted by half their thickness" };
 
 	for ( int32_t k = 0; k < 3; k++ ) {
 
@@ -298,7 +344,65 @@ float models::editor::draw_pencil_panel ( math::rect area, float y ) {
 
 	}
 
-	y += 30.0f;
+	y += 26.0f;
+	x = left;
+
+	const wchar_t* fill_tips [ assets::pencil_fill_style_count ] = { L"Fill shapes with the stroke color", L"Blend in a straight line from the stroke color to the second color, turned by the angle", L"Blend from the middle of the shape out to the second color", L"Fill shapes with the picture below" };
+	const wchar_t* fill_chips [ assets::pencil_fill_style_count ] = { L"Flat", L"Linear", L"Radial", L"Picture" };
+
+	c.text ( L"FILL", render::font::TINY, math::vec2 ( x, y + 11.0f ), ink ( tone::INK_SOFT ) );
+	x += 34.0f;
+
+	for ( int32_t k = 0; k < assets::pencil_fill_style_count; k++ ) {
+
+		float chip_w = math::ceil ( chip_width ( fill_chips [ k ] ) );
+		uint64_t id = make_id ( "model_pencil_fill_style", k );
+		math::rect box ( x, y, chip_w, 22.0f );
+
+		c.outline ( box, metric::radius, render::color ( 0.0f, 0.0f, 0.0f, 0.0f ), 1.0f, ink ( tone::LINE ) );
+
+		if ( gauge_chip ( id, box, fill_chips [ k ], model_pencil_fill && model_pencil_fill_style == k, true ) )
+			pencil_fill_op ( assets::pencil_fill_style_names [ k ], nullptr, k == 3 && model_pencil_picture_field.length ? model_pencil_picture_field.text : nullptr, -1, note );
+
+		tip ( id, fill_tips [ k ], box );
+		x += chip_w + 4.0f;
+
+	}
+
+	y += 26.0f;
+
+	if ( !model_pencil_picture_field.length && !model_pencil_fill_picture.empty ( ) )
+		set_field_text ( model_pencil_picture_field, model_pencil_fill_picture.get ( ) );
+
+	model_pencil_picture_field.browse = plugin::browse_file;
+	model_pencil_picture_field.browse_types = L"*.png;*.jpg;*.jpeg";
+
+	const wchar_t* fill_captions [ 2 ] = { L"second color", L"angle" };
+	plugin::field* fill_fields [ 2 ] = { &model_pencil_second_field, &model_pencil_angle_field };
+	const wchar_t* fill_hints [ 2 ] = { L"ffffff", L"0" };
+	bool fill_entered = false;
+	float picture_x = left + 2.0f * ( third + 6.0f );
+
+	for ( int32_t f = 0; f < 2; f++ ) {
+
+		float fx = left + static_cast < float > ( f ) * ( third + 6.0f );
+
+		c.text ( fill_captions [ f ], render::font::TINY, math::vec2 ( fx, y + 6.0f ), ink ( tone::INK_SOFT ) );
+		fill_entered = text_field ( make_id ( "model_pencil_fill_field", f ), *fill_fields [ f ], math::rect ( fx, y + 12.0f, third, 24.0f ), fill_hints [ f ], 0, render::font::SMALL ) || fill_entered;
+
+	}
+
+	c.text ( L"picture", render::font::TINY, math::vec2 ( picture_x, y + 6.0f ), ink ( tone::INK_SOFT ) );
+
+	bool picture_entered = text_field ( make_id ( "model_pencil_picture" ), model_pencil_picture_field, math::rect ( picture_x, y + 12.0f, right - picture_x, 24.0f ), L".png or .jpg", icons::FOLDER, render::font::SMALL );
+
+	if ( fill_entered && model_pencil_fill_style > 0 )
+		pencil_fill_op ( assets::pencil_fill_style_names [ model_pencil_fill_style ], model_pencil_second_field.length ? model_pencil_second_field.text : nullptr, model_pencil_fill_style == 1 && model_pencil_angle_field.length ? model_pencil_angle_field.text : nullptr, -1, note );
+
+	if ( picture_entered && model_pencil_picture_field.length )
+		pencil_fill_op ( L"picture", nullptr, model_pencil_picture_field.text, -1, note );
+
+	y += 46.0f;
 
 	const wchar_t* labels [ 3 ] = { L"Clear layer", L"To mesh", L"Stop" };
 	const wchar_t* tips [ 3 ] = { L"Erase every stroke on this layer", L"Make a scene object from the strokes shown now", L"Stop drawing so dragging orbits again" };

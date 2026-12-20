@@ -18,6 +18,7 @@
 #include "assets/studio_mdl/studio_mdl.h"
 #include "assets/track_features/track_features.h"
 #include "loader/images/images.h"
+#include "assets/pencil_fill/pencil_fill.h"
 #include "render/typeface/typeface.h"
 #include "editor/shared/layout/layout.h"
 #include "assets/editable_doc/editable_doc.h"
@@ -1503,6 +1504,8 @@ namespace models {
 
 		bool scene_hit ( math::vec2 at, math::rect view, scene_ref& out );
 
+		float scene_objects_ray ( const float* origin, const float* direction, int32_t& object );
+
 		bool scene_pivot_point ( float* source );
 
 		bool viewport_click ( math::vec2 at, math::rect view, bool add, base::writer& note );
@@ -1720,7 +1723,31 @@ namespace models {
 
 		int32_t pencil_erase_at ( const float* center, float radius );
 
-		void pencil_fill_mesh ( const assets::pencil_line& stroke, base::list < float >& positions, base::list < float >& normals, base::list < uint32_t >& triangles );
+		void pencil_fill_mesh ( const assets::pencil_line& stroke, base::list < float >& positions, base::list < float >& normals, base::list < uint32_t >& triangles, base::list < float >* uvs = nullptr );
+
+		int32_t model_pencil_fill_style = 0;
+
+		float model_pencil_fill_second [ 3 ] = { 1.0f, 1.0f, 1.0f };
+
+		float model_pencil_fill_angle = 0.0f;
+
+		base::text model_pencil_fill_picture;
+
+		base::text model_pencil_picture_path;
+
+		loader::picture model_pencil_picture;
+
+		bool model_pencil_picture_read = false;
+
+		plugin::field model_pencil_picture_field;
+
+		plugin::field model_pencil_second_field;
+
+		plugin::field model_pencil_angle_field;
+
+		const loader::picture* pencil_fill_picture ( const wchar_t* path );
+
+		bool pencil_fill_op ( const wchar_t* style, const wchar_t* color, const wchar_t* value, int32_t index, base::writer& note );
 
 		pencil_stroke model_pencil_live;
 

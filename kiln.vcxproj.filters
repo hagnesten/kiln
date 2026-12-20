@@ -325,6 +325,9 @@
     <Filter Include="src\assets\pencil_effects">
       <UniqueIdentifier>{1C3A2D6E-C298-4D52-8B1B-B20B104C7051}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\assets\pencil_fill">
+      <UniqueIdentifier>{BEDA54B4-C004-425B-96C3-0465EB3A45D3}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\assets\phys_edit">
       <UniqueIdentifier>{14B52389-5E8F-4CC9-8FF8-8967C32E4907}</UniqueIdentifier>
     </Filter>
@@ -1044,6 +1047,9 @@
     </Filter>
     <Filter Include="src\editor\tools\pencil">
       <UniqueIdentifier>{494A6FFD-FA67-443E-81DC-E5B08EA9DF0D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\editor\tools\pencil_fills">
+      <UniqueIdentifier>{E3E27DE7-236C-435E-8522-B387D4A6DCF9}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\editor\tools\pencil_mods">
       <UniqueIdentifier>{CAA8BAFD-FAF6-4D74-932B-A45BE749BDE2}</UniqueIdentifier>
@@ -2079,6 +2085,9 @@
     <ClCompile Include="src\assets\pencil_effects\pencil_effects.cpp">
       <Filter>src\assets\pencil_effects</Filter>
     </ClCompile>
+    <ClCompile Include="src\assets\pencil_fill\pencil_fill.cpp">
+      <Filter>src\assets\pencil_fill</Filter>
+    </ClCompile>
     <ClCompile Include="src\assets\phys_edit\phys_edit.cpp">
       <Filter>src\assets\phys_edit</Filter>
     </ClCompile>
@@ -2741,6 +2750,9 @@
     </ClCompile>
     <ClCompile Include="src\editor\tools\pencil\pencil.cpp">
       <Filter>src\editor\tools\pencil</Filter>
+    </ClCompile>
+    <ClCompile Include="src\editor\tools\pencil_fills\pencil_fills.cpp">
+      <Filter>src\editor\tools\pencil_fills</Filter>
     </ClCompile>
     <ClCompile Include="src\editor\tools\pencil_mods\pencil_mods.cpp">
       <Filter>src\editor\tools\pencil_mods</Filter>
@@ -3714,6 +3726,9 @@
     <ClInclude Include="src\assets\pencil_effects\pencil_effects.h">
       <Filter>src\assets\pencil_effects</Filter>
     </ClInclude>
+    <ClInclude Include="src\assets\pencil_fill\pencil_fill.h">
+      <Filter>src\assets\pencil_fill</Filter>
+    </ClInclude>
     <ClInclude Include="src\assets\phys_edit\phys_edit.h">
       <Filter>src\assets\phys_edit</Filter>
     </ClInclude>
@@ -4415,6 +4430,9 @@
     </ClInclude>
     <ClInclude Include="src\editor\tools\pencil\pencil.h">
       <Filter>src\editor\tools\pencil</Filter>
+    </ClInclude>
+    <ClInclude Include="src\editor\tools\pencil_fills\pencil_fills.h">
+      <Filter>src\editor\tools\pencil_fills</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\tools\pencil_mods\pencil_mods.h">
       <Filter>src\editor\tools\pencil_mods</Filter>

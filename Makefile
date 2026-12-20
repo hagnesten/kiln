@@ -119,6 +119,7 @@ SOURCES = \
 	src/assets/particle_sim/particle_sim.cpp \
 	src/assets/particles/particles.cpp \
 	src/assets/pencil_effects/pencil_effects.cpp \
+	src/assets/pencil_fill/pencil_fill.cpp \
 	src/assets/phys_edit/phys_edit.cpp \
 	src/assets/phys_mesh/phys_mesh.cpp \
 	src/assets/ply_io/ply_io.cpp \
@@ -340,6 +341,7 @@ SOURCES = \
 	src/editor/tools/paint_layer_ops/paint_layer_ops.cpp \
 	src/editor/tools/panes/panes.cpp \
 	src/editor/tools/pencil/pencil.cpp \
+	src/editor/tools/pencil_fills/pencil_fills.cpp \
 	src/editor/tools/pencil_mods/pencil_mods.cpp \
 	src/editor/tools/physmesh/physmesh.cpp \
 	src/editor/tools/pose_library/pose_library.cpp \
@@ -666,6 +668,7 @@ HEADERS = \
 	src/assets/particle_sim/particle_sim.h \
 	src/assets/particles/particles.h \
 	src/assets/pencil_effects/pencil_effects.h \
+	src/assets/pencil_fill/pencil_fill.h \
 	src/assets/phys_edit/phys_edit.h \
 	src/assets/phys_mesh/phys_mesh.h \
 	src/assets/ply_io/ply_io.h \
@@ -900,6 +903,7 @@ HEADERS = \
 	src/editor/tools/paint_layer_ops/paint_layer_ops.h \
 	src/editor/tools/panes/panes.h \
 	src/editor/tools/pencil/pencil.h \
+	src/editor/tools/pencil_fills/pencil_fills.h \
 	src/editor/tools/pencil_mods/pencil_mods.h \
 	src/editor/tools/physmesh/physmesh.h \
 	src/editor/tools/pose_library/pose_library.h \

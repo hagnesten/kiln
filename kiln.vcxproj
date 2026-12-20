@@ -128,6 +128,7 @@
     <ClCompile Include="src\assets\particle_sim\particle_sim.cpp" />
     <ClCompile Include="src\assets\particles\particles.cpp" />
     <ClCompile Include="src\assets\pencil_effects\pencil_effects.cpp" />
+    <ClCompile Include="src\assets\pencil_fill\pencil_fill.cpp" />
     <ClCompile Include="src\assets\phys_edit\phys_edit.cpp" />
     <ClCompile Include="src\assets\phys_mesh\phys_mesh.cpp" />
     <ClCompile Include="src\assets\ply_io\ply_io.cpp" />
@@ -349,6 +350,7 @@
     <ClCompile Include="src\editor\tools\paint_layer_ops\paint_layer_ops.cpp" />
     <ClCompile Include="src\editor\tools\panes\panes.cpp" />
     <ClCompile Include="src\editor\tools\pencil\pencil.cpp" />
+    <ClCompile Include="src\editor\tools\pencil_fills\pencil_fills.cpp" />
     <ClCompile Include="src\editor\tools\pencil_mods\pencil_mods.cpp" />
     <ClCompile Include="src\editor\tools\physmesh\physmesh.cpp" />
     <ClCompile Include="src\editor\tools\pose_library\pose_library.cpp" />
@@ -675,6 +677,7 @@
     <ClInclude Include="src\assets\particle_sim\particle_sim.h" />
     <ClInclude Include="src\assets\particles\particles.h" />
     <ClInclude Include="src\assets\pencil_effects\pencil_effects.h" />
+    <ClInclude Include="src\assets\pencil_fill\pencil_fill.h" />
     <ClInclude Include="src\assets\phys_edit\phys_edit.h" />
     <ClInclude Include="src\assets\phys_mesh\phys_mesh.h" />
     <ClInclude Include="src\assets\ply_io\ply_io.h" />
@@ -909,6 +912,7 @@
     <ClInclude Include="src\editor\tools\paint_layer_ops\paint_layer_ops.h" />
     <ClInclude Include="src\editor\tools\panes\panes.h" />
     <ClInclude Include="src\editor\tools\pencil\pencil.h" />
+    <ClInclude Include="src\editor\tools\pencil_fills\pencil_fills.h" />
     <ClInclude Include="src\editor\tools\pencil_mods\pencil_mods.h" />
     <ClInclude Include="src\editor\tools\physmesh\physmesh.h" />
     <ClInclude Include="src\editor\tools\pose_library\pose_library.h" />

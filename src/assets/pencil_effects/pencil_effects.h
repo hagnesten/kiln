@@ -64,6 +64,10 @@ namespace assets {
 		float glow = 0.0f;
 		float push = 0.0f;
 		bool filled = false;
+		int32_t fill_style = 0;
+		float fill_second [ 3 ] = { 1.0f, 1.0f, 1.0f };
+		float fill_angle = 0.0f;
+		base::text fill_picture;
 
 	};
 

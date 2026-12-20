@@ -117,7 +117,27 @@ bool models::editor::pencil_surface_point ( const float* origin, const float* di
 	float hit [ 3 ];
 	float length = math::sqrt ( direction [ 0 ] * direction [ 0 ] + direction [ 1 ] * direction [ 1 ] + direction [ 2 ] * direction [ 2 ] );
 
-	if ( length < 1e-9f || !vertex_paint_hit ( origin, direction, hit ) )
+	if ( length < 1e-9f )
+		return false;
+
+	bool on_model = vertex_paint_hit ( origin, direction, hit );
+	float model_t = 1e30f;
+	int32_t object = -1;
+	float object_t = scene_objects_ray ( origin, direction, object );
+
+	if ( on_model )
+		model_t = ( ( hit [ 0 ] - origin [ 0 ] ) * direction [ 0 ] + ( hit [ 1 ] - origin [ 1 ] ) * direction [ 1 ] + ( hit [ 2 ] - origin [ 2 ] ) * direction [ 2 ] ) / ( length * length );
+
+	if ( object >= 0 && object_t < model_t ) {
+
+		for ( int32_t k = 0; k < 3; k++ )
+			hit [ k ] = origin [ k ] + direction [ k ] * object_t;
+
+		on_model = true;
+
+	}
+
+	if ( !on_model )
 		return false;
 
 	for ( int32_t k = 0; k < 3; k++ )
@@ -235,9 +255,12 @@ int32_t models::editor::pencil_erase_at ( const float* center, float radius ) {
 
 }
 
-void models::editor::pencil_fill_mesh ( const assets::pencil_line& stroke, base::list < float >& positions, base::list < float >& normals, base::list < uint32_t >& triangles ) {
+void models::editor::pencil_fill_mesh ( const assets::pencil_line& stroke, base::list < float >& positions, base::list < float >& normals, base::list < uint32_t >& triangles, base::list < float >* uvs ) {
 
 	base::list < uint32_t > faces;
+	assets::pencil_fill_frame frame;
+
+	assets::make_pencil_fill_frame ( stroke.points, frame );
 
 	if ( !stroke.filled || !assets::pencil_fill ( stroke.points, faces ) )
 		return;
@@ -261,6 +284,16 @@ void models::editor::pencil_fill_mesh ( const assets::pencil_line& stroke, base:
 
 			positions.push ( stroke.points [ static_cast < size_t > ( p ) ] );
 			normals.push ( facing [ p % 3 ] / length * ( side ? -1.0f : 1.0f ) );
+
+		}
+
+		for ( int32_t p = 0; uvs && p + 2 < stroke.points.count ( ); p += 3 ) {
+
+			float uv [ 2 ];
+
+			assets::pencil_fill_uv ( frame, stroke.points.data ( ) + p, uv );
+			uvs->push ( uv [ 0 ] );
+			uvs->push ( uv [ 1 ] );
 
 		}
 
@@ -292,7 +325,49 @@ void models::editor::model_trace_strokes ( render::trace_scene& scene ) {
 		if ( !assets::curve_tube ( stroke.points, stroke.thickness * 0.5f, 6, 1, false, false, 1.0f, tube ) )
 			continue;
 
-		if ( stroke.filled ) {
+		if ( stroke.filled && stroke.fill_style > 0 ) {
+
+			base::list < float > flat;
+			base::list < float > flat_normals;
+			base::list < float > flat_uvs;
+			base::list < uint32_t > faces;
+			base::list < uint8_t > rgba;
+
+			pencil_fill_mesh ( stroke, flat, flat_normals, faces, &flat_uvs );
+
+			if ( !faces.empty ( ) ) {
+
+				const float edge = 0.5f / static_cast < float > ( assets::pencil_fill_texture );
+				render::trace_material& fill = scene.materials.emplace ( );
+				int32_t fill_slot = scene.materials.count ( ) - 1;
+				uint32_t fill_first = static_cast < uint32_t > ( scene.positions.count ( ) / 3 );
+
+				assets::pencil_fill_rgba ( stroke, pencil_fill_picture ( stroke.fill_picture.get ( ) ), assets::pencil_fill_texture, rgba );
+				fill.roughness = 0.9f;
+				fill.color [ 0 ] = fill.color [ 1 ] = fill.color [ 2 ] = 1.0f;
+				fill.texture = render::add_trace_texture ( scene, rgba.data ( ), assets::pencil_fill_texture, assets::pencil_fill_texture );
+
+				for ( float value : flat )
+					scene.positions.push ( value );
+
+				for ( float value : flat_normals )
+					scene.normals.push ( value );
+
+				for ( int32_t u = 0; u < flat_uvs.count ( ); u++ )
+					scene.uvs.push ( edge + base::clamp ( flat_uvs [ static_cast < size_t > ( u ) ], 0.0f, 1.0f ) * ( 1.0f - 2.0f * edge ) );
+
+				for ( int32_t t = 0; t + 2 < faces.count ( ); t += 3 ) {
+
+					for ( int32_t k = 0; k < 3; k++ )
+						scene.indices.push ( fill_first + faces [ static_cast < size_t > ( t + k ) ] );
+
+					scene.triangle_materials.push ( fill_slot );
+
+				}
+
+			}
+
+		} else if ( stroke.filled ) {
 
 			base::list < float > flat;
 			base::list < float > flat_normals;
@@ -445,9 +520,16 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 		made.thickness = thickness > 0.0 ? static_cast < float > ( base::clamp ( thickness, 0.01, 50.0 ) ) : model_pencil_thickness;
 		made.frame = model_pencil_keyed ? static_cast < int32_t > ( math::floor ( model_scene_time + 0.5f ) ) : -1;
 		made.filled = model_pencil_fill;
+		made.fill_style = model_pencil_fill_style;
+		made.fill_angle = model_pencil_fill_angle;
+		made.fill_picture = model_pencil_fill_picture;
 
-		for ( int32_t k = 0; k < 3; k++ )
+		for ( int32_t k = 0; k < 3; k++ ) {
+
 			made.color [ k ] = model_pencil_color [ k ];
+			made.fill_second [ k ] = model_pencil_fill_second [ k ];
+
+		}
 
 		if ( color && *color && !parse_slot_color ( color, made.color ) ) {
 
@@ -489,10 +571,13 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 
 	}
 
+	if ( base::same_text ( verb, L"fill_style" ) )
+		return pencil_fill_op ( layer, color, points, index, note );
+
 	if ( base::same_text ( verb, L"surface" ) ) {
 
 		model_pencil_surface = !model_pencil_surface;
-		note.add ( model_pencil_surface ? L"Strokes drawn in the viewport land on the model's surface where the pointer is over it, and on the sheet through the 3D cursor elsewhere" : L"Strokes are drawn on the sheet through the 3D cursor" );
+		note.add ( model_pencil_surface ? L"Strokes drawn in the viewport land on the surface of the model or a scene object where the pointer is over one, and on the sheet through the 3D cursor elsewhere" : L"Strokes are drawn on the sheet through the 3D cursor" );
 		redraw ( 2 );
 
 		return true;
@@ -574,7 +659,7 @@ bool models::editor::model_pencil ( const wchar_t* op, const wchar_t* points, co
 
 	if ( !base::same_text ( verb, L"convert" ) ) {
 
-		note.add ( L"Pencil ops: on, off, toggle, set, keyed, unkeyed, draw, fill, surface, eraser, rub, list, erase, clear, convert." );
+		note.add ( L"Pencil ops: on, off, toggle, set, keyed, unkeyed, draw, fill, fill_style, surface, eraser, rub, list, erase, clear, convert." );
 
 		return false;
 

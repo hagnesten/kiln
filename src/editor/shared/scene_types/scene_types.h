@@ -237,6 +237,10 @@ namespace models {
 		float thickness = 0.4f;
 		int32_t frame = -1;
 		bool filled = false;
+		int32_t fill_style = 0;
+		float fill_second [ 3 ] = { 1.0f, 1.0f, 1.0f };
+		float fill_angle = 0.0f;
+		base::text fill_picture;
 
 	};
 

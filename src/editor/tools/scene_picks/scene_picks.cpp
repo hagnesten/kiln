@@ -110,23 +110,17 @@ void models::editor::scene_picks ( base::list < scene_ref >& out ) {
 
 }
 
-bool models::editor::scene_hit ( math::vec2 at, math::rect view, scene_ref& out ) {
-
-	float origin [ 3 ];
-	float direction [ 3 ];
-
-	out = scene_ref ( );
-
-	if ( !screen_ray ( at, view, origin, direction ) )
-		return false;
+float models::editor::scene_objects_ray ( const float* origin, const float* direction, int32_t& object ) {
 
 	float best = 1e30f;
 
+	object = -1;
+
 	for ( int32_t o = 0; o < model_objects.count ( ); o++ ) {
 
-		const scene_object& object = model_objects [ static_cast < size_t > ( o ) ];
+		const scene_object& item = model_objects [ static_cast < size_t > ( o ) ];
 
-		if ( !scene_shown ( object.links ) )
+		if ( !scene_shown ( item.links ) )
 			continue;
 
 		const assets::mod_mesh& mesh = scene_mesh ( o );
@@ -161,11 +155,36 @@ bool models::editor::scene_hit ( math::vec2 at, math::rect view, scene_ref& out 
 			if ( hit > 0.0f && hit < best ) {
 
 				best = hit;
-				out = scene_ref { scene_kind::OBJECT, o };
+				object = o;
 
 			}
 
 		}
+
+	}
+
+	return object >= 0 ? best : -1.0f;
+
+}
+
+bool models::editor::scene_hit ( math::vec2 at, math::rect view, scene_ref& out ) {
+
+	float origin [ 3 ];
+	float direction [ 3 ];
+
+	out = scene_ref ( );
+
+	if ( !screen_ray ( at, view, origin, direction ) )
+		return false;
+
+	float best = 1e30f;
+	int32_t object = -1;
+	float object_hit = scene_objects_ray ( origin, direction, object );
+
+	if ( object >= 0 ) {
+
+		best = object_hit;
+		out = scene_ref { scene_kind::OBJECT, object };
 
 	}
 

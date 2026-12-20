@@ -375,6 +375,10 @@ void models::write_scene_tree ( const scene_view& view, assets::kv3_tree& out, i
 			project_number ( out, entry, L"thickness", stroke.thickness );
 			project_number ( out, entry, L"frame", stroke.frame );
 			project_number ( out, entry, L"filled", stroke.filled ? 1 : 0 );
+			project_number ( out, entry, L"fill_style", stroke.fill_style );
+			project_vector ( out, entry, L"fill_second", stroke.fill_second, 3 );
+			project_number ( out, entry, L"fill_angle", stroke.fill_angle );
+			project_text ( out, entry, L"fill_picture", stroke.fill_picture.get ( ) );
 			project_floats ( out, entry, L"points", stroke.points );
 
 		}
@@ -609,6 +613,11 @@ void models::read_scene_tree ( const assets::kv3_tree& tree, scene_state& out ) 
 		stroke.thickness = static_cast < float > ( assets::tree_number ( tree, item, L"thickness", 0.4 ) );
 		stroke.frame = static_cast < int32_t > ( assets::tree_number ( tree, item, L"frame", -1.0 ) );
 		stroke.filled = assets::tree_number ( tree, item, L"filled", 0.0 ) > 0.5;
+		stroke.fill_style = static_cast < int32_t > ( assets::tree_number ( tree, item, L"fill_style", 0.0 ) );
+		read_project_vector ( tree, item, L"fill_second", stroke.fill_second, 3 );
+		stroke.fill_angle = static_cast < float > ( assets::tree_number ( tree, item, L"fill_angle", 0.0 ) );
+		const wchar_t* picture = assets::tree_string ( tree, item, L"fill_picture" );
+		stroke.fill_picture = base::text ( picture ? picture : L"" );
 		read_project_floats ( tree, item, L"points", stroke.points );
 
 	}

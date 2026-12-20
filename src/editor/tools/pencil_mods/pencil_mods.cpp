@@ -23,6 +23,12 @@ void models::editor::pencil_lines ( float frame, base::list < assets::pencil_lin
 		line.points = stroke.points;
 		line.thickness = stroke.thickness;
 		line.filled = stroke.filled;
+		line.fill_style = stroke.fill_style;
+		line.fill_angle = stroke.fill_angle;
+		line.fill_picture = stroke.fill_picture;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			line.fill_second [ k ] = stroke.fill_second [ k ];
 
 		for ( int32_t k = 0; k < 3; k++ )
 			line.color [ k ] = stroke.color [ k ];

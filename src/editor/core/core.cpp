@@ -8081,6 +8081,14 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 				math::vec2 spot_empty;
 
 				picking = picking && stage::project_point ( model_frame, click_view, view_empty, spot_empty ) && viewport_click ( math::vec2 ( spot_empty.x + 5.0f, spot_empty.y - 4.0f ), click_view, false, pick_note ) && same_scene_ref ( model_scene_pick, scene_find ( L"pick_empty" ) );
+
+				float above_object [ 3 ] = { 540.5f, 50.0f, -0.5f };
+				float straight_down [ 3 ] = { 0.0f, -1.0f, 0.0f };
+				float beside_object [ 3 ] = { 620.0f, 50.0f, 0.0f };
+				float drawn_on [ 3 ] = { };
+				bool on_object = pencil_surface_point ( above_object, straight_down, 0.25f, drawn_on ) && math::abs ( drawn_on [ 0 ] - 540.5f ) < 1e-3f && math::abs ( drawn_on [ 1 ] - 0.5f ) < 1e-3f && math::abs ( drawn_on [ 2 ] - 2.25f ) < 1e-3f && !pencil_surface_point ( beside_object, straight_down, 0.25f, drawn_on );
+
+				verify ( on_object, base::writer ( ).add ( L"grease pencil points land on a scene object's surface under the pointer, lifted by half the thickness, and miss where no object is: " ).fixed ( drawn_on [ 0 ], 3 ).add ( L" " ).fixed ( drawn_on [ 1 ], 3 ).add ( L" " ).fixed ( drawn_on [ 2 ], 3 ).text ( ) );
 				model_view_last = click_view;
 				model_camera.center [ 0 ] = 560.0f;
 				picking = picking && model_scene_pick_op ( L"click", nullptr, L"0.5 0.5", false, pick_note ) && same_scene_ref ( model_scene_pick, scene_find ( L"pick_b" ) ) && !model_scene_pick_op ( L"click", nullptr, L"2 0.5", false, pick_note ) && !model_scene_pick_op ( L"set", L"nobody", nullptr, false, pick_note );
@@ -9550,6 +9558,97 @@ int32_t models::editor::self_test ( wchar_t* report, int32_t room ) {
 
 		fill_trace.add ( L" area " ).fixed ( fill_area, 3 ).add ( L" pieces " ).number ( shape_pieces.count ( ) ).add ( L" " ).add ( fill_note.text ( ) );
 		verify ( fills, base::writer ( ).add ( L"a pencil shape with an inward corner fills with triangles that cover exactly its area, and rubbing out a point splits the stroke into the pieces on either side:" ).add ( fill_trace.text ( ) ).text ( ) );
+
+		{
+
+			assets::pencil_line blend;
+			float shaded [ 3 ] = { };
+			base::writer style_note;
+
+			blend.color [ 0 ] = 1.0f;
+			blend.color [ 1 ] = blend.color [ 2 ] = 0.0f;
+			blend.fill_second [ 0 ] = blend.fill_second [ 1 ] = 0.0f;
+			blend.fill_second [ 2 ] = 1.0f;
+			blend.fill_style = 1;
+
+			bool styled = true;
+
+			assets::pencil_fill_shade ( blend, 0.0f, 0.5f, nullptr, shaded );
+			styled = styled && math::abs ( shaded [ 0 ] - 1.0f ) < 1e-4f && shaded [ 2 ] < 1e-4f;
+			assets::pencil_fill_shade ( blend, 1.0f, 0.5f, nullptr, shaded );
+			styled = styled && shaded [ 0 ] < 1e-4f && math::abs ( shaded [ 2 ] - 1.0f ) < 1e-4f;
+			assets::pencil_fill_shade ( blend, 0.5f, 0.5f, nullptr, shaded );
+			styled = styled && math::abs ( shaded [ 0 ] - 0.5f ) < 1e-4f && math::abs ( shaded [ 2 ] - 0.5f ) < 1e-4f;
+			blend.fill_angle = 90.0f;
+			assets::pencil_fill_shade ( blend, 0.0f, 1.0f, nullptr, shaded );
+			styled = styled && math::abs ( shaded [ 2 ] - 1.0f ) < 1e-3f;
+			blend.fill_style = 2;
+			assets::pencil_fill_shade ( blend, 0.5f, 0.5f, nullptr, shaded );
+			styled = styled && math::abs ( shaded [ 0 ] - 1.0f ) < 1e-4f;
+			assets::pencil_fill_shade ( blend, 1.0f, 1.0f, nullptr, shaded );
+			styled = styled && math::abs ( shaded [ 2 ] - 1.0f ) < 1e-4f;
+
+			loader::picture checker;
+
+			checker.width = 2;
+			checker.height = 2;
+
+			const uint8_t checker_bgra [ 16 ] = { 0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255, 255, 255, 255, 255 };
+
+			for ( uint8_t value : checker_bgra )
+				checker.bgra.push ( value );
+
+			blend.fill_style = 3;
+			assets::pencil_fill_shade ( blend, 0.0f, 1.0f, &checker, shaded );
+			styled = styled && math::abs ( shaded [ 0 ] - 1.0f ) < 1e-4f && shaded [ 1 ] < 1e-4f;
+			assets::pencil_fill_shade ( blend, 0.0f, 0.0f, &checker, shaded );
+			styled = styled && math::abs ( shaded [ 2 ] - 1.0f ) < 1e-4f && shaded [ 0 ] < 1e-4f;
+
+			base::list < float > square;
+			const float square_points [ 12 ] = { 0, 0, 0, 4, 0, 0, 4, 0, 2, 0, 0, 2 };
+			assets::pencil_fill_frame frame;
+			float corner_uv [ 2 ] = { };
+
+			for ( float value : square_points )
+				square.push ( value );
+
+			styled = styled && assets::make_pencil_fill_frame ( square, frame );
+
+			for ( int32_t p = 0; styled && p < 4; p++ ) {
+
+				assets::pencil_fill_uv ( frame, square_points + p * 3, corner_uv );
+				styled = ( math::abs ( corner_uv [ 0 ] ) < 1e-4f || math::abs ( corner_uv [ 0 ] - 1.0f ) < 1e-4f ) && ( math::abs ( corner_uv [ 1 ] ) < 1e-4f || math::abs ( corner_uv [ 1 ] - 1.0f ) < 1e-4f );
+
+			}
+
+			int32_t style_before = model_strokes.count ( );
+			int32_t default_style = model_pencil_fill_style;
+			bool default_fill = model_pencil_fill;
+			render::trace_scene stroke_scene;
+
+			styled = styled && model_pencil ( L"draw", L"0 0 0; 4 0 0; 4 0 2; 0 0 2", L"style_test", nullptr, 0.2, -1, style_note );
+			styled = styled && model_pencil ( L"fill_style", L"90", L"linear", L"0 0 1", 0.0, style_before, style_note );
+
+			const pencil_stroke& styled_stroke = model_strokes [ static_cast < size_t > ( style_before ) ];
+
+			styled = styled && styled_stroke.filled && styled_stroke.fill_style == 1 && styled_stroke.fill_angle == 90.0f && styled_stroke.fill_second [ 2 ] == 1.0f && styled_stroke.fill_second [ 0 ] == 0.0f;
+			styled = styled && !model_pencil ( L"fill_style", nullptr, L"plaid", nullptr, 0.0, style_before, style_note ) && !model_pencil ( L"fill_style", L"missing_picture.png", L"picture", nullptr, 0.0, style_before, style_note );
+			styled = styled && model_pencil ( L"fill_style", nullptr, L"radial", nullptr, 0.0, -1, style_note ) && model_pencil_fill_style == 2 && model_pencil_fill;
+
+			int32_t textures_before = stroke_scene.textures.count ( );
+
+			model_trace_strokes ( stroke_scene );
+			styled = styled && stroke_scene.textures.count ( ) == textures_before + 1 && stroke_scene.uvs.count ( ) * 3 == stroke_scene.positions.count ( ) * 2;
+
+			while ( model_strokes.count ( ) > style_before )
+				model_strokes.pop ( );
+
+			model_pencil_fill_style = default_style;
+			model_pencil_fill = default_fill;
+			model_scene_revision++;
+			verify ( styled, base::writer ( ).add ( L"pencil fills blend in a straight line at any angle, out from the middle, or show a picture, the shape's own plane maps its corners to the picture's, and fill_style sets one stroke or new strokes and renders with a fill texture: " ).add ( style_note.text ( ) ).text ( ) );
+
+		}
 
 		model_pencil_mods = pencil_mods_before;
 		model_pencil_mod_pick = -1;
