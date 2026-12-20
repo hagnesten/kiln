@@ -1,7 +1,5 @@
 #pragma once
 
-#ifdef KILN_HARNESS
-
 #include "base/types/types.h"
 #include "base/list/list.h"
 
@@ -269,5 +267,3 @@ namespace render {
 	bool h264_decode_nal ( h264_decoder& decoder, const uint8_t* nal, int32_t size, bool& picture );
 
 }
-
-#endif

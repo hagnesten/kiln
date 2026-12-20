@@ -1,5 +1,3 @@
-#ifdef KILN_HARNESS
-
 #include "render/h264_decode/h264_decode.h"
 #include "base/utility/utility.h"
 
@@ -1520,5 +1518,3 @@ bool render::h264_decode_nal ( h264_decoder& decoder, const uint8_t* nal, int32_
 	return true;
 
 }
-
-#endif
