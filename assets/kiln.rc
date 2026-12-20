@@ -15,6 +15,8 @@ CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "kiln.manifest"
 111 RCDATA "shaders\\sky_ps.cso"
 112 RCDATA "shaders\\trace_cs.cso"
 113 RCDATA "..\\src\\render\\shaders\\trace.hlsli"
+114 RCDATA "..\\src\\effects\\data\\schema.txt"
+115 RCDATA "..\\src\\effects\\data\\help.txt"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION 0,1,0,0

@@ -446,6 +446,37 @@ SOURCES = \
 	src/editor/views/view_layer_panel/view_layer_panel.cpp \
 	src/editor/views/view_set/view_set.cpp \
 	src/editor/views/viewport/viewport.cpp \
+	src/effects/core/core.cpp \
+	src/effects/harness/edit/edit.cpp \
+	src/effects/harness/models_all/models_all.cpp \
+	src/effects/harness/schema/schema.cpp \
+	src/effects/tools/autosave/autosave.cpp \
+	src/effects/tools/bundled/bundled.cpp \
+	src/effects/tools/document/document.cpp \
+	src/effects/tools/edits/edits.cpp \
+	src/effects/tools/frames/frames.cpp \
+	src/effects/tools/import/import.cpp \
+	src/effects/tools/mcp/mcp.cpp \
+	src/effects/tools/panes/panes.cpp \
+	src/effects/tools/presets/presets.cpp \
+	src/effects/tools/save/save.cpp \
+	src/effects/tools/templates/templates.cpp \
+	src/effects/tools/thumbs/thumbs.cpp \
+	src/effects/views/actions/actions.cpp \
+	src/effects/views/checks/checks.cpp \
+	src/effects/views/color/color.cpp \
+	src/effects/views/curve/curve.cpp \
+	src/effects/views/editor/editor.cpp \
+	src/effects/views/gradient/gradient.cpp \
+	src/effects/views/import/import.cpp \
+	src/effects/views/inspector/inspector.cpp \
+	src/effects/views/library/library.cpp \
+	src/effects/views/save/save.cpp \
+	src/effects/views/start/start.cpp \
+	src/effects/views/texture/texture.cpp \
+	src/effects/views/timeline/timeline.cpp \
+	src/effects/views/tree/tree.cpp \
+	src/effects/views/viewport/viewport.cpp \
 	src/loader/images/images.cpp \
 	src/main.cpp \
 	src/platform/audio/audio.cpp \
@@ -965,6 +996,37 @@ HEADERS = \
 	src/editor/views/view_layer_panel/view_layer_panel.h \
 	src/editor/views/view_set/view_set.h \
 	src/editor/views/viewport/viewport.h \
+	src/effects/core/core.h \
+	src/effects/harness/edit/edit.h \
+	src/effects/harness/models_all/models_all.h \
+	src/effects/harness/schema/schema.h \
+	src/effects/tools/autosave/autosave.h \
+	src/effects/tools/bundled/bundled.h \
+	src/effects/tools/document/document.h \
+	src/effects/tools/edits/edits.h \
+	src/effects/tools/frames/frames.h \
+	src/effects/tools/import/import.h \
+	src/effects/tools/mcp/mcp.h \
+	src/effects/tools/panes/panes.h \
+	src/effects/tools/presets/presets.h \
+	src/effects/tools/save/save.h \
+	src/effects/tools/templates/templates.h \
+	src/effects/tools/thumbs/thumbs.h \
+	src/effects/views/actions/actions.h \
+	src/effects/views/checks/checks.h \
+	src/effects/views/color/color.h \
+	src/effects/views/curve/curve.h \
+	src/effects/views/editor/editor.h \
+	src/effects/views/gradient/gradient.h \
+	src/effects/views/import/import.h \
+	src/effects/views/inspector/inspector.h \
+	src/effects/views/library/library.h \
+	src/effects/views/save/save.h \
+	src/effects/views/start/start.h \
+	src/effects/views/texture/texture.h \
+	src/effects/views/timeline/timeline.h \
+	src/effects/views/tree/tree.h \
+	src/effects/views/viewport/viewport.h \
 	src/loader/images/images.h \
 	src/platform/audio/audio.h \
 	src/platform/clock/clock.h \
@@ -1063,6 +1125,7 @@ EMULATION ?= elf_x86_64
 LOADER ?= /lib64/ld-linux-x86-64.so.2
 LIBC ?= /usr/lib/x86_64-linux-gnu/libc.so.6
 SHADER_TEXT = $(OUT)/obj/trace_hlsli.o
+DATA_TEXT = $(OUT)/obj/schema_txt.o $(OUT)/obj/help_txt.o
 HELPER_SOURCES = tools/gpu_helper/gpu_helper.cpp tools/vulkan_trace/vulkan_trace.cpp
 HELPER_HEADERS = tools/gpu_helper/gpu_helper.h tools/vulkan_trace/vulkan_trace.h src/render/gpu_wire/gpu_wire.h src/platform/syscalls/syscalls.h
 
@@ -1074,8 +1137,16 @@ $(SHADER_TEXT): src/render/shaders/trace.hlsli
 	@mkdir -p $(dir $@)
 	$(LD) -m $(EMULATION) -r -b binary $< -o $@
 
-$(OUT)/kiln: $(OBJECTS) $(SHADER_TEXT)
-	$(LD) -static -nostdlib -e _start --gc-sections $(OBJECTS) $(SHADER_TEXT) -o $@
+$(OUT)/obj/schema_txt.o: src/effects/data/schema.txt
+	@mkdir -p $(dir $@)
+	$(LD) -m $(EMULATION) -r -b binary $< -o $@
+
+$(OUT)/obj/help_txt.o: src/effects/data/help.txt
+	@mkdir -p $(dir $@)
+	$(LD) -m $(EMULATION) -r -b binary $< -o $@
+
+$(OUT)/kiln: $(OBJECTS) $(SHADER_TEXT) $(DATA_TEXT)
+	$(LD) -static -nostdlib -e _start --gc-sections $(OBJECTS) $(SHADER_TEXT) $(DATA_TEXT) -o $@
 
 $(OUT)/kiln-gpu: $(HELPER_SOURCES) $(HELPER_HEADERS)
 	@mkdir -p $(OUT)/obj/tools

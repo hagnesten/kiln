@@ -1,0 +1,190 @@
+CParticleSystemDefinition	Settings for the whole system: particle limit, bounds, culling, constants and control point defaults.
+ParticleChildrenInfo_t	A child system started with this one, with an optional delay, end-cap flag and disable switch.
+CPerParticleFloatInput	A number that can be a fixed value, a random range, a remap of a particle or control point value, a detail-level table or noise.
+CPerParticleVecInput	A vector that can be fixed, a color, a control point value, random, built from three number inputs or interpolated.
+C_OP_InstantaneousEmitter	Emits a burst of particles at once, optionally after a delay.
+C_OP_ContinuousEmitter	Emits particles at a steady rate per second, optionally for a limited time.
+C_OP_MaintainEmitter	Keeps a set number of particles alive, emitting new ones as old ones die.
+C_OP_NoiseEmitter	Emits at a rate that wanders with noise between a minimum and maximum.
+C_INIT_RandomSequence	Picks a random sheet sequence for each new particle.
+C_INIT_RandomSecondSequence	Picks a random second sheet sequence for each new particle.
+C_INIT_SequenceLifeTime	Sets each particle's lifetime so its sheet sequence plays exactly once.
+C_INIT_InitialSequenceFromModel	Takes the starting sequence from a model's animation. The preview has no model, so it remaps sequence 0.
+C_INIT_CreateWithinSphereTransform	Places new particles inside a sphere around a control point, with an outward speed.
+C_INIT_CreateWithinSphere	Places new particles inside a sphere around a control point, with an outward speed.
+C_INIT_CreateWithinBox	Places new particles inside a box around a control point.
+C_INIT_RingWave	Places new particles around a ring, optionally evenly spaced and moving outward.
+C_INIT_CreateAlongPath	Places new particles along the path between control points.
+C_INIT_CreateSequentialPathV2	Places new particles one after another along a path between control points.
+C_INIT_CreateOnGrid	Places new particles on a grid of points.
+C_INIT_CreateOnModelAtHeight	Places new particles on a model's surface at a chosen height.
+C_INIT_CreateFromParentParticles	Places new particles at the positions of the parent system's particles.
+C_INIT_InitFromCPSnapshot	Copies positions and other attributes from a control point snapshot.
+C_INIT_InitSkinnedPositionFromCPSnapshot	Places new particles on a skinned snapshot of a model.
+C_INIT_PositionOffset	Moves new particles by a random offset, in world or control point space.
+C_INIT_PositionWarp	Scales new particle positions toward or away from a control point.
+C_INIT_PositionWarpScalar	Scales new particle positions by a number input around a control point.
+C_INIT_PositionPlaceOnGround	Drops new particles onto the ground below them.
+C_INIT_NormalOffset	Offsets the normal of new particles randomly.
+C_INIT_NormalAlignToCP	Aligns the normal of new particles to a control point's orientation.
+C_INIT_MoveBetweenPoints	Moves new particles from their start toward a control point over their life.
+C_INIT_InitFloat	Sets a particle attribute such as radius, alpha or lifetime from a number input.
+C_INIT_InitVec	Sets a particle vector attribute such as color or velocity from a vector input.
+C_INIT_InitFloatCollection	Sets a number attribute for a collection of particles.
+C_INIT_InitVecCollection	Sets a vector attribute for a collection of particles.
+C_INIT_RandomColor	Gives each new particle a random color between two tints.
+C_INIT_RandomYawFlip	Randomly mirrors the yaw of new particles.
+C_INIT_AgeNoise	Starts new particles at a random age so they do not all look the same.
+C_INIT_InitialVelocityNoise	Adds a noise-driven velocity to new particles.
+C_INIT_VelocityRandom	Gives new particles a random speed and direction.
+C_INIT_VelocityFromNormal	Sets velocity along the particle's normal.
+C_INIT_VelocityFromCP	Takes velocity from a control point's value.
+C_INIT_InheritVelocity	Gives new particles the velocity of a control point.
+C_INIT_ScaleVelocity	Scales the velocity of new particles.
+C_INIT_Orient2DRelToCP	Rotates new particles to face relative to a control point.
+C_INIT_GlobalScale	Scales the radius, position and velocity of new particles together.
+C_INIT_RemapTransformOrientationToRotations	Turns a control point's orientation into particle rotation.
+C_INIT_RemapTransformToVector	Turns a control point's transform into a particle vector attribute.
+C_INIT_RemapScalarToVector	Remaps a particle number attribute into a vector attribute.
+C_INIT_RemapInitialDirectionToTransformToVector	Stores the direction to a control point as a vector attribute.
+C_INIT_RemapParticleCountToScalar	Sets a number attribute from the particle's spawn index.
+C_INIT_DistanceToCPInit	Sets an attribute from the distance to a control point.
+C_INIT_CreationNoise	Sets an attribute from noise sampled at creation.
+C_INIT_InheritFromParentParticles	Copies an attribute from the matching particle in the parent system.
+C_INIT_InitFromParentKilled	Starts particles where the parent system's particles died.
+C_OP_Decay	Removes particles when their lifetime runs out.
+C_OP_AlphaDecay	Removes particles once their alpha falls below a threshold.
+C_OP_RadiusDecay	Removes particles once their radius falls below a threshold.
+C_OP_EndCapDecay	Removes particles when the system enters its end cap.
+C_OP_EndCapTimedDecay	Fades particles out over a time once the end cap starts.
+C_OP_FadeAndKill	Fades alpha in and out over the particle's life and removes it at the end.
+C_OP_FadeAndKillForTracers	Fade and kill tuned for bullet tracers.
+C_OP_FadeIn	Fades alpha in over the start of the particle's life.
+C_OP_FadeOut	Fades alpha out over the end of the particle's life.
+C_OP_FadeInSimple	Fades alpha in over a fraction of the particle's life.
+C_OP_FadeOutSimple	Fades alpha out over the last fraction of the particle's life.
+C_OP_ColorInterpolate	Blends each particle's color toward a target color over its life.
+C_OP_InterpolateRadius	Scales the radius between two values over a span of the particle's life.
+C_OP_BasicMovement	Moves particles by their velocity, with gravity and drag.
+C_OP_Spin	Spins particles' roll at a rate that can slow down over time.
+C_OP_SpinUpdate	Applies the stored roll speed to the roll each frame.
+C_OP_SpinYaw	Spins particles' yaw.
+C_OP_SetFloat	Sets a number attribute every frame from a number input.
+C_OP_SetVec	Sets a vector attribute every frame from a vector input.
+C_OP_SetFloatCollection	Sets a number attribute for a collection every frame.
+C_OP_LerpScalar	Blends a number attribute toward a value over a span of the particle's life.
+C_OP_LerpEndCapScalar	Blends a number attribute toward a value once the end cap starts.
+C_OP_LerpToOtherAttribute	Blends one attribute toward another over time.
+C_OP_RampScalarLinear	Changes a number attribute at a random linear rate.
+C_OP_RampScalarLinearSimple	Changes a number attribute at a fixed linear rate.
+C_OP_OscillateScalar	Makes a number attribute swing back and forth.
+C_OP_OscillateVector	Makes a vector attribute swing back and forth.
+C_OP_OscillateVectorSimple	Makes a vector attribute swing at a single rate.
+C_OP_ClampScalar	Keeps a number attribute between a minimum and maximum.
+C_OP_NormalizeVector	Rescales a vector attribute to a fixed length.
+C_OP_RotateVector	Rotates a vector attribute around an axis over time.
+C_OP_CalculateVectorAttribute	Builds a vector attribute from other attributes and control points.
+C_OP_SetAttributeToScalarExpression	Sets an attribute from an expression of two number inputs.
+C_OP_RemapDotProductToScalar	Sets an attribute from the angle between two control point directions.
+C_OP_RemapSpeed	Sets an attribute from the particle's speed.
+C_OP_RemapCPtoVector	Sets a vector attribute from a control point's value.
+C_OP_RemapCPtoCP	Copies one control point's value into another, remapped.
+C_OP_RemapControlPointOrientationToRotation	Turns a control point's orientation into particle rotation.
+C_OP_DistanceToTransform	Sets an attribute from the distance to a control point.
+C_OP_DistanceBetweenCPsToCP	Writes the distance between two control points into another control point.
+C_OP_VectorNoise	Adds noise to a vector attribute every frame.
+C_OP_Noise	Sets a number attribute from moving noise.
+C_OP_MaxVelocity	Caps how fast particles can move.
+C_OP_VelocityDecay	Slows particles down below a minimum speed.
+C_OP_DampenToCP	Slows particles as they get close to a control point.
+C_OP_MovementRotateParticleAroundAxis	Orbits particles around an axis through a control point.
+C_OP_PositionLock	Moves particles with their control point so they stay attached to it.
+C_OP_LockToBone	Keeps particles attached to bones of a model.
+C_OP_OrientTo2dDirection	Turns particles to face the direction they move in.
+C_OP_PlaneCull	Removes particles that cross a plane.
+C_OP_DistanceCull	Removes particles that move too far from a control point.
+C_OP_Cull	Removes a random share of particles.
+C_OP_StopAfterCPDuration	Stops the system after a duration, optionally killing its particles.
+C_OP_RestartAfterDuration	Restarts the system's emission after a duration.
+C_OP_SetSingleControlPointPosition	Places a control point at a fixed or relative position.
+C_OP_SetControlPointPositions	Places up to four control points at once.
+C_OP_SetControlPointOrientation	Sets a control point's orientation, fixed or random.
+C_OP_SetControlPointToPlayer	Places a control point at the local player.
+C_OP_SetControlPointsToModelParticles	Places control points at the particles of another system.
+C_OP_SetPerChildControlPoint	Gives each child system a control point taken from a particle.
+C_OP_SetPerChildControlPointFromAttribute	Gives each child system a control point from a particle attribute.
+C_OP_ChooseRandomChildrenInGroup	Enables a random subset of child systems from a group.
+C_OP_SelectivelyEnableChildren	Enables or disables child systems from a control point value.
+C_OP_EnableChildrenFromParentParticleCount	Enables child systems as the parent emits particles.
+C_OP_InheritFromParentParticlesV2	Copies an attribute from the parent system's particles every frame.
+C_OP_RenderSprites	Draws particles as camera-facing or oriented sprites with an optional texture sheet.
+C_OP_RenderTrails	Draws particles as stretched trails along their velocity.
+C_OP_RenderRopes	Draws particles as a connected rope or beam.
+C_OP_RenderModels	Draws a model at each particle.
+C_OP_RenderProjected	Projects a material onto surfaces as a decal.
+C_OP_RenderSound	Plays a sound for the system.
+C_OP_RenderStandardLight	Adds a dynamic light at each particle.
+C_OP_RenderCables	Draws particles as connected cables with a material that tiles along their length.
+C_OP_RenderOmni2Light	Adds an omni or spot light at each particle using the newer light model.
+C_OP_RenderGpuImplicit	Draws particles as a GPU-built implicit surface that blends nearby particles together. The preview draws them as soft sprites.
+C_INIT_CreateOnModel	Places new particles on the surface or hitboxes of a model held by a control point.
+C_INIT_LifespanFromVelocity	Sets each particle's lifetime from how long its velocity takes to reach a surface.
+C_INIT_CreateFromPlaneCache	Places new particles on cached planes from the world around a control point.
+C_INIT_CreateSpiralSphere	Places new particles on a sphere in spiral bands, with optional outward speed.
+C_INIT_CreateFromCPs	Places new particles at a range of control points in turn.
+C_INIT_VelocityRadialRandom	Gives new particles a random speed away from a control point.
+C_INIT_InitialRepulsionVelocity	Pushes new particles away from nearby surfaces found by traces.
+C_INIT_SetAttributeToScalarExpression	Sets an attribute from an expression of two number inputs.
+C_INIT_ColorLitPerParticle	Sets each particle's color, tinted by the lighting at its position.
+C_INIT_RtEnvCull	Removes new particles whose path to a control point is blocked by the world.
+C_INIT_CreateSequentialPath	Places new particles along a path between two control points, one step per particle.
+C_INIT_RadiusFromCPObject	Sets each particle's radius from the size of the object at a control point. The preview uses the control point radius as the object's size.
+C_INIT_SetVectorAttributeToVectorExpression	Sets a vector attribute from an expression of two vector inputs.
+C_INIT_CreateInEpitrochoid	Places new particles on an epitrochoid curve around a control point.
+C_OP_MovementSkinnedPositionFromCPSnapshot	Moves particles to the skinned positions in a control point's snapshot.
+C_OP_Orient2DRelToCP	Rolls particles to face a control point in screen space.
+C_OP_DecayOffscreen	Kills particles that stay off screen for longer than a set time.
+C_OP_MovementPlaceOnGround	Keeps particles on the ground below them, with an offset and lerp rate.
+C_OP_RemapCPtoScalar	Sets a number attribute from one component of a control point.
+C_OP_PointVectorAtNextParticle	Points a vector attribute at the next particle in the list.
+C_OP_SetFromCPSnapshot	Copies attributes from a control point's snapshot to particles each frame.
+C_OP_DifferencePreviousParticle	Sets an attribute from the difference to the previous particle.
+C_OP_MovementLoopInsideSphere	Wraps particles that leave a sphere around a control point back inside it.
+C_OP_SetToCP	Moves particles to a control point with an offset.
+C_OP_RemapTransformVisibilityToScalar	Sets a number attribute from how visible a control point is on screen.
+C_OP_RemapTransformOrientationToRotations	Sets particle rotations from a control point's orientation.
+C_OP_SetChildControlPoints	Places child systems' control points at particle positions.
+C_OP_RemapVelocityToVector	Sets a vector attribute from each particle's velocity.
+C_OP_DistanceBetweenTransforms	Sets a number attribute from the distance between two control points.
+C_OP_RemapTransformOrientationToYaw	Sets particle yaw from a control point's orientation.
+C_OP_MaintainSequentialPath	Keeps particles spread evenly along a path between two control points.
+C_OP_RemapScalar	Remaps one number attribute into another through an input and output range.
+C_OP_SetCPtoVector	Sets a vector attribute from a control point's position.
+C_OP_DistanceBetweenVecs	Sets a number attribute from the distance between two vector inputs.
+C_OP_ColorInterpolateRandom	Fades particle color toward a random color picked between two colors.
+C_OP_RemapCrossProductOfTwoVectorsToVector	Sets a vector attribute to the cross product of two vector inputs.
+C_OP_RemapCPVelocityToVector	Sets a vector attribute from a control point's velocity.
+C_OP_SetVectorAttributeToVectorExpression	Sets a vector attribute each frame from an expression of two vector inputs.
+C_OP_ControlpointLight	Lights particles from up to four control points acting as point lights.
+C_OP_DecayMaintainCount	Kills the oldest particles so no more than a set count stay alive.
+C_OP_VelocityMatchingForce	Steers particles toward the direction and speed of nearby particles.
+C_OP_ConnectParentParticleToNearest	Moves the second control point to the parent system's particle nearest the first control point.
+C_OP_RemapDirectionToCPToVector	Sets a vector attribute to the direction from each particle to a control point.
+C_OP_SetFloatAttributeToVectorExpression	Sets a number attribute from an expression of two vector inputs, such as a length or dot product.
+C_OP_SnapshotSkinToBones	Moves particles with the bones of a model's skinned snapshot.
+C_OP_SetControlPointToImpactPoint	Places a control point where a trace from another control point hits the world.
+C_OP_SetControlPointToHMD	Places a control point at the VR headset.
+C_OP_SetCPOrientationToPointAtCP	Turns a control point so it faces another control point.
+C_OP_ControlPointToRadialScreenSpace	Places a control point on a ring in screen space around another one. The preview places it beside the input point, across the view.
+C_OP_SetGravityToCP	Places a control point along the gravity direction from another one.
+C_OP_SetControlPointToVectorExpression	Sets a control point from an expression of two vector inputs.
+C_OP_RemapSpeedtoCP	Writes a control point's speed into a component of another control point.
+C_OP_SetControlPointToCenter	Places a control point at the center of the system's particles.
+C_OP_LightningSnapshotGenerator	Builds a branching lightning path into a control point's snapshot.
+C_OP_RemapModelVolumetoCP	Writes the volume or size of the model at a control point into another control point. The preview uses twice the control point radius as the model's size.
+option	m_nOutputBlendMode	PARTICLE_OUTPUT_BLEND_MODE_ALPHA
+option	m_nOutputBlendMode	PARTICLE_OUTPUT_BLEND_MODE_BLEND_ADD
+option	m_nOutputBlendMode	PARTICLE_OUTPUT_BLEND_MODE_NEG_HALF_BLEND_ADD
+param	ParticleChildrenInfo_t	m_bEndCap	bool	false
+param	ParticleChildrenInfo_t	m_bDisableChild	bool	false
+option	m_nDetailLevel	PARTICLEDETAIL_LOW
