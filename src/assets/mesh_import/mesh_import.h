@@ -52,6 +52,8 @@ namespace assets {
 
 	bool import_from_smd ( const smd_scene& scene, import_mesh& out );
 
+	void weld_import_corners ( import_mesh& mesh );
+
 	bool import_from_gltf ( const gltf_scene& scene, import_mesh& out );
 
 	bool apply_import ( editable_doc& doc, const topology_call& call, const import_mesh& mesh, const base::list < int32_t >& bone_map, import_result& result, base::text& problem );

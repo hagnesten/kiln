@@ -196,7 +196,125 @@ bool assets::import_from_smd ( const smd_scene& scene, import_mesh& out ) {
 
 	}
 
+	weld_import_corners ( out );
+
 	return !out.triangles.empty ( ) && out.triangles.count ( ) % 3 == 0;
+
+}
+
+void assets::weld_import_corners ( import_mesh& mesh ) {
+
+	int32_t count = mesh.positions.count ( ) / 3;
+	bool normals = mesh.normals.count ( ) == count * 3;
+	bool uvs = mesh.uvs.count ( ) == count * 2;
+	bool skinned = mesh.joints.count ( ) == count * 4 && mesh.weights.count ( ) == count * 4;
+
+	if ( count < 2 )
+		return;
+
+	auto value = [ & ] ( int32_t corner, int32_t k ) -> float {
+
+		if ( k < 3 )
+			return mesh.positions [ static_cast < size_t > ( corner * 3 + k ) ];
+
+		if ( k < 6 )
+			return normals ? mesh.normals [ static_cast < size_t > ( corner * 3 + k - 3 ) ] : 0.0f;
+
+		if ( k < 8 )
+			return uvs ? mesh.uvs [ static_cast < size_t > ( corner * 2 + k - 6 ) ] : 0.0f;
+
+		if ( k < 12 )
+			return skinned ? static_cast < float > ( mesh.joints [ static_cast < size_t > ( corner * 4 + k - 8 ) ] ) : 0.0f;
+
+		return skinned ? mesh.weights [ static_cast < size_t > ( corner * 4 + k - 12 ) ] : 0.0f;
+
+	};
+
+	auto before = [ & ] ( int32_t a, int32_t b ) {
+
+		for ( int32_t k = 0; k < 16; k++ ) {
+
+			float x = value ( a, k );
+			float y = value ( b, k );
+
+			if ( x != y )
+				return x < y;
+
+		}
+
+		return a < b;
+
+	};
+
+	base::list < int32_t > order;
+	base::list < int32_t > slot;
+
+	for ( int32_t i = 0; i < count; i++ )
+		order.push ( i );
+
+	base::sort ( order.data ( ), order.count ( ), before );
+	slot.fill ( static_cast < size_t > ( count ), -1 );
+
+	import_mesh welded;
+	int32_t made = 0;
+
+	welded.bone_names = mesh.bone_names;
+	welded.bone_parents = mesh.bone_parents;
+	welded.bone_positions = mesh.bone_positions;
+	welded.material_names = mesh.material_names;
+	welded.materials = mesh.materials;
+	welded.triangle_materials = mesh.triangle_materials;
+
+	for ( int32_t i = 0; i < count; i++ ) {
+
+		int32_t c = order [ static_cast < size_t > ( i ) ];
+
+		if ( i > 0 ) {
+
+			int32_t p = order [ static_cast < size_t > ( i - 1 ) ];
+			bool same = true;
+
+			for ( int32_t k = 0; k < 16 && same; k++ )
+				same = value ( c, k ) == value ( p, k );
+
+			if ( same ) {
+
+				slot [ static_cast < size_t > ( c ) ] = slot [ static_cast < size_t > ( p ) ];
+
+				continue;
+
+			}
+
+		}
+
+		slot [ static_cast < size_t > ( c ) ] = made++;
+
+		for ( int32_t k = 0; k < 3; k++ )
+			welded.positions.push ( mesh.positions [ static_cast < size_t > ( c * 3 + k ) ] );
+
+		for ( int32_t k = 0; normals && k < 3; k++ )
+			welded.normals.push ( mesh.normals [ static_cast < size_t > ( c * 3 + k ) ] );
+
+		for ( int32_t k = 0; uvs && k < 2; k++ )
+			welded.uvs.push ( mesh.uvs [ static_cast < size_t > ( c * 2 + k ) ] );
+
+		for ( int32_t k = 0; skinned && k < 4; k++ ) {
+
+			welded.joints.push ( mesh.joints [ static_cast < size_t > ( c * 4 + k ) ] );
+			welded.weights.push ( mesh.weights [ static_cast < size_t > ( c * 4 + k ) ] );
+
+		}
+
+		if ( mesh.colors.count ( ) == count * 4 )
+			for ( int32_t k = 0; k < 4; k++ )
+				welded.colors.push ( mesh.colors [ static_cast < size_t > ( c * 4 + k ) ] );
+
+	}
+
+	for ( uint32_t corner : mesh.triangles )
+		welded.triangles.push ( static_cast < uint32_t > ( slot [ static_cast < size_t > ( corner ) ] ) );
+
+	mesh = static_cast < import_mesh&& > ( welded );
 
 }
 
