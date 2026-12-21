@@ -210,6 +210,28 @@ namespace base {
 
 	}
 
+	inline bool starts_with_folded ( const wchar_t* text, const wchar_t* prefix ) {
+
+		for ( int32_t i = 0; prefix && prefix [ i ]; i++ ) {
+
+			wchar_t a = text ? text [ i ] : 0;
+			wchar_t b = prefix [ i ];
+
+			if ( a >= L'A' && a <= L'Z' )
+				a = static_cast < wchar_t > ( a + 32 );
+
+			if ( b >= L'A' && b <= L'Z' )
+				b = static_cast < wchar_t > ( b + 32 );
+
+			if ( !a || a != b )
+				return false;
+
+		}
+
+		return true;
+
+	}
+
 	inline bool ends_with_folded ( const wchar_t* text, const wchar_t* suffix ) {
 
 		int32_t length = text_length ( text );

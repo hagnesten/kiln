@@ -279,21 +279,47 @@ bool models::editor::model_paint ( const wchar_t* spec, int32_t mesh, int32_t ca
 	model_show_canvas ( canvas );
 
 	base::list < uint8_t > bgra;
+	base::list < uint8_t > normals;
 	int32_t written = 0;
 
 	for ( const base::text& save : saves ) {
 
 		base::writer native;
+		const wchar_t* path = save.get ( );
+		bool normal = base::starts_with_folded ( path, L"normal " );
 
-		if ( !base::ends_with_folded ( save.get ( ), L".png" ) )
+		if ( normal )
+			path += 7;
+
+		if ( !base::ends_with_folded ( path, L".png" ) )
 			continue;
 
-		if ( bgra.empty ( ) )
+		if ( normal && normals.empty ( ) ) {
+
+			base::list < uint8_t > rgba;
+
+			if ( !assets::paint_canvas_normals ( canvas, rgba ) )
+				continue;
+
+			normals.resize ( rgba.count ( ) );
+
+			for ( int32_t i = 0; i + 3 < rgba.count ( ); i += 4 ) {
+
+				normals [ static_cast < size_t > ( i ) ] = rgba [ static_cast < size_t > ( i + 2 ) ];
+				normals [ static_cast < size_t > ( i + 1 ) ] = rgba [ static_cast < size_t > ( i + 1 ) ];
+				normals [ static_cast < size_t > ( i + 2 ) ] = rgba [ static_cast < size_t > ( i ) ];
+				normals [ static_cast < size_t > ( i + 3 ) ] = rgba [ static_cast < size_t > ( i + 3 ) ];
+
+			}
+
+		}
+
+		if ( !normal && bgra.empty ( ) )
 			assets::paint_canvas_bgra ( canvas, bgra );
 
-		disk::native_path ( save.get ( ), native );
+		disk::native_path ( path, native );
 		disk::make_folders ( native.text ( ) );
-		written += render::write_png ( native.text ( ), bgra.data ( ), canvas.size, canvas.size ) ? 1 : 0;
+		written += render::write_png ( native.text ( ), normal ? normals.data ( ) : bgra.data ( ), canvas.size, canvas.size ) ? 1 : 0;
 
 	}
 
