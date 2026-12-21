@@ -22,7 +22,7 @@ const plugin::mcp_tool_info particles::particle_mcp_tools [ particle_mcp_count ]
 	{ "particle_effect", "The open effect: every system with its index, path and whether it is a linked game file, and every module numbered per system (the numbers other tools take), plus child systems with their delays.", "" },
 	{ "particle_module", "One module of a system as KV3 text with every field, or the system settings with module -1.", "system#:System index, default 0|module#!:Module number from particle_effect, -1 for system settings" },
 	{ "particle_text", "A whole system as the .vpcf KV3 text that particle_save writes.", "system#:System index, default 0" },
-	{ "particle_set", "Set a field of a module or of the system settings. Nested fields use dots (m_InputValue.m_flLiteralValue), array parts use numbers (m_Gravity.2). Missing fields are added. Vectors and colours take several numbers separated by spaces.", "system#:System index, default 0|module#!:Module number, -1 for system settings|key!:Field path|value!:Number, true or false, text, or several numbers" },
+	{ "particle_set", "Set a field of a module or of the system settings. Nested fields use dots (m_InputValue.m_flLiteralValue), array parts use numbers (m_Gravity.2). Missing fields are added, and the number just past an array's end adds an element, so m_vecTexturesInput.0.m_hTexture gives a renderer its first texture. Vectors and colours take several numbers separated by spaces.", "system#:System index, default 0|module#!:Module number, -1 for system settings|key!:Field path|value!:Number, true or false, text, or several numbers" },
 	{ "particle_add_module", "Add a module by class name to a system, after the selected module of the same section.", "system#:System index, default 0|class!:Class like C_OP_BasicMovement (see particle_classes)" },
 	{ "particle_remove_module", "Delete a module, or a child entry, from a system.", "system#:System index, default 0|module#!:Module number" },
 	{ "particle_move_module", "Move a module up or down within its section.", "system#:System index, default 0|module#!:Module number|direction#!:-1 up, 1 down" },
@@ -83,10 +83,11 @@ int32_t particles::field_path ( assets::kv3_tree& tree, int32_t from, const wcha
 		bool last = !*cursor;
 		int64_t index = 0;
 		int32_t next = -1;
+		int32_t seen = 0;
+		bool in_array = tree.items [ static_cast < size_t > ( at ) ].kind == assets::kv3_kind::ARRAY;
+		bool numbered = in_array && base::parse_integer ( part, index );
 
-		if ( tree.items [ static_cast < size_t > ( at ) ].kind == assets::kv3_kind::ARRAY && base::parse_integer ( part, index ) ) {
-
-			int32_t seen = 0;
+		if ( numbered ) {
 
 			for ( int32_t child : tree.items [ static_cast < size_t > ( at ) ].children )
 				if ( tree.items [ static_cast < size_t > ( child ) ].alive && seen++ == index )
@@ -95,19 +96,29 @@ int32_t particles::field_path ( assets::kv3_tree& tree, int32_t from, const wcha
 		} else
 			next = assets::tree_child ( tree, at, part );
 
-		if ( next < 0 && create && last && tree.items [ static_cast < size_t > ( at ) ].kind == assets::kv3_kind::OBJECT ) {
+		bool room = tree.items [ static_cast < size_t > ( at ) ].kind == assets::kv3_kind::OBJECT || ( numbered && index == seen );
+
+		if ( next < 0 && create && room ) {
 
 			double number = 0.0;
 			assets::kv3_kind kind = assets::kv3_kind::STRING;
+			wchar_t ahead [ 128 ] = { };
+			int32_t m = 0;
+			int64_t ahead_index = 0;
 
-			if ( base::same_text ( value, L"true" ) || base::same_text ( value, L"false" ) )
+			for ( const wchar_t* look = cursor; *look && *look != L'.' && m < 127; look++ )
+				ahead [ m++ ] = *look;
+
+			if ( !last )
+				kind = base::parse_integer ( ahead, ahead_index ) ? assets::kv3_kind::ARRAY : assets::kv3_kind::OBJECT;
+			else if ( base::same_text ( value, L"true" ) || base::same_text ( value, L"false" ) )
 				kind = assets::kv3_kind::BOOLEAN;
 			else if ( base::contains_folded ( value, L" " ) )
 				kind = assets::kv3_kind::ARRAY;
 			else if ( base::parse_real ( value, number ) )
 				kind = assets::kv3_kind::REAL;
 
-			next = assets::tree_add ( tree, at, -1, kind, part );
+			next = assets::tree_add ( tree, at, -1, kind, numbered ? nullptr : part );
 
 		}
 
