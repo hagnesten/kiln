@@ -279,6 +279,7 @@ SOURCES = \
 	src/editor/tools/auto_rig_ops/auto_rig_ops.cpp \
 	src/editor/tools/autosave/autosave.cpp \
 	src/editor/tools/bake/bake.cpp \
+	src/editor/tools/material_compile/material_compile.cpp \
 	src/editor/tools/blend/blend.cpp \
 	src/editor/tools/body/body.cpp \
 	src/editor/tools/bone_constraints/bone_constraints.cpp \
@@ -846,6 +847,7 @@ HEADERS = \
 	src/editor/tools/auto_rig_ops/auto_rig_ops.h \
 	src/editor/tools/autosave/autosave.h \
 	src/editor/tools/bake/bake.h \
+	src/editor/tools/material_compile/material_compile.h \
 	src/editor/tools/blend/blend.h \
 	src/editor/tools/body/body.h \
 	src/editor/tools/bone_constraints/bone_constraints.h \

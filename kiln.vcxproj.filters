@@ -862,6 +862,9 @@
     <Filter Include="src\editor\tools\bake">
       <UniqueIdentifier>{3C787A74-905E-48A7-BDEB-64408D45B603}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\editor\tools\material_compile">
+      <UniqueIdentifier>{7D2E4A91-3B6C-4F58-9E1A-C2D48B6F0A17}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\editor\tools\blend">
       <UniqueIdentifier>{0E920FF5-B4F2-40C0-8F98-419D6ACD77F7}</UniqueIdentifier>
     </Filter>
@@ -2580,6 +2583,9 @@
     <ClCompile Include="src\editor\tools\bake\bake.cpp">
       <Filter>src\editor\tools\bake</Filter>
     </ClCompile>
+    <ClCompile Include="src\editor\tools\material_compile\material_compile.cpp">
+      <Filter>src\editor\tools\material_compile</Filter>
+    </ClCompile>
     <ClCompile Include="src\editor\tools\blend\blend.cpp">
       <Filter>src\editor\tools\blend</Filter>
     </ClCompile>
@@ -4274,6 +4280,9 @@
     </ClInclude>
     <ClInclude Include="src\editor\tools\bake\bake.h">
       <Filter>src\editor\tools\bake</Filter>
+    </ClInclude>
+    <ClInclude Include="src\editor\tools\material_compile\material_compile.h">
+      <Filter>src\editor\tools\material_compile</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\tools\blend\blend.h">
       <Filter>src\editor\tools\blend</Filter>

@@ -800,7 +800,11 @@ Operations work in model units:
 | Relief | `relief raise <depth>`, `relief groove <depth>` (along the mask's edge), `relief noise <scale> <depth>` and `relief pattern <kind> <scale> <width> <depth>` build a height map inside the mask. It becomes a tangent-space normal map, with slopes measured in model units between neighboring texels, which `model_render` uses |
 | Output | `save <file.png>` |
 
-The canvas replaces the material's texture in the viewport and in `model_render`. `material_texture` (Material Editor) writes the saved image as a BC7 `.vtex_c` with mips for the game.
+The canvas replaces the material's texture in the viewport and in `model_render`.
+
+## Game materials
+
+`model_material_compile` turns a picture into a material the game and Source 2 viewers load, with no resource compiler. The picture becomes a BC7 sRGB `.vtex_c` with mips. The `.vmat_c` is written from a game material used as a template, keeping its shader and settings, with the new color, the game's flat normal and white occlusion. Given a mesh and draw call, it points that call at the new material, so `model_save` writes the model using it. A character from another program fits an agent this way: import it skinned to the agent's skeleton (SMD corners are welded into shared vertices), point its draw calls at the compiled material and save.
 
 ## Showcase recipes
 

@@ -2167,6 +2167,8 @@ namespace models {
 
 		bool model_bake ( const wchar_t* high, int32_t mesh, int32_t call, int32_t size, int32_t samples, const wchar_t* folder, const wchar_t* material, base::writer& note, bool nearest = false );
 
+		bool model_material_compile ( const wchar_t* material, const wchar_t* color, const wchar_t* template_material, const wchar_t* folder, int32_t mesh, int32_t call, int32_t size, base::writer& note );
+
 		bool model_selection_center ( float* out ) const;
 
 		bool model_gizmo_axes ( math::rect view, math::vec2& origin, math::vec2* tips, float& reach ) const;

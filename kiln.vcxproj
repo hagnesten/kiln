@@ -288,6 +288,7 @@
     <ClCompile Include="src\editor\tools\auto_rig_ops\auto_rig_ops.cpp" />
     <ClCompile Include="src\editor\tools\autosave\autosave.cpp" />
     <ClCompile Include="src\editor\tools\bake\bake.cpp" />
+    <ClCompile Include="src\editor\tools\material_compile\material_compile.cpp" />
     <ClCompile Include="src\editor\tools\blend\blend.cpp" />
     <ClCompile Include="src\editor\tools\body\body.cpp" />
     <ClCompile Include="src\editor\tools\bone_constraints\bone_constraints.cpp" />
@@ -855,6 +856,7 @@
     <ClInclude Include="src\editor\tools\auto_rig_ops\auto_rig_ops.h" />
     <ClInclude Include="src\editor\tools\autosave\autosave.h" />
     <ClInclude Include="src\editor\tools\bake\bake.h" />
+    <ClInclude Include="src\editor\tools\material_compile\material_compile.h" />
     <ClInclude Include="src\editor\tools\blend\blend.h" />
     <ClInclude Include="src\editor\tools\body\body.h" />
     <ClInclude Include="src\editor\tools\bone_constraints\bone_constraints.h" />
