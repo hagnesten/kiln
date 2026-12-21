@@ -9,20 +9,56 @@
 #include "base/strings/strings.h"
 #include "base/utf8/utf8.h"
 
+bool particles::resource_key ( const wchar_t* key ) {
+
+	return key && ( base::same_text ( key, L"m_ChildRef" ) || ( key [ 0 ] == L'm' && key [ 1 ] == L'_' && key [ 2 ] == L'h' && key [ 3 ] >= L'A' && key [ 3 ] <= L'Z' ) );
+
+}
+
+void particles::mark_resources ( assets::kv3_tree& tree, base::list < base::text >& refs ) {
+
+	refs.clear ( );
+
+	for ( assets::kv3_item& node : tree.items ) {
+
+		if ( !node.alive || node.kind != assets::kv3_kind::STRING || node.text.empty ( ) || !base::contains_folded ( node.text.get ( ), L"." ) )
+			continue;
+
+		if ( !node.flag && node.keyed && resource_key ( node.key.get ( ) ) )
+			node.flag = 1;
+
+		if ( node.flag != 1 )
+			continue;
+
+		bool have = false;
+
+		for ( const base::text& path : refs )
+			have = have || !base::compare_folded ( path.get ( ), node.text.get ( ) );
+
+		if ( !have )
+			refs.push ( base::text ( node.text.get ( ) ) );
+
+	}
+
+}
+
 void particles::editor::editor_system_files ( int32_t system, base::list < uint8_t >& text, base::list < uint8_t >& compiled ) const {
 
 	const assets::effect_system& item = editor_effect.systems [ static_cast < size_t > ( system ) ];
+	assets::kv3_tree tree = item.tree;
+	base::list < base::text > refs;
 	base::list < char > source;
 	base::list < uint8_t > kv3;
 
-	assets::kv3_write_text ( item.tree, source );
+	mark_resources ( tree, refs );
+	assets::kv3_write_text ( tree, source );
 	text.clear ( );
 
 	for ( char c : source )
 		text.push ( static_cast < uint8_t > ( c ) );
 
-	assets::kv3_write_binary ( item.tree, true, kv3 );
-	assets::build_particle_resource ( item.compiled.empty ( ) ? nullptr : item.compiled.data ( ), static_cast < uint64_t > ( item.compiled.count ( ) ), kv3, compiled );
+	assets::kv3_write_binary ( tree, true, kv3 );
+	assets::build_particle_resource ( item.compiled.empty ( ) ? nullptr : item.compiled.data ( ), static_cast < uint64_t > ( item.compiled.count ( ) ), kv3, refs, compiled );
 
 }
 

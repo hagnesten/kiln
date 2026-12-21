@@ -24,6 +24,7 @@
 #include "assets/particle_schema/particle_schema.h"
 #include "base/lz4/lz4.h"
 #include "assets/resource_writer/resource_writer.h"
+#include "assets/material_slot/material_slot.h"
 #include "assets/kv3_numbers/kv3_numbers.h"
 #include "assets/kv3_writer/kv3_writer.h"
 #include "assets/kv3_text/kv3_text.h"
@@ -1720,8 +1721,16 @@ int32_t assets::assets_self_test ( wchar_t* report, int32_t room ) {
 		base::list < resource_block_out > blocks;
 		uint16_t version = 0;
 
-		build_particle_resource ( nullptr, 0, binary, resource_bytes );
+		base::list < base::text > no_refs;
+		base::list < base::text > texture_refs;
+		base::list < base::text > listed;
+
+		build_particle_resource ( nullptr, 0, binary, no_refs, resource_bytes );
 		verify ( read_resource_blocks ( resource_bytes.data ( ), static_cast < uint64_t > ( resource_bytes.count ( ) ), blocks, version ) && blocks.count ( ) == 1 && blocks [ 0 ].fourcc == resource_data_fourcc && blocks [ 0 ].data.count ( ) == binary.count ( ), L"a new compiled resource holds the KV3 in its DATA block" );
+
+		texture_refs.push ( base::text ( L"materials/particle/particle_glow_05.vtex" ) );
+		build_particle_resource ( nullptr, 0, binary, texture_refs, resource_bytes );
+		verify ( read_resource_blocks ( resource_bytes.data ( ), static_cast < uint64_t > ( resource_bytes.count ( ) ), blocks, version ) && blocks.count ( ) == 2 && blocks [ 0 ].fourcc == resource_refs_fourcc && read_resource_refs ( blocks [ 0 ].data, listed ) && listed.count ( ) == 1 && base::same_text ( listed [ 0 ].get ( ), L"materials/particle/particle_glow_05.vtex" ) && blocks [ 1 ].fourcc == resource_data_fourcc, L"a new compiled resource lists the files it uses in a RERL block before DATA" );
 
 		base::list < uint8_t > plain;
 		base::list < uint8_t > packed;

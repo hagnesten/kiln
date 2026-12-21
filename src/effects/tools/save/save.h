@@ -21,4 +21,8 @@ namespace particles {
 
 	using disk::read_bytes_from_disk;
 
+	bool resource_key ( const wchar_t* key );
+
+	void mark_resources ( assets::kv3_tree& tree, base::list < base::text >& refs );
+
 }

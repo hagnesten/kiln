@@ -2,10 +2,13 @@
 
 #include "base/types/types.h"
 #include "base/list/list.h"
+#include "base/text/text.h"
 
 namespace assets {
 
 	constexpr uint32_t resource_data_fourcc = 0x41544144u;
+
+	constexpr uint32_t resource_refs_fourcc = 0x4C524552u;
 
 	constexpr uint16_t resource_header_version = 12;
 
@@ -26,6 +29,6 @@ namespace assets {
 
 	void write_resource ( const base::list < resource_block_out >& blocks, uint16_t version, base::list < uint8_t >& out );
 
-	void build_particle_resource ( const uint8_t* original, uint64_t original_size, const base::list < uint8_t >& kv3, base::list < uint8_t >& out );
+	void build_particle_resource ( const uint8_t* original, uint64_t original_size, const base::list < uint8_t >& kv3, const base::list < base::text >& refs, base::list < uint8_t >& out );
 
 }

@@ -1,5 +1,8 @@
 #include "assets/resource_writer/resource_writer.h"
 #include "assets/writers/writers.h"
+#include "assets/model_build/model_build.h"
+#include "assets/material_slot/material_slot.h"
+#include "base/strings/strings.h"
 
 bool assets::read_resource_blocks ( const uint8_t* data, uint64_t size, base::list < resource_block_out >& out, uint16_t& version ) {
 
@@ -90,7 +93,7 @@ void assets::write_resource ( const base::list < resource_block_out >& blocks, u
 
 }
 
-void assets::build_particle_resource ( const uint8_t* original, uint64_t original_size, const base::list < uint8_t >& kv3, base::list < uint8_t >& out ) {
+void assets::build_particle_resource ( const uint8_t* original, uint64_t original_size, const base::list < uint8_t >& kv3, const base::list < base::text >& refs, base::list < uint8_t >& out ) {
 
 	base::list < resource_block_out > blocks;
 	uint16_t version = 0;
@@ -118,6 +121,49 @@ void assets::build_particle_resource ( const uint8_t* original, uint64_t origina
 
 		data_block.fourcc = resource_data_fourcc;
 		data_block.data = kv3;
+
+	}
+
+	bool listed = false;
+
+	for ( resource_block_out& block : blocks ) {
+
+		if ( block.fourcc != resource_refs_fourcc )
+			continue;
+
+		base::list < base::text > merged;
+
+		read_resource_refs ( block.data, merged );
+
+		for ( const base::text& path : refs ) {
+
+			bool have = false;
+
+			for ( const base::text& old : merged )
+				have = have || !base::compare_folded ( old.get ( ), path.get ( ) );
+
+			if ( !have )
+				merged.push ( base::text ( path.get ( ) ) );
+
+		}
+
+		build_resource_refs ( merged, block.data );
+		listed = true;
+
+	}
+
+	if ( !listed && !refs.empty ( ) ) {
+
+		base::list < resource_block_out > ordered;
+		resource_block_out& made = ordered.emplace ( );
+
+		made.fourcc = resource_refs_fourcc;
+		build_resource_refs ( refs, made.data );
+
+		for ( const resource_block_out& block : blocks )
+			ordered.push ( block );
+
+		blocks = ordered;
 
 	}
 

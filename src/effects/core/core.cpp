@@ -16,6 +16,7 @@
 #include "effects/tools/mcp/mcp.h"
 #include "effects/tools/import/import.h"
 #include "effects/tools/presets/presets.h"
+#include "effects/tools/save/save.h"
 #include "base/expression/expression.h"
 #include "base/deflate/deflate.h"
 #include "base/inflate/inflate.h"
@@ -733,8 +734,16 @@ bool particles::editor::script ( const wchar_t* word, const wchar_t* rest ) {
 	}
 	else if ( base::same_text ( word, L"editspeed" ) )
 		editor_player.speed = base::clamp ( static_cast < float > ( line.number ( ) ), 0.05f, 4.0f );
-	else if ( base::same_text ( word, L"editsnapshot" ) )
+	else if ( base::same_text ( word, L"editsnapshot" ) ) {
+
+		base::list < base::text > refs;
+
 		editor_snapshot = editor_effect.systems;
+
+		for ( assets::effect_system& snapshot : editor_snapshot )
+			mark_resources ( snapshot.tree, refs );
+
+	}
 	else if ( base::same_text ( word, L"editcompare" ) ) {
 
 		int32_t same = 0;
