@@ -1,5 +1,6 @@
 #include "editor/tools/material_compile/material_compile.h"
 #include "editor/tools/game_clips/game_clips.h"
+#include "editor/views/skeleton/skeleton.h"
 #include "editor/shared/disk/disk.h"
 #include "assets/vtex_write/vtex_write.h"
 #include "assets/source2/source2.h"
@@ -11,6 +12,7 @@
 #include "loader/images/images.h"
 #include "base/strings/strings.h"
 #include "base/writer/writer.h"
+#include "base/math/math.h"
 
 bool models::material_picture ( const wchar_t* path, assets::texture_image& out, base::writer& note ) {
 
@@ -60,7 +62,152 @@ int32_t models::material_power_of_two ( int32_t value, int32_t cap ) {
 
 }
 
-bool models::editor::model_material_compile ( const wchar_t* material, const wchar_t* color, const wchar_t* template_material, const wchar_t* folder, int32_t mesh, int32_t call, int32_t size, base::writer& note ) {
+void models::material_pairs ( const wchar_t* text, base::list < base::text >& names, base::list < base::text >& values ) {
+
+	names.clear ( );
+	values.clear ( );
+
+	const wchar_t* at = text;
+
+	while ( at && *at ) {
+
+		base::writer name;
+		base::writer value;
+		bool after = false;
+
+		while ( *at && *at != L';' ) {
+
+			if ( !after && *at == L'=' )
+				after = true;
+			else if ( after )
+				value.add ( *at );
+			else if ( *at != L' ' )
+				name.add ( *at );
+
+			at++;
+
+		}
+
+		if ( *at == L';' )
+			at++;
+
+		const wchar_t* trimmed = value.text ( );
+
+		while ( *trimmed == L' ' )
+			trimmed++;
+
+		if ( name.size ( ) && after ) {
+
+			names.push ( base::text ( name.text ( ) ) );
+			values.push ( base::text ( trimmed ) );
+
+		}
+
+	}
+
+}
+
+bool models::material_hex ( const wchar_t* text, base::list < uint8_t >& out ) {
+
+	out.clear ( );
+
+	int32_t nibble = -1;
+
+	for ( const wchar_t* at = text; at && *at; at++ ) {
+
+		int32_t digit = *at >= L'0' && *at <= L'9' ? *at - L'0' : ( *at >= L'a' && *at <= L'f' ? *at - L'a' + 10 : ( *at >= L'A' && *at <= L'F' ? *at - L'A' + 10 : -1 ) );
+
+		if ( digit < 0 ) {
+
+			if ( *at != L' ' )
+				return false;
+
+			continue;
+
+		}
+
+		if ( nibble < 0 )
+			nibble = digit;
+		else {
+
+			out.push ( static_cast < uint8_t > ( nibble * 16 + digit ) );
+			nibble = -1;
+
+		}
+
+	}
+
+	return nibble < 0 && !out.empty ( );
+
+}
+
+bool models::material_encode ( const wchar_t* param, const wchar_t* file, int32_t cap, base::list < uint8_t >& out, base::writer& note ) {
+
+	assets::texture_image picture;
+
+	if ( !material_picture ( file, picture, note ) )
+		return false;
+
+	bool color = base::contains_folded ( param, L"color" );
+	bool normal = base::same_text ( param, L"g_tNormal" );
+	int32_t width = material_power_of_two ( picture.width, cap );
+	int32_t height = material_power_of_two ( picture.height, cap );
+
+	if ( width != picture.width || height != picture.height ) {
+
+		assets::texture_image resized;
+
+		assets::vtex_resample ( picture, width, height, color, resized );
+		picture = static_cast < assets::texture_image&& > ( resized );
+
+	}
+
+	if ( normal ) {
+
+		for ( size_t i = 0; i + 3 < picture.rgba.count ( ); i += 4 ) {
+
+			float x = static_cast < float > ( picture.rgba [ i ] ) / 127.5f - 1.0f;
+			float y = static_cast < float > ( picture.rgba [ i + 1 ] ) / 127.5f - 1.0f;
+			float z = base::max ( static_cast < float > ( picture.rgba [ i + 2 ] ) / 127.5f - 1.0f, 0.0f );
+			float sum = base::max ( math::abs ( x ) + math::abs ( y ) + z, 1e-5f );
+			float px = x / sum;
+			float py = y / sum;
+
+			picture.rgba [ i ] = static_cast < uint8_t > ( base::clamp ( math::round_int ( ( ( px + py ) * 0.5f + 0.5f ) * 255.0f ), 0, 255 ) );
+			picture.rgba [ i + 1 ] = static_cast < uint8_t > ( base::clamp ( math::round_int ( ( ( px - py ) * 0.5f + 0.5f ) * 255.0f ), 0, 255 ) );
+			picture.rgba [ i + 2 ] = material_normal_roughness;
+			picture.rgba [ i + 3 ] = 255;
+
+		}
+
+	}
+
+	base::writer source;
+	base::text problem;
+	assets::vtex_write_options options;
+
+	source.add ( file );
+
+	if ( normal )
+		source.add ( L" " ).add ( material_hemi_marker );
+
+	options.format = assets::vtex_bc7;
+	options.srgb = color;
+	options.source = source.text ( );
+
+	if ( !assets::write_vtex ( picture, options, out, problem ) ) {
+
+		note.add ( L"Could not encode " ).add ( file ).add ( L": " ).add ( problem.get ( ) );
+
+		return false;
+
+	}
+
+	return true;
+
+}
+
+bool models::editor::model_material_compile ( const wchar_t* material, const wchar_t* color, const wchar_t* template_material, const wchar_t* folder, int32_t mesh, int32_t call, int32_t size, const wchar_t* textures, const wchar_t* values, const wchar_t* dynamic, base::writer& note ) {
 
 	if ( !material || !base::ends_with_folded ( material, L".vmat" ) ) {
 
@@ -70,9 +217,35 @@ bool models::editor::model_material_compile ( const wchar_t* material, const wch
 
 	}
 
-	if ( !color || !*color || !folder || !*folder ) {
+	if ( !folder || !*folder ) {
 
-		note.add ( L"Give a color picture (.png or .jpg) and a folder to write into." );
+		note.add ( L"Give a folder to write into." );
+
+		return false;
+
+	}
+
+	base::list < base::text > texture_names;
+	base::list < base::text > texture_files;
+	base::list < base::text > value_names;
+	base::list < base::text > value_texts;
+	base::list < base::text > dynamic_names;
+	base::list < base::text > dynamic_texts;
+
+	material_pairs ( textures, texture_names, texture_files );
+	material_pairs ( values, value_names, value_texts );
+	material_pairs ( dynamic, dynamic_names, dynamic_texts );
+
+	if ( color && *color ) {
+
+		texture_names.push ( base::text ( L"g_tColor" ) );
+		texture_files.push ( base::text ( color ) );
+
+	}
+
+	if ( texture_names.empty ( ) && value_names.empty ( ) && dynamic_names.empty ( ) ) {
+
+		note.add ( L"Give a color picture, textures, values or dynamic expressions to change." );
 
 		return false;
 
@@ -83,49 +256,6 @@ bool models::editor::model_material_compile ( const wchar_t* material, const wch
 	if ( !archive ) {
 
 		note.add ( L"Open the game archive first (model_archive): the new material is built from a game material." );
-
-		return false;
-
-	}
-
-	assets::texture_image picture;
-
-	if ( !material_picture ( color, picture, note ) )
-		return false;
-
-	int32_t cap = size > 0 ? size : material_compile_default_size;
-	int32_t width = material_power_of_two ( picture.width, cap );
-	int32_t height = material_power_of_two ( picture.height, cap );
-
-	if ( width != picture.width || height != picture.height ) {
-
-		assets::texture_image resized;
-
-		assets::vtex_resample ( picture, width, height, true, resized );
-		picture = static_cast < assets::texture_image&& > ( resized );
-
-	}
-
-	base::writer stem;
-
-	for ( const wchar_t* at = material; *at && !( at [ 0 ] == L'.' && base::same_text ( at, L".vmat" ) ); at++ )
-		stem.add ( *at == L'\\' ? L'/' : *at );
-
-	base::writer color_path;
-
-	color_path.add ( stem.text ( ) ).add ( L"_color.vtex" );
-
-	assets::vtex_write_options options;
-	base::list < uint8_t > color_bytes;
-	base::text problem;
-
-	options.format = assets::vtex_bc7;
-	options.srgb = true;
-	options.source = color;
-
-	if ( !assets::write_vtex ( picture, options, color_bytes, problem ) ) {
-
-		note.add ( L"Could not encode the color texture: " ).add ( problem.get ( ) );
 
 		return false;
 
@@ -153,19 +283,29 @@ bool models::editor::model_material_compile ( const wchar_t* material, const wch
 
 	}
 
+	base::writer stem;
+
+	for ( const wchar_t* at = material; *at && !( at [ 0 ] == L'.' && base::same_text ( at, L".vmat" ) ); at++ )
+		stem.add ( *at == L'\\' ? L'/' : *at );
+
 	assets::kv3_tree& tree = doc.blocks [ static_cast < size_t > ( data ) ].tree;
 	int32_t name_slot = assets::tree_child ( tree, tree.root, L"m_materialName" );
-	int32_t textures = assets::tree_child ( tree, tree.root, L"m_textureParams" );
+	int32_t texture_list = assets::tree_child ( tree, tree.root, L"m_textureParams" );
+	int32_t cap = size > 0 ? size : material_compile_default_size;
 	base::list < base::text > dropped;
 	base::list < base::text > added;
-	int32_t swapped = 0;
+	base::list < base::text > written_paths;
+	base::list < base::list < uint8_t > > written_bytes;
+	base::list < bool > used;
+
+	used.fill ( static_cast < size_t > ( texture_names.count ( ) ), false );
 
 	if ( name_slot >= 0 )
 		assets::tree_set_string ( tree, name_slot, material );
 
-	for ( int32_t i = 0; textures >= 0 && i < tree.items [ static_cast < size_t > ( textures ) ].children.count ( ); i++ ) {
+	for ( int32_t i = 0; texture_list >= 0 && i < tree.items [ static_cast < size_t > ( texture_list ) ].children.count ( ); i++ ) {
 
-		int32_t item = tree.items [ static_cast < size_t > ( textures ) ].children [ static_cast < size_t > ( i ) ];
+		int32_t item = tree.items [ static_cast < size_t > ( texture_list ) ].children [ static_cast < size_t > ( i ) ];
 		int32_t key = assets::tree_child ( tree, item, L"m_name" );
 		int32_t value = assets::tree_child ( tree, item, L"m_pValue" );
 
@@ -173,30 +313,150 @@ bool models::editor::model_material_compile ( const wchar_t* material, const wch
 			continue;
 
 		const wchar_t* name = tree.items [ static_cast < size_t > ( key ) ].text.get ( );
-		const wchar_t* replacement = nullptr;
+		int32_t given = -1;
+		base::writer replacement;
 
-		if ( base::same_text ( name, L"g_tColor" ) )
-			replacement = color_path.text ( );
-		else if ( base::same_text ( name, L"g_tNormal" ) )
-			replacement = material_flat_normal;
+		for ( int32_t t = 0; t < texture_names.count ( ) && given < 0; t++ )
+			if ( base::same_text ( texture_names [ static_cast < size_t > ( t ) ].get ( ), name ) )
+				given = t;
+
+		if ( given >= 0 ) {
+
+			const wchar_t* file = texture_files [ static_cast < size_t > ( given ) ].get ( );
+
+			used [ static_cast < size_t > ( given ) ] = true;
+
+			if ( base::ends_with_folded ( file, L".vtex" ) )
+				replacement.add ( file );
+			else {
+
+				base::list < uint8_t >& bytes = written_bytes.emplace ( );
+				const wchar_t* suffix = base::starts_with_folded ( name, L"g_t" ) ? name + 3 : name;
+
+				if ( !material_encode ( name, file, cap, bytes, note ) )
+					return false;
+
+				replacement.add ( stem.text ( ) ).add ( L"_" );
+
+				for ( const wchar_t* at = suffix; *at; at++ )
+					replacement.add ( *at >= L'A' && *at <= L'Z' ? static_cast < wchar_t > ( *at + 32 ) : *at );
+
+				replacement.add ( L".vtex" );
+				written_paths.push ( base::text ( replacement.text ( ) ) );
+
+			}
+
+		} else if ( base::same_text ( name, L"g_tNormal" ) )
+			replacement.add ( material_flat_normal );
 		else if ( base::same_text ( name, L"g_tAmbientOcclusion" ) )
-			replacement = material_white_ao;
-
-		if ( !replacement )
+			replacement.add ( material_white_ao );
+		else
 			continue;
 
 		dropped.push ( base::text ( tree.items [ static_cast < size_t > ( value ) ].text.get ( ) ? tree.items [ static_cast < size_t > ( value ) ].text.get ( ) : L"" ) );
-		added.push ( base::text ( replacement ) );
-		assets::tree_set_string ( tree, value, replacement );
-		swapped++;
+		added.push ( base::text ( replacement.text ( ) ) );
+		assets::tree_set_string ( tree, value, replacement.text ( ) );
 
 	}
 
-	if ( !swapped ) {
+	for ( int32_t t = 0; t < texture_names.count ( ); t++ ) {
 
-		note.add ( L"The template material has no color, normal or occlusion texture to replace." );
+		if ( !used [ static_cast < size_t > ( t ) ] ) {
 
-		return false;
+			note.add ( L"The template material has no texture named " ).add ( texture_names [ static_cast < size_t > ( t ) ].get ( ) ).add ( L"." );
+
+			return false;
+
+		}
+
+	}
+
+	const wchar_t* const value_lists [ 3 ] = { L"m_intParams", L"m_floatParams", L"m_vectorParams" };
+	const wchar_t* const value_keys [ 3 ] = { L"m_nValue", L"m_flValue", L"m_value" };
+
+	for ( int32_t v = 0; v < value_names.count ( ); v++ ) {
+
+		const wchar_t* wanted = value_names [ static_cast < size_t > ( v ) ].get ( );
+		float numbers [ 4 ] = { };
+		int32_t given = parse_floats ( value_texts [ static_cast < size_t > ( v ) ].get ( ), numbers, 4 );
+		bool set = false;
+
+		for ( int32_t l = 0; l < 3 && !set; l++ ) {
+
+			int32_t list = assets::tree_child ( tree, tree.root, value_lists [ l ] );
+
+			for ( int32_t i = 0; list >= 0 && i < tree.items [ static_cast < size_t > ( list ) ].children.count ( ) && !set; i++ ) {
+
+				int32_t item = tree.items [ static_cast < size_t > ( list ) ].children [ static_cast < size_t > ( i ) ];
+				int32_t key = assets::tree_child ( tree, item, L"m_name" );
+				int32_t slot = assets::tree_child ( tree, item, value_keys [ l ] );
+
+				if ( key < 0 || slot < 0 || !base::same_text ( tree.items [ static_cast < size_t > ( key ) ].text.get ( ), wanted ) || given < 1 )
+					continue;
+
+				assets::kv3_item& target = tree.items [ static_cast < size_t > ( slot ) ];
+
+				if ( l == 0 )
+					target.integer = static_cast < int64_t > ( math::round_int ( numbers [ 0 ] ) );
+				else if ( l == 1 )
+					target.real = static_cast < double > ( numbers [ 0 ] );
+				else
+					for ( int32_t c = 0; c < target.children.count ( ) && c < given; c++ )
+						tree.items [ static_cast < size_t > ( target.children [ static_cast < size_t > ( c ) ] ) ].real = static_cast < double > ( numbers [ c ] );
+
+				set = true;
+
+			}
+
+		}
+
+		if ( !set ) {
+
+			note.add ( L"The template material has no setting named " ).add ( wanted ).add ( L", or no number was given for it." );
+
+			return false;
+
+		}
+
+	}
+
+	int32_t dynamic_list = assets::tree_child ( tree, tree.root, L"m_dynamicParams" );
+
+	for ( int32_t d = 0; d < dynamic_names.count ( ); d++ ) {
+
+		const wchar_t* wanted = dynamic_names [ static_cast < size_t > ( d ) ].get ( );
+		base::list < uint8_t > code;
+		bool set = false;
+
+		if ( !material_hex ( dynamic_texts [ static_cast < size_t > ( d ) ].get ( ), code ) ) {
+
+			note.add ( L"The expression for " ).add ( wanted ).add ( L" is not a list of hex bytes." );
+
+			return false;
+
+		}
+
+		for ( int32_t i = 0; dynamic_list >= 0 && i < tree.items [ static_cast < size_t > ( dynamic_list ) ].children.count ( ) && !set; i++ ) {
+
+			int32_t item = tree.items [ static_cast < size_t > ( dynamic_list ) ].children [ static_cast < size_t > ( i ) ];
+			int32_t key = assets::tree_child ( tree, item, L"m_name" );
+			int32_t slot = assets::tree_child ( tree, item, L"m_value" );
+
+			if ( key < 0 || slot < 0 || !base::same_text ( tree.items [ static_cast < size_t > ( key ) ].text.get ( ), wanted ) || tree.items [ static_cast < size_t > ( slot ) ].kind != assets::kv3_kind::BLOB )
+				continue;
+
+			tree.items [ static_cast < size_t > ( slot ) ].blob = static_cast < base::list < uint8_t >&& > ( code );
+			set = true;
+
+		}
+
+		if ( !set ) {
+
+			note.add ( L"The template material has no dynamic expression named " ).add ( wanted ).add ( L"." );
+
+			return false;
+
+		}
 
 	}
 
@@ -238,6 +498,7 @@ bool models::editor::model_material_compile ( const wchar_t* material, const wch
 	}
 
 	base::list < uint8_t > material_bytes;
+	base::text problem;
 
 	if ( !assets::save_editable_doc ( doc, material_bytes ) ) {
 
@@ -247,24 +508,33 @@ bool models::editor::model_material_compile ( const wchar_t* material, const wch
 
 	}
 
-	base::writer color_file;
-	base::writer material_file;
-	base::writer native;
+	int32_t kilobytes = 0;
 
-	color_file.add ( folder ).add ( L"/" ).add ( color_path.text ( ) ).add ( L"_c" );
-	material_file.add ( folder ).add ( L"/" ).add ( material ).add ( L"_c" );
-	disk::native_path ( color_file.text ( ), native );
-	disk::make_folders ( native.text ( ) );
+	for ( int32_t w = 0; w < written_paths.count ( ); w++ ) {
 
-	if ( !disk::write_bytes ( native.text ( ), color_bytes ) ) {
+		base::writer file;
+		base::writer native;
 
-		note.add ( L"Could not write " ).add ( native.text ( ) );
+		file.add ( folder ).add ( L"/" ).add ( written_paths [ static_cast < size_t > ( w ) ].get ( ) ).add ( L"_c" );
+		disk::native_path ( file.text ( ), native );
+		disk::make_folders ( native.text ( ) );
 
-		return false;
+		if ( !disk::write_bytes ( native.text ( ), written_bytes [ static_cast < size_t > ( w ) ] ) ) {
+
+			note.add ( L"Could not write " ).add ( native.text ( ) );
+
+			return false;
+
+		}
+
+		kilobytes += written_bytes [ static_cast < size_t > ( w ) ].count ( ) / 1024;
 
 	}
 
-	native.clear ( );
+	base::writer material_file;
+	base::writer native;
+
+	material_file.add ( folder ).add ( L"/" ).add ( material ).add ( L"_c" );
 	disk::native_path ( material_file.text ( ), native );
 	disk::make_folders ( native.text ( ) );
 
@@ -276,7 +546,7 @@ bool models::editor::model_material_compile ( const wchar_t* material, const wch
 
 	}
 
-	note.add ( L"Wrote " ).add ( material ).add ( L"_c from " ).add ( source_material ).add ( L" with a " ).number ( width ).add ( L"\x00D7" ).number ( height ).add ( L" BC7 color texture (" ).number ( color_bytes.count ( ) / 1024 ).add ( L" KB), the flat game normal and white occlusion" );
+	note.add ( L"Wrote " ).add ( material ).add ( L"_c from " ).add ( source_material ).add ( L" with " ).number ( written_paths.count ( ) ).add ( written_paths.count ( ) == 1 ? L" new BC7 texture (" : L" new BC7 textures (" ).number ( kilobytes ).add ( L" KB), " ).number ( value_names.count ( ) ).add ( L" settings and " ).number ( dynamic_names.count ( ) ).add ( L" dynamic expressions changed" );
 
 	if ( mesh < 0 || call < 0 )
 		return true;
