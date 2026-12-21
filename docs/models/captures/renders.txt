@@ -34,13 +34,13 @@ tool model_material match=graygrid color="1 0.5 0.15" roughness=0.4 metallic=0 e
 tool model_scene_light name=blue position="-60 -40 40" target="0 0 0" color="0.3 0.5 1" power=6 size=20
 tool model_scene_light name=warm position="50 -50 30" target="0 0 0" color="1 0.8 0.6" power=4 size=12 kind=spot
 generate add name=pillar kind=text source=K values="14 4 3 0"
-scenenode place pillar 34 0 0
+scenenode place pillar 34 0 0 0 0 180 1
 modelrender captures-out/renders/scene.png width=1920 height=1080 samples=64 lights=both
 tool model_material match=graygrid color="0.8 0.8 0.8" roughness=0.5 emission="0 0 0"
 tool model_scene_node op=remove name=pillar
 tool model_scene_light op=clear
 generate add name=word kind=text source=KILN values="10 3 2 0"
-scenenode place word -60 -30 6
+scenenode place word -60 -30 6 0 0 180 1
 tool model_scene_animate op=key name=word property=x values="0 -60"
 tool model_scene_animate op=key name=word property=x values="30 60"
 modelrender captures-out/renders/blur width=1920 height=1080 samples=32 frames=2 shutter=1
