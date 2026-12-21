@@ -424,6 +424,61 @@ float assets::paint_pattern ( const wchar_t* kind, const float* p, const float* 
 
 	}
 
+	if ( base::same_text ( kind, L"veins" ) )
+		return line ( math::abs ( paint_fbm ( p, scale, 5 ) - 0.5f ) * 2.0f );
+
+	if ( base::same_text ( kind, L"cracks" ) ) {
+
+		float wobble = ( paint_fbm ( p, scale * 0.6f, 3 ) - 0.5f ) * 0.7f;
+		float q [ 3 ] = { p [ 0 ] / scale + wobble, p [ 1 ] / scale - wobble, p [ 2 ] / scale + wobble * 0.5f };
+		int32_t cell [ 3 ] = { math::floor_int ( q [ 0 ] ), math::floor_int ( q [ 1 ] ), math::floor_int ( q [ 2 ] ) };
+		float best = 1e9f;
+		float second = 1e9f;
+
+		auto jitter = [ ] ( int32_t a, int32_t b, int32_t c, uint32_t salt ) {
+
+			uint32_t h = static_cast < uint32_t > ( a ) * 73856093u ^ static_cast < uint32_t > ( b ) * 19349663u ^ static_cast < uint32_t > ( c ) * 83492791u ^ salt * 2654435761u;
+
+			h ^= h >> 13;
+			h *= 0x5bd1e995u;
+			h ^= h >> 15;
+
+			return static_cast < float > ( h & 0xFFFFFF ) / 16777215.0f;
+
+		};
+
+		for ( int32_t ox = -1; ox <= 1; ox++ ) {
+
+			for ( int32_t oy = -1; oy <= 1; oy++ ) {
+
+				for ( int32_t oz = -1; oz <= 1; oz++ ) {
+
+					int32_t cx = cell [ 0 ] + ox;
+					int32_t cy = cell [ 1 ] + oy;
+					int32_t cz = cell [ 2 ] + oz;
+					float dx = static_cast < float > ( cx ) + jitter ( cx, cy, cz, 1u ) - q [ 0 ];
+					float dy = static_cast < float > ( cy ) + jitter ( cx, cy, cz, 2u ) - q [ 1 ];
+					float dz = static_cast < float > ( cz ) + jitter ( cx, cy, cz, 3u ) - q [ 2 ];
+					float d = math::sqrt ( dx * dx + dy * dy + dz * dz );
+
+					if ( d < best ) {
+
+						second = best;
+						best = d;
+
+					} else if ( d < second )
+						second = d;
+
+				}
+
+			}
+
+		}
+
+		return line ( ( second - best ) * 0.5f );
+
+	}
+
 	if ( base::same_text ( kind, L"camo" ) )
 		return math::smoothstep ( 0.5f - width * 0.05f, 0.5f + width * 0.05f, paint_fbm ( p, scale, 4 ) );
 

@@ -792,19 +792,27 @@ Operations work in model units:
 | --- | --- |
 | Color | `fill`, `bone` (with `name*` prefixes and `name+` children) |
 | Shapes | `sphere`, `box`, `capsule`, `band x\|y\|z`, `plane` |
-| Patterns | `pattern stripes\|diagonal\|hex\|dots\|chevron\|carbon\|camo\|noise` |
+| Patterns | `pattern stripes\|diagonal\|hex\|dots\|chevron\|carbon\|camo\|noise\|cracks\|veins` |
 | Shading | `grime`, and `occlusion`, which bakes ambient occlusion by casting rays at the bind-pose mesh through the path tracer's tree on every core |
 | Masks | `mask`, `mask add\|cut\|and`, `mask invert`, `mask none` limit later operations |
 | Placement | `mirror` repeats shapes on the other side; `project x\|-x\|y\|-y\|z\|-z` flattens shapes along an axis and keeps only texels facing that way, so decals land on the surface without knowing its depth |
 | Recolor | `base [opacity]` copies the material's own texture in; `tint rrggbb [contrast] [opacity]` recolors it by its luminance against the masked area's mean, so folds and stitching survive |
 | Relief | `relief raise <depth>`, `relief groove <depth>` (along the mask's edge), `relief noise <scale> <depth>` and `relief pattern <kind> <scale> <width> <depth>` build a height map inside the mask. It becomes a tangent-space normal map, with slopes measured in model units between neighboring texels, which `model_render` uses |
-| Output | `save <file.png>` |
+| Output | `save <file.png>`, and `save normal <file.png>` for the relief's normal map |
 
 The canvas replaces the material's texture in the viewport and in `model_render`.
 
 ## Game materials
 
 `model_material_compile` turns a picture into a material the game and Source 2 viewers load, with no resource compiler. The picture becomes a BC7 sRGB `.vtex_c` with mips. The `.vmat_c` is written from a game material used as a template, keeping its shader and settings, with the new color, the game's flat normal and white occlusion. Given a mesh and draw call, it points that call at the new material, so `model_save` writes the model using it. A character from another program fits an agent this way: import it skinned to the agent's skeleton (SMD corners are welded into shared vertices), point its draw calls at the compiled material and save.
+
+Three optional lists change more than the color, each as `name=value` pairs split by `;`:
+
+- `textures` replaces any texture slot. A `.png` or `.jpg` is compiled next to the material as `<material>_<slot>.vtex_c`: a name with `color` in it becomes sRGB, `g_tNormal` is stored the way the game reads normals (hemi-octahedral, with roughness in the blue channel), and anything else stays linear. A `.vtex` path keeps a game texture as it is, so a knife can reuse its own metalness map.
+- `values` sets numbers: one for an integer or float setting, four for a vector, for example `g_flSelfIllumBrightness=2;g_vSelfIllumTint=1 0.06 0.08 0`.
+- `dynamic` replaces a setting's expression with hex bytes in the game's expression code. `07 9A 99 19 3F 06 1B 00 07 9A 99 19 40 15 06 00 00 07 00 00 00 3F 15 07 00 00 00 3F 13 07 9A 99 19 40 15 13 00` is 0.6 + 2.4 × (sin(time × 2.4) × 0.5 + 0.5), a slow pulse from 0.6 to 3.
+
+The template has to carry the settings that change, so a glowing finish starts from a material that already has self illumination, such as `weapons/models/c4/materials/weapon_c4.vmat`. An unknown name is an error.
 
 ## Showcase recipes
 
