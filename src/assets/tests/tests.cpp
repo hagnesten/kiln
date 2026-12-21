@@ -1706,6 +1706,10 @@ int32_t assets::assets_self_test ( wchar_t* report, int32_t room ) {
 
 		verify ( binary_ok, base::writer ( ).add ( L"every KV3 value type, flag and typed array survives the binary writer and reader " ).add ( binary_where.text ( ) ).text ( ) );
 
+		bool closed = binary.count ( ) >= 4 && binary [ binary.count ( ) - 4 ] == 0x00 && binary [ binary.count ( ) - 3 ] == 0xDD && binary [ binary.count ( ) - 2 ] == 0xEE && binary [ binary.count ( ) - 1 ] == 0xFF;
+
+		verify ( closed, L"a binary KV3 block with blobs ends with the 0xFFEEDD00 marker after the blob data, which the game's reader requires" );
+
 		base::list < char > source;
 		kv3_tree text_tree;
 		base::text problem;

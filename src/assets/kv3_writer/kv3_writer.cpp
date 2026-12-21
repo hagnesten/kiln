@@ -484,6 +484,9 @@ bool assets::kv3_write_binary ( const kv3_tree& tree, bool compress, base::list 
 		for ( const base::list < uint8_t >& blob : streams.blobs )
 			put_bytes ( out, blob );
 
+	if ( !streams.blobs.empty ( ) )
+		put_u32 ( out, kv3_blob_marker );
+
 	return true;
 
 }
